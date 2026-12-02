@@ -108,6 +108,39 @@ luna@low (fast's critique) was 48/52 at about 0.05-0.13¢ a call, and astra@low
   production), so Haiku@medium needs `checkset-hard`, `-narrative` and
   `-long` before anything changes. Results are in `results/` (gitignored).
 
+### The hard, narrative and long sets (Haiku 5.5 at medium)
+
+Run the same day, 18 calls, 3.6 cents. luna@medium's rows are the
+2026-10-01 local run and the 2026-10-30 production run (the next section).
+
+| set | Haiku@medium | luna, 2026-10-01 (local) | luna, 2026-10-30 (production) |
+|---|---|---|---|
+| checkset-hard (140) | **98%, 1 critical**, 1/58 false alarms, 2/22 NC missed; 0.151¢, p50 6.8 s | 96%, 2 critical, 0/58 | 92%, 7 critical, 4/58, 6/22; 0.188¢, p50 10.8 s |
+| checkset-narrative (39) | 92% (96% with partials), 0 critical, 0/36, **3/3 NC missed**; 0.073¢, p50 3.5 s | 100% | 100%; 0.088¢, p50 4.5 s |
+| checkset-long (120) | 100%, 0 critical, 0/51, 0/30; 0.509¢, p50 8.4 s | — | 100%; 0.531¢, p50 11.8 s |
+
+Production's latencies include the network and the server, so the p50s
+compare loosely.
+
+- **Hard: luna's known misses are gone.** h2s09 (1,274 measles cases, true)
+  asked for a citation instead of being held false; h5s07 asked for one too;
+  h4s08 (the copied von Braun finding) was accurate in both reps. h1s07 (the
+  HTC Dream's month) still passed without a citation, both reps.
+- **One new critical error, once in two reps:** h6s10, a true sentence
+  citing the 2019 CBO report (1.3 million lifted out of poverty), called false
+  with "the 1.3 million figure is the job-loss estimate; the CBO poverty
+  reduction estimate was about 900,000". That mixes the 2019 report (1.3
+  million for both) with the 2021 one (about 900,000 out of poverty). A
+  student with a correct, cited sentence would be told it is wrong.
+- **Narrative: one sentence missed in every rep.** n1s10, an unattributed
+  quotation ("Old soldiers never die; they just fade away"), passed as
+  accurate where luna asked for a citation. Not critical (the sentence is
+  true), but it is the same lean as e5s10 on `checkset`: Haiku asks for a
+  citation a little less often on quotes and dated facts.
+- **Still unmeasured:** the two web-search lookups (`/api/sources`,
+  `/api/find-sources`) on the real API; `harness/lookup-smoke.mjs` did not
+  run in this session.
+
 ## 2026-10-30: the check on production, and a finding copied onto the wrong sentence
 
 `run-prod.mjs`, all four sets at their usual reps, against production
