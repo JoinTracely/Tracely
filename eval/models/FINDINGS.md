@@ -137,9 +137,36 @@ compare loosely.
   accurate where luna asked for a citation. Not critical (the sentence is
   true), but it is the same lean as e5s10 on `checkset`: Haiku asks for a
   citation a little less often on quotes and dated facts.
-- **Still unmeasured:** the two web-search lookups (`/api/sources`,
-  `/api/find-sources`) on the real API; `harness/lookup-smoke.mjs` did not
-  run in this session.
+### Two real lookups (`harness/lookup-smoke.mjs`)
+
+One claim, "Regular exercise lowers the risk of type 2 diabetes.", on a local
+server with the Anthropic provider; both routes 200. Prices at `lib/core.mjs`
+plus $10 per 1,000 searches.
+
+| route | time | searches | cost | answer |
+|---|---|---|---|---|
+| `/api/sources` (extension) | 11.3 s | 1 | about 1.3¢ | 4 journal sources, all real and on point (Jeon 2007 *Diabetes Care*, InterAct 2012 *Diabetologia*, Smith 2016 *Diabetologia*, a 2005 *J Appl Physiol* review); 3 verified with an exact abstract quote, 1 left unverified |
+| `/api/find-sources` (desktop) | 13.9 s | 4 | about 4.6¢ | WHO, CDC, ADA, UCL and NICHD pages, each `supports` line accurate; the claim problem (association, not shown causation) is right |
+
+Two faults, both in `/api/find-sources`:
+
+- **A figure the cited source does not give.** `revisedClaim`: "...and the
+  WHO estimates it reduces diabetes risk by about 17%." The WHO fact sheet it
+  cites lists incident type 2 diabetes among the benefits but has no such
+  figure (fetched 2026-12-02; its only percentages are 31%, 86%, 20-30% and
+  35%, none about diabetes). The answer's own `note` says the sizes disagree
+  and to "pick one figure and cite it, or leave the number out", then the
+  rewrite puts one in. This is the error Tracely exists to catch.
+- **Internal search indexes in user text.** The `note` says "(index 34-2 and
+  38-1 in the search results)": Anthropic's numbering of search results,
+  meaningless to a student.
+
+Cosmetic: the route's log line says `via=openai` (the label defaults to
+"openai" for the model's own search); the `model` field and usage show
+`claude-haiku-5-5`. `modelUsed` stays the tier's id (`gpt-5.6-luna`) by design.
+
+One claim is one sample, and luna was not run on it, so neither fault is yet
+known to be Claude's alone.
 
 ## 2026-10-30: the check on production, and a finding copied onto the wrong sentence
 
