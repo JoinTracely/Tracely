@@ -34,6 +34,54 @@ the bar (`../FINDINGS.md`). Claude asks for no OpenAI-only feature on these
 two tasks; the differences in how the provider bridges a web search are in
 its header and do not touch them.
 
+### Claude, start to finish (a lost key included)
+
+On Windows, in PowerShell. The key goes from the Console to a password
+manager and that one window, never into the repo, Discord, a chat, or the
+Claude app's terminal panel (an agent can read that panel).
+
+1. **A key.** A parent opens the Claude Console (platform.claude.com),
+   Tracely's organization (linked to the Max plan's credits from claude.ai →
+   Settings → Billing): API keys → Create key → copy it into a password
+   manager. A lost key cannot be shown again: make a new one, then delete the
+   old. Keep the organization's monthly limit low (about $5), auto-reload off.
+2. **A window.** File Explorer → the repo folder → type `powershell` in the
+   address bar. `git branch --show-current` names the branch with this
+   harness (`feat/anthropic-provider` until #74 merges; then `main`, after
+   `git pull`).
+3. **The key, into that window only** (nothing shows as it is pasted):
+   ```powershell
+   $env:ANTHROPIC_API_KEY = [Net.NetworkCredential]::new('', (Read-Host -AsSecureString 'Anthropic key')).Password
+   ```
+4. **The measurements.** The check and critique on `checkset` ran on
+   2026-12-02 (`../FINDINGS.md`); their results stay in `results/` and are
+   not run again. Still to run, about 20 cents in all:
+   ```powershell
+   node eval/models/harness/run.mjs --configs claude-haiku-5-5@medium --tasks check --reps 2 --checkset eval/models/checkset-hard.json --out 'eval/models/results/hard/<config>.json' --cap 1; node eval/models/harness/run.mjs --configs claude-haiku-5-5@medium --tasks check --reps 3 --checkset eval/models/checkset-narrative.json --out 'eval/models/results/narrative/<config>.json' --cap 1; node eval/models/harness/run.mjs --configs claude-haiku-5-5@medium --tasks check --reps 3 --checkset eval/models/checkset-long.json --out 'eval/models/results/long/<config>.json' --cap 1
+   node eval/models/harness/lookup-smoke.mjs
+   ```
+   `--cap` counts the whole ledger, so raise it once the ledger nears $1. A
+   run that stops resumes when the same line is run again. `lookup-smoke.mjs`
+   makes one real `/api/sources` and one `/api/find-sources` call on a local
+   server, the two paths `run.mjs` never touches.
+5. **Close the window** (the key goes with it). Scoring is free:
+   ```powershell
+   node eval/models/harness/score.mjs --results eval/models/results/hard --checkset eval/models/checkset-hard.json
+   ```
+   (the same with `narrative` and `long`). The bar is luna@medium's own runs
+   (`../FINDINGS.md`, the 2026-10-30 section): hard 96% with 2 critical in a
+   local run of 2026-10-01 and 92% on production; narrative and long 100%.
+6. **Switching, only if it passes.** Merge #74; name Anthropic in PRIVACY.md
+   and the website's copies; in Railway → `Tracely` → Variables set
+   `ANTHROPIC_API_KEY` (the saved key) and `TRACELY_LLM_PROVIDER=anthropic`,
+   keep `OPENAI_API_KEY`, then Deploy and run `server/scripts/healthcheck.sh`.
+   **Undo:** delete `TRACELY_LLM_PROVIDER` and Deploy; everything is back on
+   OpenAI in about two minutes.
+7. **A key lost after the switch:** make the new key, put it in Railway's
+   `ANTHROPIC_API_KEY` and Deploy, and only then delete the old one in the
+   Console. Deleting first takes every check down (`no_key`) until the new
+   key is in. Out of credit, or no key at hand: undo as in 6.
+
 `--dry` lists what would run without calling anything. Other options
 (`--tasks`, `--essays`, `--claims`, `--sentences`, `--batch`, `--cap`,
 concurrency) are documented at the top of `run.mjs`. Runs are resumable: an
