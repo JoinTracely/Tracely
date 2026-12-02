@@ -206,6 +206,44 @@ So the inversion is not new with Claude; whether Claude makes it more often
 is what the run measures (Claude at low, as production would run it, and at
 medium).
 
+Claude's run, the same day (`runs/2026-12-02-verify-claude-{low,medium}-on-*`,
+Haiku 5.5 through the provider, pages read from Merrick's machine; luna's
+310 were read from the server on 2026-10-30, so the fair rows are the sources
+both runs read):
+
+| | luna | Claude low | Claude medium |
+|---|---|---|---|
+| myth set: as wanted (14) | 10 | **13** | **13** |
+| myth set: harmful | 1 (Napoleon) | **0** | **0** |
+| 310 sources, read by both: the judges' "backs" accepted | 34 of 57 / 58 | **24 of 57** | **28 of 58** |
+| ...its own "backs" the judges agree with | 34 of 49 (69%) | 24 of 35 (69%) | 28 of 40 (70%) |
+| claims (of 72) with a backing source the judges agree with | 19 | 15 | 15 |
+| a "backs" where the judges say contradicts | 0 | 0 | 1 |
+
+On the fixed myth list Claude filed the brain myth `contradicts` at both
+efforts, from the same MIT page it had called backing in the live lookup: that
+inversion was one bad call, not a rule, like luna's Napoleon. Its one myth miss
+is `topic` for "The MMR vaccine causes autism" against Wikipedia's "Vaccines
+and autism".
+
+### What it says, all of it
+
+- **The check:** Haiku 5.5 at medium is luna's equal or better (98% on
+  `checkset`, 98% with 1 critical on the hard set against luna's 96%/2 and
+  92%/7, 100% on long), about 12% cheaper per call and faster; it asks for a
+  citation a little less often (e5s10, n1s10).
+- **The lookup's judge:** as precise as luna (about 70% of its "backs" are
+  right) but it accepts **about 30% fewer good sources at low** (24 against
+  34) and 18% fewer at medium. In the extension a lookup that ends with no
+  backing source tells the writer "nothing backs it. It may be made up", so
+  fewer accepted sources means more true sentences flagged that way. That is
+  the kind of accuracy drop the owner ruled out for any cost cut.
+- **The money is small:** a check is about 12% cheaper; a lookup is mostly the
+  web search fee, the same $10 per 1,000 on both.
+- **Recommended: do not switch; luna stays.** The provider is worth keeping
+  as an off-by-default backup: on 2026-12-02 OpenAI refused the key and every
+  check failed until a new one was deployed.
+
 ## 2026-10-30: the check on production, and a finding copied onto the wrong sentence
 
 `run-prod.mjs`, all four sets at their usual reps, against production

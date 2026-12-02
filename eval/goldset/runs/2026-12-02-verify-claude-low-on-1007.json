@@ -4,938 +4,939 @@
   "effort": "low",
   "set": "1007",
   "startedAt": "2026-12-02T19:56:39.900Z",
-  "finishedAt": "2026-12-02T19:57:15.771Z"
+  "finishedAt": "2026-12-02T19:57:15.771Z",
+  "note": "model: the tier id gpt-5.6-luna was recorded at run time; the Anthropic provider served it on claude-haiku-5-5 (relabelled 2026-12-02)"
  },
  "results": {
   "ex-01-c4-1": {
    "verdict": "topic",
    "quote": null,
    "readFrom": "page",
-   "model": "gpt-5.6-luna"
+   "model": "claude-haiku-5-5"
   },
   "ex-01-c4-2": {
    "verdict": "topic",
    "quote": null,
    "readFrom": "page",
-   "model": "gpt-5.6-luna"
+   "model": "claude-haiku-5-5"
   },
   "ex-01-c4-3": {
    "verdict": "topic",
    "quote": null,
    "readFrom": "page",
-   "model": "gpt-5.6-luna"
+   "model": "claude-haiku-5-5"
   },
   "ex-01-c4-4": {
    "verdict": "topic",
    "quote": null,
    "readFrom": "abstract",
-   "model": "gpt-5.6-luna"
+   "model": "claude-haiku-5-5"
   },
   "ex-01-c4-5": {
    "verdict": "topic",
    "quote": null,
    "readFrom": "page",
-   "model": "gpt-5.6-luna"
+   "model": "claude-haiku-5-5"
   },
   "ex-01-c2-1": {
    "verdict": "topic",
    "quote": null,
    "readFrom": "page",
-   "model": "gpt-5.6-luna"
+   "model": "claude-haiku-5-5"
   },
   "ex-01-c2-2": {
    "verdict": "unread",
    "quote": null,
    "readFrom": null,
-   "model": "gpt-5.6-luna"
+   "model": "claude-haiku-5-5"
   },
   "ex-01-c2-3": {
    "verdict": "unread",
    "quote": null,
    "readFrom": null,
-   "model": "gpt-5.6-luna"
+   "model": "claude-haiku-5-5"
   },
   "ex-01-c2-4": {
    "verdict": "unread",
    "quote": null,
    "readFrom": null,
-   "model": "gpt-5.6-luna"
+   "model": "claude-haiku-5-5"
   },
   "ex-01-c2-5": {
    "verdict": "unread",
    "quote": null,
    "readFrom": null,
-   "model": "gpt-5.6-luna"
+   "model": "claude-haiku-5-5"
   },
   "ex-01-c3-1": {
    "verdict": "unread",
    "quote": null,
    "readFrom": null,
-   "model": "gpt-5.6-luna"
+   "model": "claude-haiku-5-5"
   },
   "ex-01-c3-2": {
    "verdict": "unread",
    "quote": null,
    "readFrom": null,
-   "model": "gpt-5.6-luna"
+   "model": "claude-haiku-5-5"
   },
   "ex-01-c3-3": {
    "verdict": "unread",
    "quote": null,
    "readFrom": null,
-   "model": "gpt-5.6-luna"
+   "model": "claude-haiku-5-5"
   },
   "ex-01-c3-4": {
    "verdict": "topic",
    "quote": null,
    "readFrom": "page",
-   "model": "gpt-5.6-luna"
+   "model": "claude-haiku-5-5"
   },
   "ex-01-c5-1": {
    "verdict": "topic",
    "quote": null,
    "readFrom": "page",
-   "model": "gpt-5.6-luna"
+   "model": "claude-haiku-5-5"
   },
   "ex-01-c5-2": {
    "verdict": "topic",
    "quote": null,
    "readFrom": "page",
-   "model": "gpt-5.6-luna"
+   "model": "claude-haiku-5-5"
   },
   "ex-01-c5-3": {
    "verdict": "topic",
    "quote": null,
    "readFrom": "abstract",
-   "model": "gpt-5.6-luna"
+   "model": "claude-haiku-5-5"
   },
   "ex-01-c5-4": {
    "verdict": "unread",
    "quote": null,
    "readFrom": null,
-   "model": "gpt-5.6-luna"
+   "model": "claude-haiku-5-5"
   },
   "ex-01-c5-5": {
    "verdict": "topic",
    "quote": null,
    "readFrom": "page",
-   "model": "gpt-5.6-luna"
+   "model": "claude-haiku-5-5"
   },
   "ex-02-c2-1": {
    "verdict": "unread",
    "quote": null,
    "readFrom": null,
-   "model": "gpt-5.6-luna"
+   "model": "claude-haiku-5-5"
   },
   "ex-02-c2-2": {
    "verdict": "unread",
    "quote": null,
    "readFrom": null,
-   "model": "gpt-5.6-luna"
+   "model": "claude-haiku-5-5"
   },
   "ex-02-c2-3": {
    "verdict": "unread",
    "quote": null,
    "readFrom": null,
-   "model": "gpt-5.6-luna"
+   "model": "claude-haiku-5-5"
   },
   "ex-02-c2-4": {
    "verdict": "topic",
    "quote": null,
    "readFrom": "page",
-   "model": "gpt-5.6-luna"
+   "model": "claude-haiku-5-5"
   },
   "ex-02-c2-5": {
    "verdict": "topic",
    "quote": null,
    "readFrom": "page",
-   "model": "gpt-5.6-luna"
+   "model": "claude-haiku-5-5"
   },
   "ex-03-c1-1": {
    "verdict": "unread",
    "quote": null,
    "readFrom": null,
-   "model": "gpt-5.6-luna"
+   "model": "claude-haiku-5-5"
   },
   "ex-03-c1-2": {
    "verdict": "unread",
    "quote": null,
    "readFrom": null,
-   "model": "gpt-5.6-luna"
+   "model": "claude-haiku-5-5"
   },
   "ex-03-c1-3": {
    "verdict": "unread",
    "quote": null,
    "readFrom": null,
-   "model": "gpt-5.6-luna"
+   "model": "claude-haiku-5-5"
   },
   "ex-01-c1-1": {
    "verdict": "topic",
    "quote": null,
    "readFrom": "abstract",
-   "model": "gpt-5.6-luna"
+   "model": "claude-haiku-5-5"
   },
   "ex-01-c1-2": {
    "verdict": "topic",
    "quote": null,
    "readFrom": "abstract",
-   "model": "gpt-5.6-luna"
+   "model": "claude-haiku-5-5"
   },
   "ex-01-c1-3": {
    "verdict": "topic",
    "quote": null,
    "readFrom": "page",
-   "model": "gpt-5.6-luna"
+   "model": "claude-haiku-5-5"
   },
   "ex-02-c1-1": {
    "verdict": "backs",
    "quote": "Home working led to a 13% performance increase, of which 9% was from working more minutes per shift (fewer breaks and sick days) and 4% from more calls per minute",
    "readFrom": "abstract",
-   "model": "gpt-5.6-luna"
+   "model": "claude-haiku-5-5"
   },
   "ex-02-c1-2": {
    "verdict": "backs",
    "quote": "Home working led to a 13% performance increase, of which about 9% was from working more minutes per shift (fewer breaks and sick-days) and 4% from more calls per minute",
    "readFrom": "abstract",
-   "model": "gpt-5.6-luna"
+   "model": "claude-haiku-5-5"
   },
   "ex-02-c1-3": {
    "verdict": "backs",
    "quote": "Home working led to a 13% performance increase, of which 9% was from working more minutes per shift (fewer breaks and sick days) and 4% from more calls per minute",
    "readFrom": "page",
-   "model": "gpt-5.6-luna"
+   "model": "claude-haiku-5-5"
   },
   "ex-02-c1-4": {
    "verdict": "backs",
    "quote": "Home working led to a 13% performance increase, of which about 9% was from working more minutes per shift (fewer breaks and sick-days) and 4% from more calls per minute",
    "readFrom": "page",
-   "model": "gpt-5.6-luna"
+   "model": "claude-haiku-5-5"
   },
   "ex-02-c3-1": {
    "verdict": "unread",
    "quote": null,
    "readFrom": null,
-   "model": "gpt-5.6-luna"
+   "model": "claude-haiku-5-5"
   },
   "ex-02-c3-2": {
    "verdict": "backs",
    "quote": "Among full-time teleworkers, reduced career opportunities stem not only from managers’ perceptions of their job performance but also from assumptions that full-time teleworkers are less committed to work",
    "readFrom": "abstract",
-   "model": "gpt-5.6-luna"
+   "model": "claude-haiku-5-5"
   },
   "ex-02-c3-3": {
    "verdict": "backs",
    "quote": "work from home 5 days a week) encounter comparable and diminished prospects for promotion and salary increases",
    "readFrom": "page",
-   "model": "gpt-5.6-luna"
+   "model": "claude-haiku-5-5"
   },
   "ex-02-c3-4": {
    "verdict": "topic",
    "quote": null,
    "readFrom": "abstract",
-   "model": "gpt-5.6-luna"
+   "model": "claude-haiku-5-5"
   },
   "ex-03-c4-1": {
    "verdict": "backs",
    "quote": "Between 1500 and 1600, European cities where printing presses were established in the 1400s grew 60% faster than otherwise similar cities",
    "readFrom": "abstract",
-   "model": "gpt-5.6-luna"
+   "model": "claude-haiku-5-5"
   },
   "ex-03-c4-2": {
    "verdict": "unread",
    "quote": null,
    "readFrom": null,
-   "model": "gpt-5.6-luna"
+   "model": "claude-haiku-5-5"
   },
   "ex-03-c4-3": {
    "verdict": "topic",
    "quote": null,
    "readFrom": "page",
-   "model": "gpt-5.6-luna"
+   "model": "claude-haiku-5-5"
   },
   "ex-03-c4-4": {
    "verdict": "backs",
    "quote": "Between 1500 and 1600, European cities where printing presses were established in the 1400s grew 60% faster than otherwise similar cities",
    "readFrom": "page",
-   "model": "gpt-5.6-luna"
+   "model": "claude-haiku-5-5"
   },
   "ex-03-c5-1": {
    "verdict": "topic",
    "quote": null,
    "readFrom": "abstract",
-   "model": "gpt-5.6-luna"
+   "model": "claude-haiku-5-5"
   },
   "ex-03-c5-2": {
    "verdict": "topic",
    "quote": null,
    "readFrom": "page",
-   "model": "gpt-5.6-luna"
+   "model": "claude-haiku-5-5"
   },
   "ex-03-c5-3": {
    "verdict": "topic",
    "quote": null,
    "readFrom": "page",
-   "model": "gpt-5.6-luna"
+   "model": "claude-haiku-5-5"
   },
   "ex-03-c5-4": {
    "verdict": "unread",
    "quote": null,
    "readFrom": null,
-   "model": "gpt-5.6-luna"
+   "model": "claude-haiku-5-5"
   },
   "ex-03-c2-1": {
    "verdict": "unread",
    "quote": null,
    "readFrom": null,
-   "model": "gpt-5.6-luna"
+   "model": "claude-haiku-5-5"
   },
   "ex-03-c2-2": {
    "verdict": "backs",
    "quote": "The first experiments using movable type made of clay and later of wood began in China in the 11th century",
    "readFrom": "page",
-   "model": "gpt-5.6-luna"
+   "model": "claude-haiku-5-5"
   },
   "ex-03-c2-3": {
    "verdict": "backs",
    "quote": "Cast-metal movable type began to be used in Korea in the early 13th century, and the first font is believed to have been cast there in the 1230s",
    "readFrom": "page",
-   "model": "gpt-5.6-luna"
+   "model": "claude-haiku-5-5"
   },
   "ex-03-c2-4": {
    "verdict": "topic",
    "quote": null,
    "readFrom": "page",
-   "model": "gpt-5.6-luna"
+   "model": "claude-haiku-5-5"
   },
   "ex-03-c3-1": {
    "verdict": "topic",
    "quote": null,
    "readFrom": "abstract",
-   "model": "gpt-5.6-luna"
+   "model": "claude-haiku-5-5"
   },
   "ex-03-c3-2": {
    "verdict": "backs",
    "quote": "these pamphlets were handy, relatively cheap, readily concealed and transported",
    "readFrom": "page",
-   "model": "gpt-5.6-luna"
+   "model": "claude-haiku-5-5"
   },
   "ex-03-c3-3": {
    "verdict": "topic",
    "quote": null,
    "readFrom": "page",
-   "model": "gpt-5.6-luna"
+   "model": "claude-haiku-5-5"
   },
   "ex-03-c3-4": {
    "verdict": "backs",
    "quote": "making his vernacular treatises available cheaply to a growing body of avid lay followers",
    "readFrom": "page",
-   "model": "gpt-5.6-luna"
+   "model": "claude-haiku-5-5"
   },
   "ex-04-c2-1": {
    "verdict": "backs",
    "quote": "a 100-watt solar panel costing hundreds of dollars generates only enough power to light a 100-watt light bulb",
    "readFrom": "page",
-   "model": "gpt-5.6-luna"
+   "model": "claude-haiku-5-5"
   },
   "ex-04-c2-2": {
    "verdict": "unread",
    "quote": null,
    "readFrom": null,
-   "model": "gpt-5.6-luna"
+   "model": "claude-haiku-5-5"
   },
   "ex-04-c2-3": {
    "verdict": "topic",
    "quote": null,
    "readFrom": "page",
-   "model": "gpt-5.6-luna"
+   "model": "claude-haiku-5-5"
   },
   "ex-04-c2-4": {
    "verdict": "topic",
    "quote": null,
    "readFrom": "page",
-   "model": "gpt-5.6-luna"
+   "model": "claude-haiku-5-5"
   },
   "ex-04-c2-5": {
    "verdict": "topic",
    "quote": null,
    "readFrom": "page",
-   "model": "gpt-5.6-luna"
+   "model": "claude-haiku-5-5"
   },
   "ex-04-c1-1": {
    "verdict": "unread",
    "quote": null,
    "readFrom": null,
-   "model": "gpt-5.6-luna"
+   "model": "claude-haiku-5-5"
   },
   "ex-04-c1-2": {
    "verdict": "contradicts",
    "quote": "Sub-Saharan Africa has also made progress, with electricity access rising from 26 percent in 2000 to 51 percent in 2021",
    "readFrom": "page",
-   "model": "gpt-5.6-luna"
+   "model": "claude-haiku-5-5"
   },
   "ex-04-c1-3": {
    "verdict": "topic",
    "quote": null,
    "readFrom": "page",
-   "model": "gpt-5.6-luna"
+   "model": "claude-haiku-5-5"
   },
   "ex-04-c1-4": {
    "verdict": "unread",
    "quote": null,
    "readFrom": null,
-   "model": "gpt-5.6-luna"
+   "model": "claude-haiku-5-5"
   },
   "ex-04-c5-1": {
    "verdict": "unread",
    "quote": null,
    "readFrom": null,
-   "model": "gpt-5.6-luna"
+   "model": "claude-haiku-5-5"
   },
   "ex-04-c5-2": {
    "verdict": "unread",
    "quote": null,
    "readFrom": null,
-   "model": "gpt-5.6-luna"
+   "model": "claude-haiku-5-5"
   },
   "ex-04-c5-3": {
    "verdict": "unread",
    "quote": null,
    "readFrom": null,
-   "model": "gpt-5.6-luna"
+   "model": "claude-haiku-5-5"
   },
   "ex-04-c5-4": {
    "verdict": "unread",
    "quote": null,
    "readFrom": null,
-   "model": "gpt-5.6-luna"
+   "model": "claude-haiku-5-5"
   },
   "ex-04-c5-5": {
    "verdict": "topic",
    "quote": null,
    "readFrom": "abstract",
-   "model": "gpt-5.6-luna"
+   "model": "claude-haiku-5-5"
   },
   "ex-05-c2-1": {
    "verdict": "topic",
    "quote": null,
    "readFrom": "abstract",
-   "model": "gpt-5.6-luna"
+   "model": "claude-haiku-5-5"
   },
   "ex-05-c2-2": {
    "verdict": "topic",
    "quote": null,
    "readFrom": "abstract",
-   "model": "gpt-5.6-luna"
+   "model": "claude-haiku-5-5"
   },
   "ex-05-c2-3": {
    "verdict": "unread",
    "quote": null,
    "readFrom": null,
-   "model": "gpt-5.6-luna"
+   "model": "claude-haiku-5-5"
   },
   "ex-05-c2-4": {
    "verdict": "unread",
    "quote": null,
    "readFrom": null,
-   "model": "gpt-5.6-luna"
+   "model": "claude-haiku-5-5"
   },
   "ex-04-c3-1": {
    "verdict": "topic",
    "quote": null,
    "readFrom": "page",
-   "model": "gpt-5.6-luna"
+   "model": "claude-haiku-5-5"
   },
   "ex-04-c3-2": {
    "verdict": "topic",
    "quote": null,
    "readFrom": "page",
-   "model": "gpt-5.6-luna"
+   "model": "claude-haiku-5-5"
   },
   "ex-04-c3-3": {
    "verdict": "topic",
    "quote": null,
    "readFrom": "page",
-   "model": "gpt-5.6-luna"
+   "model": "claude-haiku-5-5"
   },
   "ex-04-c3-4": {
    "verdict": "unread",
    "quote": null,
    "readFrom": null,
-   "model": "gpt-5.6-luna"
+   "model": "claude-haiku-5-5"
   },
   "ex-04-c3-5": {
    "verdict": "unread",
    "quote": null,
    "readFrom": null,
-   "model": "gpt-5.6-luna"
+   "model": "claude-haiku-5-5"
   },
   "ex-05-c4-1": {
    "verdict": "unread",
    "quote": null,
    "readFrom": null,
-   "model": "gpt-5.6-luna"
+   "model": "claude-haiku-5-5"
   },
   "ex-05-c4-2": {
    "verdict": "topic",
    "quote": null,
    "readFrom": "abstract",
-   "model": "gpt-5.6-luna"
+   "model": "claude-haiku-5-5"
   },
   "ex-05-c4-3": {
    "verdict": "unread",
    "quote": null,
    "readFrom": null,
-   "model": "gpt-5.6-luna"
+   "model": "claude-haiku-5-5"
   },
   "ex-05-c4-4": {
    "verdict": "unread",
    "quote": null,
    "readFrom": null,
-   "model": "gpt-5.6-luna"
+   "model": "claude-haiku-5-5"
   },
   "ex-05-c4-5": {
    "verdict": "topic",
    "quote": null,
    "readFrom": "abstract",
-   "model": "gpt-5.6-luna"
+   "model": "claude-haiku-5-5"
   },
   "ex-05-c1-1": {
    "verdict": "topic",
    "quote": null,
    "readFrom": "page",
-   "model": "gpt-5.6-luna"
+   "model": "claude-haiku-5-5"
   },
   "ex-05-c1-2": {
    "verdict": "contradicts",
    "quote": "social media use is not, in and of itself, a strong predictor of life satisfaction across the adolescent population",
    "readFrom": "abstract",
-   "model": "gpt-5.6-luna"
+   "model": "claude-haiku-5-5"
   },
   "ex-05-c1-3": {
    "verdict": "topic",
    "quote": null,
    "readFrom": "abstract",
-   "model": "gpt-5.6-luna"
+   "model": "claude-haiku-5-5"
   },
   "ex-05-c1-4": {
    "verdict": "topic",
    "quote": null,
    "readFrom": "abstract",
-   "model": "gpt-5.6-luna"
+   "model": "claude-haiku-5-5"
   },
   "ex-04-c4-1": {
    "verdict": "topic",
    "quote": null,
    "readFrom": "page",
-   "model": "gpt-5.6-luna"
+   "model": "claude-haiku-5-5"
   },
   "ex-04-c4-2": {
    "verdict": "topic",
    "quote": null,
    "readFrom": "page",
-   "model": "gpt-5.6-luna"
+   "model": "claude-haiku-5-5"
   },
   "ex-04-c4-3": {
    "verdict": "topic",
    "quote": null,
    "readFrom": "page",
-   "model": "gpt-5.6-luna"
+   "model": "claude-haiku-5-5"
   },
   "ex-04-c4-4": {
    "verdict": "topic",
    "quote": null,
    "readFrom": "page",
-   "model": "gpt-5.6-luna"
+   "model": "claude-haiku-5-5"
   },
   "ex-04-c4-5": {
    "verdict": "topic",
    "quote": null,
    "readFrom": "page",
-   "model": "gpt-5.6-luna"
+   "model": "claude-haiku-5-5"
   },
   "ex-05-c3-1": {
    "verdict": "backs",
    "quote": "others argue that effect sizes this small do not survive the bar for serious policy intervention",
    "readFrom": "page",
-   "model": "gpt-5.6-luna"
+   "model": "claude-haiku-5-5"
   },
   "ex-05-c3-2": {
    "verdict": "topic",
    "quote": null,
    "readFrom": "page",
-   "model": "gpt-5.6-luna"
+   "model": "claude-haiku-5-5"
   },
   "ex-05-c3-3": {
    "verdict": "unread",
    "quote": null,
    "readFrom": null,
-   "model": "gpt-5.6-luna"
+   "model": "claude-haiku-5-5"
   },
   "ex-05-c3-4": {
    "verdict": "unread",
    "quote": null,
    "readFrom": null,
-   "model": "gpt-5.6-luna"
+   "model": "claude-haiku-5-5"
   },
   "ex-06-c3-1": {
    "verdict": "topic",
    "quote": null,
    "readFrom": "page",
-   "model": "gpt-5.6-luna"
+   "model": "claude-haiku-5-5"
   },
   "ex-06-c3-2": {
    "verdict": "topic",
    "quote": null,
    "readFrom": "page",
-   "model": "gpt-5.6-luna"
+   "model": "claude-haiku-5-5"
   },
   "ex-06-c3-3": {
    "verdict": "topic",
    "quote": null,
    "readFrom": "page",
-   "model": "gpt-5.6-luna"
+   "model": "claude-haiku-5-5"
   },
   "ex-06-c3-4": {
    "verdict": "topic",
    "quote": null,
    "readFrom": "page",
-   "model": "gpt-5.6-luna"
+   "model": "claude-haiku-5-5"
   },
   "ex-06-c3-5": {
    "verdict": "topic",
    "quote": null,
    "readFrom": "page",
-   "model": "gpt-5.6-luna"
+   "model": "claude-haiku-5-5"
   },
   "ex-06-c1-1": {
    "verdict": "unread",
    "quote": null,
    "readFrom": null,
-   "model": "gpt-5.6-luna"
+   "model": "claude-haiku-5-5"
   },
   "ex-06-c1-2": {
    "verdict": "unread",
    "quote": null,
    "readFrom": null,
-   "model": "gpt-5.6-luna"
+   "model": "claude-haiku-5-5"
   },
   "ex-06-c1-3": {
    "verdict": "topic",
    "quote": null,
    "readFrom": "page",
-   "model": "gpt-5.6-luna"
+   "model": "claude-haiku-5-5"
   },
   "ex-06-c1-4": {
    "verdict": "topic",
    "quote": null,
    "readFrom": "page",
-   "model": "gpt-5.6-luna"
+   "model": "claude-haiku-5-5"
   },
   "ex-06-c1-5": {
    "verdict": "unread",
    "quote": null,
    "readFrom": null,
-   "model": "gpt-5.6-luna"
+   "model": "claude-haiku-5-5"
   },
   "ex-07-c1-1": {
    "verdict": "backs",
    "quote": "including 1·27 million (95% UI 0·911-1·71) deaths attributable to bacterial AMR",
    "readFrom": "abstract",
-   "model": "gpt-5.6-luna"
+   "model": "claude-haiku-5-5"
   },
   "ex-07-c1-2": {
    "verdict": "unread",
    "quote": null,
    "readFrom": null,
-   "model": "gpt-5.6-luna"
+   "model": "claude-haiku-5-5"
   },
   "ex-07-c1-3": {
    "verdict": "unread",
    "quote": null,
    "readFrom": null,
-   "model": "gpt-5.6-luna"
+   "model": "claude-haiku-5-5"
   },
   "ex-07-c1-4": {
    "verdict": "unread",
    "quote": null,
    "readFrom": null,
-   "model": "gpt-5.6-luna"
+   "model": "claude-haiku-5-5"
   },
   "ex-07-c1-5": {
    "verdict": "unread",
    "quote": null,
    "readFrom": null,
-   "model": "gpt-5.6-luna"
+   "model": "claude-haiku-5-5"
   },
   "ex-07-c4-1": {
    "verdict": "unread",
    "quote": null,
    "readFrom": null,
-   "model": "gpt-5.6-luna"
+   "model": "claude-haiku-5-5"
   },
   "ex-07-c4-2": {
    "verdict": "unread",
    "quote": null,
    "readFrom": null,
-   "model": "gpt-5.6-luna"
+   "model": "claude-haiku-5-5"
   },
   "ex-07-c4-3": {
    "verdict": "unread",
    "quote": null,
    "readFrom": null,
-   "model": "gpt-5.6-luna"
+   "model": "claude-haiku-5-5"
   },
   "ex-07-c4-4": {
    "verdict": "unread",
    "quote": null,
    "readFrom": null,
-   "model": "gpt-5.6-luna"
+   "model": "claude-haiku-5-5"
   },
   "ex-06-c2-1": {
    "verdict": "backs",
    "quote": "One paragraph, 98 words out 75,000 depict the creature creation",
    "readFrom": "page",
-   "model": "gpt-5.6-luna"
+   "model": "claude-haiku-5-5"
   },
   "ex-06-c2-2": {
    "verdict": "topic",
    "quote": null,
    "readFrom": "page",
-   "model": "gpt-5.6-luna"
+   "model": "claude-haiku-5-5"
   },
   "ex-06-c2-3": {
    "verdict": "unread",
    "quote": null,
    "readFrom": null,
-   "model": "gpt-5.6-luna"
+   "model": "claude-haiku-5-5"
   },
   "ex-07-c2-1": {
    "verdict": "topic",
    "quote": null,
    "readFrom": "page",
-   "model": "gpt-5.6-luna"
+   "model": "claude-haiku-5-5"
   },
   "ex-07-c2-2": {
    "verdict": "topic",
    "quote": null,
    "readFrom": "page",
-   "model": "gpt-5.6-luna"
+   "model": "claude-haiku-5-5"
   },
   "ex-07-c2-3": {
    "verdict": "topic",
    "quote": null,
    "readFrom": "page",
-   "model": "gpt-5.6-luna"
+   "model": "claude-haiku-5-5"
   },
   "ex-07-c2-4": {
    "verdict": "topic",
    "quote": null,
    "readFrom": "page",
-   "model": "gpt-5.6-luna"
+   "model": "claude-haiku-5-5"
   },
   "ex-07-c2-5": {
    "verdict": "topic",
    "quote": null,
    "readFrom": "page",
-   "model": "gpt-5.6-luna"
+   "model": "claude-haiku-5-5"
   },
   "ex-08-c3-1": {
    "verdict": "topic",
    "quote": null,
    "readFrom": "page",
-   "model": "gpt-5.6-luna"
+   "model": "claude-haiku-5-5"
   },
   "ex-08-c3-2": {
    "verdict": "unread",
    "quote": null,
    "readFrom": null,
-   "model": "gpt-5.6-luna"
+   "model": "claude-haiku-5-5"
   },
   "ex-08-c3-3": {
    "verdict": "topic",
    "quote": null,
    "readFrom": "abstract",
-   "model": "gpt-5.6-luna"
+   "model": "claude-haiku-5-5"
   },
   "ex-08-c3-4": {
    "verdict": "topic",
    "quote": null,
    "readFrom": "abstract",
-   "model": "gpt-5.6-luna"
+   "model": "claude-haiku-5-5"
   },
   "ex-08-c1-1": {
    "verdict": "topic",
    "quote": null,
    "readFrom": "abstract",
-   "model": "gpt-5.6-luna"
+   "model": "claude-haiku-5-5"
   },
   "ex-08-c1-2": {
    "verdict": "topic",
    "quote": null,
    "readFrom": "page",
-   "model": "gpt-5.6-luna"
+   "model": "claude-haiku-5-5"
   },
   "ex-08-c1-3": {
    "verdict": "topic",
    "quote": null,
    "readFrom": "abstract",
-   "model": "gpt-5.6-luna"
+   "model": "claude-haiku-5-5"
   },
   "ex-08-c1-4": {
    "verdict": "unread",
    "quote": null,
    "readFrom": null,
-   "model": "gpt-5.6-luna"
+   "model": "claude-haiku-5-5"
   },
   "ex-08-c2-1": {
    "verdict": "contradicts",
    "quote": "The pooled effect size was small and statistically insignificant (Hedge’s g = 0.25, CI [−0.11; 0.60",
    "readFrom": "abstract",
-   "model": "gpt-5.6-luna"
+   "model": "claude-haiku-5-5"
   },
   "ex-08-c2-2": {
    "verdict": "unread",
    "quote": null,
    "readFrom": null,
-   "model": "gpt-5.6-luna"
+   "model": "claude-haiku-5-5"
   },
   "ex-08-c2-3": {
    "verdict": "topic",
    "quote": null,
    "readFrom": "page",
-   "model": "gpt-5.6-luna"
+   "model": "claude-haiku-5-5"
   },
   "ex-08-c2-4": {
    "verdict": "topic",
    "quote": null,
    "readFrom": "abstract",
-   "model": "gpt-5.6-luna"
+   "model": "claude-haiku-5-5"
   },
   "ex-09-c1-1": {
    "verdict": "unread",
    "quote": null,
    "readFrom": null,
-   "model": "gpt-5.6-luna"
+   "model": "claude-haiku-5-5"
   },
   "ex-09-c1-2": {
    "verdict": "unread",
    "quote": null,
    "readFrom": null,
-   "model": "gpt-5.6-luna"
+   "model": "claude-haiku-5-5"
   },
   "ex-09-c1-3": {
    "verdict": "topic",
    "quote": null,
    "readFrom": "page",
-   "model": "gpt-5.6-luna"
+   "model": "claude-haiku-5-5"
   },
   "ex-09-c2-1": {
    "verdict": "topic",
    "quote": null,
    "readFrom": "page",
-   "model": "gpt-5.6-luna"
+   "model": "claude-haiku-5-5"
   },
   "ex-09-c2-2": {
    "verdict": "unread",
    "quote": null,
    "readFrom": null,
-   "model": "gpt-5.6-luna"
+   "model": "claude-haiku-5-5"
   },
   "ex-09-c2-3": {
    "verdict": "unread",
    "quote": null,
    "readFrom": null,
-   "model": "gpt-5.6-luna"
+   "model": "claude-haiku-5-5"
   },
   "ex-09-c2-4": {
    "verdict": "unread",
    "quote": null,
    "readFrom": null,
-   "model": "gpt-5.6-luna"
+   "model": "claude-haiku-5-5"
   },
   "ex-07-c3-1": {
    "verdict": "backs",
    "quote": "Here we report targeted metagenomic analyses of rigorously authenticated ancient DNA from 30,000-year-old Beringian permafrost sediments and the identification of a highly diverse collection of genes encoding resistance to β-lactam, tetracycline and glycopeptide antibiotics",
    "readFrom": "page",
-   "model": "gpt-5.6-luna"
+   "model": "claude-haiku-5-5"
   },
   "ex-07-c3-2": {
    "verdict": "topic",
    "quote": null,
    "readFrom": "page",
-   "model": "gpt-5.6-luna"
+   "model": "claude-haiku-5-5"
   },
   "ex-07-c3-3": {
    "verdict": "unread",
    "quote": null,
    "readFrom": null,
-   "model": "gpt-5.6-luna"
+   "model": "claude-haiku-5-5"
   },
   "ex-07-c3-4": {
    "verdict": "topic",
    "quote": null,
    "readFrom": "abstract",
-   "model": "gpt-5.6-luna"
+   "model": "claude-haiku-5-5"
   },
   "ex-07-c3-5": {
    "verdict": "backs",
    "quote": "The antibiotic susceptibility testing performed on permafrost isolates suggests that ancient microbes have also acquired resistance to antibiotics",
    "readFrom": "page",
-   "model": "gpt-5.6-luna"
+   "model": "claude-haiku-5-5"
   },
   "ex-09-c3-1": {
    "verdict": "unread",
    "quote": null,
    "readFrom": null,
-   "model": "gpt-5.6-luna"
+   "model": "claude-haiku-5-5"
   },
   "ex-09-c3-2": {
    "verdict": "unread",
    "quote": null,
    "readFrom": null,
-   "model": "gpt-5.6-luna"
+   "model": "claude-haiku-5-5"
   },
   "ex-09-c3-3": {
    "verdict": "unread",
    "quote": null,
    "readFrom": null,
-   "model": "gpt-5.6-luna"
+   "model": "claude-haiku-5-5"
   },
   "ex-09-c3-4": {
    "verdict": "unread",
    "quote": null,
    "readFrom": null,
-   "model": "gpt-5.6-luna"
+   "model": "claude-haiku-5-5"
   },
   "ex-08-c4-1": {
    "verdict": "contradicts",
    "quote": "accuracy of AI in grading the essays, from coursework to exam answers, was “not uniformly high",
    "readFrom": "page",
-   "model": "gpt-5.6-luna"
+   "model": "claude-haiku-5-5"
   },
   "ex-08-c4-2": {
    "verdict": "unread",
    "quote": null,
    "readFrom": null,
-   "model": "gpt-5.6-luna"
+   "model": "claude-haiku-5-5"
   },
   "ex-08-c4-3": {
    "verdict": "topic",
    "quote": null,
    "readFrom": "page",
-   "model": "gpt-5.6-luna"
+   "model": "claude-haiku-5-5"
   },
   "ex-08-c4-4": {
    "verdict": "topic",
    "quote": null,
    "readFrom": "page",
-   "model": "gpt-5.6-luna"
+   "model": "claude-haiku-5-5"
   },
   "ex-08-c4-5": {
    "verdict": "topic",
    "quote": null,
    "readFrom": "abstract",
-   "model": "gpt-5.6-luna"
+   "model": "claude-haiku-5-5"
   }
  }
 }

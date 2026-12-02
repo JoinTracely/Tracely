@@ -135,10 +135,14 @@ for (const { effort, set, groups } of plan) {
       const t0 = Date.now()
       // The judge asks for effort low; this swaps it on its calls only, and
       // keeps the vendor's own error, which the judge's failure hides.
+      // `verifySources` answers with the tier's id; the model that ANSWERED is
+      // the call's own (claude-haiku-5-5), recorded and priced instead.
       let callErr = null
-      const call = async (args) => { try { return await structuredCall({ ...args, effort }) } catch (e) { callErr = e; throw e } }
+      let served = null
+      const call = async (args) => { try { const res = await structuredCall({ ...args, effort }); served = res?.model ?? null; return res } catch (e) { callErr = e; throw e } }
       try {
         const r = PROD ? await judgeOnProd(g) : await verifySources({ claim: g.claim, sources: g.sources, model: MODEL_TIERS.fast, call })
+        if (served) r.model = served
         const usd = r.usage ? costMicroCents(r.model, r.usage) / MICRO_CENTS_PER_USD : 0
         spentUsd += usd
         for (const x of r.receipts ?? []) results[x.id] = { verdict: x.verdict, quote: x.quote ?? null, readFrom: x.readFrom ?? null, model: r.model, ...(g.want ? { claim: g.claim, want: g.want } : {}) }
