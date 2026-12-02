@@ -166,7 +166,45 @@ Cosmetic: the route's log line says `via=openai` (the label defaults to
 `claude-haiku-5-5`. `modelUsed` stays the tier's id (`gpt-5.6-luna`) by design.
 
 One claim is one sample, and luna was not run on it, so neither fault is yet
-known to be Claude's alone.
+known to be Claude's alone. The desktop is set aside for now (Merrick); what
+follows is the extension.
+
+### The extension's lookup, five claims (`lookup-smoke.mjs`)
+
+`/api/sources/stream` with `verify: true`, as the extension looks a claim up
+before flagging it; all five answered by `claude-haiku-5-5`, about 7 cents
+(six web searches and the tokens).
+
+| claim | want | Claude | time |
+|---|---|---|---|
+| Regular exercise lowers the risk of type 2 diabetes. | backed | **backed** (4 read and quoted: Jeon 2007 twice, by DOI and by PubMed; a 2005 review; ScienceDaily) | 13.4 s |
+| According to the CDC, about 38 million Americans have diabetes. | backed | **backed** (CDC, NIDDK, USAFacts, each quote shows 38 or 38.4 million) | 13.6 s |
+| The Great Wall of China is visible from space with the naked eye. | refuted | **refuted** (Universe Today, NBC twice) | 8.3 s |
+| Humans use only 10 percent of their brains. | refuted | **backed: wrong** | 9.1 s |
+| A 2015 Stanford study found that students who take notes by hand remember 40 percent more... | not backed | **unverified** (found Mueller and Oppenheimer 2014, said it has no 40% figure) | 17.4 s |
+
+The miss is the judge, not the search: the search found the right pages, and
+the receipts' verifier (`lib/sourceVerify.js`, VERIFY_SYSTEM, effort low)
+filed MIT McGovern's "the idea that we use 10 percent of our brain is 100
+percent a myth" and Medical News Today's "studies have debunked the myth" as
+`supports`. Production (luna) on the same sentence the same day: `refutes`,
+with the same MIT quote. A writer would see a myth shown as backed by MIT.
+
+### The judge alone: a myth set, and luna's own slip
+
+`harness/judge-claude.mjs` sends fixed lists straight to `verifySources`: five
+myths, each with pages that debunk it (want: contradicts), and each myth's
+true opposite with the same pages (want: backs), so the stance must flip with
+the sentence; plus the 310 judged sources of `eval/goldset` (luna's answers
+with today's judge code: `eval/goldset/runs/2026-10-30-verify-prod-on-*`).
+luna on production, the myth set (`runs/2026-12-02-verify-prod-on-myths.json`):
+**10 of 14 as wanted, 1 harmful**. It filed "Napoleon was close to average
+height for his era, [...] the myth of Napoleon being short" as backing
+"Napoleon Bonaparte was unusually short", the same inversion Claude made on
+the brain myth. The other three misses are `topic` where `backs` was wanted.
+So the inversion is not new with Claude; whether Claude makes it more often
+is what the run measures (Claude at low, as production would run it, and at
+medium).
 
 ## 2026-10-30: the check on production, and a finding copied onto the wrong sentence
 

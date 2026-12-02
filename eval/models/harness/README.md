@@ -72,6 +72,20 @@ Claude app's terminal panel (an agent can read that panel).
    Each line says `ok`, `miss` or `HARM` (a myth backed, a true claim
    refuted), the sources and their quotes, and which model answered. Add
    `--claim "..."` for a sentence of your own.
+
+   **The source judge** (about 30 cents, about 10 minutes): the verifier
+   every lookup runs after its search, on fixed lists, at effort low (what
+   production would run) and medium. Five myths with pages that debunk them,
+   their true opposites with the same pages, and `eval/goldset`'s 310 judged
+   sources, beside luna's answers on the same lists:
+   ```powershell
+   node eval/models/harness/judge-claude.mjs
+   ```
+   Results go to `eval/goldset/runs/<date>-verify-claude-<effort>-on-<set>.json`
+   (committed, like the other runs) and the summary prints at the end. A run
+   that stops resumes when the same line is run again. `--prod` sends the
+   same lists to production's luna instead (no key; the myths cost about a
+   cent).
 5. **Close the window** (the key goes with it). Scoring is free:
    ```powershell
    node eval/models/harness/score.mjs --results eval/models/results/hard --checkset eval/models/checkset-hard.json
