@@ -28,21 +28,50 @@ export const PRICES = {
   'gpt-5.4': { input: 2.50, cached: 0.25, output: 15.00 },
   'gpt-6-astra': { input: 10.00, cached: 1.00, output: 50.00, cacheWrite: 12.50 },
   'gpt-4.1': { input: 2.00, cached: 0.50, output: 8.00 },
-  'gpt-4.1-mini': { input: 0.40, cached: 0.10, output: 1.60 }
+  'gpt-4.1-mini': { input: 0.40, cached: 0.10, output: 1.60 },
+  // Claude, 2026-12-02 (Anthropic's pricing page). `cacheWrite` is the
+  // 5-minute write, the only one server/lib/providers/anthropic.js sends.
+  // Haiku's row is its rate for prompts up to 100K tokens.
+  'claude-haiku-5-5': { input: 0.10, cached: 0.01, output: 0.50, cacheWrite: 0.125 },
+  'claude-sonnet-5-5': { input: 2.00, cached: 0.10, output: 10.00, cacheWrite: 2.50 },
+  'claude-opus-5-5': { input: 4.00, cached: 0.20, output: 20.00, cacheWrite: 5.00 }
 }
 export const NO_EFFORT_MODELS = /^gpt-4\.1/
+
+/* Which server provider a model runs through (server/lib/llm.js PROVIDERS,
+ * chosen by TRACELY_LLM_PROVIDER for the whole process). */
+export const providerOf = (model) => (String(model).startsWith('claude-') ? 'anthropic' : 'openai')
+export const KEY_ENV = { openai: 'OPENAI_API_KEY', anthropic: 'ANTHROPIC_API_KEY' }
 
 export function parseConfig(s) {
   const [model, effort = 'low'] = String(s).split('@')
   if (!PRICES[model]) throw new Error(`unknown model "${model}" (known: ${Object.keys(PRICES).join(', ')})`)
   if (NO_EFFORT_MODELS.test(model) && effort !== 'none') throw new Error(`${model} rejects reasoning.effort — use ${model}@none`)
-  if (!NO_EFFORT_MODELS.test(model) && !['minimal', 'low', 'medium', 'high'].includes(effort)) {
+  // Claude has no "minimal" (the provider would send low and the record would
+  // say minimal); xhigh and max are past what the server ever sends.
+  const efforts = providerOf(model) === 'anthropic' ? ['low', 'medium', 'high'] : ['minimal', 'low', 'medium', 'high']
+  if (!NO_EFFORT_MODELS.test(model) && !efforts.includes(effort)) {
     throw new Error(`effort "${effort}" is not valid for ${model}`)
   }
-  return { id: `${model}@${effort}`, model, effort, effortParam: effort === 'none' ? undefined : effort }
+  return { id: `${model}@${effort}`, model, effort, effortParam: effort === 'none' ? undefined : effort, provider: providerOf(model) }
 }
 
 const priceOf = (model) => PRICES[model] ?? PRICES[String(model).replace(/-\d{4}-\d{2}-\d{2}$/, '')] ?? null
+
+/* Normalised usage from a raw Messages API `usage` block. Anthropic reports
+ * cache reads and writes BESIDE input_tokens; the harness, like the server,
+ * counts both inside `input`. Thinking is inside output_tokens. */
+export function usageFromAnthropic(u = {}) {
+  const cached = u.cache_read_input_tokens ?? 0
+  const cacheWrite = u.cache_creation_input_tokens ?? 0
+  return {
+    input: (u.input_tokens ?? 0) + cached + cacheWrite,
+    cached,
+    cacheWrite,
+    output: u.output_tokens ?? 0,
+    reasoning: u.output_tokens_details?.thinking_tokens ?? 0
+  }
+}
 
 /** Normalised usage from a raw Responses API `usage` block. */
 export function usageFromRaw(u = {}) {
@@ -76,10 +105,12 @@ export function addUsage(a, b) {
 }
 
 /* ── per-call HTTP capture ────────────────────────────────────────────────
- * Wraps globalThis.fetch ONCE. Every request to api.openai.com made inside an
- * `als.run(ctx, …)` is appended to ctx.http with its status, latency, the
- * effort actually sent and the raw usage block. The provider reads the global
- * fetch at call time (providers/openai.js), so production code is untouched. */
+ * Wraps globalThis.fetch ONCE. Every request to api.openai.com or
+ * api.anthropic.com made inside an `als.run(ctx, …)` is appended to ctx.http
+ * with its status, latency, the effort actually sent and the raw usage block.
+ * The providers read the global fetch at call time (server/lib/providers/),
+ * so production code is untouched. A Claude answer that stopped at max_tokens
+ * is recorded as `responseStatus: "incomplete"`, as an OpenAI one is. */
 export const als = new AsyncLocalStorage()
 let installed = false
 export function installFetchCapture() {
@@ -89,12 +120,13 @@ export function installFetchCapture() {
   globalThis.fetch = async function capturingFetch(input, init = {}) {
     const url = typeof input === 'string' ? input : input?.url ?? String(input)
     const ctx = als.getStore()
-    if (!ctx || !url.startsWith('https://api.openai.com/')) return real(input, init)
+    const claude = url.startsWith('https://api.anthropic.com/')
+    if (!ctx || !(claude || url.startsWith('https://api.openai.com/'))) return real(input, init)
     let sent = {}
     try { sent = JSON.parse(init.body) } catch {}
     const rec = {
-      model: sent.model, effortSent: sent.reasoning?.effort ?? null,
-      maxOutputTokens: sent.max_output_tokens ?? null, startedAt: Date.now()
+      model: sent.model, effortSent: (claude ? sent.output_config?.effort : sent.reasoning?.effort) ?? null,
+      maxOutputTokens: (claude ? sent.max_tokens : sent.max_output_tokens) ?? null, startedAt: Date.now()
     }
     ctx.http.push(rec)
     try {
@@ -104,15 +136,20 @@ export function installFetchCapture() {
       rec.latencyMs = Date.now() - rec.startedAt
       let json = {}
       try { json = JSON.parse(text) } catch {}
-      rec.responseStatus = json.status ?? null
-      rec.incomplete = json.incomplete_details ?? null
+      if (claude) {
+        rec.responseStatus = json.stop_reason === 'max_tokens' ? 'incomplete' : json.stop_reason ?? null
+        rec.incomplete = json.stop_reason === 'max_tokens' ? { reason: 'max_tokens' } : null
+      } else {
+        rec.responseStatus = json.status ?? null
+        rec.incomplete = json.incomplete_details ?? null
+      }
       rec.modelEcho = json.model ?? null
       rec.usageRaw = json.usage ?? null
-      rec.usage = usageFromRaw(json.usage ?? {})
+      rec.usage = claude ? usageFromAnthropic(json.usage ?? {}) : usageFromRaw(json.usage ?? {})
       rec.costUSD = costUSD(sent.model, rec.usage) ?? 0
-      if (!res.ok) rec.error = json.error ? { code: json.error.code ?? null, type: json.error.type ?? null, message: String(json.error.message ?? '').slice(0, 300) } : { message: text.slice(0, 300) }
+      if (!res.ok) rec.error = json.error ? { code: json.error.code ?? json.error.details?.error_code ?? null, type: json.error.type ?? null, message: String(json.error.message ?? '').slice(0, 300) } : { message: text.slice(0, 300) }
       // Raw model text (pre-parse), so a verdict changed by post-processing can be audited.
-      if (res.ok) rec.outputText = extractText(json)
+      if (res.ok) rec.outputText = claude ? claudeText(json) : extractText(json)
       return new Response(text, { status: res.status, statusText: res.statusText, headers: res.headers })
     } catch (err) {
       rec.status = 0
@@ -131,6 +168,9 @@ function extractText(json) {
   for (const item of json.output ?? []) for (const part of item.content ?? []) if (part.type === 'output_text') t += part.text ?? ''
   return t
 }
+
+// Every text block of a Messages API answer, in order (thinking blocks left out).
+const claudeText = (json) => (json.content ?? []).filter((b) => b?.type === 'text').map((b) => b.text ?? '').join('')
 
 /* ── global spend ledger ──────────────────────────────────────────────────
  * Append-only JSONL shared by every run.mjs process:

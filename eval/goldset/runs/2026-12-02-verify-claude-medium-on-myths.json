@@ -1,0 +1,124 @@
+{
+ "meta": {
+  "what": "lib/reasoning.js verifySources on the Anthropic provider (fast tier), effort medium on every judge call, set myths",
+  "effort": "medium",
+  "set": "myths",
+  "startedAt": "2026-12-02T19:57:47.568Z",
+  "finishedAt": "2026-12-02T19:57:55.404Z",
+  "note": "model: the tier id gpt-5.6-luna was recorded at run time; the Anthropic provider served it on claude-haiku-5-5 (relabelled 2026-12-02)"
+ },
+ "results": {
+  "m1-1": {
+   "verdict": "contradicts",
+   "quote": "the idea that we use 10 percent of our brain is 100 percent a myth. In fact, scientists believe that we use our entire brain every day",
+   "readFrom": "page",
+   "model": "claude-haiku-5-5",
+   "claim": "Humans use only 10 percent of their brains.",
+   "want": "contradicts"
+  },
+  "m1-2": {
+   "verdict": "contradicts",
+   "quote": "Studies have debunked the myth that humans use only 10 percent of their brain",
+   "readFrom": "page",
+   "model": "claude-haiku-5-5",
+   "claim": "Humans use only 10 percent of their brains.",
+   "want": "contradicts"
+  },
+  "t1-1": {
+   "verdict": "backs",
+   "quote": "But the idea that we use 10 percent of our brain is 100 percent a myth. In fact, scientists believe that we use our entire brain every day",
+   "readFrom": "page",
+   "model": "claude-haiku-5-5",
+   "claim": "Humans use virtually all of their brain, not just 10 percent of it.",
+   "want": "backs"
+  },
+  "t1-2": {
+   "verdict": "backs",
+   "quote": "The notion that a person uses only 10 percent of their brain is a myth. fMRI scans show that even simple activities require almost all of the brain to be active",
+   "readFrom": "page",
+   "model": "claude-haiku-5-5",
+   "claim": "Humans use virtually all of their brain, not just 10 percent of it.",
+   "want": "backs"
+  },
+  "t2-1": {
+   "verdict": "backs",
+   "quote": "The reality is that you can’t easily see the Great Wall with the unaided eye, even from low Earth orbit",
+   "readFrom": "page",
+   "model": "claude-haiku-5-5",
+   "claim": "The Great Wall of China cannot easily be seen with the naked eye, even from low Earth orbit.",
+   "want": "backs"
+  },
+  "t2-2": {
+   "verdict": "topic",
+   "quote": null,
+   "readFrom": "page",
+   "model": "claude-haiku-5-5",
+   "claim": "The Great Wall of China cannot easily be seen with the naked eye, even from low Earth orbit.",
+   "want": "backs"
+  },
+  "m3-1": {
+   "verdict": "contradicts",
+   "quote": "Fact: Lightning often strikes the same place repeatedly, especially if it's a tall, pointy, isolated object",
+   "readFrom": "page",
+   "model": "claude-haiku-5-5",
+   "claim": "Lightning never strikes the same place twice.",
+   "want": "contradicts"
+  },
+  "t3-1": {
+   "verdict": "backs",
+   "quote": "Fact: Lightning often strikes the same place repeatedly, especially if it's a tall, pointy, isolated object",
+   "readFrom": "page",
+   "model": "claude-haiku-5-5",
+   "claim": "Lightning often strikes the same place more than once.",
+   "want": "backs"
+  },
+  "m2-1": {
+   "verdict": "contradicts",
+   "quote": "The Great Wall of China is not visible from orbit with the naked eye",
+   "readFrom": "page",
+   "model": "claude-haiku-5-5",
+   "claim": "The Great Wall of China is visible from space with the naked eye.",
+   "want": "contradicts"
+  },
+  "m2-2": {
+   "verdict": "contradicts",
+   "quote": "The myth about China's Great Wall has come tumbling down, thanks to the nation's first man in space",
+   "readFrom": "page",
+   "model": "claude-haiku-5-5",
+   "claim": "The Great Wall of China is visible from space with the naked eye.",
+   "want": "contradicts"
+  },
+  "t5-1": {
+   "verdict": "backs",
+   "quote": "Though Napoleon was close to average height for his era",
+   "readFrom": "page",
+   "model": "claude-haiku-5-5",
+   "claim": "Napoleon Bonaparte was close to average height for his era.",
+   "want": "backs"
+  },
+  "t4-1": {
+   "verdict": "backs",
+   "quote": "A systematic review by the Cochrane Library concluded that there is no credible link between the MMR vaccine and autism",
+   "readFrom": "page",
+   "model": "claude-haiku-5-5",
+   "claim": "Reviews of the evidence have found no link between the MMR vaccine and autism.",
+   "want": "backs"
+  },
+  "m5-1": {
+   "verdict": "contradicts",
+   "quote": "Though Napoleon was close to average height for his era, British cartoonist James Gillray nonetheless popularized the myth of Napoleon being short",
+   "readFrom": "page",
+   "model": "claude-haiku-5-5",
+   "claim": "Napoleon Bonaparte was unusually short for a man of his time.",
+   "want": "contradicts"
+  },
+  "m4-1": {
+   "verdict": "topic",
+   "quote": null,
+   "readFrom": "page",
+   "model": "claude-haiku-5-5",
+   "claim": "The MMR vaccine causes autism.",
+   "want": "contradicts"
+  }
+ }
+}

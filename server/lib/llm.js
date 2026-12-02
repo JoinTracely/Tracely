@@ -7,9 +7,11 @@
  * vendor-specific parts — request body, transport, error envelope, reading
  * text / citations / usage back — to the active provider in lib/providers/.
  *
- * OpenAI is the only provider registered, and it serves every call. The seam
- * exists so that moving to another vendor is a new file in lib/providers/ plus
- * TRACELY_LLM_PROVIDER, rather than an edit to every checker. The Responses
+ * OpenAI serves every call. Anthropic is registered beside it (2026-12-02,
+ * lib/providers/anthropic.js) so Claude can be measured, and serves nothing
+ * unless TRACELY_LLM_PROVIDER=anthropic. The seam exists so that moving to
+ * another vendor is a new file in lib/providers/ plus TRACELY_LLM_PROVIDER,
+ * rather than an edit to every checker. The Responses
  * API is still spoken over plain fetch with no SDK, which is why this server
  * has ZERO runtime dependencies.
  *
@@ -20,6 +22,7 @@
  */
 import { CheckError } from "./errors.js";
 import { openai } from "./providers/openai.js";
+import { anthropic } from "./providers/anthropic.js";
 
 /* MODEL TIERS — the only place model IDs appear on the server.
  *
@@ -107,11 +110,12 @@ export const chooseModel = (m) => (ALLOWED_MODELS.has(m) ? m : DEFAULT_MODEL);
  * Registered by name. TRACELY_LLM_PROVIDER picks one, read at CALL time
  * rather than import time because server.js re-reads .env while it runs
  * (loadEnvFile), and a value pasted in mid-session has to take effect the way
- * the API key does. Unset means OpenAI, which is the only thing registered —
- * so today the variable can only ever select the one provider, or be a typo,
- * and a typo fails loudly on the first call instead of silently falling back
- * to a vendor nobody chose. */
-const PROVIDERS = { openai };
+ * the API key does. Unset means OpenAI. A typo fails loudly on the first call
+ * instead of silently falling back to a vendor nobody chose. `anthropic`
+ * (2026-12-02) is for measuring Claude: it is not live anywhere, and serving
+ * users from it first needs the eval, PRIVACY.md and the website's copies
+ * to name it. */
+const PROVIDERS = { openai, anthropic };
 
 function provider() {
   const name = (process.env.TRACELY_LLM_PROVIDER ?? "").trim().toLowerCase() || "openai";
@@ -214,7 +218,7 @@ async function post(p, body, { timeoutMs = 120_000 } = {}) {
     // every output token it allowed, and every search it allowed. tagFailure
     // reads it; the central handler charges it like any billed failure.
     if (err instanceof CheckError && err.kind === "timeout" && !err.timedOutUsage) {
-      Object.defineProperty(err, "timedOutUsage", { value: worstUsageOf(body), enumerable: false, configurable: true });
+      Object.defineProperty(err, "timedOutUsage", { value: worstUsageOf(body, p), enumerable: false, configurable: true });
     }
     throw err;
   }
@@ -222,15 +226,19 @@ async function post(p, body, { timeoutMs = 120_000 } = {}) {
 
 /* The most a request body could be billed (post above): input and output in
  * tokens, priced as cold cache writes like every reservation, plus its web
- * searches. Over-counting is the safe direction for a spend cap. */
+ * searches. Over-counting is the safe direction for a spend cap. The fields
+ * are OpenAI's unless the provider reads its own body (`limitsOf`). */
 const PAGES_PER_SEARCH_TOKENS = 12_000; // what one search reads back as input, the allowance WORST_CALL uses
-function worstUsageOf(body) {
-  const searching = Array.isArray(body?.tools) && body.tools.some((t) => t?.type === "web_search");
-  const searches = searching ? Number(body?.max_tool_calls) || 3 : 0;
-  const input = Buffer.byteLength(JSON.stringify({ instructions: body?.instructions, input: body?.input }), "utf8") + searches * PAGES_PER_SEARCH_TOKENS;
+function worstUsageOf(body, p = null) {
+  const limits = typeof p?.limitsOf === "function" ? p.limitsOf(body) : {
+    prompt: { instructions: body?.instructions, input: body?.input },
+    maxOutput: body?.max_output_tokens,
+    searches: Array.isArray(body?.tools) && body.tools.some((t) => t?.type === "web_search") ? Number(body?.max_tool_calls) || 3 : 0,
+  };
+  const input = Buffer.byteLength(JSON.stringify(limits.prompt), "utf8") + limits.searches * PAGES_PER_SEARCH_TOKENS;
   return {
-    usage: { input, cacheWrite: input, output: Number(body?.max_output_tokens) || 16_000, cached: 0 },
-    webSearchCalls: searches,
+    usage: { input, cacheWrite: input, output: Number(limits.maxOutput) || 16_000, cached: 0 },
+    webSearchCalls: limits.searches,
   };
 }
 

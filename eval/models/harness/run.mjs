@@ -4,9 +4,12 @@
 //
 //   OPENAI_API_KEY=... node eval/models/harness/run.mjs --configs gpt-5.6-luna@medium,gpt-6-astra@low \
 //       --tasks check,critique --reps 2   # results land in eval/models/results/ (gitignored)
+//   ANTHROPIC_API_KEY=... node eval/models/harness/run.mjs --configs claude-haiku-5-5@medium,claude-sonnet-5-5@low --reps 2
 //
 // Options
-//   --configs a,b | all       model@effort list ("none" = no reasoning param)
+//   --configs a,b | all       model@effort list ("none" = no reasoning param). A
+//                             claude-* model runs through the server's Anthropic
+//                             provider; one run is all OpenAI or all Claude.
 //   --tasks check,critique    default both
 //   --reps N                  repetitions per item (default 1)
 //   --out PATH                result file; "<config>" / "{config}" is replaced by
@@ -30,7 +33,7 @@ import { existsSync, mkdirSync, readFileSync } from 'node:fs'
 import { dirname, isAbsolute, join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import {
-  LEDGER, MODELS_DIR, REPO, RESULTS, PRICES, SPEND_CAP_USD, addUsage, als, installFetchCapture, ledgerSpent,
+  KEY_ENV, LEDGER, MODELS_DIR, REPO, RESULTS, PRICES, SPEND_CAP_USD, addUsage, als, installFetchCapture, ledgerSpent,
   parseConfig, reserve, settle, writeJsonAtomic
 } from './lib/core.mjs'
 
@@ -58,7 +61,13 @@ const outFor = (cfg) => {
   return isAbsolute(p) ? p : join(process.cwd(), p)
 }
 if (configs.length > 1 && !/<config>|\{config\}/.test(outTpl)) { console.error('--out must contain <config> when running several configs'); process.exit(2) }
-if (!dry && !process.env.OPENAI_API_KEY) { console.error('OPENAI_API_KEY not set'); process.exit(2) }
+/* The server reads TRACELY_LLM_PROVIDER at call time, for the whole process,
+ * so one run measures one provider. Set here, before any call. */
+const providers = [...new Set(configs.map((c) => c.provider))]
+if (providers.length > 1) { console.error('run the Claude configs and the OpenAI configs separately: the provider is process-wide'); process.exit(2) }
+const provider = providers[0]
+process.env.TRACELY_LLM_PROVIDER = provider
+if (!dry && !process.env[KEY_ENV[provider]]) { console.error(`${KEY_ENV[provider]} not set`); process.exit(2) }
 if (!dry) mkdirSync(dirname(LEDGER), { recursive: true })
 
 /* A candidate that is not one of the server's tiers would be coerced to the

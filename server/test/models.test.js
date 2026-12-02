@@ -316,6 +316,7 @@ test("the extension cannot call OpenAI directly", () => {
  */
 import { MODEL_PRICES as SHARED_PRICES, priceFor } from "../shared/prices.js";
 import { MODEL_PRICES as LLM_PRICES } from "../lib/llm.js";
+import { CLAUDE_FOR_TIER } from "../lib/providers/anthropic.js";
 
 const PUBLIC = path.join(HERE, "..", "public");
 const readPublic = (f) => readFileSync(path.join(PUBLIC, f), "utf8");
@@ -325,12 +326,18 @@ test("there is exactly one price table, and it prices every tier", () => {
   assert.equal(LLM_PRICES, SHARED_PRICES, "lib/llm.js must re-export shared/prices.js, not keep its own copy");
   // A superset of the tiers: a retired model keeps its row (gpt-5.6-terra, the
   // old balanced) so usage recorded before the 2026-09-21 plan policy still
-  // prices. Any row beyond the tiers must be such a retired id, never a model
-  // the server could be talked into running.
+  // prices. Any row beyond the tiers must be such a retired id, or the model
+  // another provider runs a tier on (lib/providers/anthropic.js, which a
+  // client can never name: chooseModel admits only the tier ids). Never a
+  // model the server could be talked into running.
+  const providerIds = new Set(Object.values(CLAUDE_FOR_TIER));
   for (const id of Object.values(MODEL_TIERS)) assert.ok(Object.hasOwn(SHARED_PRICES, id), `${id} is unpriced`);
+  for (const id of providerIds) assert.ok(Object.hasOwn(SHARED_PRICES, id), `${id} is unpriced`);
   for (const id of Object.keys(SHARED_PRICES)) {
-    assert.ok(ALLOWED_MODELS.has(id) || Object.hasOwn(LEGACY_MODEL_TIER, id), `${id} is priced but is neither a tier nor retired`);
+    assert.ok(ALLOWED_MODELS.has(id) || Object.hasOwn(LEGACY_MODEL_TIER, id) || providerIds.has(id), `${id} is priced but is neither a tier, retired, nor a provider's tier model`);
+    assert.ok(!providerIds.has(id) || !ALLOWED_MODELS.has(id), `${id} is a provider's model and must never be a wire id`);
   }
+  assert.deepEqual(Object.keys(CLAUDE_FOR_TIER).sort(), Object.keys(MODEL_TIERS).sort(), "the Claude provider must run every tier");
   assert.ok(Object.hasOwn(SHARED_PRICES, "gpt-5.6-terra"), "terra's row stays so historical usage prices");
   assert.ok(!ALLOWED_MODELS.has("gpt-5.6-terra"), "terra is retired: priced, never served");
   // The API echoes dated snapshots back as `model`; the meter must still price them.
@@ -343,7 +350,7 @@ test("every tier is priced with its cache-write rate", () => {
   // (usage.input_tokens_details.cache_write_tokens). A tier without a
   // cacheWrite price is billed at its input rate — an under-count on every
   // cold call — so adding one without it must be a decision, not an omission.
-  for (const id of Object.values(MODEL_TIERS)) {
+  for (const id of [...Object.values(MODEL_TIERS), ...Object.values(CLAUDE_FOR_TIER)]) {
     const p = SHARED_PRICES[id];
     assert.ok(Number.isFinite(p.cacheWrite) && p.cacheWrite >= p.input, `${id} has no cacheWrite price`);
   }

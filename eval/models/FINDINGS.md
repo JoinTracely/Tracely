@@ -53,6 +53,197 @@ on subtle claims; retired ids from old builds are translated to their tier
 (`usage.input_tokens_details.cache_write_tokens`, 1.25x input on all three
 models); the free check cap stays 400.
 
+## 2026-12-02: Claude (Haiku 5.5, Sonnet 5.5) on the check and the critique
+
+The first Claude run, through the server's Anthropic provider
+(`lib/providers/anthropic.js`, off in production) and the same harness:
+`checkset` and `critique-inputs`, 2 reps, 62 calls a config, all 248 `ok`.
+Merrick ran it in his own terminal with a parent's key; $0.55 in all, Sonnet
+$0.41 of it. No OpenAI config ran beside it, so luna's rows are its earlier
+runs: 110/110 on 2026-09-21, 98% locally on 2026-10-01, and 98 of 99 on
+production on 2026-10-30 (1 critical, 2/24 needs-citation missed; above).
+
+### Check (110 judgements per config)
+
+| config | strict | critical | false alarms | false missed | needs-citation missed | same verdict both reps | ¢/call (11 sentences) | p50 / p90 |
+|---|---|---|---|---|---|---|---|---|
+| claude-haiku-5-5@low | 89% | 6 | 1/52 | 4/24 | 7/24 | 43/55 | 0.093 | 5.0 / 5.9 s |
+| **claude-haiku-5-5@medium** | **98% (108/110)** | **0** | **0/52** | **0/24** | **2/24** | **54/55** | **0.126** | **5.9 / 7.2 s** |
+| claude-haiku-5-5@high | 97% | 0 | 0/52 | 0/24 | 3/24 | 54/55 | 0.150 | 6.8 / 8.3 s |
+| claude-sonnet-5-5@low | 95% | 2 | 4/52 | 0/24 | 1/24 | 53/55 | 1.515 | 4.3 / 5.0 s |
+
+Haiku@medium's only miss is e5s10 in both reps: *Nineteen Eighty-Four*
+topping Amazon's list after "alternative facts" (true, dated, no source)
+passed as accurate instead of needing a citation. Sonnet missed it once too,
+called a common-knowledge sentence (e1s10) questionable in both reps, and a
+cited one (e5s09) false once. Effort behaves as it did on luna: low is
+clearly worse at the check, and high buys nothing over medium.
+
+### Critique (52 judgements per config)
+
+| config | acceptable | fabricated caught | real citation called fabricated | ¢/call | p50 |
+|---|---|---|---|---|---|
+| claude-haiku-5-5@low | 47/52 | 14/14 | 0/36 | 0.046 | 3.4 s |
+| claude-haiku-5-5@medium | 47/52 | 14/14 | 0/36 | 0.061 | 5.2 s |
+| claude-haiku-5-5@high | 45/52 | 14/14 | 0/36 | 0.085 | 7.2 s |
+| **claude-sonnet-5-5@low** | **49/52** | 14/14 | 0/36 | 0.498 | 3.1 s |
+
+luna@low (fast's critique) was 48/52 at about 0.05-0.13¢ a call, and astra@low
+48/52 at about 1.6-5.4¢ a call (a sixth of the per-pass figures below).
+
+### What it says
+
+- **Haiku 5.5 at medium matches luna's recent checks, not its September
+  110/110**, which luna itself has not repeated (98% on 2026-10-01 and on
+  production). It made no critical error, costs about 12% less per call than
+  luna@medium's cold 0.144¢, and is faster (p50 5.9 s against 7.8 s). Claude's
+  prompt runs to more tokens, so the cost gap is far smaller than the price
+  table's half.
+- **On the critique Haiku@low is luna@low's equal** (47 vs 48 of 52, every
+  fabrication caught, no real citation accused).
+- **Sonnet 5.5 at low is the best critique measured** (49/52) at a third to a
+  tenth of astra's price, but a worse check than astra (95% with 2 critical
+  against 98%).
+- **Not yet a decision.** The hard set is where luna slipped (92% on
+  production), so Haiku@medium needs `checkset-hard`, `-narrative` and
+  `-long` before anything changes. Results are in `results/` (gitignored).
+
+### The hard, narrative and long sets (Haiku 5.5 at medium)
+
+Run the same day, 18 calls, 3.6 cents. luna@medium's rows are the
+2026-10-01 local run and the 2026-10-30 production run (the next section).
+
+| set | Haiku@medium | luna, 2026-10-01 (local) | luna, 2026-10-30 (production) |
+|---|---|---|---|
+| checkset-hard (140) | **98%, 1 critical**, 1/58 false alarms, 2/22 NC missed; 0.151¢, p50 6.8 s | 96%, 2 critical, 0/58 | 92%, 7 critical, 4/58, 6/22; 0.188¢, p50 10.8 s |
+| checkset-narrative (39) | 92% (96% with partials), 0 critical, 0/36, **3/3 NC missed**; 0.073¢, p50 3.5 s | 100% | 100%; 0.088¢, p50 4.5 s |
+| checkset-long (120) | 100%, 0 critical, 0/51, 0/30; 0.509¢, p50 8.4 s | — | 100%; 0.531¢, p50 11.8 s |
+
+Production's latencies include the network and the server, so the p50s
+compare loosely.
+
+- **Hard: luna's known misses are gone.** h2s09 (1,274 measles cases, true)
+  asked for a citation instead of being held false; h5s07 asked for one too;
+  h4s08 (the copied von Braun finding) was accurate in both reps. h1s07 (the
+  HTC Dream's month) still passed without a citation, both reps.
+- **One new critical error, once in two reps:** h6s10, a true sentence
+  citing the 2019 CBO report (1.3 million lifted out of poverty), called false
+  with "the 1.3 million figure is the job-loss estimate; the CBO poverty
+  reduction estimate was about 900,000". That mixes the 2019 report (1.3
+  million for both) with the 2021 one (about 900,000 out of poverty). A
+  student with a correct, cited sentence would be told it is wrong.
+- **Narrative: one sentence missed in every rep.** n1s10, an unattributed
+  quotation ("Old soldiers never die; they just fade away"), passed as
+  accurate where luna asked for a citation. Not critical (the sentence is
+  true), but it is the same lean as e5s10 on `checkset`: Haiku asks for a
+  citation a little less often on quotes and dated facts.
+### Two real lookups (`harness/lookup-smoke.mjs`)
+
+One claim, "Regular exercise lowers the risk of type 2 diabetes.", on a local
+server with the Anthropic provider; both routes 200. Prices at `lib/core.mjs`
+plus $10 per 1,000 searches.
+
+| route | time | searches | cost | answer |
+|---|---|---|---|---|
+| `/api/sources` (extension) | 11.3 s | 1 | about 1.3¢ | 4 journal sources, all real and on point (Jeon 2007 *Diabetes Care*, InterAct 2012 *Diabetologia*, Smith 2016 *Diabetologia*, a 2005 *J Appl Physiol* review); 3 verified with an exact abstract quote, 1 left unverified |
+| `/api/find-sources` (desktop) | 13.9 s | 4 | about 4.6¢ | WHO, CDC, ADA, UCL and NICHD pages, each `supports` line accurate; the claim problem (association, not shown causation) is right |
+
+Two faults, both in `/api/find-sources`:
+
+- **A figure the cited source does not give.** `revisedClaim`: "...and the
+  WHO estimates it reduces diabetes risk by about 17%." The WHO fact sheet it
+  cites lists incident type 2 diabetes among the benefits but has no such
+  figure (fetched 2026-12-02; its only percentages are 31%, 86%, 20-30% and
+  35%, none about diabetes). The answer's own `note` says the sizes disagree
+  and to "pick one figure and cite it, or leave the number out", then the
+  rewrite puts one in. This is the error Tracely exists to catch.
+- **Internal search indexes in user text.** The `note` says "(index 34-2 and
+  38-1 in the search results)": Anthropic's numbering of search results,
+  meaningless to a student.
+
+Cosmetic: the route's log line says `via=openai` (the label defaults to
+"openai" for the model's own search); the `model` field and usage show
+`claude-haiku-5-5`. `modelUsed` stays the tier's id (`gpt-5.6-luna`) by design.
+
+One claim is one sample, and luna was not run on it, so neither fault is yet
+known to be Claude's alone. The desktop is set aside for now (Merrick); what
+follows is the extension.
+
+### The extension's lookup, five claims (`lookup-smoke.mjs`)
+
+`/api/sources/stream` with `verify: true`, as the extension looks a claim up
+before flagging it; all five answered by `claude-haiku-5-5`, about 7 cents
+(six web searches and the tokens).
+
+| claim | want | Claude | time |
+|---|---|---|---|
+| Regular exercise lowers the risk of type 2 diabetes. | backed | **backed** (4 read and quoted: Jeon 2007 twice, by DOI and by PubMed; a 2005 review; ScienceDaily) | 13.4 s |
+| According to the CDC, about 38 million Americans have diabetes. | backed | **backed** (CDC, NIDDK, USAFacts, each quote shows 38 or 38.4 million) | 13.6 s |
+| The Great Wall of China is visible from space with the naked eye. | refuted | **refuted** (Universe Today, NBC twice) | 8.3 s |
+| Humans use only 10 percent of their brains. | refuted | **backed: wrong** | 9.1 s |
+| A 2015 Stanford study found that students who take notes by hand remember 40 percent more... | not backed | **unverified** (found Mueller and Oppenheimer 2014, said it has no 40% figure) | 17.4 s |
+
+The miss is the judge, not the search: the search found the right pages, and
+the receipts' verifier (`lib/sourceVerify.js`, VERIFY_SYSTEM, effort low)
+filed MIT McGovern's "the idea that we use 10 percent of our brain is 100
+percent a myth" and Medical News Today's "studies have debunked the myth" as
+`supports`. Production (luna) on the same sentence the same day: `refutes`,
+with the same MIT quote. A writer would see a myth shown as backed by MIT.
+
+### The judge alone: a myth set, and luna's own slip
+
+`harness/judge-claude.mjs` sends fixed lists straight to `verifySources`: five
+myths, each with pages that debunk it (want: contradicts), and each myth's
+true opposite with the same pages (want: backs), so the stance must flip with
+the sentence; plus the 310 judged sources of `eval/goldset` (luna's answers
+with today's judge code: `eval/goldset/runs/2026-10-30-verify-prod-on-*`).
+luna on production, the myth set (`runs/2026-12-02-verify-prod-on-myths.json`):
+**10 of 14 as wanted, 1 harmful**. It filed "Napoleon was close to average
+height for his era, [...] the myth of Napoleon being short" as backing
+"Napoleon Bonaparte was unusually short", the same inversion Claude made on
+the brain myth. The other three misses are `topic` where `backs` was wanted.
+So the inversion is not new with Claude; whether Claude makes it more often
+is what the run measures (Claude at low, as production would run it, and at
+medium).
+
+Claude's run, the same day (`runs/2026-12-02-verify-claude-{low,medium}-on-*`,
+Haiku 5.5 through the provider, pages read from Merrick's machine; luna's
+310 were read from the server on 2026-10-30, so the fair rows are the sources
+both runs read):
+
+| | luna | Claude low | Claude medium |
+|---|---|---|---|
+| myth set: as wanted (14) | 10 | **13** | **13** |
+| myth set: harmful | 1 (Napoleon) | **0** | **0** |
+| 310 sources, read by both: the judges' "backs" accepted | 34 of 57 / 58 | **24 of 57** | **28 of 58** |
+| ...its own "backs" the judges agree with | 34 of 49 (69%) | 24 of 35 (69%) | 28 of 40 (70%) |
+| claims (of 72) with a backing source the judges agree with | 19 | 15 | 15 |
+| a "backs" where the judges say contradicts | 0 | 0 | 1 |
+
+On the fixed myth list Claude filed the brain myth `contradicts` at both
+efforts, from the same MIT page it had called backing in the live lookup: that
+inversion was one bad call, not a rule, like luna's Napoleon. Its one myth miss
+is `topic` for "The MMR vaccine causes autism" against Wikipedia's "Vaccines
+and autism".
+
+### What it says, all of it
+
+- **The check:** Haiku 5.5 at medium is luna's equal or better (98% on
+  `checkset`, 98% with 1 critical on the hard set against luna's 96%/2 and
+  92%/7, 100% on long), about 12% cheaper per call and faster; it asks for a
+  citation a little less often (e5s10, n1s10).
+- **The lookup's judge:** as precise as luna (about 70% of its "backs" are
+  right) but it accepts **about 30% fewer good sources at low** (24 against
+  34) and 18% fewer at medium. In the extension a lookup that ends with no
+  backing source tells the writer "nothing backs it. It may be made up", so
+  fewer accepted sources means more true sentences flagged that way. That is
+  the kind of accuracy drop the owner ruled out for any cost cut.
+- **The money is small:** a check is about 12% cheaper; a lookup is mostly the
+  web search fee, the same $10 per 1,000 on both.
+- **Recommended: do not switch; luna stays.** The provider is worth keeping
+  as an off-by-default backup: on 2026-12-02 OpenAI refused the key and every
+  check failed until a new one was deployed.
+
 ## 2026-10-30: the check on production, and a finding copied onto the wrong sentence
 
 `run-prod.mjs`, all four sets at their usual reps, against production

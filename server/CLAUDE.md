@@ -161,9 +161,23 @@ is the whole toolchain, and it also runs the extension's tests (`test/ext-*`).
   names the other.
 - **The provider is a seam.** `lib/llm.js` is a facade; everything
   OpenAI-specific is in `lib/providers/openai.js`, selected by
-  `TRACELY_LLM_PROVIDER` (only `openai` is registered). Every error message on
+  `TRACELY_LLM_PROVIDER` (unset is `openai`). Every error message on
   that path reaches the shipped extension verbatim — reword nothing there
   without an extension release in mind.
+  **`anthropic` is registered too (2026-12-02, `lib/providers/anthropic.js`),
+  an outage backup that serves nothing unless selected.** Each tier runs
+  on a Claude model (`CLAUDE_FOR_TIER`: Haiku 5.5 fast, Sonnet 5.5
+  thorough), priced in `shared/prices.js`. Its header lists what it bridges
+  rather than maps: a web search that must answer JSON is asked for it in
+  the prompt, and the desktop's forced search is checked after the answer,
+  not forced. Measured 2026-12-02 (`eval/models/FINDINGS.md`): Haiku 5.5
+  equals luna on the check, but the lookup's source judge accepts about 30%
+  fewer good sources, so luna stays primary. To serve from it (an OpenAI
+  outage): PRIVACY.md and the website's copies must name Anthropic first;
+  then `ANTHROPIC_API_KEY` and `TRACELY_LLM_PROVIDER=anthropic` in Railway
+  and Deploy; undo by deleting the second and Deploy. `chargeCall`'s
+  thorough check matches the wire id, so for a Claude answer it relies on
+  `gate.thoroughHold`, which every hosted thorough call takes.
 
 ## Two products on one server: keep them apart
 

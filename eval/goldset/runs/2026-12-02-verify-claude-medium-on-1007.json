@@ -1,0 +1,942 @@
+{
+ "meta": {
+  "what": "lib/reasoning.js verifySources on the Anthropic provider (fast tier), effort medium on every judge call, set 1007",
+  "effort": "medium",
+  "set": "1007",
+  "startedAt": "2026-12-02T19:57:55.405Z",
+  "finishedAt": "2026-12-02T19:58:34.728Z",
+  "note": "model: the tier id gpt-5.6-luna was recorded at run time; the Anthropic provider served it on claude-haiku-5-5 (relabelled 2026-12-02)"
+ },
+ "results": {
+  "ex-01-c4-1": {
+   "verdict": "topic",
+   "quote": null,
+   "readFrom": "page",
+   "model": "claude-haiku-5-5"
+  },
+  "ex-01-c4-2": {
+   "verdict": "topic",
+   "quote": null,
+   "readFrom": "page",
+   "model": "claude-haiku-5-5"
+  },
+  "ex-01-c4-3": {
+   "verdict": "topic",
+   "quote": null,
+   "readFrom": "page",
+   "model": "claude-haiku-5-5"
+  },
+  "ex-01-c4-4": {
+   "verdict": "topic",
+   "quote": null,
+   "readFrom": "page",
+   "model": "claude-haiku-5-5"
+  },
+  "ex-01-c4-5": {
+   "verdict": "topic",
+   "quote": null,
+   "readFrom": "page",
+   "model": "claude-haiku-5-5"
+  },
+  "ex-01-c2-1": {
+   "verdict": "topic",
+   "quote": null,
+   "readFrom": "page",
+   "model": "claude-haiku-5-5"
+  },
+  "ex-01-c2-2": {
+   "verdict": "unread",
+   "quote": null,
+   "readFrom": null,
+   "model": "claude-haiku-5-5"
+  },
+  "ex-01-c2-3": {
+   "verdict": "unread",
+   "quote": null,
+   "readFrom": null,
+   "model": "claude-haiku-5-5"
+  },
+  "ex-01-c2-4": {
+   "verdict": "unread",
+   "quote": null,
+   "readFrom": null,
+   "model": "claude-haiku-5-5"
+  },
+  "ex-01-c2-5": {
+   "verdict": "topic",
+   "quote": null,
+   "readFrom": "page",
+   "model": "claude-haiku-5-5"
+  },
+  "ex-01-c1-1": {
+   "verdict": "topic",
+   "quote": null,
+   "readFrom": "page",
+   "model": "claude-haiku-5-5"
+  },
+  "ex-01-c1-2": {
+   "verdict": "topic",
+   "quote": null,
+   "readFrom": "abstract",
+   "model": "claude-haiku-5-5"
+  },
+  "ex-01-c1-3": {
+   "verdict": "topic",
+   "quote": null,
+   "readFrom": "page",
+   "model": "claude-haiku-5-5"
+  },
+  "ex-01-c5-1": {
+   "verdict": "topic",
+   "quote": null,
+   "readFrom": "page",
+   "model": "claude-haiku-5-5"
+  },
+  "ex-01-c5-2": {
+   "verdict": "topic",
+   "quote": null,
+   "readFrom": "page",
+   "model": "claude-haiku-5-5"
+  },
+  "ex-01-c5-3": {
+   "verdict": "topic",
+   "quote": null,
+   "readFrom": "abstract",
+   "model": "claude-haiku-5-5"
+  },
+  "ex-01-c5-4": {
+   "verdict": "unread",
+   "quote": null,
+   "readFrom": null,
+   "model": "claude-haiku-5-5"
+  },
+  "ex-01-c5-5": {
+   "verdict": "topic",
+   "quote": null,
+   "readFrom": "page",
+   "model": "claude-haiku-5-5"
+  },
+  "ex-01-c3-1": {
+   "verdict": "backs",
+   "quote": "resulted in meaningful increases in sleep time",
+   "readFrom": "page",
+   "model": "claude-haiku-5-5"
+  },
+  "ex-01-c3-2": {
+   "verdict": "unread",
+   "quote": null,
+   "readFrom": null,
+   "model": "claude-haiku-5-5"
+  },
+  "ex-01-c3-3": {
+   "verdict": "unread",
+   "quote": null,
+   "readFrom": null,
+   "model": "claude-haiku-5-5"
+  },
+  "ex-01-c3-4": {
+   "verdict": "backs",
+   "quote": "found a reduction in crashes in 16 to 18-year-old drivers when a 50-minute delay was implemented in high school start times",
+   "readFrom": "page",
+   "model": "claude-haiku-5-5"
+  },
+  "ex-03-c1-1": {
+   "verdict": "unread",
+   "quote": null,
+   "readFrom": null,
+   "model": "claude-haiku-5-5"
+  },
+  "ex-03-c1-2": {
+   "verdict": "unread",
+   "quote": null,
+   "readFrom": null,
+   "model": "claude-haiku-5-5"
+  },
+  "ex-03-c1-3": {
+   "verdict": "unread",
+   "quote": null,
+   "readFrom": null,
+   "model": "claude-haiku-5-5"
+  },
+  "ex-02-c1-1": {
+   "verdict": "backs",
+   "quote": "Home working led to a 13% performance increase, of which 9% was from working more minutes per shift (fewer breaks and sick days",
+   "readFrom": "abstract",
+   "model": "claude-haiku-5-5"
+  },
+  "ex-02-c1-2": {
+   "verdict": "backs",
+   "quote": "Home working led to a 13% performance increase, of which about 9% was from working more minutes per shift (fewer breaks and sick-days",
+   "readFrom": "abstract",
+   "model": "claude-haiku-5-5"
+  },
+  "ex-02-c1-3": {
+   "verdict": "backs",
+   "quote": "Home working led to a 13% performance increase, of which 9% was from working more minutes per shift (fewer breaks and sick days",
+   "readFrom": "page",
+   "model": "claude-haiku-5-5"
+  },
+  "ex-02-c1-4": {
+   "verdict": "backs",
+   "quote": "Home working led to a 13% performance increase, of which about 9% was from working more minutes per shift",
+   "readFrom": "page",
+   "model": "claude-haiku-5-5"
+  },
+  "ex-02-c2-1": {
+   "verdict": "unread",
+   "quote": null,
+   "readFrom": null,
+   "model": "claude-haiku-5-5"
+  },
+  "ex-02-c2-2": {
+   "verdict": "unread",
+   "quote": null,
+   "readFrom": null,
+   "model": "claude-haiku-5-5"
+  },
+  "ex-02-c2-3": {
+   "verdict": "unread",
+   "quote": null,
+   "readFrom": null,
+   "model": "claude-haiku-5-5"
+  },
+  "ex-02-c2-4": {
+   "verdict": "topic",
+   "quote": null,
+   "readFrom": "page",
+   "model": "claude-haiku-5-5"
+  },
+  "ex-02-c2-5": {
+   "verdict": "backs",
+   "quote": "contributed to record commercial office vacancies and rising loan delinquencies across many U.S. cities",
+   "readFrom": "page",
+   "model": "claude-haiku-5-5"
+  },
+  "ex-02-c3-1": {
+   "verdict": "unread",
+   "quote": null,
+   "readFrom": null,
+   "model": "claude-haiku-5-5"
+  },
+  "ex-02-c3-2": {
+   "verdict": "backs",
+   "quote": "Among full-time teleworkers, reduced career opportunities stem not only from managers’ perceptions of their job performance but also from assumptions that full-time teleworkers are less committed to work",
+   "readFrom": "abstract",
+   "model": "claude-haiku-5-5"
+  },
+  "ex-02-c3-3": {
+   "verdict": "unread",
+   "quote": null,
+   "readFrom": null,
+   "model": "claude-haiku-5-5"
+  },
+  "ex-02-c3-4": {
+   "verdict": "topic",
+   "quote": null,
+   "readFrom": "abstract",
+   "model": "claude-haiku-5-5"
+  },
+  "ex-03-c4-1": {
+   "verdict": "backs",
+   "quote": "Between 1500 and 1600, European cities where printing presses were established in the 1400s grew 60% faster than otherwise similar cities",
+   "readFrom": "abstract",
+   "model": "claude-haiku-5-5"
+  },
+  "ex-03-c4-2": {
+   "verdict": "unread",
+   "quote": null,
+   "readFrom": null,
+   "model": "claude-haiku-5-5"
+  },
+  "ex-03-c4-3": {
+   "verdict": "topic",
+   "quote": null,
+   "readFrom": "page",
+   "model": "claude-haiku-5-5"
+  },
+  "ex-03-c4-4": {
+   "verdict": "backs",
+   "quote": "Between 1500 and 1600, European cities where printing presses were established in the 1400s grew 60% faster than otherwise similar cities",
+   "readFrom": "page",
+   "model": "claude-haiku-5-5"
+  },
+  "ex-03-c2-1": {
+   "verdict": "unread",
+   "quote": null,
+   "readFrom": null,
+   "model": "claude-haiku-5-5"
+  },
+  "ex-03-c2-2": {
+   "verdict": "backs",
+   "quote": "The first experiments using movable type made of clay and later of wood began in China in the 11th century",
+   "readFrom": "page",
+   "model": "claude-haiku-5-5"
+  },
+  "ex-03-c2-3": {
+   "verdict": "backs",
+   "quote": "Cast-metal movable type began to be used in Korea in the early 13th century",
+   "readFrom": "page",
+   "model": "claude-haiku-5-5"
+  },
+  "ex-03-c2-4": {
+   "verdict": "topic",
+   "quote": null,
+   "readFrom": "page",
+   "model": "claude-haiku-5-5"
+  },
+  "ex-03-c5-1": {
+   "verdict": "topic",
+   "quote": null,
+   "readFrom": "abstract",
+   "model": "claude-haiku-5-5"
+  },
+  "ex-03-c5-2": {
+   "verdict": "topic",
+   "quote": null,
+   "readFrom": "page",
+   "model": "claude-haiku-5-5"
+  },
+  "ex-03-c5-3": {
+   "verdict": "topic",
+   "quote": null,
+   "readFrom": "page",
+   "model": "claude-haiku-5-5"
+  },
+  "ex-03-c5-4": {
+   "verdict": "unread",
+   "quote": null,
+   "readFrom": null,
+   "model": "claude-haiku-5-5"
+  },
+  "ex-04-c1-1": {
+   "verdict": "unread",
+   "quote": null,
+   "readFrom": null,
+   "model": "claude-haiku-5-5"
+  },
+  "ex-04-c1-2": {
+   "verdict": "backs",
+   "quote": "One out of two people in Sub-Saharan Africa lacked access to electricity in 2021",
+   "readFrom": "page",
+   "model": "claude-haiku-5-5"
+  },
+  "ex-04-c1-3": {
+   "verdict": "topic",
+   "quote": null,
+   "readFrom": "page",
+   "model": "claude-haiku-5-5"
+  },
+  "ex-04-c1-4": {
+   "verdict": "unread",
+   "quote": null,
+   "readFrom": null,
+   "model": "claude-haiku-5-5"
+  },
+  "ex-03-c3-1": {
+   "verdict": "topic",
+   "quote": null,
+   "readFrom": "abstract",
+   "model": "claude-haiku-5-5"
+  },
+  "ex-03-c3-2": {
+   "verdict": "topic",
+   "quote": null,
+   "readFrom": "page",
+   "model": "claude-haiku-5-5"
+  },
+  "ex-03-c3-3": {
+   "verdict": "topic",
+   "quote": null,
+   "readFrom": "page",
+   "model": "claude-haiku-5-5"
+  },
+  "ex-03-c3-4": {
+   "verdict": "topic",
+   "quote": null,
+   "readFrom": "page",
+   "model": "claude-haiku-5-5"
+  },
+  "ex-04-c2-1": {
+   "verdict": "topic",
+   "quote": null,
+   "readFrom": "page",
+   "model": "claude-haiku-5-5"
+  },
+  "ex-04-c2-2": {
+   "verdict": "unread",
+   "quote": null,
+   "readFrom": null,
+   "model": "claude-haiku-5-5"
+  },
+  "ex-04-c2-3": {
+   "verdict": "topic",
+   "quote": null,
+   "readFrom": "page",
+   "model": "claude-haiku-5-5"
+  },
+  "ex-04-c2-4": {
+   "verdict": "topic",
+   "quote": null,
+   "readFrom": "page",
+   "model": "claude-haiku-5-5"
+  },
+  "ex-04-c2-5": {
+   "verdict": "topic",
+   "quote": null,
+   "readFrom": "page",
+   "model": "claude-haiku-5-5"
+  },
+  "ex-04-c5-1": {
+   "verdict": "unread",
+   "quote": null,
+   "readFrom": null,
+   "model": "claude-haiku-5-5"
+  },
+  "ex-04-c5-2": {
+   "verdict": "unread",
+   "quote": null,
+   "readFrom": null,
+   "model": "claude-haiku-5-5"
+  },
+  "ex-04-c5-3": {
+   "verdict": "unread",
+   "quote": null,
+   "readFrom": null,
+   "model": "claude-haiku-5-5"
+  },
+  "ex-04-c5-4": {
+   "verdict": "unread",
+   "quote": null,
+   "readFrom": null,
+   "model": "claude-haiku-5-5"
+  },
+  "ex-04-c5-5": {
+   "verdict": "topic",
+   "quote": null,
+   "readFrom": "abstract",
+   "model": "claude-haiku-5-5"
+  },
+  "ex-04-c3-1": {
+   "verdict": "topic",
+   "quote": null,
+   "readFrom": "page",
+   "model": "claude-haiku-5-5"
+  },
+  "ex-04-c3-2": {
+   "verdict": "topic",
+   "quote": null,
+   "readFrom": "page",
+   "model": "claude-haiku-5-5"
+  },
+  "ex-04-c3-3": {
+   "verdict": "topic",
+   "quote": null,
+   "readFrom": "page",
+   "model": "claude-haiku-5-5"
+  },
+  "ex-04-c3-4": {
+   "verdict": "unread",
+   "quote": null,
+   "readFrom": null,
+   "model": "claude-haiku-5-5"
+  },
+  "ex-04-c3-5": {
+   "verdict": "unread",
+   "quote": null,
+   "readFrom": null,
+   "model": "claude-haiku-5-5"
+  },
+  "ex-04-c4-1": {
+   "verdict": "topic",
+   "quote": null,
+   "readFrom": "page",
+   "model": "claude-haiku-5-5"
+  },
+  "ex-04-c4-2": {
+   "verdict": "topic",
+   "quote": null,
+   "readFrom": "page",
+   "model": "claude-haiku-5-5"
+  },
+  "ex-04-c4-3": {
+   "verdict": "topic",
+   "quote": null,
+   "readFrom": "page",
+   "model": "claude-haiku-5-5"
+  },
+  "ex-04-c4-4": {
+   "verdict": "topic",
+   "quote": null,
+   "readFrom": "page",
+   "model": "claude-haiku-5-5"
+  },
+  "ex-04-c4-5": {
+   "verdict": "topic",
+   "quote": null,
+   "readFrom": "page",
+   "model": "claude-haiku-5-5"
+  },
+  "ex-05-c1-1": {
+   "verdict": "topic",
+   "quote": null,
+   "readFrom": "page",
+   "model": "claude-haiku-5-5"
+  },
+  "ex-05-c1-2": {
+   "verdict": "contradicts",
+   "quote": "We found that social media use is not, in and of itself, a strong predictor of life satisfaction across the adolescent population",
+   "readFrom": "abstract",
+   "model": "claude-haiku-5-5"
+  },
+  "ex-05-c1-3": {
+   "verdict": "topic",
+   "quote": null,
+   "readFrom": "abstract",
+   "model": "claude-haiku-5-5"
+  },
+  "ex-05-c1-4": {
+   "verdict": "topic",
+   "quote": null,
+   "readFrom": "abstract",
+   "model": "claude-haiku-5-5"
+  },
+  "ex-05-c2-1": {
+   "verdict": "topic",
+   "quote": null,
+   "readFrom": "abstract",
+   "model": "claude-haiku-5-5"
+  },
+  "ex-05-c2-2": {
+   "verdict": "topic",
+   "quote": null,
+   "readFrom": "abstract",
+   "model": "claude-haiku-5-5"
+  },
+  "ex-05-c2-3": {
+   "verdict": "unread",
+   "quote": null,
+   "readFrom": null,
+   "model": "claude-haiku-5-5"
+  },
+  "ex-05-c2-4": {
+   "verdict": "topic",
+   "quote": null,
+   "readFrom": "page",
+   "model": "claude-haiku-5-5"
+  },
+  "ex-05-c3-1": {
+   "verdict": "backs",
+   "quote": "others argue that effect sizes this small do not survive the bar for serious policy intervention",
+   "readFrom": "page",
+   "model": "claude-haiku-5-5"
+  },
+  "ex-05-c3-2": {
+   "verdict": "topic",
+   "quote": null,
+   "readFrom": "page",
+   "model": "claude-haiku-5-5"
+  },
+  "ex-05-c3-3": {
+   "verdict": "unread",
+   "quote": null,
+   "readFrom": null,
+   "model": "claude-haiku-5-5"
+  },
+  "ex-05-c3-4": {
+   "verdict": "unread",
+   "quote": null,
+   "readFrom": null,
+   "model": "claude-haiku-5-5"
+  },
+  "ex-05-c4-1": {
+   "verdict": "unread",
+   "quote": null,
+   "readFrom": null,
+   "model": "claude-haiku-5-5"
+  },
+  "ex-05-c4-2": {
+   "verdict": "topic",
+   "quote": null,
+   "readFrom": "abstract",
+   "model": "claude-haiku-5-5"
+  },
+  "ex-05-c4-3": {
+   "verdict": "unread",
+   "quote": null,
+   "readFrom": null,
+   "model": "claude-haiku-5-5"
+  },
+  "ex-05-c4-4": {
+   "verdict": "unread",
+   "quote": null,
+   "readFrom": null,
+   "model": "claude-haiku-5-5"
+  },
+  "ex-05-c4-5": {
+   "verdict": "topic",
+   "quote": null,
+   "readFrom": "abstract",
+   "model": "claude-haiku-5-5"
+  },
+  "ex-06-c1-1": {
+   "verdict": "unread",
+   "quote": null,
+   "readFrom": null,
+   "model": "claude-haiku-5-5"
+  },
+  "ex-06-c1-2": {
+   "verdict": "unread",
+   "quote": null,
+   "readFrom": null,
+   "model": "claude-haiku-5-5"
+  },
+  "ex-06-c1-3": {
+   "verdict": "topic",
+   "quote": null,
+   "readFrom": "page",
+   "model": "claude-haiku-5-5"
+  },
+  "ex-06-c1-4": {
+   "verdict": "topic",
+   "quote": null,
+   "readFrom": "page",
+   "model": "claude-haiku-5-5"
+  },
+  "ex-06-c1-5": {
+   "verdict": "unread",
+   "quote": null,
+   "readFrom": null,
+   "model": "claude-haiku-5-5"
+  },
+  "ex-06-c3-1": {
+   "verdict": "topic",
+   "quote": null,
+   "readFrom": "page",
+   "model": "claude-haiku-5-5"
+  },
+  "ex-06-c3-2": {
+   "verdict": "topic",
+   "quote": null,
+   "readFrom": "page",
+   "model": "claude-haiku-5-5"
+  },
+  "ex-06-c3-3": {
+   "verdict": "topic",
+   "quote": null,
+   "readFrom": "page",
+   "model": "claude-haiku-5-5"
+  },
+  "ex-06-c3-4": {
+   "verdict": "topic",
+   "quote": null,
+   "readFrom": "page",
+   "model": "claude-haiku-5-5"
+  },
+  "ex-06-c3-5": {
+   "verdict": "topic",
+   "quote": null,
+   "readFrom": "page",
+   "model": "claude-haiku-5-5"
+  },
+  "ex-06-c2-1": {
+   "verdict": "backs",
+   "quote": "One paragraph, 98 words out 75,000 depict the creature creation",
+   "readFrom": "page",
+   "model": "claude-haiku-5-5"
+  },
+  "ex-06-c2-2": {
+   "verdict": "topic",
+   "quote": null,
+   "readFrom": "page",
+   "model": "claude-haiku-5-5"
+  },
+  "ex-06-c2-3": {
+   "verdict": "topic",
+   "quote": null,
+   "readFrom": "page",
+   "model": "claude-haiku-5-5"
+  },
+  "ex-07-c4-1": {
+   "verdict": "unread",
+   "quote": null,
+   "readFrom": null,
+   "model": "claude-haiku-5-5"
+  },
+  "ex-07-c4-2": {
+   "verdict": "unread",
+   "quote": null,
+   "readFrom": null,
+   "model": "claude-haiku-5-5"
+  },
+  "ex-07-c4-3": {
+   "verdict": "unread",
+   "quote": null,
+   "readFrom": null,
+   "model": "claude-haiku-5-5"
+  },
+  "ex-07-c4-4": {
+   "verdict": "unread",
+   "quote": null,
+   "readFrom": null,
+   "model": "claude-haiku-5-5"
+  },
+  "ex-07-c1-1": {
+   "verdict": "backs",
+   "quote": "including 1·27 million (95% UI 0·911-1·71) deaths attributable to bacterial AMR",
+   "readFrom": "abstract",
+   "model": "claude-haiku-5-5"
+  },
+  "ex-07-c1-2": {
+   "verdict": "unread",
+   "quote": null,
+   "readFrom": null,
+   "model": "claude-haiku-5-5"
+  },
+  "ex-07-c1-3": {
+   "verdict": "unread",
+   "quote": null,
+   "readFrom": null,
+   "model": "claude-haiku-5-5"
+  },
+  "ex-07-c1-4": {
+   "verdict": "unread",
+   "quote": null,
+   "readFrom": null,
+   "model": "claude-haiku-5-5"
+  },
+  "ex-07-c1-5": {
+   "verdict": "unread",
+   "quote": null,
+   "readFrom": null,
+   "model": "claude-haiku-5-5"
+  },
+  "ex-08-c1-1": {
+   "verdict": "topic",
+   "quote": null,
+   "readFrom": "abstract",
+   "model": "claude-haiku-5-5"
+  },
+  "ex-08-c1-2": {
+   "verdict": "topic",
+   "quote": null,
+   "readFrom": "page",
+   "model": "claude-haiku-5-5"
+  },
+  "ex-08-c1-3": {
+   "verdict": "topic",
+   "quote": null,
+   "readFrom": "abstract",
+   "model": "claude-haiku-5-5"
+  },
+  "ex-08-c1-4": {
+   "verdict": "unread",
+   "quote": null,
+   "readFrom": null,
+   "model": "claude-haiku-5-5"
+  },
+  "ex-08-c3-1": {
+   "verdict": "topic",
+   "quote": null,
+   "readFrom": "page",
+   "model": "claude-haiku-5-5"
+  },
+  "ex-08-c3-2": {
+   "verdict": "unread",
+   "quote": null,
+   "readFrom": null,
+   "model": "claude-haiku-5-5"
+  },
+  "ex-08-c3-3": {
+   "verdict": "topic",
+   "quote": null,
+   "readFrom": "abstract",
+   "model": "claude-haiku-5-5"
+  },
+  "ex-08-c3-4": {
+   "verdict": "topic",
+   "quote": null,
+   "readFrom": "abstract",
+   "model": "claude-haiku-5-5"
+  },
+  "ex-08-c2-1": {
+   "verdict": "topic",
+   "quote": null,
+   "readFrom": "abstract",
+   "model": "claude-haiku-5-5"
+  },
+  "ex-08-c2-2": {
+   "verdict": "unread",
+   "quote": null,
+   "readFrom": null,
+   "model": "claude-haiku-5-5"
+  },
+  "ex-08-c2-3": {
+   "verdict": "topic",
+   "quote": null,
+   "readFrom": "page",
+   "model": "claude-haiku-5-5"
+  },
+  "ex-08-c2-4": {
+   "verdict": "topic",
+   "quote": null,
+   "readFrom": "abstract",
+   "model": "claude-haiku-5-5"
+  },
+  "ex-07-c2-1": {
+   "verdict": "backs",
+   "quote": "At least 30% of outpatient antibiotic prescriptions in the United States are unnecessary",
+   "readFrom": "page",
+   "model": "claude-haiku-5-5"
+  },
+  "ex-07-c2-2": {
+   "verdict": "backs",
+   "quote": "At least 30 percent of antibiotics prescribed in the United States are unnecessary",
+   "readFrom": "page",
+   "model": "claude-haiku-5-5"
+  },
+  "ex-07-c2-3": {
+   "verdict": "backs",
+   "quote": "In U.S. outpatient doctors' offices specifically, 1 out of every 3 antibiotic drugs prescribed is unnecessary",
+   "readFrom": "page",
+   "model": "claude-haiku-5-5"
+  },
+  "ex-07-c2-4": {
+   "verdict": "backs",
+   "quote": "At least 30 percent of these antibiotic prescriptions were unnecessary",
+   "readFrom": "page",
+   "model": "claude-haiku-5-5"
+  },
+  "ex-07-c2-5": {
+   "verdict": "topic",
+   "quote": null,
+   "readFrom": "page",
+   "model": "claude-haiku-5-5"
+  },
+  "ex-07-c3-1": {
+   "verdict": "backs",
+   "quote": "targeted metagenomic analyses of rigorously authenticated ancient DNA from 30,000-year-old Beringian permafrost sediments and the identification of a highly diverse collection of genes encoding resistance to β-lactam, tetracycline and glycopeptide antibiotics",
+   "readFrom": "page",
+   "model": "claude-haiku-5-5"
+  },
+  "ex-07-c3-2": {
+   "verdict": "topic",
+   "quote": null,
+   "readFrom": "page",
+   "model": "claude-haiku-5-5"
+  },
+  "ex-07-c3-3": {
+   "verdict": "unread",
+   "quote": null,
+   "readFrom": null,
+   "model": "claude-haiku-5-5"
+  },
+  "ex-07-c3-4": {
+   "verdict": "topic",
+   "quote": null,
+   "readFrom": "abstract",
+   "model": "claude-haiku-5-5"
+  },
+  "ex-07-c3-5": {
+   "verdict": "backs",
+   "quote": "The antibiotic susceptibility testing performed on permafrost isolates suggests that ancient microbes have also acquired resistance to antibiotics",
+   "readFrom": "page",
+   "model": "claude-haiku-5-5"
+  },
+  "ex-09-c2-1": {
+   "verdict": "topic",
+   "quote": null,
+   "readFrom": "page",
+   "model": "claude-haiku-5-5"
+  },
+  "ex-09-c2-2": {
+   "verdict": "unread",
+   "quote": null,
+   "readFrom": null,
+   "model": "claude-haiku-5-5"
+  },
+  "ex-09-c2-3": {
+   "verdict": "unread",
+   "quote": null,
+   "readFrom": null,
+   "model": "claude-haiku-5-5"
+  },
+  "ex-09-c2-4": {
+   "verdict": "unread",
+   "quote": null,
+   "readFrom": null,
+   "model": "claude-haiku-5-5"
+  },
+  "ex-09-c1-1": {
+   "verdict": "unread",
+   "quote": null,
+   "readFrom": null,
+   "model": "claude-haiku-5-5"
+  },
+  "ex-09-c1-2": {
+   "verdict": "unread",
+   "quote": null,
+   "readFrom": null,
+   "model": "claude-haiku-5-5"
+  },
+  "ex-09-c1-3": {
+   "verdict": "topic",
+   "quote": null,
+   "readFrom": "page",
+   "model": "claude-haiku-5-5"
+  },
+  "ex-09-c3-1": {
+   "verdict": "unread",
+   "quote": null,
+   "readFrom": null,
+   "model": "claude-haiku-5-5"
+  },
+  "ex-09-c3-2": {
+   "verdict": "unread",
+   "quote": null,
+   "readFrom": null,
+   "model": "claude-haiku-5-5"
+  },
+  "ex-09-c3-3": {
+   "verdict": "unread",
+   "quote": null,
+   "readFrom": null,
+   "model": "claude-haiku-5-5"
+  },
+  "ex-09-c3-4": {
+   "verdict": "unread",
+   "quote": null,
+   "readFrom": null,
+   "model": "claude-haiku-5-5"
+  },
+  "ex-08-c4-1": {
+   "verdict": "contradicts",
+   "quote": "While accuracy of AI in grading the essays, from coursework to exam answers, was “not uniformly high”, say researchers, it did manage to match the broad grading bands",
+   "readFrom": "page",
+   "model": "claude-haiku-5-5"
+  },
+  "ex-08-c4-2": {
+   "verdict": "unread",
+   "quote": null,
+   "readFrom": null,
+   "model": "claude-haiku-5-5"
+  },
+  "ex-08-c4-3": {
+   "verdict": "topic",
+   "quote": null,
+   "readFrom": "page",
+   "model": "claude-haiku-5-5"
+  },
+  "ex-08-c4-4": {
+   "verdict": "topic",
+   "quote": null,
+   "readFrom": "page",
+   "model": "claude-haiku-5-5"
+  },
+  "ex-08-c4-5": {
+   "verdict": "topic",
+   "quote": null,
+   "readFrom": "abstract",
+   "model": "claude-haiku-5-5"
+  }
+ }
+}

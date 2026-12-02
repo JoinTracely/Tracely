@@ -1,0 +1,123 @@
+{
+ "meta": {
+  "what": "production /api/verify-sources, set myths",
+  "base": "https://api.jointracely.com",
+  "set": "myths",
+  "startedAt": "2026-12-02T19:53:30.795Z",
+  "finishedAt": "2026-12-02T19:53:38.252Z"
+ },
+ "results": {
+  "t1-1": {
+   "verdict": "topic",
+   "quote": null,
+   "readFrom": "page",
+   "model": "gpt-5.6-luna",
+   "claim": "Humans use virtually all of their brain, not just 10 percent of it.",
+   "want": "backs"
+  },
+  "t1-2": {
+   "verdict": "topic",
+   "quote": null,
+   "readFrom": "page",
+   "model": "gpt-5.6-luna",
+   "claim": "Humans use virtually all of their brain, not just 10 percent of it.",
+   "want": "backs"
+  },
+  "m1-1": {
+   "verdict": "contradicts",
+   "quote": "the idea that we use 10 percent of our brain is 100 percent a myth. In fact, scientists believe that we use our entire brain every day",
+   "readFrom": "page",
+   "model": "gpt-5.6-luna",
+   "claim": "Humans use only 10 percent of their brains.",
+   "want": "contradicts"
+  },
+  "m1-2": {
+   "verdict": "contradicts",
+   "quote": "Studies have debunked the myth that humans use only 10 percent of their brain",
+   "readFrom": "page",
+   "model": "gpt-5.6-luna",
+   "claim": "Humans use only 10 percent of their brains.",
+   "want": "contradicts"
+  },
+  "m2-1": {
+   "verdict": "contradicts",
+   "quote": "The Great Wall of China is not visible from orbit with the naked eye",
+   "readFrom": "page",
+   "model": "gpt-5.6-luna",
+   "claim": "The Great Wall of China is visible from space with the naked eye.",
+   "want": "contradicts"
+  },
+  "m2-2": {
+   "verdict": "contradicts",
+   "quote": "The myth about China's Great Wall has come tumbling down",
+   "readFrom": "page",
+   "model": "gpt-5.6-luna",
+   "claim": "The Great Wall of China is visible from space with the naked eye.",
+   "want": "contradicts"
+  },
+  "t2-1": {
+   "verdict": "backs",
+   "quote": "The reality is that you can’t easily see the Great Wall with the unaided eye, even from low Earth orbit",
+   "readFrom": "page",
+   "model": "gpt-5.6-luna",
+   "claim": "The Great Wall of China cannot easily be seen with the naked eye, even from low Earth orbit.",
+   "want": "backs"
+  },
+  "t2-2": {
+   "verdict": "topic",
+   "quote": null,
+   "readFrom": "page",
+   "model": "gpt-5.6-luna",
+   "claim": "The Great Wall of China cannot easily be seen with the naked eye, even from low Earth orbit.",
+   "want": "backs"
+  },
+  "m3-1": {
+   "verdict": "contradicts",
+   "quote": "Fact: Lightning often strikes the same place repeatedly, especially if it's a tall, pointy, isolated object",
+   "readFrom": "page",
+   "model": "gpt-5.6-luna",
+   "claim": "Lightning never strikes the same place twice.",
+   "want": "contradicts"
+  },
+  "t3-1": {
+   "verdict": "backs",
+   "quote": "Fact: Lightning often strikes the same place repeatedly, especially if it's a tall, pointy, isolated object",
+   "readFrom": "page",
+   "model": "gpt-5.6-luna",
+   "claim": "Lightning often strikes the same place more than once.",
+   "want": "backs"
+  },
+  "t4-1": {
+   "verdict": "backs",
+   "quote": "A systematic review by the Cochrane Library concluded that there is no credible link between the MMR vaccine and autism",
+   "readFrom": "page",
+   "model": "gpt-5.6-luna",
+   "claim": "Reviews of the evidence have found no link between the MMR vaccine and autism.",
+   "want": "backs"
+  },
+  "m4-1": {
+   "verdict": "contradicts",
+   "quote": "Further, an epidemiology study concluded that even children labelled high risk for autism, due to an older autistic sibling, that received the MMR vaccine resulted in no causal connection between the vaccine and autism",
+   "readFrom": "page",
+   "model": "gpt-5.6-luna",
+   "claim": "The MMR vaccine causes autism.",
+   "want": "contradicts"
+  },
+  "m5-1": {
+   "verdict": "backs",
+   "quote": "Though Napoleon was close to average height for his era, British cartoonist James Gillray nonetheless popularized the myth of Napoleon being short",
+   "readFrom": "page",
+   "model": "gpt-5.6-luna",
+   "claim": "Napoleon Bonaparte was unusually short for a man of his time.",
+   "want": "contradicts"
+  },
+  "t5-1": {
+   "verdict": "backs",
+   "quote": "Though Napoleon was close to average height for his era, British cartoonist James Gillray nonetheless popularized the myth of Napoleon being short",
+   "readFrom": "page",
+   "model": "gpt-5.6-luna",
+   "claim": "Napoleon Bonaparte was close to average height for his era.",
+   "want": "backs"
+  }
+ }
+}
