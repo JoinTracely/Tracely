@@ -53,17 +53,25 @@ Claude app's terminal panel (an agent can read that panel).
    ```powershell
    $env:ANTHROPIC_API_KEY = [Net.NetworkCredential]::new('', (Read-Host -AsSecureString 'Anthropic key')).Password
    ```
-4. **The measurements.** The check and critique on `checkset` ran on
+4. **The measurements.** All four check sets and the critique ran on
    2026-12-02 (`../FINDINGS.md`); their results stay in `results/` and are
-   not run again. Still to run, about 20 cents in all:
+   not run again. To run them anew (about 20 cents):
    ```powershell
    node eval/models/harness/run.mjs --configs claude-haiku-5-5@medium --tasks check --reps 2 --checkset eval/models/checkset-hard.json --out 'eval/models/results/hard/<config>.json' --cap 1; node eval/models/harness/run.mjs --configs claude-haiku-5-5@medium --tasks check --reps 3 --checkset eval/models/checkset-narrative.json --out 'eval/models/results/narrative/<config>.json' --cap 1; node eval/models/harness/run.mjs --configs claude-haiku-5-5@medium --tasks check --reps 3 --checkset eval/models/checkset-long.json --out 'eval/models/results/long/<config>.json' --cap 1
-   node eval/models/harness/lookup-smoke.mjs
    ```
    `--cap` counts the whole ledger, so raise it once the ledger nears $1. A
-   run that stops resumes when the same line is run again. `lookup-smoke.mjs`
-   makes one real `/api/sources` and one `/api/find-sources` call on a local
-   server, the two paths `run.mjs` never touches.
+   run that stops resumes when the same line is run again.
+
+   **The extension's lookups** (about 10 cents), the path `run.mjs` never
+   touches: five claims, two true, two myths and one with an invented
+   study, each through `/api/sources/stream` with `verify: true` on a local
+   server, as the extension looks a claim up before flagging it:
+   ```powershell
+   node eval/models/harness/lookup-smoke.mjs
+   ```
+   Each line says `ok`, `miss` or `HARM` (a myth backed, a true claim
+   refuted), the sources and their quotes, and which model answered. Add
+   `--claim "..."` for a sentence of your own.
 5. **Close the window** (the key goes with it). Scoring is free:
    ```powershell
    node eval/models/harness/score.mjs --results eval/models/results/hard --checkset eval/models/checkset-hard.json
