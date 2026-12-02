@@ -26,7 +26,7 @@ all OpenAI. Effort is `low`, `medium` or `high`. Priced in `lib/core.mjs`
 ```sh
 node eval/models/harness/run.mjs --configs claude-haiku-5-5@low,claude-haiku-5-5@medium,claude-sonnet-5-5@low --reps 2 --dry   # 62 calls a config
 ANTHROPIC_API_KEY=... node eval/models/harness/run.mjs --configs claude-haiku-5-5@low,claude-haiku-5-5@medium,claude-sonnet-5-5@low --reps 2 --cap 3
-node eval/models/harness/score.mjs   # luna's and astra's rows come from the same results/ folder
+node eval/models/harness/score.mjs   # scores every result file in results/; luna's rows appear only if luna ran into it too
 ```
 
 Measured before switching anything: luna@medium's 110/110 on the check is

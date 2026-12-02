@@ -53,6 +53,61 @@ on subtle claims; retired ids from old builds are translated to their tier
 (`usage.input_tokens_details.cache_write_tokens`, 1.25x input on all three
 models); the free check cap stays 400.
 
+## 2026-12-02: Claude (Haiku 5.5, Sonnet 5.5) on the check and the critique
+
+The first Claude run, through the server's Anthropic provider
+(`lib/providers/anthropic.js`, off in production) and the same harness:
+`checkset` and `critique-inputs`, 2 reps, 62 calls a config, all 248 `ok`.
+Merrick ran it in his own terminal with a parent's key; $0.55 in all, Sonnet
+$0.41 of it. No OpenAI config ran beside it, so luna's rows are its earlier
+runs: 110/110 on 2026-09-21, 98% locally on 2026-10-01, and 98 of 99 on
+production on 2026-10-30 (1 critical, 2/24 needs-citation missed; above).
+
+### Check (110 judgements per config)
+
+| config | strict | critical | false alarms | false missed | needs-citation missed | same verdict both reps | ¢/call (11 sentences) | p50 / p90 |
+|---|---|---|---|---|---|---|---|---|
+| claude-haiku-5-5@low | 89% | 6 | 1/52 | 4/24 | 7/24 | 43/55 | 0.093 | 5.0 / 5.9 s |
+| **claude-haiku-5-5@medium** | **98% (108/110)** | **0** | **0/52** | **0/24** | **2/24** | **54/55** | **0.126** | **5.9 / 7.2 s** |
+| claude-haiku-5-5@high | 97% | 0 | 0/52 | 0/24 | 3/24 | 54/55 | 0.150 | 6.8 / 8.3 s |
+| claude-sonnet-5-5@low | 95% | 2 | 4/52 | 0/24 | 1/24 | 53/55 | 1.515 | 4.3 / 5.0 s |
+
+Haiku@medium's only miss is e5s10 in both reps: *Nineteen Eighty-Four*
+topping Amazon's list after "alternative facts" (true, dated, no source)
+passed as accurate instead of needing a citation. Sonnet missed it once too,
+called a common-knowledge sentence (e1s10) questionable in both reps, and a
+cited one (e5s09) false once. Effort behaves as it did on luna: low is
+clearly worse at the check, and high buys nothing over medium.
+
+### Critique (52 judgements per config)
+
+| config | acceptable | fabricated caught | real citation called fabricated | ¢/call | p50 |
+|---|---|---|---|---|---|
+| claude-haiku-5-5@low | 47/52 | 14/14 | 0/36 | 0.046 | 3.4 s |
+| claude-haiku-5-5@medium | 47/52 | 14/14 | 0/36 | 0.061 | 5.2 s |
+| claude-haiku-5-5@high | 45/52 | 14/14 | 0/36 | 0.085 | 7.2 s |
+| **claude-sonnet-5-5@low** | **49/52** | 14/14 | 0/36 | 0.498 | 3.1 s |
+
+luna@low (fast's critique) was 48/52 at about 0.05-0.13¢ a call, and astra@low
+48/52 at about 1.6-5.4¢ a call (a sixth of the per-pass figures below).
+
+### What it says
+
+- **Haiku 5.5 at medium matches luna's recent checks, not its September
+  110/110**, which luna itself has not repeated (98% on 2026-10-01 and on
+  production). It made no critical error, costs about 12% less per call than
+  luna@medium's cold 0.144¢, and is faster (p50 5.9 s against 7.8 s). Claude's
+  prompt runs to more tokens, so the cost gap is far smaller than the price
+  table's half.
+- **On the critique Haiku@low is luna@low's equal** (47 vs 48 of 52, every
+  fabrication caught, no real citation accused).
+- **Sonnet 5.5 at low is the best critique measured** (49/52) at a third to a
+  tenth of astra's price, but a worse check than astra (95% with 2 critical
+  against 98%).
+- **Not yet a decision.** The hard set is where luna slipped (92% on
+  production), so Haiku@medium needs `checkset-hard`, `-narrative` and
+  `-long` before anything changes. Results are in `results/` (gitignored).
+
 ## 2026-10-30: the check on production, and a finding copied onto the wrong sentence
 
 `run-prod.mjs`, all four sets at their usual reps, against production
