@@ -14,6 +14,26 @@ OPENAI_API_KEY=... node eval/models/harness/run.mjs --configs all --reps 2
 node eval/models/harness/score.mjs [--rep 1] [--detail] [--json out.json]
 ```
 
+### Claude (2026-12-02)
+
+A `claude-*` config runs through the server's Anthropic provider
+(`server/lib/providers/anthropic.js`): `run.mjs` sets
+`TRACELY_LLM_PROVIDER=anthropic` for its own process and needs
+`ANTHROPIC_API_KEY`. The provider is process-wide, so a run is all Claude or
+all OpenAI. Effort is `low`, `medium` or `high`. Priced in `lib/core.mjs`
+(`claude-haiku-5-5`, `claude-sonnet-5-5`, `claude-opus-5-5`).
+
+```sh
+node eval/models/harness/run.mjs --configs claude-haiku-5-5@low,claude-haiku-5-5@medium,claude-sonnet-5-5@low --reps 2 --dry   # 62 calls a config
+ANTHROPIC_API_KEY=... node eval/models/harness/run.mjs --configs claude-haiku-5-5@low,claude-haiku-5-5@medium,claude-sonnet-5-5@low --reps 2 --cap 3
+node eval/models/harness/score.mjs   # luna's and astra's rows come from the same results/ folder
+```
+
+Measured before switching anything: luna@medium's 110/110 on the check is
+the bar (`../FINDINGS.md`). Claude asks for no OpenAI-only feature on these
+two tasks; the differences in how the provider bridges a web search are in
+its header and do not touch them.
+
 `--dry` lists what would run without calling anything. Other options
 (`--tasks`, `--essays`, `--claims`, `--sentences`, `--batch`, `--cap`,
 concurrency) are documented at the top of `run.mjs`. Runs are resumable: an

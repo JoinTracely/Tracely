@@ -31,6 +31,12 @@ export const MODEL_PRICES = {
   "gpt-5.6-luna":  { input: 0.20, cached: 0.02, output: 1.20, cacheWrite: 0.25 },
   "gpt-5.6-terra": { input: 2.00, cached: 0.20, output: 12.00, cacheWrite: 2.50 },
   "gpt-6-astra":   { input: 10.00, cached: 1.00, output: 50.00, cacheWrite: 12.50 },
+  // What the tiers run on when TRACELY_LLM_PROVIDER=anthropic
+  // (lib/providers/anthropic.js CLAUDE_FOR_TIER), from Anthropic's pricing
+  // page on 2026-12-02. `cacheWrite` is the 5-minute write, the only one that
+  // provider sends. Haiku's row is its rate for prompts up to 100K tokens.
+  "claude-haiku-5-5":  { input: 0.10, cached: 0.01, output: 0.50, cacheWrite: 0.125 },
+  "claude-sonnet-5-5": { input: 2.00, cached: 0.10, output: 10.00, cacheWrite: 2.50 },
 };
 export const WEB_SEARCH_CALL_DOLLARS = 0.01;
 

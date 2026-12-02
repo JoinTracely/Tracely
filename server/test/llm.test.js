@@ -269,12 +269,12 @@ test("truncation is its own kind, so runFactCheck can split the batch", async ()
 });
 
 test("an unknown TRACELY_LLM_PROVIDER fails loudly instead of falling back", async () => {
-  process.env.TRACELY_LLM_PROVIDER = "anthropic";
+  process.env.TRACELY_LLM_PROVIDER = "anthropik";
   const llm = await fresh();
   const calls = stub(ok({ output_text: '{"a":"x"}' }));
   const e = await kindOf(llm.structuredCall({ schema: SCHEMA, what: "w" }));
   assert.equal(e.kind, "server");
-  assert.match(e.message, /Unknown TRACELY_LLM_PROVIDER "anthropic"\. Registered: openai/);
+  assert.match(e.message, /Unknown TRACELY_LLM_PROVIDER "anthropik"\. Registered: openai, anthropic/);
   assert.equal(calls.length, 0, "a typo must not reach any vendor");
   process.env.TRACELY_LLM_PROVIDER = "OpenAI"; // case and whitespace are forgiven
   stub(ok({ output_text: '{"a":"x"}' }));
