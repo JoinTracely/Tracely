@@ -93,7 +93,9 @@ Claude app's terminal panel (an agent can read that panel).
    (the same with `narrative` and `long`). The bar is luna@medium's own runs
    (`../FINDINGS.md`, the 2026-10-30 section): hard 96% with 2 critical in a
    local run of 2026-10-01 and 92% on production; narrative and long 100%.
-6. **Switching, only if it passes.** Merge #74; name Anthropic in PRIVACY.md
+6. **Switching** (measured 2026-12-02: not as the main provider, since the
+   lookups' judge accepts fewer good sources; as a backup in an OpenAI
+   outage). Name Anthropic in PRIVACY.md
    and the website's copies; in Railway → `Tracely` → Variables set
    `ANTHROPIC_API_KEY` (the saved key) and `TRACELY_LLM_PROVIDER=anthropic`,
    keep `OPENAI_API_KEY`, then Deploy and run `server/scripts/healthcheck.sh`.
