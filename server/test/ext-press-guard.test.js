@@ -136,7 +136,7 @@ test("a sentence that could not be found says so on its own card only", () => {
 test("wired: both modes hold their render for a press, add the button, and it never asks for a sign-in", () => {
   assert.match(SRC, /shadow\.__press = pressGuard\(shadow\);\n\s+return \{ host, shadow, root \};/);
   assert.equal(SRC.split("if (shadow.__press?.defer(render)) return;").length - 1, 2, "Docs' render and the field's");
-  assert.match(SRC, /function render\(\) \{\n\s+if \(shadow\.__press\?\.defer\(render\)\) return;[^\n]*\n\s+if \(orphaned\) \{ root\.innerHTML = orphanPillHtml\(\); return; \}/, "before Docs' render touches the panel");
+  assert.match(SRC, /function render\(\) \{\n\s+if \(orphaned\) \{ root\.innerHTML = orphanPillHtml\(\); return; \}\n\s+if \(shadow\.__press\?\.defer\(render\)\) return;/, "before Docs' render draws the panel (the orphan line is other tests' anchor)");
   assert.equal(SRC.split("showWhereButtons(shadow, showWhere, showWhereMissed);").length - 1, 2);
   assert.match(SRC, /const SIGNED_OUT_OK = "\[data-show-where\],/, "it looks, it changes nothing");
 });

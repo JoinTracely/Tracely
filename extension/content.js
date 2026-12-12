@@ -13396,8 +13396,8 @@
     }
 
     function render() {
-      if (shadow.__press?.defer(render)) return; // a press is down on the panel: redraw after its click (pressGuard)
       if (orphaned) { root.innerHTML = orphanPillHtml(); return; }
+      if (shadow.__press?.defer(render)) return; // a press is down on the panel: redraw after its click (pressGuard)
       placeRoot(root);
       if (!docsOn) { renderDocsConsent(); return; }
       if (docQuiet()) {
