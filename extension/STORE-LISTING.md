@@ -2,8 +2,8 @@
 
 What to type into each field of the Chrome Web Store Developer Dashboard for
 Tracely's listing, `pkaihmliboboiafoodfaoflflcpipcnd`, on Merrick's
-developer account. It is still a draft: nothing has been published from it
-(2026-10-24). Written 2026-10-21 for the first submission. When a field
+developer account. It has been live since 2026-10-30
+(`STATUS.md` says which version). Written 2026-10-21 for the first submission. When a field
 changes in the dashboard, change it here too, so the next person submitting
 starts from what is live.
 
@@ -19,30 +19,40 @@ Tracely — live fact-check while you write
 **Summary** comes from `manifest.json` `description` (132 characters at most):
 Live AI fact-checking as you write. Underlines false or shaky sentences in any text field and suggests fixes with sources.
 
-**Description:**
+**Description** (rewritten 2026-12-11; paste it with the first upload of 2.21.82 or later, because it says fixing and citing ask for a sign-in, which 2.21.81 doesn't):
 
 ```
-Tracely checks the facts in what you're writing, while you write it.
+Tracely checks the facts and citations in what you're writing, while you write it.
 
-Turn it on for Google Docs, or for any site where you write, and Tracely reads each sentence a few seconds after you finish it. When a sentence is wrong, it says so and offers a fix: one sentence for one sentence, which you accept or skip.
+Turn it on for Google Docs, or for any site where you write. A few seconds after you finish a sentence, Tracely reads it. If something is wrong, it underlines it and offers a fix: one sentence for one sentence, which you accept or skip, with Undo.
+
+Tracely looks it up before it flags it
+When a claim needs evidence, Tracely searches for it first instead of asking you to. If a source backs it, nothing is flagged. If a source says otherwise, Tracely shows you what that source says. If nothing backs it, Tracely says so plainly and suggests deleting it.
 
 What the underlines mean
-• Red: the sentence is wrong, or doesn't make sense.
-• Blue: it needs evidence. Tracely searches for some first, and tells you what it found.
-• Amber: the source is missing, or the citation doesn't match.
+Red: the sentence is wrong, doesn't make sense, or nothing Tracely found backs it.
+Amber: a source isn't cited, the citation names the wrong source, or a listed work is never cited.
+Blue: it needs evidence (only when automatic look-ups are off in Settings).
+Every underline also has an icon in the margin, so colour is never the only signal.
 
-Sources you can check
-Find a source looks for work that backs your sentence and shows you the words it found there, so you can see for yourself. In Google Docs, Cite in doc adds the citation and the Works Cited entry in your document's style (MLA, APA or Chicago), with one Undo.
+Sources you can check yourself
+Find a source shows the exact words a source says about your sentence, and whether it's peer-reviewed, official or a news source. In Google Docs, Cite in doc adds the in-text citation and the Works Cited entry in your style (MLA, APA or Chicago), and Add Works Cited builds the list when you have none. When a sentence is wrong, Delete claim takes it out.
+
+Fix everything in one go
+Review all prepares every fix at once and shows each one in place in your document. You accept or reject them one at a time.
 
 Made for the kind of writing you're doing
-Tracely reads what you're writing (an essay, a lab report, a DBQ, an email) and checks it the way that kind of writing is checked. It stays quiet on writing such as poems and stories, which have no facts to check.
+Tracely recognises over 50 kinds of writing, from argumentative essays and lab reports to DBQs, speeches and emails, and checks each the way it should be checked. A DBQ cites its documents, a speech names its sources aloud, and a research paper needs a Works Cited. It stays quiet on poems, stories and homework, which have no facts to check.
 
 Plans
-Starter is free and flags mistakes with their fixes and sources. Student and Pro also suggest evidence that would make your writing stronger, with more source searches each day.
+Starter is free: every flag with its fix and its sources. Student and Pro also suggest evidence that would make your writing stronger, replace a wrong claim with what a source actually says (quoted and cited), and include more source searches each day.
 
 Privacy
-Nothing is read until you turn Tracely on for Docs or for a site. The text you check is sent to Tracely's server and on to OpenAI to be judged, and it isn't stored. You can see what Tracely flags without an account; fixing a flag, citing or finding a source asks you to sign in with Google, on the free plan. Read the full policy at https://github.com/JoinTracely/Tracely/blob/main/PRIVACY.md
+Nothing is read until you turn Tracely on for Docs or for a site. The text you check goes to Tracely's server and on to OpenAI to be judged. Tracely doesn't store it, and OpenAI never trains on it, though it may keep requests for up to 30 days to check for abuse. When Tracely looks for sources, only the sentence is sent as a search to OpenAlex and Brave Search. You can see what Tracely flags without an account. Fixing, citing or finding a source asks you to sign in with Google, which is free.
+Full policy: https://github.com/JoinTracely/Tracely/blob/main/PRIVACY.md
 ```
+
+When Show me where (JoinTracely/Tracely#77, 2.21.84) is live, add to "Fix everything in one go": "Show me where on any card scrolls your document to its sentence."
 
 **Category:** Education.
 **Language:** English.
