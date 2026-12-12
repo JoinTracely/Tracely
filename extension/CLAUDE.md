@@ -254,6 +254,31 @@ From top to bottom:
 
 Buttons are 8px rounded rectangles and the panel is 440px wide.
 
+**A press is never lost to a redraw** (2.21.84; owner, 2026-12-11: "the
+all, errors, evidence, and citation buttons on top dont work"). Every render
+replaces the whole panel, and a live search or a lookup renders on each event
+it streams. A button replaced between the press and the release never gets
+its click, so the tabs (and any button) failed while Tracely was searching.
+`pressGuard` (on the widget's shadow root, `shadow.__press`) holds each
+mode's render while a press is down on the panel and runs the latest one just
+after the click; a release that never comes lets go after `PRESS_HOLD_MS`.
+Reproduced on a Docs stand-in: with the guard off, a tab pressed during a
+redraw lost its click; with it on, the filter applied.
+
+**Show me where** (2.21.84; owner, the same day: "add buttons on each of these
+that is show me where where it brings you to the underline in the text"). Every
+card ends its own row with it (`showWhereButtons`; a row of its own when the
+card has none). In a Doc (`showWhere`): Docs draws only the pages near the
+view, so the editor goes to about where the sentence's place in the text says,
+then a little either side, until `svgLocate` finds it; it is centred and washed
+in its finding's colour for 1.6 s. It moves the view only, never the caret or
+the text, and never asks for a sign-in (`SIGNED_OUT_OK`). Not found: the button
+says "Couldn't find it on the page". Without the annotation layer it goes to
+the estimate. In a field the box scrolls to the sentence and the page centres
+its underline. Checked on a Docs stand-in that draws only lines near the view
+(a sentence ~1,800px down, not drawn at the press, was centred and washed);
+not checked in real Docs. Tests: `server/test/ext-press-guard.test.js`.
+
 ## A named source is a citation issue; an unnamed one needs evidence
 
 Owner, 2026-10-14, on the flawed AI paper: "According to a 2023 study
