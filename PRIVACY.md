@@ -196,7 +196,8 @@ details. Since version 2.21.62 also:
   diagnostics, without any of the document's text, and since 2.21.74 a few
   counts from the last Doc you opened (how many sentences were checked, how
   many another of your Docs had already checked, how many were gone again
-  soon after), never which sentences;
+  soon after), never which sentences, and since 2.21.83 whether Tracely
+  could draw its underlines in that Doc (yes or no, and how many);
 - since 2.21.64, a list of the Google Docs it has checked: each one's title,
   link, how many findings were open, and your own settings for it;
 - the sentences you told it never to flag again.

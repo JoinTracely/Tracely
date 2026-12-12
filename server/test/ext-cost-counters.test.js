@@ -90,7 +90,7 @@ function device({ store = {}, docId = "doc-here" } = {}) {
     let segments = [];
     ${between("  /* What the last edits did, for Settings", '  /* ── "Explain in depth" (2.20.0)')}
     ${between("    /* The cost counters on this computer", "    async function cycle() {")}
-    ({ elsewhereTag, noteSentForCheck, noteLookupStarted, noteChurn, noteDiag, diagCounts, setSegments: (s) => { segments = s; }, saved })`, ctx);
+    ({ elsewhereTag, noteSentForCheck, noteLookupStarted, noteChurn, noteDiag, noteDiagMarks, diagMarks, diagCounts, setSegments: (s) => { segments = s; }, saved })`, ctx);
 }
 
 test("another Doc on this computer: looked up there, only checked there, or never seen — read from this origin's saved checks", () => {
@@ -144,4 +144,36 @@ test("wired: the counters run in the read and before the check, a lookup records
   assert.match(SRC, /doc: docSourcesTag\(hash, text, sourcesMap, segments\), elsewhere: elsewhereTag\(hash\) \};/, "Docs sends all four labels");
   assert.match(SRC, /return \{ rank: String\(lookupRank\(text\)\), pick: String\(pick\), doc: docSourcesTag\(hash, text, sourcesMap, segments\) \};/, "a field sends no 'elsewhere': its checks are kept per site");
   assert.match(OPTIONS, /counts: cfg\.diag\?\.counts \?\? null,/);
+});
+
+/* ── why nothing is underlined on one computer (2.21.83) ──────────────── */
+
+test("marks: Copy diagnostics says whether the page hook answered, whether Docs' layer was there, and marks wanted and drawn", () => {
+  const X = device();
+  const m = X.diagMarks; // this harness's timer fires once, so read the record itself
+  X.noteDiagMarks({ hook: false, api: false, editor: false, editable: false, viewOnly: false, mode: "unknown" });
+  assert.equal(X.saved.at(-1).diag.marks.hook, false, "saved for Copy diagnostics");
+  assert.ok(X.saved.at(-1).diag.edits && X.saved.at(-1).diag.counts, "beside the edits and the counts");
+  X.noteDiagMarks({ via: "canvas", layer: false, wanted: 4 });
+  assert.deepEqual({ hook: m.hook, via: m.via, layer: m.layer, wanted: m.wanted }, { hook: false, via: "canvas", layer: false, wanted: 4 });
+
+  X.noteDiagMarks({ via: "svg", layer: true, wanted: 4, drawn: 3 });
+  X.noteDiagMarks({ via: "svg", layer: true, wanted: 4, drawn: 1 }); // scrolled: fewer on screen
+  assert.equal(m.drawn, 1);
+  assert.equal(m.drawnMost, 3, "the most this page ever showed");
+
+  m.at = "then";
+  X.noteDiagMarks({ via: "svg", layer: true, wanted: 4, drawn: 1 });
+  assert.equal(m.at, "then", "nothing changed, nothing noted: this runs on every re-locate");
+});
+
+test("marks, wired: the ping, both ways of placing a mark and the empty case record it; Copy diagnostics carries it", () => {
+  assert.match(SRC, /noteDiagMarks\(\{ hook: inDoc\.ok, api: inDoc\.api, editor: inDoc\.editor, editable: inDoc\.editable, viewOnly: inDoc\.viewOnly, mode: inDoc\.mode \}\);\n\s+if \(canEditDoc\(\) !== was\) render\(\);/);
+  assert.match(SRC, /if \(svgBars !== null\) \{\n\s+if \(typeof noteDiagMarks === "function"\) noteDiagMarks\(\{ via: "svg", layer: true, wanted: located\.length, drawn: new Set\(svgBars\.map\(\(b\) => b\.hash\)\)\.size \}\);/);
+  assert.match(SRC, /noteDiagMarks\(\{ via: "canvas", layer: false, wanted: located\.length \}\);\n\s+locateSeq\+\+;/);
+  assert.match(SRC, /noteDiagMarks\(\{ ledger: true, drawn: [^\n]+\n\s+drawDocsMarks\(ev\.data\.rects\);/);
+  assert.match(SRC, /noteDiagMarks\(\{ wanted: 0, drawn: 0 \}\);/);
+  assert.match(OPTIONS, /marks: cfg\.diag\?\.marks \?\? null,/);
+  // Yes/no, counts and the hook's fixed words: no call passes text, a hash or an address.
+  for (const m of SRC.matchAll(/noteDiagMarks\(\{([^\n]*)\}\);/g)) assert.doesNotMatch(m[1], /text|hash\b(?!\)\)\.size)|href|title|url/i, m[0]);
 });

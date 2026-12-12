@@ -757,7 +757,23 @@
     diagCounts[name] = (diagCounts[name] ?? 0) + n;
     if (!diagSaveTmr) diagSaveTmr = setTimeout(() => { diagSaveTmr = 0; saveDiag(); }, 10_000);
   }
-  function saveDiag() { storageSet({ diag: { edits: diagEdits, counts: diagCounts } }); }
+  /* Why the underlines may be missing on one computer (2.21.83; owner,
+     2026-12-11: "the essay itself is not underlined", only the panel). The
+     panel reads the Doc by itself; the underlines need docs-hook.js in the
+     page before Docs starts, then Docs' annotation layer or the hook's
+     canvas ledger. So: did the hook answer, was the layer there, how many
+     marks were wanted and how many drawn. Yes/no, counts and the hook's own
+     fixed words only. Saved when one changes, at most every 10 s. */
+  const diagMarks = {};
+  function noteDiagMarks(patch) {
+    let changed = false;
+    for (const [k, v] of Object.entries(patch)) if (diagMarks[k] !== v) { diagMarks[k] = v; changed = true; }
+    if (Number(patch.drawn) > (diagMarks.drawnMost ?? 0)) { diagMarks.drawnMost = Number(patch.drawn); changed = true; } // "drawn" follows the scroll; this is the most this page ever showed
+    if (!changed) return;
+    diagMarks.at = new Date().toISOString();
+    if (!diagSaveTmr) diagSaveTmr = setTimeout(() => { diagSaveTmr = 0; saveDiag(); }, 10_000);
+  }
+  function saveDiag() { storageSet({ diag: { edits: diagEdits, counts: diagCounts, marks: diagMarks } }); }
 
   /* ── "Explain in depth" (2.20.0) ─────────────────────────────────────────
      Pro's Thorough allowance, one flagged sentence at a time: /api/check with
@@ -7812,6 +7828,8 @@
       if (ev.source !== window || ev.data?.type !== "tracely-docs-rects") return;
       if (orphaned) return; // a reply already in flight when the tab stood down
       if (ev.data.id !== locateSeq) return; // stale response from an older request
+      // Copy diagnostics: the hook's ledger answered, and for how many of the marks it found a place.
+      if (typeof noteDiagMarks === "function") noteDiagMarks({ ledger: true, drawn: Object.values(ev.data.rects ?? {}).filter((l) => Array.isArray(l) && l.length).length });
       drawDocsMarks(ev.data.rects);
     });
 
@@ -7848,6 +7866,7 @@
         // A card that just fixed the last issue stays up to show "Applied ✓ ·
         // Undo"; the pointer leaving it closes it as usual.
         if (!popPinned) hideDocsPopover();
+        if (typeof noteDiagMarks === "function") noteDiagMarks({ wanted: 0, drawn: 0 });
         // Empty ping still prunes the fallback hook's ledgers. id 0 never
         // matches locateSeq, so its reply can never wipe drawn bars.
         window.postMessage({ type: "tracely-docs-locate", id: -1, wants: [] }, "*");
@@ -7865,6 +7884,7 @@
       // PRIMARY: the SVG annotation layer — complete and live-positioned.
       const svgBars = located.length ? svgLocate(located) : [];
       if (svgBars !== null) {
+        if (typeof noteDiagMarks === "function") noteDiagMarks({ via: "svg", layer: true, wanted: located.length, drawn: new Set(svgBars.map((b) => b.hash)).size });
         drawDocsMarksSvg(svgBars, flows);
         // Keep the hook's ledgers pruned even though we're not using them.
         // id 0: the rects listener ignores this reply — it must never clear
@@ -7873,6 +7893,7 @@
         return;
       }
       // FALLBACK: no annotation layer — canvas-paint locate via the hook.
+      if (typeof noteDiagMarks === "function") noteDiagMarks({ via: "canvas", layer: false, wanted: located.length });
       locateSeq++;
       window.postMessage({
         type: "tracely-docs-locate",
@@ -10349,6 +10370,8 @@
       const r = await docsEdit("ping", {}, { timeoutMs: 3000 });
       const was = canEditDoc();
       inDoc = { api: !!(r.ok && r.api), editable: !!(r.ok && r.editable), editor: !!(r.ok && r.editor), viewOnly: !!(r.ok && r.viewOnly), mode: r.ok ? String(r.mode ?? "unknown") : "unknown", ok: !!r.ok };
+      // Copy diagnostics: no answer means docs-hook.js is not in this page, which also stops every in-doc edit.
+      if (typeof noteDiagMarks === "function") noteDiagMarks({ hook: inDoc.ok, api: inDoc.api, editor: inDoc.editor, editable: inDoc.editable, viewOnly: inDoc.viewOnly, mode: inDoc.mode });
       if (canEditDoc() !== was) render();
     }
 
