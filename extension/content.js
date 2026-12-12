@@ -4635,7 +4635,7 @@
     noteButton: "Sign in",
     working: "Signing in…",
   };
-  const SIGNED_OUT_OK = "[data-signin],[data-upgrade],[data-rec-plans],[data-better-later],[data-trim-keep],[data-doc-undo],[data-ready-show],[data-fxp-stop],[data-fxp-none],[data-fxp-list],[data-fx-skip],[data-fx-close],[data-walk-stop],#docsOn,#docsNotNow,#siteSwitch,#tracelyResume,#tracelyPausedSettings";
+  const SIGNED_OUT_OK = "[data-show-where],[data-signin],[data-upgrade],[data-rec-plans],[data-better-later],[data-trim-keep],[data-doc-undo],[data-ready-show],[data-fxp-stop],[data-fxp-none],[data-fxp-list],[data-fx-skip],[data-fx-close],[data-walk-stop],#docsOn,#docsNotNow,#siteSwitch,#tracelyResume,#tracelyPausedSettings";
   const SIGNIN_HOLD_MS = 4_000; // the hover card a press came from stays this long after a sign-in, to be reached
   let signInSheet = null; // the card on screen: { el }
   let signInHoldUntil = 0;
@@ -6284,7 +6284,63 @@
       if (e.target?.classList?.contains("pill-mark")) e.target.outerHTML = `<span class="plane">${PLANE_SVG}</span>`;
     }, true);
     shadow.addEventListener("click", (e) => signInGate(e, shadow), true); // Sign in first: ahead of every button's own handler
+    shadow.__press = pressGuard(shadow);
     return { host, shadow, root };
+  }
+
+  /* A press is never lost to a redraw (2.21.84). Owner, 2026-12-11: "the
+     all, errors, evidence, and citation buttons on top dont work", and
+     testers before him: "some buttons dont click for some reason". Every
+     render replaces the whole panel (root.innerHTML), and a live source
+     search or a lookup renders on each event it streams, a frame apart. A
+     button replaced between the press and the release never gets its click:
+     the browser sends a click only to an element that saw both. So while a
+     press is down on anything of Tracely's, a render waits: it runs right
+     after the click the release makes. PRESS_HOLD_MS lets go of a press whose
+     release never came (the pointer left the window, a long drag). Each
+     mode's render asks `shadow.__press.defer(render)` first. */
+  const PRESS_HOLD_MS = 1500;
+  function pressGuard(shadow, win = globalThis.window) {
+    let held = false, pending = null, failsafe = 0;
+    const letGo = () => { held = false; const fn = pending; pending = null; if (fn) fn(); };
+    shadow.addEventListener("pointerdown", (e) => {
+      if (e.button !== undefined && e.button !== 0) return;
+      held = true;
+      clearTimeout(failsafe);
+      failsafe = setTimeout(letGo, PRESS_HOLD_MS);
+    }, true);
+    const release = () => {
+      if (!held) return;
+      clearTimeout(failsafe);
+      failsafe = setTimeout(letGo, 0); // after the click this release makes, which is sent in the same task
+    };
+    win?.addEventListener?.("pointerup", release, true);
+    win?.addEventListener?.("pointercancel", release, true);
+    return {
+      // True when the render must wait; the latest one asked for runs on release.
+      defer(fn) { if (!held) return false; pending = fn; return true; },
+      get held() { return held; },
+    };
+  }
+
+  /* Show me where (2.21.84). Owner, 2026-12-11: "add buttons on each of
+     these that is show me where where it brings you to the underline in the
+     text". One button at the end of each card's own row of buttons (a row of
+     its own when the card has none); the mode's `onShow(key)` takes the page
+     to the sentence. It looks, it changes nothing, so it never asks for a
+     sign-in (SIGNED_OUT_OK). `missed` is the card whose sentence could not be
+     found on the page just now: its button says so until the next press. */
+  const SHOW_COPY = { show: "Show me where", missed: "Couldn't find it on the page", title: "Scroll the page to this sentence" };
+  function showWhereButtons(shadow, onShow, missed = null) {
+    for (const card of shadow.querySelectorAll(".list .card[data-card]:not(.ev-card)")) {
+      if (card.querySelector("[data-show-where]")) continue;
+      const key = card.dataset.card;
+      const html = `<button class="act" data-show-where="${esc(key)}" title="${esc(SHOW_COPY.title)}">${esc(missed === key ? SHOW_COPY.missed : SHOW_COPY.show)}</button>`;
+      const row = [...card.children].find((c) => c.classList?.contains("row"));
+      if (row) row.insertAdjacentHTML("beforeend", html);
+      else card.insertAdjacentHTML("beforeend", `<div class="row">${html}</div>`);
+      card.querySelector("[data-show-where]")?.addEventListener("click", (e) => { e.stopPropagation(); onShow(key); });
+    }
   }
 
   function lsGet(key) { try { return localStorage.getItem(key); } catch { return null; } }
@@ -10252,6 +10308,88 @@
        work" / "Find a source" where the card earns them, the lookup's answer,
        and the search that follows it. Added to the rendered card rather than
        to its template, so the card markup every test reads stays as it is. */
+    /* Show me where, in a Doc (showWhereButtons). Docs draws only the pages
+       near the view, so a sentence far away has no place to scroll to yet.
+       Its place in the text (seg.start, or where a note's words are) over
+       the text's length says about how far down it is: the editor goes
+       there, then a little either side, until Docs has drawn the sentence's
+       lines (svgLocate). Then it is put in the middle of the view and washed
+       in its own finding's colour for a moment. It moves the view only:
+       never the caret, the selection or the text. Without Docs' annotation
+       layer there is nothing to find it by, so it goes to the estimate and
+       the underlines are drawn again there. */
+    let showWhereSeq = 0, showWhereMissed = null;
+    const SHOW_WAIT_MS = 120, SHOW_TRIES = 6, SHOW_FLASH_MS = 1600;
+    const SHOW_NUDGES = [0, 0.7, -0.7, 1.4, -1.4, 2.1, -2.1]; // of a view's height, around the estimate
+    function showWhereTarget(key) {
+      const seg = segments.find((s) => s.hash === key);
+      if (seg) return { text: seg.text, at: Number.isFinite(seg.start) ? seg.start : docText.indexOf(seg.text) };
+      const tip = anyTipById(key);
+      const text = tip?.mark || tip?.quote || "";
+      return text ? { text, at: docText.indexOf(text), lastCopy: tip.lastCopy } : null;
+    }
+    function showWhereRects(key, target) {
+      const bars = svgLocate([{ seg: { hash: key, text: target.text, lastCopy: target.lastCopy } }]);
+      if (bars === null) return null; // no annotation layer
+      return bars.map((b) => {
+        const r = b.node.getBoundingClientRect();
+        return { left: r.left + r.width * b.f0, top: r.top, width: r.width * (b.f1 - b.f0), height: r.height };
+      }).filter((r) => r.width > 1 && r.height > 0);
+    }
+    function showWhereFlash(rects, color) {
+      const els = rects.map((r) => {
+        const el = document.createElement("div");
+        Object.assign(el.style, {
+          position: "fixed", left: `${r.left - 2}px`, top: `${r.top - 1}px`, width: `${r.width + 4}px`, height: `${r.height + 2}px`,
+          background: color, opacity: "0.28", borderRadius: "3px", pointerEvents: "none", zIndex: "2147483600", transition: `opacity ${SHOW_FLASH_MS - 500}ms ease-out 500ms`,
+        });
+        document.documentElement.appendChild(el);
+        return el;
+      });
+      const drop = () => { for (const el of els) el.remove(); window.removeEventListener("scroll", drop, true); };
+      setTimeout(() => { for (const el of els) el.style.opacity = "0"; }, 30);
+      setTimeout(drop, SHOW_FLASH_MS);
+      setTimeout(() => window.addEventListener("scroll", drop, true), 400); // the wash sits on the view, so it goes when the page moves
+    }
+    async function showWhere(key) {
+      const my = ++showWhereSeq;
+      const missedWas = showWhereMissed;
+      showWhereMissed = null;
+      const target = showWhereTarget(key);
+      const ed = document.querySelector(".kix-appview-editor");
+      const pause = (ms) => new Promise((r) => setTimeout(r, ms));
+      const miss = () => { showWhereMissed = key; render(); };
+      if (!target || !ed) { miss(); return; }
+      if (missedWas) render();
+      let rects = showWhereRects(key, target);
+      if (rects === null || !rects.length) {
+        const frac = target.at >= 0 && docText.length ? target.at / docText.length : 0;
+        const base = frac * ed.scrollHeight - ed.clientHeight / 2;
+        for (const k of rects === null ? [0] : SHOW_NUDGES) {
+          ed.scrollTop = Math.max(0, base + k * ed.clientHeight);
+          for (let i = 0; i < SHOW_TRIES; i++) {
+            await pause(SHOW_WAIT_MS);
+            if (my !== showWhereSeq) return; // another card was asked for
+            rects = showWhereRects(key, target);
+            if (rects === null || rects.length) break;
+          }
+          if (rects === null || rects.length) break;
+        }
+      }
+      if (rects === null) { requestDocsMarks(); return; } // no layer: at the estimate, underlines redrawn there
+      if (!rects.length) { miss(); return; }
+      const box = ed.getBoundingClientRect();
+      const top = Math.min(...rects.map((r) => r.top)), bottom = Math.max(...rects.map((r) => r.top + r.height));
+      if (top < box.top + 40 || bottom > box.bottom - 40) {
+        ed.scrollTop += (top + bottom) / 2 - (box.top + box.height / 2);
+        await pause(SHOW_WAIT_MS);
+        if (my !== showWhereSeq) return;
+        rects = showWhereRects(key, target) ?? [];
+      }
+      requestDocsMarks();
+      if (rects.length) showWhereFlash(rects, MARK_COLORS[lastVerdictByHash.get(key)] ?? "#9a9ba1");
+    }
+
     function decorateCard(card, sourcesFor) {
       const key = card.dataset.card;
       if (!key || card.classList.contains("ev-card")) return;
@@ -13258,6 +13396,7 @@
     }
 
     function render() {
+      if (shadow.__press?.defer(render)) return; // a press is down on the panel: redraw after its click (pressGuard)
       if (orphaned) { root.innerHTML = orphanPillHtml(); return; }
       placeRoot(root);
       if (!docsOn) { renderDocsConsent(); return; }
@@ -13455,6 +13594,7 @@
       if (cardSources) {
         for (const card of shadow.querySelectorAll(".card[data-card]")) decorateCard(card, cardSources);
         if (undoShown) shadow.querySelector(".undo-strip")?.remove(); // a card carries the Undo now
+        if (typeof showWhereButtons === "function" && typeof showWhere === "function") showWhereButtons(shadow, showWhere, showWhereMissed); /* (absent from server/test's slices of render) */
         foldCards(shadow, render);
       }
       if (typing) {
@@ -14182,6 +14322,26 @@
       return null;
     }
 
+    /* Show me where, in a field (showWhereButtons): the field comes into
+       view, a text box scrolls to about where the sentence is, and its
+       underline is put in the middle of the window. */
+    let showWhereMissed = null;
+    function showWhere(hash) {
+      if (!tracked || !tracked.isConnected) { showWhereMissed = hash; render(); return; }
+      showWhereMissed = null;
+      const seg = segments.find((s) => s.hash === hash);
+      try { tracked.scrollIntoView({ block: "center" }); } catch { /* old engine */ }
+      if (seg && Number.isFinite(seg.start) && tracked.scrollHeight > tracked.clientHeight) {
+        const len = readField(tracked).length || 1;
+        tracked.scrollTop = Math.max(0, (seg.start / len) * tracked.scrollHeight - tracked.clientHeight / 2);
+      }
+      scheduleMarks();
+      setTimeout(() => {
+        const r = markRects.get(hash)?.[0];
+        if (r) window.scrollBy({ top: r.top + r.height / 2 - window.innerHeight / 2, behavior: "smooth" });
+      }, 80);
+    }
+
     let flashTimer = null;
     function flashCard(hash) {
       if (!widget) return;
@@ -14871,6 +15031,7 @@
       scheduleMarks(); // keep in-page underlines in step with every state change
       if (!widget) return;
       const { shadow, root } = widget;
+      if (shadow.__press?.defer(render)) return; // a press is down on the panel: redraw after its click (pressGuard)
       if (orphaned) {
         // Shown where the counting pill would have been, never anywhere new.
         root.style.display = tracked && (fieldEligible() || segments.length > 0) ? "" : "none";
@@ -15046,6 +15207,7 @@
       // "Find the cited work" and a note's "Find a source", added to the cards now they exist.
       if (cardSources) {
         for (const card of shadow.querySelectorAll(".card[data-card]")) decorateCard(card, cardSources);
+        if (typeof showWhereButtons === "function" && typeof showWhere === "function") showWhereButtons(shadow, showWhere, showWhereMissed); /* (absent from server/test's slices of render) */
         foldCards(shadow, render);
       }
       const listEl = shadow.querySelector(".list");
