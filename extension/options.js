@@ -742,6 +742,7 @@ $("clearChecks").addEventListener("click", () => {
 /* ── Help ──────────────────────────────────────────────────────────────── */
 // What changed lately, in the words the testers' notes used (newest first).
 const WHATS_NEW = [
+  ["2.21.83", "If Tracely lists problems but underlines nothing in your Doc, Help's Copy diagnostics now says why. Paste it in a message to us."],
   ["2.21.82", "Signed out, a button on a card asks you to sign in first, then does what you pressed. Tracely still underlines what it finds without an account."],
   ["2.21.81", "Manage subscription opens Tracely's subscription page, where you can change your card, switch plans or cancel. On Student, Get Pro switches your plan there, so you're never billed for two plans."],
   ["2.21.80", "Settings say Pause for an hour and Match my document, the same words as jointracely.com."],
@@ -783,6 +784,8 @@ function diagnostics(cfg) {
     lastEdits: cfg.diag?.edits ?? [],
     // The last Docs page's cost counters (content.js noteDiagCount): counts only, never a sentence.
     counts: cfg.diag?.counts ?? null,
+    // The last Docs page's underlines (content.js noteDiagMarks): did the page hook answer, was Docs' layer there, marks wanted and drawn.
+    marks: cfg.diag?.marks ?? null,
   };
 }
 $("copyDiag").addEventListener("click", () => {

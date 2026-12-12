@@ -1345,6 +1345,26 @@ General (`SECTION_MOVED`).
   - how many were gone again within 10 s, a minute or five (`noteChurn`);
   - lookups started, and how many lost their sentence within a minute.
 
+  Since 2.21.83 they also hold `marks` (`noteDiagMarks`; owner, 2026-12-11:
+  on some computers the panel lists findings but nothing is underlined and
+  some buttons do nothing). The panel reads the Doc by itself; underlines and
+  in-doc edits both need `docs-hook.js` in the page before Docs starts. Read
+  `marks` like this:
+  - `hook: false`: the page hook never answered the ping, so it is not in
+    that page. No underline can be placed and every in-doc edit fails.
+  - `hook: true`, `layer: false`, `via: "canvas"`: Docs did not draw its
+    annotation layer. `ledger: true` with `drawnMost: 0` means the canvas
+    fallback found no place either.
+  - `layer: true`, `wanted` above 0 and `drawnMost: 0`: the layer is there
+    and Tracely's matching or drawing is the bug.
+  - `drawn` follows the scroll (only lines on screen are placed);
+    `drawnMost` is the most that page ever showed.
+
+  Checked 2026-12-11 in Google's live `kix_core`: the layer's gate is still
+  "the requester string is not empty" (`i0f`/`j0f` in that build), read once
+  when the editor starts, with no list of approved extensions. Tests:
+  `server/test/ext-cost-counters.test.js`.
+
 **The widget reads one storage key, `prefs`**, as `{ pausedUntil,
 launcherSide, panelOpen, clearedAt }` ("Settings → the widget" in
 content.js). `PREF_DEFAULTS` there and in options.js must match, and a test
