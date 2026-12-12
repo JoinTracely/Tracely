@@ -22,6 +22,15 @@
       "port": 4477
     },
     {
+      "name": "standin-tmp",
+      "runtimeExecutable": "node",
+      "runtimeArgs": [
+        "C:/Users/merri/AppData/Local/Temp/claude/s/441275267879/scratchpad/standin/serve.cjs",
+        "C:/Users/merri/Tracely-agent1"
+      ],
+      "port": 5302
+    },
+    {
       "name": "dev",
       "runtimeExecutable": "npm",
       "runtimeArgs": [
