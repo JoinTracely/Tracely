@@ -20,6 +20,7 @@ function load() {
   const code = `
     const CHECK_INTERVAL_MS = 10000;
     function hashText(s) { return "h" + s.length + s.slice(0, 12); }
+    ${SRC.slice(SRC.indexOf("  const CITATION_MARK = "), SRC.indexOf("  const hasCitationMark = "))} // the Works Cited's citations are read as real ones (unlistedCitationTips)
     ${SRC.slice(a, c)}
     ({ detectGenre, quoteCitationTips, citationTips, citationTipsHtml, genreLineHtml, isArgumentGenre })`;
   return vm.runInContext(code, vm.createContext({}));

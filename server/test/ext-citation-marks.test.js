@@ -25,6 +25,7 @@ function load() {
     const MARK_COLORS = ${colors};
     const MARK_LINE_HEIGHT = 2, MARK_LINE_HEIGHT_HOVERED = 3;
     ${SRC.slice(p0, p1)}
+    ${SRC.slice(SRC.indexOf("  const CITATION_MARK = "), SRC.indexOf("  const hasCitationMark = "))} // the Works Cited's citations are read as real ones (unlistedCitationTips)
     ${SRC.slice(a, c)}
     ({ citationMarks, MARK_COLORS, MARK_PATTERN, TAB_LABEL, verdictCat, tipCat })`, vm.createContext({}));
 }

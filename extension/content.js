@@ -3311,27 +3311,41 @@
      the words it stands for ("the World Health Organization (WHO)."), which
      defines them, or a word that labels the text ("(Optional)"). */
   const NAMED_CITE_AT = /\(([^()\n]{2,80})\)(?=\s*(?:[.!?;,:"”’]|$))/gu;
-  const NAMED_CITE_INNER = /^(?:[\p{Lu}][\p{Lu}&.]{1,9}|[\p{Lu}][\p{L}'’.-]+(?:\s+(?:(?:of|for|and|the|on|in|&)\s+)*[\p{Lu}][\p{L}'’.-]+){0,7}(?:\s+et al\.)?)$/u;
-  const NAMED_CITE_NOT = /^(?:Optional|Again|Sic|Emphasis|Emphasis Added|Note|Notes|See|Above|Below|Continued|Cont|Approx|Est|Estimated|Translated|Abridged|Unknown|Yes|No|True|False|Ibid|Online|Required|Recommended|Bonus|Extra Credit|English|Spanish|French|German|Latin|Italian|Portuguese|Greek|Chinese|Mandarin|Japanese|Korean|Arabic|Russian|Hindi|Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday|January|February|March|April|May|June|July|August|September|October|November|December)$/;
+  const NAMED_CITE_INNER = /^(?:[\p{Lu}][\p{Lu}&.]{1,9}s?|[\p{Lu}][\p{L}'’.-]+(?:\s+(?:(?:of|for|and|the|on|in|&)\s+)*[\p{Lu}][\p{L}'’.-]+){0,7}(?:\s+et al\.)?)$/u;
+  const NAMED_CITE_NOT = /^(?:Optional|Again|Sic|Emphasis|Emphasis Added|Note|Notes|See|Above|Below|Continued|Cont|Approx|Est|Estimated|Translated|Abridged|Unknown|Yes|No|True|False|Ibid|Online|Required|Recommended|Bonus|Extra Credit|English|Spanish|French|German|Latin|Italian|Portuguese|Greek|Chinese|Mandarin|Japanese|Korean|Arabic|Russian|Hindi|Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday|Mon|Tue|Tues|Wed|Thu|Thurs|Fri|Sat|Sun|End|The End|Secretary|Treasurer|President|Vice President|Chair|Host|Narrator|January|February|March|April|May|June|July|August|September|October|November|December)$/;
+  /* Whether the words just before an acronym spell it out, so the
+     parenthesis defines it rather than cites it: "the World Health
+     Organization (WHO)", "land surface temperature (LST)",
+     "mindfulness-based interventions (MBIs)". A run of capitalised words may
+     be as long as it likes ("Centers for Disease Control and Prevention" for
+     CDC); lowercase words only as many as the letters, give or take one, so
+     "fall short on school nights (CDC)" cites. */
+  function definesAcronym(before, letters) {
+    const L = String(letters ?? "").toUpperCase();
+    if (L.length < 2) return false;
+    const words = String(before ?? "").trim().split(/\s+/).flatMap((w) => w.split(/[-–\/]/))
+      .map((w) => w.replace(/^[("“‘]+|[,"”’):;]+$/gu, "")).filter((w) => /^\p{L}/u.test(w));
+    const small = /^(?:of|for|and|the|on|in|&|to|at|a|an)$/i;
+    let ini = "", caps = true, n = 0;
+    for (let i = words.length - 1; i >= 0 && n < L.length + 6; i--) {
+      const w = words[i];
+      if (small.test(w)) { if (ini) continue; break; }
+      ini = w[0].toUpperCase() + ini; n++;
+      if (!/^\p{Lu}/u.test(w)) caps = false;
+      if (!caps && ini.length > L.length + 1) break;
+      let k = 0;
+      for (const ch of ini) if (ch === L[k]) k++;
+      if (ini[0] === L[0] && k === L.length) return true;
+    }
+    return false;
+  }
   function namedCitations(text) {
     const t = String(text ?? ""), out = [];
     for (const m of t.matchAll(NAMED_CITE_AT)) {
       const inner = m[1].trim();
       if (!NAMED_CITE_INNER.test(inner) || NAMED_CITE_NOT.test(inner.replace(/\.$/, ""))) continue;
-      if (/^[\p{Lu}&.]+$/u.test(inner)) {
-        // The capitalised words just before it, as initials: "World Health Organization" is WHO.
-        const letters = inner.replace(/[^\p{Lu}]/gu, "");
-        const before = t.slice(Math.max(0, m.index - 160), m.index).trim().split(/\s+/);
-        let ini = "";
-        for (let i = before.length - 1; i >= 0; i--) {
-          const w = before[i].replace(/^[("“‘]+|[,"”’)]+$/gu, "");
-          if (/^[\p{Lu}]/u.test(w)) ini = w[0] + ini;
-          else if (ini && /^(?:of|for|and|the|on|in|&)$/i.test(w)) continue;
-          else break;
-        }
-        let k = 0;
-        for (const ch of ini) if (ch === letters[k]) k++;
-        if (ini && ini[0] === letters[0] && k === letters.length) continue;
+      if (/^[\p{Lu}&.]+s?$/u.test(inner)) {
+        if (definesAcronym(t.slice(Math.max(0, m.index - 200), m.index), inner.replace(/[^\p{Lu}]/gu, ""))) continue;
       } else {
         const ac = (t.slice(Math.max(0, m.index - 16), m.index).match(/([\p{Lu}]{2,8})[’']?s?\s*$/u) ?? [])[1];
         const ini = inner.split(/\s+/).filter((w) => /^[\p{Lu}]/u.test(w)).map((w) => w[0]).join("");
@@ -3356,7 +3370,8 @@
       }
     }
     for (const m of body.matchAll(/\b([\p{Lu}][\p{L}'’-]+)(?:\s+(?:and|&)\s+[\p{Lu}][\p{L}'’-]+|\s+et al\.?)?\s+\((1[5-9]\d\d|20\d\d)/gu)) {
-      cites.push({ surname: m[1].toLowerCase(), year: m[2], raw: `${m[0]})` });
+      // "Carskadon's (2011)": the author is Carskadon.
+      cites.push({ surname: m[1].replace(/['’]s$/, "").toLowerCase(), year: m[2], raw: `(${m[2]})` });
     }
     // A citation by name alone (namedCitations, 2.21.87): an organisation's initials, or a name with no year or page.
     for (const n of namedCitations(body)) {
@@ -3425,7 +3440,10 @@
       if (c.year && years.length && !years.includes(c.year)) return false;
       if (c.acronym && acronymNames(entry, c.acronym)) return true;
       const words = new Set(refWords(entry));
-      if (c.surname) return words.has(c.surname);
+      if (c.surname) {
+        const parts = refWords(c.surname.replace(/['’]s$/, ""));
+        return parts.length ? parts.every((w) => words.has(w)) : words.has(c.surname);
+      }
       return Boolean(c.title?.length) && c.title.filter((w) => words.has(w)).length >= Math.max(1, Math.ceil(c.title.length * 0.6));
     });
   }
@@ -3441,7 +3459,8 @@
       for (const [a, b] of splitLineSentences(para)) {
         const s = para.slice(a, b).trim();
         if (s.length < 12) continue;
-        const miss = inTextCitations(s).find((c) => !(c.surname && NOT_AN_AUTHOR.test(c.surname)) && !citeListed(c, wc.entries));
+        const named = new Set(namedCitations(s).map((n) => n.raw));
+        const miss = inTextCitations(s).find((c) => !(c.surname && NOT_AN_AUTHOR.test(c.surname)) && (named.has(c.raw) || CITATION_MARK.test(c.raw)) && !citeListed(c, wc.entries));
         if (!miss) continue;
         out.push({ quote: s, kind: "unlisted", cite: miss.raw, label: `Not in your ${list}`, message: `${miss.raw} isn't in your ${list}, so a reader can't find the work it cites. Add its entry to the list.` });
         if (out.length >= 8) return out;
@@ -3464,16 +3483,22 @@
   const STYLE_NAME = { mla: "MLA", apa: "APA", chicago: "Chicago" };
   const KIND_STYLE = { lab: "apa", litreview: "apa", casestudy: "apa", proposal: "apa" };
   const styleForKind = (kind) => KIND_STYLE[kind] ?? "mla";
-  // One citation's parts, as written: who, the year, the page.
+  /* One citation's parts, as written: who, the year, the page. Who is a
+     name: capitalised words, "&", "and", "et al." — never a date ("May
+     2020"), a label ("DRAFT 2"), a count ("N = 120") or a place and
+     publisher ("Austin: University of Texas Press, 1971"). A quoted title
+     decides no style: every style cites a work with no author by its title. */
+  const citeWho = (who) => /^[\p{Lu}][\p{L}'’.&\s-]*$/u.test(who) && /\p{L}{2,}/u.test(who)
+    && !NAMED_CITE_NOT.test(who.replace(/\.$/, "")) && !NOT_AN_AUTHOR.test(who.split(/\s+/)[0]) && !/^(?:drafts?|versions?|revisions?|v)$/i.test(who.split(/\s+/)[0]);
   function citeParts(inner) {
     const p = String(inner ?? "").trim();
-    let m = p.match(/^([\p{Lu}"“][^,()]*?),\s*((?:1[5-9]|20)\d\d[a-z]?|n\.\s?d\.)(?:,\s*(?:pp?\.|paras?\.)\s*(\d+(?:[-–]\d+)?))?$/u);
-    if (m) return { style: "apa", who: m[1].trim(), year: m[2], page: m[3] ?? "" };
-    m = p.match(/^([\p{Lu}"“][^,()\d]*?)\s((?:1[5-9]|20)\d\d[a-z]?)(?:,\s*(\d{1,4}(?:[-–]\d{1,4})?))?$/u);
-    if (m) return { style: "chicago", who: m[1].trim(), year: m[2], page: m[3] ?? "" };
-    m = p.match(/^([\p{Lu}"“][^,()\d]*?)\s(\d{1,4}(?:[-–]\d{1,4})?)$/u);
-    if (m && !/^(?:1[5-9]|20)\d\d$/.test(m[2])) return { style: "mla", who: m[1].trim(), year: "", page: m[2] };
-    if (namedCitations(`(${p}).`).length || /^["“][^"”]{3,}["”]$/.test(p)) return { style: "mla", who: p, year: "", page: "" };
+    let m = p.match(/^([\p{Lu}][^,()]*?),\s*((?:1[5-9]|20)\d\d[a-z]?|n\.\s?d\.)(?:,\s*(?:pp?\.|paras?\.)\s*(\d+(?:[-–]\d+)?))?$/u);
+    if (m && citeWho(m[1].trim())) return { style: "apa", who: m[1].trim(), year: m[2], page: m[3] ?? "" };
+    m = p.match(/^([\p{Lu}][^,()\d]*?)\s((?:1[5-9]|20)\d\d[a-z]?)(?:,\s*(\d{1,4}(?:[-–]\d{1,4})?))?$/u);
+    if (m && citeWho(m[1].trim())) return { style: "chicago", who: m[1].trim(), year: m[2], page: m[3] ?? "" };
+    m = p.match(/^([\p{Lu}][^,()\d]*?)\s(\d{1,4}(?:[-–]\d{1,4})?)$/u);
+    if (m && !/^(?:1[5-9]|20)\d\d$/.test(m[2]) && citeWho(m[1].trim())) return { style: "mla", who: m[1].trim(), year: "", page: m[2] };
+    if (namedCitations(`(${p}).`).length && citeWho(p)) return { style: "mla", who: p, year: "", page: "" };
     return null;
   }
   // The citation styles a text's body uses: style → [{ raw, sentence, parts }].
@@ -3487,10 +3512,11 @@
     for (const para of body.split(/\n+/)) {
       for (const [a, b] of splitLineSentences(para)) {
         const s = para.slice(a, b).trim();
+        const named = new Set(namedCitations(s).map((n) => n.index));
         for (const m of s.matchAll(/\(([^()\n]{2,120})\)/g)) {
           const parts = m[1].split(";").map((x) => citeParts(x)).filter(Boolean);
+          if (parts.some((x) => x.style === "mla" && !x.page) && !named.has(m.index)) continue;
           if (!parts.length) continue; // citeParts reads only a citation's shapes
-          if (parts.some((x) => NOT_AN_AUTHOR.test(String(x.who).split(/\s+/)[0]))) continue;
           const styles = new Set(parts.map((x) => x.style));
           if (styles.size === 1) add([...styles][0], { raw: m[0], sentence: s, parts });
         }
