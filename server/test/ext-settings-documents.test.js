@@ -152,7 +152,7 @@ test("wired: the Doc takes its marks, its style and kind, and stays quiet when n
   assert.match(docs, /if \(\[newMark\(`tracely\.undismissAt\.\$\{DOC_ID\}`, own\.undismissAt\), newMark\("tracely\.undismissedAt", prefs\.undismissedAt\)\]\.some\(Boolean\)\) \{ dismissed\.clear\(\); lsDel\(DISMISS_KEY\); \}/, "both marks are taken, never one hiding the other");
   assert.match(field, /if \(newMark\("tracely\.undismissedAt", prefs\.undismissedAt\)\) \{ dismissed\.clear\(\); lsDel\(DISMISS_KEY\); \}/);
   assert.match(docs, /kindForDoc\(kindWithUsual\(kindWithModel\(readKind\(docText\), docText\)\), docPref\(DOC_ID\)\.kind\)/);
-  assert.match(docs, /settings\.citationStyle = citeStyleFor\(docText, docPref\(DOC_ID\)\.style\);/);
+  assert.match(docs, /settings\.citationStyle = citeStyleFor\(docText, docPref\(DOC_ID\)\.style, docKind\);/);
   assert.match(docs, /const tally = tallyOf\([^\n]+\n\s+if \(statusKind === "idle" && !inflight\) noteDocIndex\(tally\);/);
   assert.doesNotMatch(field, /noteDocIndex\(/, "a field is not a document");
   assert.equal((SRC.match(/\$\{neverBtnHtml\("data-never", seg\.hash\)\}<button class="x" data-dismiss="\$\{seg\.hash\}"/g) || []).length, 2, "both modes' cards");

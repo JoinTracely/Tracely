@@ -742,6 +742,7 @@ $("clearChecks").addEventListener("click", () => {
 /* ── Help ──────────────────────────────────────────────────────────────── */
 // What changed lately, in the words the testers' notes used (newest first).
 const WHATS_NEW = [
+  ["2.21.87", "A citation that names only its source, like (CDC), now counts as cited. A citation your Works Cited doesn't list is underlined, with a button to add its entry, and Tracely tells you when your writing mixes two citation styles and which one to use."],
   ["2.21.86", "After a fix or a citation, no leftover underline sits on part of the sentence, and Tracely no longer flags its own fix. Cite in doc joins a citation already at the end of the sentence instead of adding a second one, and always says what happened. A card is now tall enough to show everything without scrolling. The icons beside lines in the left margin are gone."],
   ["2.21.85", "The card for an underline opens under your pointer and stays while you move onto it, even if you pause on the way. The highlight on a hovered sentence no longer flickers."],
   ["2.21.84", "Each card has Show me where, which scrolls your document to its sentence and lights it up. The tabs and buttons at the top of the panel no longer miss a click while Tracely is searching."],

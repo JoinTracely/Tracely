@@ -11,6 +11,7 @@ import vm from "node:vm";
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { sliceBetween } from "./helpers/anchors.js";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const SRC = readFileSync(path.join(HERE, "..", "..", "extension", "content.js"), "utf8");
@@ -23,7 +24,9 @@ function loadExtension() {
   const a = SRC.indexOf(ANCHOR + "  const ISSUE_VERDICTS");
   const b = SRC.indexOf(ANCHOR, a + ANCHOR.length);
   assert.ok(a > 0 && b > a, "content.js: the flagShown block moved");
-  return vm.runInContext(`const FEATURES = { citeHintsToggle: false };\n${SRC.slice(a, b)}\n({ citationWorthy, isGeneralStatement, flagShown })`, vm.createContext({}));
+  // hasCitationMark also reads a citation by name alone (namedCitations, beside the reference list's helpers).
+  const named = sliceBetween(SRC, "  /* A citation that names only who or what is cited", "  function inTextCitations(body) {");
+  return vm.runInContext(`const FEATURES = { citeHintsToggle: false };\n${SRC.slice(a, b)}\n${named}\n({ citationWorthy, isGeneralStatement, flagShown })`, vm.createContext({}));
 }
 const ext = loadExtension();
 

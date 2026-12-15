@@ -170,7 +170,8 @@
      footnote mark after the full stop. Prose like "according to experts" is
      not one: it names no source a reader could find. */
   const CITATION_MARK = /\([^()]*(?:\b(?:1[5-9]|20)\d\d[a-z]?\b|\bn\.\s?d\.|["“][^"”]{3,}["”])[^()]*\)|\([\p{Lu}][\p{L}'’-]+(?:\s+(?:and|&)\s+[\p{Lu}][\p{L}'’-]+|\s+et al\.)?\s+\d{1,4}(?:[-–]\d{1,4})?\)|\[\d+(?:[,–-]\s?\d+)*\]|[.!?]["”’]?[¹²³⁴⁵⁶⁷⁸⁹⁰]+|\(Doc(?:ument)?\.?\s*\d{1,2}\)|\bDoc(?:ument)?\.?\s*\d{1,2}\s+(?:explains|says|shows|states|describes|argues|reveals|suggests|notes|reports|depicts|illustrates)\b/u;
-  const hasCitationMark = (text) => typeof text === "string" && CITATION_MARK.test(text);
+  // A citation by name alone counts too: namedCitations, with the reference list's helpers.
+  const hasCitationMark = (text) => typeof text === "string" && (CITATION_MARK.test(text) || namedCitations(text).length > 0);
   /* Does this sentence owe a source of its OWN? Owner, 2026-10-04: "sometimes
      it flags stuff just to flag stuff … basic abstractions and
      generalizations followed by a piece of evidence do not necessarily need a
@@ -696,10 +697,15 @@
      in the widget before 2.21.63 was kept with the site (`styleChosen`): it
      moves into Settings the first time a page sees both (adoptStylePick). */
   const isCiteStyle = (s) => CITE_STYLES.some(([k]) => k === s);
-  function citeStyleFor(text, own = "") {
+  function citeStyleFor(text, own = "", kind = "") {
     if (isCiteStyle(own)) return own; // the Doc's own (Settings → Documents)
-    return isCiteStyle(prefs.citeStyle) ? prefs.citeStyle : docCitationStyle(text) ?? "mla";
+    if (isCiteStyle(prefs.citeStyle)) return prefs.citeStyle;
+    // Two styles in one document: Tracely cites in the one its note recommends (mixedStyleTips).
+    if (typeof citationStylesUsed === "function" && citationStylesUsed(text).size > 1) return typeof styleForKind === "function" ? styleForKind(kind) : "mla";
+    return docCitationStyle(text) ?? "mla";
   }
+  // The style the writer chose themselves (this Doc's, else Settings'), or "" while Tracely matches the writing.
+  const chosenCiteStyle = (own = "") => (isCiteStyle(own) ? own : isCiteStyle(prefs.citeStyle) ? prefs.citeStyle : "");
   function adoptStylePick(settings) {
     if ("citeStyle" in prefsStored || !settings?.styleChosen || !isCiteStyle(settings.citationStyle)) return;
     // Called from a prefs listener: noted here without running the listeners again; storage tells every page.
@@ -3295,6 +3301,60 @@
   const refNorm = (s) => String(s).toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
   const refWords = (s) => (refNorm(s).match(/\p{L}{3,}/gu) || []).filter((w) => !REF_STOP.has(w));
   const REF_YEAR = /\b(1[5-9]\d\d|20\d\d)\b/;
+  /* A citation that names only who or what is cited, with no year or page:
+     MLA's "(CDC)", "(Centers for Disease Control and Prevention)",
+     "(Walker)", "(Lee and Park)", "(Smith et al.)". Owner, 2026-12-14: a
+     tester cited a sentence as (CDC), in MLA, and its "Source not cited"
+     underline stayed, because CITATION_MARK wants a year, a page or a quoted
+     title. Only where a citation goes: just before a sentence's or a
+     clause's punctuation, or at the end. Not one: an acronym right after
+     the words it stands for ("the World Health Organization (WHO)."), which
+     defines them, or a word that labels the text ("(Optional)"). */
+  const NAMED_CITE_AT = /\(([^()\n]{2,80})\)(?=\s*(?:[.!?;,:"”’]|$))/gu;
+  const NAMED_CITE_INNER = /^(?:[\p{Lu}][\p{Lu}&.]{1,9}s?|[\p{Lu}][\p{L}'’.-]+(?:\s+(?:(?:of|for|and|the|on|in|&)\s+)*[\p{Lu}][\p{L}'’.-]+){0,7}(?:\s+et al\.)?)$/u;
+  const NAMED_CITE_NOT = /^(?:Optional|Again|Sic|Emphasis|Emphasis Added|Note|Notes|See|Above|Below|Continued|Cont|Approx|Est|Estimated|Translated|Abridged|Unknown|Yes|No|True|False|Ibid|Online|Required|Recommended|Bonus|Extra Credit|English|Spanish|French|German|Latin|Italian|Portuguese|Greek|Chinese|Mandarin|Japanese|Korean|Arabic|Russian|Hindi|Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday|Mon|Tue|Tues|Wed|Thu|Thurs|Fri|Sat|Sun|End|The End|Secretary|Treasurer|President|Vice President|Chair|Host|Narrator|January|February|March|April|May|June|July|August|September|October|November|December)$/;
+  /* Whether the words just before an acronym spell it out, so the
+     parenthesis defines it rather than cites it: "the World Health
+     Organization (WHO)", "land surface temperature (LST)",
+     "mindfulness-based interventions (MBIs)". A run of capitalised words may
+     be as long as it likes ("Centers for Disease Control and Prevention" for
+     CDC); lowercase words only as many as the letters, give or take one, so
+     "fall short on school nights (CDC)" cites. */
+  function definesAcronym(before, letters) {
+    const L = String(letters ?? "").toUpperCase();
+    if (L.length < 2) return false;
+    const words = String(before ?? "").trim().split(/\s+/).flatMap((w) => w.split(/[-–\/]/))
+      .map((w) => w.replace(/^[("“‘]+|[,"”’):;]+$/gu, "")).filter((w) => /^\p{L}/u.test(w));
+    const small = /^(?:of|for|and|the|on|in|&|to|at|a|an)$/i;
+    let ini = "", caps = true, n = 0;
+    for (let i = words.length - 1; i >= 0 && n < L.length + 6; i--) {
+      const w = words[i];
+      if (small.test(w)) { if (ini) continue; break; }
+      ini = w[0].toUpperCase() + ini; n++;
+      if (!/^\p{Lu}/u.test(w)) caps = false;
+      if (!caps && ini.length > L.length + 1) break;
+      let k = 0;
+      for (const ch of ini) if (ch === L[k]) k++;
+      if (ini[0] === L[0] && k === L.length) return true;
+    }
+    return false;
+  }
+  function namedCitations(text) {
+    const t = String(text ?? ""), out = [];
+    for (const m of t.matchAll(NAMED_CITE_AT)) {
+      const inner = m[1].trim();
+      if (!NAMED_CITE_INNER.test(inner) || NAMED_CITE_NOT.test(inner.replace(/\.$/, ""))) continue;
+      if (/^[\p{Lu}&.]+s?$/u.test(inner)) {
+        if (definesAcronym(t.slice(Math.max(0, m.index - 200), m.index), inner.replace(/[^\p{Lu}]/gu, ""))) continue;
+      } else {
+        const ac = (t.slice(Math.max(0, m.index - 16), m.index).match(/([\p{Lu}]{2,8})[’']?s?\s*$/u) ?? [])[1];
+        const ini = inner.split(/\s+/).filter((w) => /^[\p{Lu}]/u.test(w)).map((w) => w[0]).join("");
+        if (ac && ini.length >= 2 && ini === ac) continue;
+      }
+      out.push({ raw: m[0], inner, index: m.index });
+    }
+    return out;
+  }
   function inTextCitations(body) {
     const cites = [];
     for (const m of body.matchAll(/\(([^()]{2,240})\)/g)) {
@@ -3302,14 +3362,24 @@
         const p = part.trim();
         const year = (p.match(REF_YEAR) || [])[1] ?? null;
         const quoted = p.match(/["“‘']([^"”’']{3,})["”’']/);
-        if (quoted) { cites.push({ title: refWords(quoted[1]), year }); continue; }
+        if (quoted) { cites.push({ title: refWords(quoted[1]), year, raw: m[0] }); continue; }
         const names = p.replace(/\bet al\.?/g, "").split(/,|\s(?:&|and)\s|\d/)[0].trim();
         const surname = (names.match(/([\p{Lu}][\p{L}'’-]+)\s*$/u) || [])[1];
-        if (surname && (year || /\d/.test(p))) cites.push({ surname: surname.toLowerCase(), year });
+        // An organisation's initials ("(NEA, 2024)") are kept as such too, for an entry that spells the name out.
+        if (surname && (year || /\d/.test(p))) cites.push({ surname: surname.toLowerCase(), year, raw: m[0], ...(/^[\p{Lu}]{2,}$/u.test(surname) ? { acronym: surname } : {}) });
       }
     }
     for (const m of body.matchAll(/\b([\p{Lu}][\p{L}'’-]+)(?:\s+(?:and|&)\s+[\p{Lu}][\p{L}'’-]+|\s+et al\.?)?\s+\((1[5-9]\d\d|20\d\d)/gu)) {
-      cites.push({ surname: m[1].toLowerCase(), year: m[2] });
+      // "Carskadon's (2011)": the author is Carskadon.
+      cites.push({ surname: m[1].replace(/['’]s$/, "").toLowerCase(), year: m[2], raw: `(${m[2]})` });
+    }
+    // A citation by name alone (namedCitations, 2.21.87): an organisation's initials, or a name with no year or page.
+    for (const n of namedCitations(body)) {
+      if (/^[\p{Lu}&.]+$/u.test(n.inner)) cites.push({ acronym: n.inner.replace(/[^\p{Lu}]/gu, ""), year: null, raw: n.raw });
+      else {
+        const title = refWords(n.inner.replace(/\bet al\.?/gi, " "));
+        if (title.length) cites.push({ title, year: null, raw: n.raw });
+      }
     }
     return cites;
   }
@@ -3337,6 +3407,160 @@
     const words = name.split(/\s+/).filter((w) => !GROUP_SMALL.test(w));
     const initials = words.length >= 2 ? words.map((w) => w[0]).join("").toLowerCase() : "";
     return initials.length >= 2 && cites.some((c) => c.surname === initials && yearOk(c.year));
+  }
+  /* Whether a reference entry is by the organisation these initials stand
+     for: the initials as a word, its web address ("cdc.gov"), or the first
+     letters of a run of capitalised words in it ("Centers for Disease
+     Control and Prevention" for CDC). */
+  function acronymNames(entry, ac) {
+    const e = String(entry ?? ""), a = String(ac ?? "").toUpperCase();
+    if (a.length < 2) return false;
+    if (new RegExp(`(?:^|[^\\p{L}])${a}(?:[^\\p{L}]|$)`, "u").test(e)) return true;
+    if (new RegExp(`(?:^|[/.\\s])${a.toLowerCase()}\\.(?:gov|org|int|edu|com|net)\\b`).test(e.toLowerCase())) return true;
+    for (const run of e.match(/[\p{Lu}][\p{L}'’-]*(?:\s+(?:(?:of|for|and|the|on|in|&)\s+)*[\p{Lu}][\p{L}'’-]*)+/gu) ?? []) {
+      const ini = run.split(/\s+/).filter((w) => /^[\p{Lu}]/u.test(w)).map((w) => w[0]).join("");
+      let k = 0;
+      for (const ch of ini) if (ch === a[k]) k++;
+      if (ini[0] === a[0] && k === a.length) return true;
+    }
+    return false;
+  }
+  /* "Not in your Works Cited" (2.21.87). Owner, 2026-12-14: a tester added a
+     Works Cited, cited a sentence as (CDC), and "nothing appeared on the work
+     cited part". referenceListIssues asks the other way round (an entry
+     nothing cites). This asks of each citation in the text whether its work
+     is in the list: only where the writing has one, never one cited by
+     number, one note a sentence, eight at most. A word that numbers a part
+     of something ("(Table 2)", "(Grades 9-12)") or opens an aside
+     ("(In 2019, …)") is not an author. */
+  const NOT_AN_AUTHOR = /^(?:tables?|figures?|figs?|charts?|graphs?|chapters?|sections?|parts?|grades?|ages?|pages?|appendix|appendices|docs?|documents?|exhibits?|sources?|steps?|units?|lessons?|questions?|items?|volumes?|vols?|lines?|acts?|scenes?|periods?|rounds?|levels?|phases?|stages?|trials?|groups?|years?|in|on|at|by|since|from|until|after|before|about|around|circa|ca|see|and|or|as|of|for|to|est|approx)$/i;
+  function citeListed(c, entries) {
+    return entries.some((entry) => {
+      const years = entry.match(new RegExp(REF_YEAR.source, "g")) || [];
+      if (c.year && years.length && !years.includes(c.year)) return false;
+      if (c.acronym && acronymNames(entry, c.acronym)) return true;
+      const words = new Set(refWords(entry));
+      if (c.surname) {
+        const parts = refWords(c.surname.replace(/['’]s$/, ""));
+        return parts.length ? parts.every((w) => words.has(w)) : words.has(c.surname);
+      }
+      return Boolean(c.title?.length) && c.title.filter((w) => words.has(w)).length >= Math.max(1, Math.ceil(c.title.length * 0.6));
+    });
+  }
+  function unlistedCitationTips(text) {
+    const t = String(text ?? "");
+    const wc = worksCitedBlock(t);
+    if (!wc) return [];
+    const body = t.slice(0, wc.headStart);
+    if (/\[\d+\]|[.!?]["”’]?[¹²³⁴⁵⁶⁷⁸⁹]/.test(body)) return []; // cited by number: not traced by name
+    const list = wc.heading.replace(/\b\w/g, (ch) => ch.toUpperCase());
+    const out = [];
+    for (const para of body.split(/\n+/)) {
+      for (const [a, b] of splitLineSentences(para)) {
+        const s = para.slice(a, b).trim();
+        if (s.length < 12) continue;
+        const named = new Set(namedCitations(s).map((n) => n.raw));
+        const miss = inTextCitations(s).find((c) => !(c.surname && NOT_AN_AUTHOR.test(c.surname)) && (named.has(c.raw) || CITATION_MARK.test(c.raw)) && !citeListed(c, wc.entries));
+        if (!miss) continue;
+        out.push({ quote: s, kind: "unlisted", cite: miss.raw, label: `Not in your ${list}`, message: `${miss.raw} isn't in your ${list}, so a reader can't find the work it cites. Add its entry to the list.` });
+        if (out.length >= 8) return out;
+      }
+    }
+    return out;
+  }
+  /* Two citation styles in one piece of writing (2.21.87). Owner,
+     2026-12-14: "If there are two different types of citations in one,
+     that's not allowed. It'll know and then say, 'You're using two types,'
+     and then it'll recommend one type based on the type of writing it
+     detected." Each citation is read as the style its shape belongs to:
+     (Lee, 2021) APA, (Lee 2021, 4) Chicago author-date, a footnote mark
+     Chicago notes, (Lee 45) and (Lee) or (CDC) MLA. One note, on the first
+     sentence whose citation is not in the recommended style, with that
+     sentence rewritten in it when every part it needs is known (a year
+     from the citation or its entry, never guessed). The recommendation is
+     the style the writer chose in Settings, else the kind's own: APA for
+     the sciences' and social sciences' kinds, MLA for the rest. */
+  const STYLE_NAME = { mla: "MLA", apa: "APA", chicago: "Chicago" };
+  const KIND_STYLE = { lab: "apa", litreview: "apa", casestudy: "apa", proposal: "apa" };
+  const styleForKind = (kind) => KIND_STYLE[kind] ?? "mla";
+  /* One citation's parts, as written: who, the year, the page. Who is a
+     name: capitalised words, "&", "and", "et al." — never a date ("May
+     2020"), a label ("DRAFT 2"), a count ("N = 120") or a place and
+     publisher ("Austin: University of Texas Press, 1971"). A quoted title
+     decides no style: every style cites a work with no author by its title. */
+  const citeWho = (who) => /^[\p{Lu}][\p{L}'’.&\s-]*$/u.test(who) && /\p{L}{2,}/u.test(who)
+    && !NAMED_CITE_NOT.test(who.replace(/\.$/, "")) && !NOT_AN_AUTHOR.test(who.split(/\s+/)[0]) && !/^(?:drafts?|versions?|revisions?|v)$/i.test(who.split(/\s+/)[0]);
+  function citeParts(inner) {
+    const p = String(inner ?? "").trim();
+    let m = p.match(/^([\p{Lu}][^,()]*?),\s*((?:1[5-9]|20)\d\d[a-z]?|n\.\s?d\.)(?:,\s*(?:pp?\.|paras?\.)\s*(\d+(?:[-–]\d+)?))?$/u);
+    if (m && citeWho(m[1].trim())) return { style: "apa", who: m[1].trim(), year: m[2], page: m[3] ?? "" };
+    m = p.match(/^([\p{Lu}][^,()\d]*?)\s((?:1[5-9]|20)\d\d[a-z]?)(?:,\s*(\d{1,4}(?:[-–]\d{1,4})?))?$/u);
+    if (m && citeWho(m[1].trim())) return { style: "chicago", who: m[1].trim(), year: m[2], page: m[3] ?? "" };
+    m = p.match(/^([\p{Lu}][^,()\d]*?)\s(\d{1,4}(?:[-–]\d{1,4})?)$/u);
+    if (m && !/^(?:1[5-9]|20)\d\d$/.test(m[2]) && citeWho(m[1].trim())) return { style: "mla", who: m[1].trim(), year: "", page: m[2] };
+    if (namedCitations(`(${p}).`).length && citeWho(p)) return { style: "mla", who: p, year: "", page: "" };
+    return null;
+  }
+  // The citation styles a text's body uses: style → [{ raw, sentence, parts }].
+  function citationStylesUsed(text) {
+    const t = String(text ?? "");
+    const wc = worksCitedBlock(t);
+    const body = wc ? t.slice(0, wc.headStart) : t;
+    const used = new Map();
+    let n = 0;
+    const add = (style, row) => { if (!used.has(style)) used.set(style, []); used.get(style).push({ ...row, n: n++ }); };
+    for (const para of body.split(/\n+/)) {
+      for (const [a, b] of splitLineSentences(para)) {
+        const s = para.slice(a, b).trim();
+        const named = new Set(namedCitations(s).map((n) => n.index));
+        for (const m of s.matchAll(/\(([^()\n]{2,120})\)/g)) {
+          const parts = m[1].split(";").map((x) => citeParts(x)).filter(Boolean);
+          if (parts.some((x) => x.style === "mla" && !x.page) && !named.has(m.index)) continue;
+          if (!parts.length) continue; // citeParts reads only a citation's shapes
+          const styles = new Set(parts.map((x) => x.style));
+          if (styles.size === 1) add([...styles][0], { raw: m[0], sentence: s, parts });
+        }
+        if (/[.!?]["”’]?[¹²³⁴⁵⁶⁷⁸⁹]/.test(s)) add("chicago", { raw: (s.match(/[¹²³⁴⁵⁶⁷⁸⁹⁰]+/) ?? [""])[0], sentence: s, parts: null });
+      }
+    }
+    return used;
+  }
+  // One citation in another style, or null when a part it needs is not known (never guessed).
+  function citeInStyle(row, style, text) {
+    if (!row.parts || row.parts.length !== 1) return null;
+    const { who, page } = row.parts[0];
+    let year = row.parts[0].year;
+    if (!year && style !== "mla") {
+      const acronym = /^[\p{Lu}&.]{2,10}$/u.test(who) ? who.replace(/[^\p{Lu}]/gu, "") : "";
+      const entry = referenceEntryFor(who, text) ?? (acronym ? worksCitedBlock(String(text ?? ""))?.entries.find((e) => acronymNames(e, acronym)) : null);
+      year = ((entry ?? "").match(REF_YEAR) ?? [])[1] ?? "";
+    }
+    if (style === "mla") return `(${who}${page ? ` ${page}` : ""})`;
+    if (!year) return null;
+    if (style === "apa") return `(${who}, ${year}${page ? `, ${/[-–]/.test(page) ? "pp." : "p."} ${page}` : ""})`;
+    return `(${who} ${year}${page ? `, ${page}` : ""})`;
+  }
+  function mixedStyleTips(text, { kind = "", chosen = "" } = {}) {
+    const used = citationStylesUsed(text);
+    if (used.size < 2) return [];
+    const rec = STYLE_NAME[chosen] ? chosen : styleForKind(kind);
+    const order = [...used.keys()].sort((x, y) => (x === rec ? -1 : y === rec ? 1 : used.get(y).length - used.get(x).length));
+    const named = order.map((k) => `${STYLE_NAME[k]}, as in ${used.get(k)[0].raw}`);
+    const off = order.filter((k) => k !== rec).flatMap((k) => used.get(k)).sort((x, y) => x.n - y.n);
+    const sentence = off[0]?.sentence;
+    if (!sentence) return [];
+    // The sentence with each of its citations in the recommended style, when every one can be.
+    let suggestion = sentence;
+    for (const row of off.filter((r) => r.sentence === sentence)) {
+      const to = citeInStyle(row, rec, text);
+      if (!to || !suggestion.includes(row.raw)) { suggestion = ""; break; }
+      suggestion = suggestion.replace(row.raw, to);
+    }
+    const kindLabel = typeof WRITING_KINDS === "object" && WRITING_KINDS[kind]?.label ? WRITING_KINDS[kind].label : "an essay";
+    const why = STYLE_NAME[chosen] ? `Your Settings say ${STYLE_NAME[rec]}.` : `${kindLabel[0].toUpperCase()}${kindLabel.slice(1)} is usually cited in ${STYLE_NAME[rec]}.`;
+    const list = named.length > 2 ? `${named.slice(0, -1).join("; ")}; and ${named[named.length - 1]}` : named.join(", and ");
+    return [{ quote: sentence, kind: "mixedstyle", label: "Two citation styles", style: rec, suggestion: suggestion && suggestion !== sentence ? suggestion : "",
+      message: `You're using ${used.size === 2 ? "two" : "three"} citation styles: ${list}. Use one style throughout. ${why}` }];
   }
   function referenceListIssues(text) {
     const refs = worksCitedBlock(text);
@@ -3379,6 +3603,7 @@
       const yearOk = (y) => !y || years.size === 0 || years.has(y);
       const cited = cites.some((c) => yearOk(c.year) && (c.surname
         ? words.has(c.surname)
+        : c.acronym ? acronymNames(entry, c.acronym)
         : c.title.length >= 1 && c.title.filter((w) => words.has(w)).length >= Math.max(1, Math.ceil(c.title.length * 0.6))));
       const lead = (entry.match(/^([\p{Lu}][\p{L}'’-]+),\s+[\p{Lu}]/u) || [])[1];
       const named = lead && new RegExp(`\\b${lead.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`, "u").test(body);
@@ -4592,6 +4817,10 @@
       const m = String(tip.quote).match(NAME_CITE_END);
       c = m ? { raw: `(${m[1]})`, inner: m[1].trim() } : null;
       if (c) seg = list.find((s) => s.text.includes(tip.quote) || tip.quote.includes(s.text)) ?? null;
+    } else if (tip.kind === "unlisted" && tip.cite && !String(tip.cite).includes(";")) {
+      const raw = String(tip.cite);
+      c = { raw, inner: raw.replace(/[()]/g, " ").replace(/\s+/g, " ").trim() };
+      seg = list.find((s) => s.text.includes(raw) && (s.text.includes(tip.quote) || tip.quote.includes(s.text))) ?? null;
     } else if (tip.kind === "citation" || tip.kind === "source") {
       c = lookupableCitation(tip.quote);
       if (c) seg = list.find((s) => s.text.includes(c.raw) && (s.text.includes(tip.quote) || tip.quote.includes(s.text))) ?? null;
@@ -4988,7 +5217,7 @@
     documents: "Document evidence (DBQ)", sourcing: "Sourcing (DBQ)", complexity: "Complexity (DBQ)",
     relevance: "Doesn't support the argument", source: "Source problem", quotation: "Quotation problem", citation: "Citation problem",
     bibliography: "Works Cited problem", reasoning: "Reasoning", contradiction: "Contradiction",
-    vague: "Needs evidence", uncited: "Source not cited", nameonly: "Citation names no work", nolist: "No Works Cited", placeholder: "Unverified placeholder", excuse: "Missing citation details", badcite: "Unusable citation", refincomplete: "Incomplete entry" };
+    vague: "Needs evidence", uncited: "Source not cited", nameonly: "Citation names no work", nolist: "No Works Cited", placeholder: "Unverified placeholder", excuse: "Missing citation details", badcite: "Unusable citation", refincomplete: "Incomplete entry", unlisted: "Not in your Works Cited", mixedstyle: "Two citation styles" };
   const NOTE_ACTION = { delete: "Delete this", rewrite: "Rewrite", cite: "Add a real source", needs_info: "Needs more information" };
   const NOTE_STATUS = { confirmed: "confirmed", unsupported: "unsupported", unverified: "unverified", possible: "possible" };
   function resumeTips(text, modelFindings, dismissed) {
@@ -5025,11 +5254,16 @@
   }
   /* Page-number notes for an essay or paper: shown only when there is one —
      an essay with every quote paged gets no empty section. */
-  function citationTips(text, style, dismissed, genre = "prose") {
+  /* opts: { kind, chosen } — the kind of writing and the style the writer
+     chose, for the two-styles note's recommendation (mixedStyleTips). */
+  function citationTips(text, style, dismissed, genre = "prose", opts = {}) {
     // A DBQ cites its documents by number: no page, no Works Cited entry, no source for its outside evidence.
-    const notInDbq = (t) => genre !== "dbq" || !["page", "nameonly", "vague", "uncited"].includes(t.kind);
-    return [...quoteCitationTips(text, style), ...citationHygieneTips(text)].filter(notInDbq)
-      .map((t) => ({ ...t, id: "tip:" + hashText(t.quote + "|" + t.kind), suggestion: "" }))
+    const notInDbq = (t) => genre !== "dbq" || !["page", "nameonly", "vague", "uncited", "unlisted", "mixedstyle"].includes(t.kind);
+    const own = [...quoteCitationTips(text, style), ...citationHygieneTips(text)];
+    // A sentence another note is already about keeps that note alone ("(Shiraishi)" names no work: that says more).
+    const unlisted = unlistedCitationTips(text).filter((u) => !own.some((t) => t.quote === u.quote));
+    return [...own, ...unlisted, ...mixedStyleTips(text, opts)].filter(notInDbq)
+      .map((t) => ({ ...t, id: "tip:" + hashText(t.quote + "|" + t.kind), suggestion: t.suggestion ?? "" }))
       .filter((t) => !dismissed.has(t.id))
       /* A note on a whole sentence rides on that sentence's card ("Also here",
          tipCoversSentence), so dismissing the card dismisses the note with it.
@@ -5039,9 +5273,9 @@
       .filter((t) => t.kind === "page" || !dismissed.has(hashText(t.quote)));
   }
   // Every note an essay or paper's panel lists, in both modes (each keeps its own memo, allTips).
-  function tipsOf(text, genre, dismissed, review, style) {
+  function tipsOf(text, genre, dismissed, review, style, opts = {}) {
     return [
-      ...citationTips(text, style, dismissed, genre),
+      ...citationTips(text, style, dismissed, genre, opts),
       ...(FEATURES.refList ? referenceTips(text, dismissed, genre, style) : []),
       ...(FEATURES.essayFeedback && review.kind === "essay" ? essayFeedbackTips(text, review.findings, dismissed) : []),
     ].filter(tipKindShown);
@@ -5262,9 +5496,9 @@
      The fact mark keeps the sentence. start/end are offsets into `text`;
      `lastCopy` tells Docs, which locates by text, to underline only the
      later of two identical entries (the one the note says to delete). */
-  function citationMarks(text, style, dismissed, genre = "prose") {
+  function citationMarks(text, style, dismissed, genre = "prose", opts = {}) {
     const out = [];
-    for (const t of citationTips(text, style, dismissed, genre)) {
+    for (const t of citationTips(text, style, dismissed, genre, opts)) {
       const at = text.indexOf(t.quote);
       if (at < 0) continue;
       // A source nobody could find is drawn as what it is, a claim that needs evidence (blue).
@@ -5364,7 +5598,7 @@
      a citation (cite_tip), blue for one on the writing (note_tip). A note
      with no underline — a resume line, a stray line — has none: colour only
      ever means a finding someone can see in the text. */
-  const CITE_TIP_KINDS = ["page", "uncited", "nameonly", "excuse", "placeholder", "badcite", "refdup", "refuncited", "refincomplete", "nolist"];
+  const CITE_TIP_KINDS = ["page", "uncited", "nameonly", "excuse", "placeholder", "badcite", "refdup", "refuncited", "refincomplete", "nolist", "unlisted", "mixedstyle"];
   // A source nobody could find ("vague") needs evidence: blue, counted with the claims that do (owner, 2026-10-14).
   const EVIDENCE_TIP_KINDS = ["vague"];
   const tipDot = (t) => (CITE_TIP_KINDS.includes(t.kind) ? "d-cite" : EVIDENCE_TIP_KINDS.includes(t.kind) ? "d-quest" : ESSAY_NOTE_KINDS.includes(t.kind) ? "d-note" : "");
@@ -6506,7 +6740,7 @@
       if (docQuiet()) { hideDocsPopover(); clearDocsMarks(); }
       // Checking and Citations, on the text already read: the kind of writing, the style, the sources offered, what is underlined.
       adoptStylePick(settings);
-      if (docText) { readDocKind(); settings.citationStyle = citeStyleFor(docText, own.style); }
+      if (docText) { readDocKind(); settings.citationStyle = citeStyleFor(docText, own.style, docKind); }
       refilterSources(sourcesMap);
       render(); // (a storage answer comes after this mode is set up: the widget is there)
       if (!docQuiet()) { requestDocsMarks(); cycle(); }
@@ -6688,6 +6922,8 @@
     let showCouldCite = false; // so does "Sources you could cite" (couldCiteSectionHtml)
     let docGenre = "prose";   // detectGenre of the last read: "resume" turns on Resume tips
     let docKind = "essay";    // detectKind of the last read (WRITING_KINDS)
+    // What the two-styles note recommends from (mixedStyleTips): the kind of writing, and a style the writer chose.
+    const styleOpts = () => ({ kind: docKind, chosen: chosenCiteStyle(docPref(DOC_ID).style) });
     let docShown = "";        // the kind the header names, "" when unsure (readKind)
     // The kind of writing (readKind), or the model's when it has named one (kindWithModel); its genre decides the checks.
     function readDocKind() {
@@ -6882,7 +7118,7 @@
         noteChurn(readAt); // Copy diagnostics: checked sentences gone again since the last read
         prevHashes = new Set(segments.map((sg) => sg.hash)); // after todo: this read is "previous" from here on
         sent = todo;
-        settings.citationStyle = citeStyleFor(docText, docPref(DOC_ID).style); // this Doc's, else Settings', else the way the doc already cites
+        settings.citationStyle = citeStyleFor(docText, docPref(DOC_ID).style, docKind); // this Doc's, else Settings', else the way the doc already cites
         if (todo.length > 0) {
           statusKind = "checking";
           statusMsg = `checking ${todo.length}…`;
@@ -7959,7 +8195,7 @@
       const notes = FEATURES.essayFeedback && isArgumentGenre(docGenre) && review.kind === "essay"
         ? essayFeedbackMarks(docText, essayFeedbackTips(docText, review.findings, dismissed))
         : [];
-      const allTips = [...(FEATURES.citeMarks && isArgumentGenre(docGenre) ? citationMarks(docText, settings.citationStyle, dismissed, docGenre) : []), ...notes];
+      const allTips = [...(FEATURES.citeMarks && isArgumentGenre(docGenre) ? citationMarks(docText, settings.citationStyle, dismissed, docGenre, styleOpts()) : []), ...notes];
       // One underline per span: a note over the whole of a flagged sentence
       // rides on that sentence's mark and card ("Also here"), not on a second
       // band over the same words (tipCoversSentence).
@@ -8727,7 +8963,7 @@
        that stands in for one, the entry for a reference-list note. It said
        REFERENCE over every sentence an excuse or a hedge was found in. */
     function citeTipBlockLabel(tip) {
-      if (tip.markKind === "note_tip" || TIP_FIND_SOURCE.includes(tip.kind)) return "SENTENCE";
+      if (tip.markKind === "note_tip" || TIP_FIND_SOURCE.includes(tip.kind) || tip.kind === "unlisted" || tip.kind === "mixedstyle") return "SENTENCE";
       if (tip.kind === "page") return "QUOTED";
       if (tip.kind === "badcite") return "CITATION";
       return "REFERENCE";
@@ -8758,12 +8994,18 @@
       put(dmHead(MARK_COLORS[tip.markKind ?? "cite_tip"], tip.label ?? TIP_LABEL[tip.kind] ?? "Citation"));
       put(dmBody(tip.message));
       put(dmBlock(citeTipBlockLabel(tip), dmQuote(tip.quote.length > 220 ? tip.quote.slice(0, 219) + "…" : tip.quote)));
-      const target = tipCitedTarget(tip, segments);
+      const addEntry = canEditDoc() ? unlistedCite(tip) : null;
+      const target = addEntry ? null : tipCitedTarget(tip, segments);
       // An excuse's fix is deleting it and dating the citation it excuses
       // (Find the cited work, which searches for the claim when nothing
       // resolves): a search beside those read as citing the excuse itself.
       const findSrc = (TIP_FIND_SOURCE.includes(tip.kind) || tip.action === "cite") && !(tip.kind === "excuse" && target) && claimSentenceIndex(tip.kind, tip.quote, segments) >= 0;
-      const fix = tipFixControls(tip, put);
+      let fix = tipFixControls(tip, put);
+      if (!fix && addEntry) {
+        const busy = editState(`cite:${addEntry.hash}:${addEntry.url}`) === "applying";
+        fix = dmBtn(busy ? POP_COPY.applying : "Add its entry", true, { disabled: busy || docBusy });
+        fix.addEventListener("click", () => { popPinned = true; docCite(addEntry.hash, addEntry.i); });
+      }
       let cited = null, src = null;
       if (target) {
         cited = dmBtn(CITED_COPY.find, true);
@@ -10308,9 +10550,9 @@
     let tipsMemo = null;
     function allTips() {
       if (!isArgumentGenre(docGenre)) return [];
-      const k = { text: docText, gone: dismissed.size, review: review.findings, style: settings.citationStyle, kinds: JSON.stringify(tipKindsOn()), genre: docGenre };
+      const k = { text: docText, gone: dismissed.size, review: review.findings, style: settings.citationStyle, kinds: JSON.stringify(tipKindsOn()), genre: docGenre, kind: docKind, chosen: styleOpts().chosen };
       if (tipsMemo && Object.keys(k).every((x) => tipsMemo.k[x] === k[x])) return tipsMemo.list;
-      tipsMemo = { k, list: tipsOf(docText, docGenre, dismissed, review, settings.citationStyle) };
+      tipsMemo = { k, list: tipsOf(docText, docGenre, dismissed, review, settings.citationStyle, styleOpts()) };
       return tipsMemo.list;
     }
     function tipById(id) { return tipMarkById.get(id) ?? allTips().find((t) => t.id === id) ?? null; }
@@ -10333,6 +10575,20 @@
     }
     const canDeleteTip = (tip) => canEditDoc() && tipDeletes(tip) && Boolean(deleteEditFor(docText, tip.quote, tip.kind === "refdup"));
     const tipRewrite = (tip) => (tip?.quote && tip.suggestion && tip.kind !== "page" ? usableRevision(tip.quote, tip.suggestion) : "");
+    /* "Not in your Works Cited" on a citation Tracely put in (2.21.87): the
+       sentence's cited source, so its entry can go in with one press. Cite
+       in doc again adds only the entry, because the sentence already has
+       its marker (citeIntoSentence). null for a citation the writer typed:
+       that card's way in is Find the cited work. */
+    function unlistedCite(tip) {
+      if (tip?.kind !== "unlisted" || !tip.cite) return null;
+      const seg = segments.find((x) => x.text.includes(tip.cite) && (x.text.includes(tip.quote) || tip.quote.includes(x.text)));
+      const st = seg ? sourcesMap.get(seg.hash) : null;
+      const i = st?.citedUrl ? (st.list ?? []).findIndex((x) => x.url === st.citedUrl) : -1;
+      if (i < 0) return null;
+      const marker = formatCitation(st.list[i], settings.citationStyle || "mla").marker;
+      return seg.text.includes(marker) ? { hash: seg.hash, i, url: st.list[i].url } : null;
+    }
     // What a card's lookup is about: a tip's own target, or a flagged sentence's one citation (shared with fieldMode).
     function citedTargetFor(key) { return citedTargetIn(key, segments, cache, tipById); }
     // The citation a source cited for this sentence takes the place of, or null (added beside).
@@ -10479,13 +10735,15 @@
       if (!key || card.classList.contains("ev-card")) return;
       const isTip = key.startsWith("tip:");
       const tip = isTip ? anyTipById(key) : null;
-      const target = citedTargetFor(key);
+      const addEntry = canEditDoc() ? unlistedCite(tip) : null;
+      const target = addEntry ? null : citedTargetFor(key);
       const ci = tip && (TIP_FIND_SOURCE.includes(tip.kind) || tip.action === "cite") && !(tip.kind === "excuse" && target) ? claimSentenceIndex(tip.kind, tip.quote, segments) : -1;
       const st = stepOf(key);
       const c = citedMap.get(key);
       const buttons = [];
       // The note's own fix comes first: it is what the note asks for.
-      const fixBtn = tip && canDeleteTip(tip) ? editBtnHtml(`del:${key}`, deleteLabel(tip), `data-tip-del="${esc(key)}"`) : "";
+      const fixBtn = tip && canDeleteTip(tip) ? editBtnHtml(`del:${key}`, deleteLabel(tip), `data-tip-del="${esc(key)}"`)
+        : addEntry ? editBtnHtml(`cite:${addEntry.hash}:${addEntry.url}`, "Add its entry", `data-tip-addentry="${esc(key)}"`) : "";
       if (fixBtn) buttons.push(fixBtn);
       if (target) buttons.push(`<button class="act${isTip && !fixBtn ? " primary" : ""}" data-cited="${esc(key)}"${c?.loading ? " disabled" : ""}>${esc(CITED_COPY.find)}</button>`);
       if (ci >= 0) buttons.push(`<button class="act${target || fixBtn ? "" : " primary"}" data-claim-src="${esc(key)}">${esc(POP_COPY.findSource)}</button>`);
@@ -10501,7 +10759,7 @@
         const lb = listBuilds.get(key);
         buttons.push(editBtnHtml(`list:${key}`, lb?.loading ? "Looking up the cited works…" : `Add ${refHeadingFor(settings.citationStyle)}`, `data-tip-list="${esc(key)}"${lb?.loading ? " disabled" : ""}`));
       }
-      let html = fixBtn ? editNoteHtml(`del:${key}`) : "";
+      let html = addEntry ? editNoteHtml(`cite:${addEntry.hash}:${addEntry.url}`) : fixBtn ? editNoteHtml(`del:${key}`) : "";
       if (tip?.kind === "nolist") html += editNoteHtml(`list:${key}`) + (listBuildNote(listBuilds.get(key)) ? `<div class="src-snip">${esc(listBuildNote(listBuilds.get(key)))}</div>` : "");
       if (c) html += citedWorkHtml(c, (i, src) => citedActionsHtml(key, c, i, src), c.resolved && c.target?.segHash ? `<div class="row"><button class="act" data-cited-more="${esc(key)}">${esc(CITED_COPY.different)}</button></div>` : "");
       const claim = st.claim ? segments.find((s) => s.hash === st.claim) : null;
@@ -11401,6 +11659,15 @@
          end-unknown", measured 2026-10-03) the group used to land the marker,
          fail the append and roll the marker back. */
       let canAppend = editPath() !== "hook" || inDoc.api;
+      /* Why an entry was handed over to paste, for Copy diagnostics (2.21.87;
+         owner, 2026-12-14: "when he ended up adding a citation, nothing
+         appeared on the work cited part"). Only these dry runs decide it and
+         none of them is an edit, so noteDiag never heard of them. The hook's
+         own words and shape, never the entry. */
+      const noteEntryRefused = (reason, r = {}) => {
+        if (typeof noteDiag === "function") noteDiag({ edit: "cite-entry", ok: false, reason, ...(r.check ? { check: r.check } : {}), ...(r.endShape ? { endShape: r.endShape } : {}), ...(list ? { list: true } : { list: false }) });
+      };
+      if (entryLine && !canAppend) noteEntryRefused("no-api");
       // The writer's own entry for this work, rewritten where it stands — while
       // it is one line of the list that the hook can select and replace.
       let over = oldEntry && entryLine && canAppend && list?.entries.includes(oldEntry) ? oldEntry : null;
@@ -11427,6 +11694,7 @@
         const plan = await docsEdit("appendLine", { line: list ? entryLine : heading, dryRun: true }, { timeoutMs: 3000 });
         if (!plan.ok) {
           canAppend = false;
+          noteEntryRefused(plan.reason ?? "?", plan);
           console.debug(`[tracely] cite: the reference can't be placed here (${plan.reason ?? "?"}${plan.endShape ? ` · ${plan.endShape}` : ""}) — it will be handed over to paste`);
         }
       }
@@ -13544,7 +13812,7 @@
       const offTopic = FEATURES.offTopic && isArgumentGenre(docGenre) ? offTopicTips(docText, dismissed) : [];
       const refTips = FEATURES.refList && isArgumentGenre(docGenre) ? referenceTips(docText, dismissed, docGenre, settings.citationStyle) : [];
       const essayNotes = FEATURES.essayFeedback && isArgumentGenre(docGenre) && review.kind === "essay" ? essayFeedbackTips(docText, review.findings, dismissed) : [];
-      const citeTips = FEATURES.quoteTips && isArgumentGenre(docGenre) ? withoutCarriedNotes(citationTips(docText, settings.citationStyle, dismissed, docGenre), issues) : [];
+      const citeTips = FEATURES.quoteTips && isArgumentGenre(docGenre) ? withoutCarriedNotes(citationTips(docText, settings.citationStyle, dismissed, docGenre, styleOpts()), issues) : [];
       const resumeList = FEATURES.resumeTips && docGenre === "resume" ? resumeTips(docText, review.findings, dismissed) : [];
       // A stray line counts on the launcher too: a ✓ over it would say all is well.
       const flagged = issues.length + offTopic.length + refTips.length + essayNotes.length + citeTips.length;
@@ -13799,6 +14067,7 @@
         wireBetter(shadow, findBetterClaim, render);
         for (const btn of shadow.querySelectorAll("[data-tip-list]")) btn.addEventListener("click", () => docAddWorksCited(btn.dataset.tipList));
         for (const btn of shadow.querySelectorAll("[data-tip-rewrite]")) btn.addEventListener("click", () => docRewriteTip(btn.dataset.tipRewrite));
+        for (const btn of shadow.querySelectorAll("[data-tip-addentry]")) btn.addEventListener("click", () => { const a = unlistedCite(anyTipById(btn.dataset.tipAddentry)); if (a) docCite(a.hash, a.i); });
         for (const input of shadow.querySelectorAll("[data-page-input]")) {
           input.addEventListener("input", () => pageDrafts.set(input.dataset.pageInput, input.value));
           // Typed into the box, never into the Doc behind it.
@@ -14055,7 +14324,7 @@
       if (clearTracelyStore()) { cache.clear(); dismissed.clear(); sourcesMap.clear(); }
       if (newMark("tracely.undismissedAt", prefs.undismissedAt)) { dismissed.clear(); lsDel(DISMISS_KEY); } // Settings → Memory: dismissed notes back everywhere
       adoptStylePick(settings);
-      if (fieldText) { readFieldKind(); settings.citationStyle = citeStyleFor(fieldText); }
+      if (fieldText) { readFieldKind(); settings.citationStyle = citeStyleFor(fieldText, "", docKind); }
       refilterSources(sourcesMap);
       render();
     });
@@ -14081,6 +14350,8 @@
     let showCouldCite = false; // so does "Sources you could cite" (couldCiteSectionHtml)
     let docGenre = "prose";   // detectGenre of the last read: "resume" turns on Resume tips
     let docKind = "essay";    // detectKind of the last read (WRITING_KINDS)
+    // What the two-styles note recommends from (mixedStyleTips): the kind of writing, and a style the writer chose.
+    const styleOpts = () => ({ kind: docKind, chosen: chosenCiteStyle("") });
     let docShown = "";        // the kind the header names, "" when unsure (readKind)
     // The kind of writing (readKind, the site counting too), or the model's when it has named one; its genre decides the checks.
     function readFieldKind() {
@@ -14374,7 +14645,7 @@
       const notes = FEATURES.essayFeedback && isArgumentGenre(docGenre) && review.kind === "essay"
         ? essayFeedbackMarks(liveText, essayFeedbackTips(liveText, review.findings, dismissed)).filter((t) => !(cache.get(hashText(t.mark)) && flagShown(cache.get(hashText(t.mark)), settings, docGenre, t.mark)))
         : [];
-      const tips = [...(FEATURES.citeMarks && isArgumentGenre(docGenre) ? citationMarks(liveText, settings.citationStyle, dismissed, docGenre) : []), ...notes];
+      const tips = [...(FEATURES.citeMarks && isArgumentGenre(docGenre) ? citationMarks(liveText, settings.citationStyle, dismissed, docGenre, styleOpts()) : []), ...notes];
       const seen = new Set();
       const liveSegs = segmentText(liveText);
       const liveCovered = coveredByLaterCitation(liveText, liveSegs);
@@ -14579,7 +14850,7 @@
         fieldText = newText;
         readFieldKind(); // the site counts too (placeKind)
         askKind(fieldText, location.hostname + location.pathname, api, () => { readFieldKind(); render(); });
-        settings.citationStyle = citeStyleFor(fieldText);
+        settings.citationStyle = citeStyleFor(fieldText, "", docKind);
         if (fieldText.trim().length < MIN_FIELD_CHARS) {
           statusKind = "idle";
           statusMsg = `field under ${MIN_FIELD_CHARS} characters — keep writing`;
@@ -14869,9 +15140,9 @@
     let tipsMemo = null;
     function allTips() {
       if (!isArgumentGenre(docGenre)) return [];
-      const k = { text: fieldText, gone: dismissed.size, review: review.findings, style: settings.citationStyle, kinds: JSON.stringify(tipKindsOn()), genre: docGenre };
+      const k = { text: fieldText, gone: dismissed.size, review: review.findings, style: settings.citationStyle, kinds: JSON.stringify(tipKindsOn()), genre: docGenre, kind: docKind, chosen: styleOpts().chosen };
       if (tipsMemo && Object.keys(k).every((x) => tipsMemo.k[x] === k[x])) return tipsMemo.list;
-      tipsMemo = { k, list: tipsOf(fieldText, docGenre, dismissed, review, settings.citationStyle) };
+      tipsMemo = { k, list: tipsOf(fieldText, docGenre, dismissed, review, settings.citationStyle, styleOpts()) };
       return tipsMemo.list;
     }
     function tipById(id) { return allTips().find((t) => t.id === id) ?? null; }
@@ -15187,7 +15458,7 @@
       const offTopic = FEATURES.offTopic && isArgumentGenre(docGenre) ? offTopicTips(fieldText, dismissed) : [];
       const refTips = FEATURES.refList && isArgumentGenre(docGenre) ? referenceTips(fieldText, dismissed, docGenre, settings.citationStyle) : [];
       const essayNotes = FEATURES.essayFeedback && isArgumentGenre(docGenre) && review.kind === "essay" ? essayFeedbackTips(fieldText, review.findings, dismissed) : [];
-      const citeTips = FEATURES.quoteTips && isArgumentGenre(docGenre) ? withoutCarriedNotes(citationTips(fieldText, settings.citationStyle, dismissed, docGenre), issues) : [];
+      const citeTips = FEATURES.quoteTips && isArgumentGenre(docGenre) ? withoutCarriedNotes(citationTips(fieldText, settings.citationStyle, dismissed, docGenre, styleOpts()), issues) : [];
       const resumeList = FEATURES.resumeTips && docGenre === "resume" ? resumeTips(fieldText, review.findings, dismissed) : [];
       const quiet = !enabled && !checkedOnce && !inflight && statusKind === "idle";
       // A stray line counts on the launcher too: a ✓ over it would say all is well.

@@ -341,7 +341,8 @@ function loadDocsCited(text, verdicts, answer) {
     const VERDICTS = ${JSON.stringify(verdicts)};
     const cache = new Map(segments.filter((s) => VERDICTS[s.text]).map((s) => [s.hash, { verdict: VERDICTS[s.text] }]));
     const settings = { citationStyle: "mla" }, dismissed = new Set(), review = { kind: null, findings: [] };
-    let docGenre = "prose";
+    let docGenre = "prose", docKind = "essay";
+    const styleOpts = () => ({ kind: docKind, chosen: "" });
     const tipMarkById = new Map(), sourcesMap = new Map(), docEditState = new Map(), popSteps = new Map();
     const stepOf = (h) => popSteps.get(h) ?? { step: "problem" };
     function setStep(h, patch) { popSteps.set(h, { ...stepOf(h), ...patch }); }

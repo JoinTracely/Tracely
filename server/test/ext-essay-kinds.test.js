@@ -20,6 +20,7 @@ function load() {
   const code = `
     const CHECK_INTERVAL_MS = 10000;
     function hashText(s) { return "h" + s.length + s.slice(0, 12); }
+    ${SRC.slice(SRC.indexOf("  const CITATION_MARK = "), SRC.indexOf("  const hasCitationMark = "))} // the Works Cited's citations are read as real ones (unlistedCitationTips)
     ${SRC.slice(a, c)}
     ({ detectGenre, quoteCitationTips, citationTips, citationTipsHtml, genreLineHtml, isArgumentGenre })`;
   return vm.runInContext(code, vm.createContext({}));
@@ -102,6 +103,6 @@ test("wired into both panels, beside Resume tips", () => {
   assert.match(SRC, /quoteTips: true,/);
   assert.equal((SRC.match(/\(FEATURES\.offTopic \|\| FEATURES\.refList \|\| FEATURES\.quoteTips \|\| FEATURES\.essayFeedback\) && isArgumentGenre\(docGenre\)\n\s+\? citationTipsHtml\(\[\.\.\.citeTips, \.\.\.refTips\], copiedTipId\) \+ essayFeedbackHtml\(\[\.\.\.essayNotes, \.\.\.offTopic\], review\.inflight && review\.kind === \"essay\", copiedTipId, review\.kind === \"essay\" \? resolvedNotes\(review\.seen, essayNotes, (?:docText|fieldText)\) : \[\]\)/g) || []).length, 2);
   // withoutCarriedNotes (2026-10-14): an unnamed source the check already flagged "Needs evidence" is one card, not two.
-  assert.equal((SRC.match(/const citeTips = FEATURES\.quoteTips && isArgumentGenre\(docGenre\) \? withoutCarriedNotes\(citationTips\((?:docText|fieldText), settings\.citationStyle, dismissed, docGenre\), issues\) : \[\];/g) || []).length, 2);
+  assert.equal((SRC.match(/const citeTips = FEATURES\.quoteTips && isArgumentGenre\(docGenre\) \? withoutCarriedNotes\(citationTips\((?:docText|fieldText), settings\.citationStyle, dismissed, docGenre, styleOpts\(\)\), issues\) : \[\];/g) || []).length, 2);
   assert.equal((SRC.match(/const genreHtml = FEATURES\.resumeTips \|\| FEATURES\.quoteTips \? genreLineHtml\(docGenre, (?:docText|fieldText), settings\.citationStyle, docKind\) : "";/g) || []).length, 2);
 });

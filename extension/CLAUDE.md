@@ -1382,6 +1382,84 @@ Not checked in a browser: the harness page stands down while the browser
 pane is hidden. Tests: `server/test/ext-writing-kinds.test.js`,
 `server/test/ext-writing-kind.test.js`.
 
+## A citation by name, one missing from the list, two styles
+
+Since 2.21.87. Owner, 2026-12-14, from a tester: "he added a work cited at
+the bottom … when he ended up adding a citation, nothing appeared on the
+work cited part", "the yellow underline still appeared even after they cited
+with MLA … The citation … was (CDC)", and "If there are two different types
+of citations in one, that's not allowed. It'll know and then say, 'You're
+using two types,' and then it'll recommend one type based on the type of
+writing it detected."
+- **A citation by name alone counts** (`namedCitations`, beside the
+  reference list's helpers; `hasCitationMark` reads it). MLA cites an
+  organisation or an author with no page as "(CDC)", "(Centers for Disease
+  Control and Prevention)", "(Walker)", "(Lee and Park)", "(Smith et al.)".
+  `CITATION_MARK` wants a year, a page or a quoted title, so the sentence
+  the tester cited as (CDC) still counted as uncited, and its "Source not
+  cited" stayed. Only where a citation goes: before a sentence's or a
+  clause's punctuation, or at the end. Not one: an acronym the words before
+  it spell out ("the World Health Organization (WHO)", "land surface
+  temperature (LST)", `definesAcronym`), a name the acronym before it
+  stands for ("the SAT (Scholastic Aptitude Test)"), or a label, a language,
+  a day or a month (`NAMED_CITE_NOT`). `CITATION_MARK` itself is
+  unchanged, so the website's copy is still current.
+- **"Not in your Works Cited"** (`unlisted`, amber, `unlistedCitationTips`).
+  Where the writing has a list (even an empty one) and cites by name, a
+  citation that matches no entry (author and year, initials, title;
+  `citeListed`, `acronymNames`) is underlined on its sentence: "(CDC) isn't
+  in your Works Cited, so a reader can't find the work it cites. Add its
+  entry to the list." One note a sentence, never over another note on it,
+  eight at most, none in a DBQ.
+  - **Its fix:** when Tracely put that citation in (the sentence's
+    `citedUrl`, its marker in the sentence), **Add its entry** in the panel
+    and the hover card (`unlistedCite`). It is Cite in doc again, which adds
+    only the entry because the sentence already has its marker. Otherwise
+    Find the cited work, whose match adds only the entry (`same`). Never on
+    a citation in a shared parenthesis.
+  - **Why the entry was missing** was not found: in real Docs the entry
+    needs Docs' text API and a document end the hook knows, else it is
+    copied for pasting. Those dry runs are not edits, so Copy diagnostics
+    never heard of them. Now each refusal is an `edit: "cite-entry"` line
+    with the hook's reason, `check` and `endShape` (`noteEntryRefused` in
+    `citePlan`), never the entry.
+- **Two citation styles** (`mixedstyle`, amber, `mixedStyleTips`). Each
+  parenthetical citation is read as the style its shape belongs to
+  (`citeParts`): (Lee, 2021) APA, (Lee 2021, 4) Chicago author-date, (Lee
+  45) and (Lee) or (CDC) MLA, a footnote mark Chicago notes. A quoted title
+  decides nothing: every style has one. Two or more styles give one note, on
+  the first sentence not in the recommended style: "You're using two
+  citation styles: MLA, as in (CDC), and APA, as in (Lee, 2021). Use one
+  style throughout. An argumentative essay is usually cited in MLA."
+  - **The recommendation:** the style the writer chose (this Doc's, else
+    Settings'; "Your Settings say APA"), else the kind's (`KIND_STYLE`: APA
+    for a lab report, literature review, case study and proposal; MLA for
+    the rest). Both modes pass `styleOpts()` (`docKind` and
+    `chosenCiteStyle`), and Tracely's own citations follow it
+    (`citeStyleFor`'s third argument).
+  - **Its fix** is the sentence with its citation in that style, through
+    Rewrite in doc, only when every part is known: a year from the citation
+    or its entry (`citeInStyle`), never guessed.
+
+Measured, free, against main on the repo's 1,174 documents (454 in a genre
+that keeps citations): the two-styles note fires on one, the citations
+eval's draft labelled "Styles mixed within one document", and on none of its
+clean APA, MLA, institutional MLA, IEEE or Chicago essays. "Not in your
+Works Cited" fires on none (no document there cites a work its list lacks).
+One "Source not cited" was added and one "Needs evidence" dropped, both in
+an eval report, not an essay. 56 sentences now count as cited, nearly all
+MLA name-only citations ("(USDA)", "(Goffman)", "(Monterey Bay
+Aquarium)"); the rest are cast lists and meeting notes in kinds that are
+never asked for a source.
+
+Checked on the Docs stand-in, with a page hook that refuses the entry when
+asked to: Cite in doc put the citation in and handed the entry over, the
+sentence then showed "Not in your Works Cited" with Add its entry, and with
+the hook accepting, that press added only the entry and the note went. On an
+essay citing (CDC) and (Dunster et al., 2018), the two-styles card recommended
+MLA for an argumentative essay, and Rewrite in doc made it (Dunster et al.).
+Not checked in real Docs. Tests: `server/test/ext-named-citations.test.js`.
+
 ## Works Cited when the writing needs one
 
 Since 2.21.35 (owner, 2026-10-09: "when it needs to its still not

@@ -16,6 +16,7 @@ import { sliceBetween } from "./helpers/anchors.js";
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const SRC = readFileSync(path.join(HERE, "..", "..", "extension", "content.js"), "utf8");
 const LABELS = vm.runInContext(`${sliceBetween(SRC, "  const ISSUE_VERDICTS =", "  // The mark vocabulary")}
+  ${sliceBetween(SRC, "  /* A citation that names only who or what is cited", "  function inTextCitations(body) {")}
   ({ citedClaim, verdictLabel, VERDICT_LABEL })`, vm.createContext({}));
 const X = vm.runInContext(`const CHECK_INTERVAL_MS = 10000; function hashText(s) { return s; }
   ${sliceBetween(SRC, "  // Bibliography block", "  function wireChrome(")}
