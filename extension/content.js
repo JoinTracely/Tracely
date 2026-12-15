@@ -2037,6 +2037,13 @@
     const words = raw.split(/\s+/).filter(Boolean).length;
     const essay = essayKindOf(raw, lines, words);
     add(essay, essay === "compare" ? 4.5 : 1); // a comparison holds its shape in the first person too
+    /* A paper that cites its works in the text and lists them is not reporting,
+       whatever its voice: "Halvorsen explains …" over (Halvorsen, 2011) and a
+       References list is never news or a feature (owner, 2026-12-14: a tester's
+       argument paper was read as news and got no citation notes). */
+    const listed = worksCitedBlock(raw);
+    const listCites = listed ? (raw.slice(0, listed.headStart).match(WORK_CITE) ?? []).length : 0;
+    const citesList = !!listed && listed.entries.length >= 3 && listCites >= 3;
     const named = namedKinds(lines);
     named.strong.forEach((k, i) => add(k, (NAMED_FIRST.includes(k) ? 9.7 : 9.5) - i / 100)); // the first named is the one
     // Shapes that are nothing else.
@@ -2052,7 +2059,7 @@
     if (lines.filter((l) => SLIDE_CUE.test(l)).length >= 2) add("presentation", 9);
     if (looksLikeSurvey(raw, lines)) add("survey", 9);
     if (looksLikeRefList(lines)) add("workscited", 8.9);
-    if (looksLikeInterview(lines)) add("feature", 8.6);
+    if (!citesList && looksLikeInterview(lines)) add("feature", 8.6);
     if (countDistinct(raw, DISCUSSION_CUE) >= 2 && DISCUSSION_TALK.test(raw)) add("discussion", 8.3);
     if (countDistinct(raw, PEER_CUE) >= 3 && countDistinct(raw, FEEDBACK_CUE) >= 3) add("peerreview", 8.3);
     // The old order, as strengths.
@@ -2085,9 +2092,8 @@
     if (list) add(list[0], list[1]);
     if (!drafted && looksLikeNotes(own)) add("notes", 6);
     // Essays and papers, by what they do.
-    const listed = worksCitedBlock(raw);
     const noted = (raw.match(/[.!?,;”"’)][¹²³⁴⁵⁶⁷⁸⁹⁰]+|\[\d{1,3}\]/g) ?? []).length;
-    if ((essay === "informative" || essay === "essay") && ((listed && listed.entries.length >= 4 && (raw.slice(0, listed.headStart).match(WORK_CITE) ?? []).length >= 4) || (noted >= 5 && /^(?:notes|endnotes|bibliography|works cited|references)\s*:?$/im.test(raw)))) add("research", 5);
+    if ((essay === "informative" || essay === "essay") && ((listed && listed.entries.length >= 4 && listCites >= 4) ||(noted >= 5 && /^(?:notes|endnotes|bibliography|works cited|references)\s*:?$/im.test(raw)))) add("research", 5);
     const paper = essayKind(raw, lines);
     if (paper !== "prose") add(paper, paper === "research" && lines.some((l) => /^(?:abstract|methods?|methodology|participants)\s*:?$/i.test(l.replace(/^(?:\d+|[IVX]+)[.)]?\s+/, ""))) ? 6.5 : 5);
     if (looksLikeLitReview(raw, words)) add("litreview", 5.5);
@@ -2101,7 +2107,7 @@
     if (oped) add("oped", oped);
     const news = looksLikeNews(raw, lines);
     if (news) add("news", 4.6);
-    const press = journalism(raw, lines);
+    const press = citesList ? 0 : journalism(raw, lines); // looksLikeNews and the byline's news already want no citation
     if (press >= 3 && countDistinct(raw, FEATURE_VOICE) >= (news ? 2 : 1) && !lines.slice(0, 5).some((l) => DATELINE.test(l))) add("feature", 5); // a dateline is the day's news
     else if (press >= 3 || (lines.slice(0, 4).some((l) => BYLINE.test(l)) && (raw.match(ATTRIBUTION) ?? []).length >= 3 && (raw.match(/["“][^"”\n]{8,}["”]/g) ?? []).length >= 2 && firstPersonShare(raw) < 0.01 && !(raw.match(WORK_CITE) ?? []).length
       && (raw.match(/\b(?:he|she|they)\s+(?:said|asked|whispered|replied|shouted|yelled)\b/gi) ?? []).length * 2 <= (raw.match(ATTRIBUTION) ?? []).length && (raw.match(NARRATION) ?? []).length < 4)) add("news", 4.6); // fiction says "she said" and "he turned"
