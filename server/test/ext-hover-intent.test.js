@@ -19,7 +19,7 @@ const SRC = readFileSync(path.join(HERE, "..", "..", "extension", "content.js"),
 const a = SRC.indexOf("  /* Hover intent for the Docs card.");
 const b = SRC.indexOf("  function esc(s) {", a);
 const X = vm.runInContext(`${SRC.slice(a, b)}
-  ({ hoverIntent, inSafeTriangle, isFreshMark, HOVER_OPEN_MS, HOVER_SWAP_MS, HOVER_REST_MS, HOVER_HIDE_MS })`, vm.createContext({}));
+  ({ hoverIntent, inSafeTriangle, isFreshMark, popHangX, HOVER_OPEN_MS, HOVER_SWAP_MS, HOVER_REST_MS, HOVER_HIDE_MS, HOVER_TRI_MS })`, vm.createContext({}));
 
 const open = { open: true, popHash: "A", onCard: false, onOwn: false, inTri: false, under: null };
 
@@ -33,8 +33,11 @@ test("a pass across the page opens nothing: a card waits for the pointer to stay
 });
 
 test("on the way to the card, other underlines are ignored — unless the pointer stops on one", () => {
-  // Stopped in the triangle over empty page, it closes: a still pointer always resolves.
-  assert.deepEqual({ ...X.hoverIntent({ ...open, inTri: true }) }, { act: "hide", ms: X.HOVER_REST_MS, rest: true });
+  // Stopped in the triangle over empty page, it closes: a still pointer always resolves. But not at
+  // once (owner, 2026-12-14: "drag my cursor onto the overlay, it clips away"): a 0.45 s pause on the
+  // way closed it at 300 ms.
+  assert.deepEqual({ ...X.hoverIntent({ ...open, inTri: true }) }, { act: "hide", ms: X.HOVER_TRI_MS, rest: true });
+  assert.ok(X.HOVER_TRI_MS >= 1000 && X.HOVER_TRI_MS <= 2000, `a pause on the way keeps the card: ${X.HOVER_TRI_MS}`);
   const d = X.hoverIntent({ ...open, inTri: true, under: "B" });
   assert.equal(d.act, "swap");
   assert.equal(d.rest, true, "inside the triangle a swap needs the pointer to REST");
@@ -117,9 +120,8 @@ test("wired: one hover path, through the intent; motion only via the helpers", (
   assert.match(hov, /window\.addEventListener\("mouseout", \(e\) => \{\n\s+if \(e\.relatedTarget\) return;\n\s+hoverPt = \{ x: -1e4, y: -1e4 \};\n\s+hoverHit\(\);/, "out of the window: the card closes, no move needed");
   assert.match(SRC, /const markActive = \(e\) => \{ lastTextChangeAt = Date\.now\(\); if \(e\?\.type === "keydown"\) typingClosesCard\(e\); \};/, "typing closes the card, as Grammarly's does");
   assert.ok(!/approaching|HOVER_NEAR_PX|hoverPrev/.test(SRC.replace(/\/\*[\s\S]*?\*\//g, "")), "nothing holds the card on the pointer's direction any more");
-  // Hung from the START of its line — the same place every time, wherever the pointer came in (it used to follow the pointer).
-  assert.match(SRC, /const hit = \{ \.\.\.st\.hit, centerX: st\.hit\.left \+ Math\.min\(POP_LINE_IN, \(\(st\.hit\.right \?\? st\.hit\.left\) - st\.hit\.left\) \/ 2\) \};/);
-  assert.ok(!/hoverPt\.x\)\) \};/.test(SRC), "not from the pointer's x");
+  // Hung from the START of its line — the same place every time — unless the pointer is past the card's reach (popHangX).
+  assert.match(SRC, /const hit = \{ \.\.\.st\.hit, centerX: popHangX\(st\.hit, hoverPt\.x, POP_LINE_IN, \(st\.bar\.flow \? POP_WIDTH_FLOW : POP_WIDTH\) - 2 \* POP_CARET\) \};/);
   // A 1px change in its line's measured box is not a move.
   assert.match(SRC, /const moved = \(now, want\) => now === "" \|\| Math\.abs\(\(parseFloat\(now\) \|\| 0\) - want\) >= 1\.5;/);
   assert.match(SRC, /const idealLeft = cx - POP_CARET;/);
@@ -133,4 +135,26 @@ test("wired: one hover path, through the intent; motion only via the helpers", (
   // Reduced motion: nothing draws in, nothing fades out.
   assert.match(SRC, /function drawMarkIn\(el, delay\) \{\n\s+if \(typeof el\.animate !== "function" \|\| markReducedMotion\(\)\) return;/);
   assert.match(SRC, /if \(!r \|\| replaced \|\| markReducedMotion\(\)/);
+});
+
+test("the card opens under the pointer: from its line's start when the pointer is near it, else just far enough right", () => {
+  // Owner, 2026-12-14: "when I hover over a underline, and drag my cursor onto the overlay, it clips away
+  // from my cursor". On the stand-in the pointer was at x=901 on its line and the card at x=385-705.
+  const line = { left: 400, right: 1100 };
+  const reach = 320 - 2 * 40; // POP_WIDTH less the caret's inset on both sides
+  for (const px of [400, 450, 600, 640]) assert.equal(X.popHangX(line, px, 24, reach), 424, `near the start (x=${px}): the same place every time`);
+  for (const px of [700, 901, 1100]) {
+    const cx = X.popHangX(line, px, 24, reach);
+    const left = cx - 40, right = left + 320;
+    assert.ok(px >= left + 40 && px <= right - 40, `x=${px} is over the card (${left}-${right}), with room on both sides`);
+  }
+  assert.equal(X.popHangX(line, 5000, 24, reach), 1100 - reach, "never past its line's end");
+  assert.equal(X.popHangX({ left: 400, right: 420 }, 410, 24, reach), 410, "a short line: its middle");
+});
+
+test("a re-match keeps the highlight as it was: a lit wash is rebuilt lit, so it never fades in again", () => {
+  // Owner, 2026-12-14: "make the highlight when I hover over unerline not flicker". Underlines are
+  // re-matched every 900 ms; each rebuilt the wash at 0 and faded it back (three dips to 0 in 3 s on the stand-in).
+  assert.match(SRC, /wash\.style\.opacity = sb\.hash === popHash \|\| sb\.hash === docsHoverHash \? "1" : "0";/);
+  assert.match(SRC, /const on = b\.hash === popHash \|\| b\.hash === docsHoverHash;\n\s+const op = on \? "1" : "0";\n\s+if \(b\.wash\.style\.opacity !== op\) fadeWash\(b\.wash, op\);/, "and paintDocsActive fades only a change");
 });

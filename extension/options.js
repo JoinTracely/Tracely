@@ -742,6 +742,7 @@ $("clearChecks").addEventListener("click", () => {
 /* ── Help ──────────────────────────────────────────────────────────────── */
 // What changed lately, in the words the testers' notes used (newest first).
 const WHATS_NEW = [
+  ["2.21.85", "The card for an underline opens under your pointer and stays while you move onto it, even if you pause on the way. The highlight on a hovered sentence no longer flickers."],
   ["2.21.84", "Each card has Show me where, which scrolls your document to its sentence and lights it up. The tabs and buttons at the top of the panel no longer miss a click while Tracely is searching."],
   ["2.21.83", "If Tracely lists problems but underlines nothing in your Doc, Help's Copy diagnostics now says why. Paste it in a message to us."],
   ["2.21.82", "Signed out, a button on a card asks you to sign in first, then does what you pressed. Tracely still underlines what it finds without an account."],
