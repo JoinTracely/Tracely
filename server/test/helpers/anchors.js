@@ -17,6 +17,9 @@ export const ANCHORS = {
     "  function wireChrome(", // used by 9 slices
     "function fieldMode()", // used by 5 slices
     "  const ISSUE_VERDICTS =", // used by 5 slices
+    // ext-cited-claim.test.js, citation-worthy-mirror.test.js: hasCitationMark's name-only reader (2.21.87).
+    "  /* A citation that names only who or what is cited",
+    "  function inTextCitations(body) {",
     "  /* Card titles", // used by 5 slices
     "function docsMode()", // used by 3 slices
     "  const MARK_PATTERN =", // used by 2 slices
