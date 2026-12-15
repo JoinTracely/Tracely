@@ -742,6 +742,7 @@ $("clearChecks").addEventListener("click", () => {
 /* ── Help ──────────────────────────────────────────────────────────────── */
 // What changed lately, in the words the testers' notes used (newest first).
 const WHATS_NEW = [
+  ["2.21.86", "After a fix or a citation, no leftover underline sits on part of the sentence, and Tracely no longer flags its own fix. Cite in doc joins a citation already at the end of the sentence instead of adding a second one, and always says what happened. A card is now tall enough to show everything without scrolling. The icons beside lines in the left margin are gone."],
   ["2.21.85", "The card for an underline opens under your pointer and stays while you move onto it, even if you pause on the way. The highlight on a hovered sentence no longer flickers."],
   ["2.21.84", "Each card has Show me where, which scrolls your document to its sentence and lights it up. The tabs and buttons at the top of the panel no longer miss a click while Tracely is searching."],
   ["2.21.83", "If Tracely lists problems but underlines nothing in your Doc, Help's Copy diagnostics now says why. Paste it in a message to us."],
