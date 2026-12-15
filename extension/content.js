@@ -14607,6 +14607,7 @@
       if (fieldText) { readFieldKind(); settings.citationStyle = citeStyleFor(fieldText, "", docKind); }
       refilterSources(sourcesMap);
       render();
+      scheduleMarks(); // the citations switch, or Settings, changed what is underlined
     });
     panelTogglers.add(() => { if (!tracked) return; expanded = !expanded; render(); });
     let segments = [];
