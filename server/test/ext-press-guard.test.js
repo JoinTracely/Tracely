@@ -125,6 +125,32 @@ test("every card gets one Show me where, at the end of its own row of buttons", 
   assert.equal(a.added.length, 1, "never a second one");
 });
 
+/* "Sources you could cite" (2.21.89). Owner, 2026-12-14, from a tester: "in
+ * the popup theres like 5 cite in docs that appear, but no underlines". Those
+ * sentences check out, so nothing in the Doc marks them; the button is the
+ * way to them. */
+test("a Sources you could cite card gets Show me where under its quote; the folded evidence ideas get none", () => {
+  const { X } = world();
+  const shown = [];
+  let asked = null;
+  const quote = { html: "", insertAdjacentHTML(where, h) { assert.equal(where, "afterend"); this.html += h; } };
+  const card = fakeCard("h9", { rows: 0 });
+  card.classList = { contains: (c) => c === "ev-card" };
+  const plainQuery = card.querySelector;
+  card.querySelector = (sel) => (sel === ".quote" ? quote : plainQuery(sel));
+  const shadow = { querySelectorAll: (sel) => { asked = sel; return [card]; } };
+  X.showWhereButtons(shadow, (k) => shown.push(k));
+  assert.equal(asked, ".list .card[data-card]:not(.ev-card), .list .could-cite .card[data-card]", "claim and note cards, and the could-cite cards: never the evidence ideas");
+  assert.match(quote.html, /^<div class="row"><button class="act" data-show-where="h9" title="Scroll the page to this sentence">Show me where<\/button><\/div>$/);
+  assert.deepEqual(card.added, [], "not at the card's foot, under its sources");
+});
+
+test("wired: a could-cite card is a sentence of the doc, so its key is the one Show me where finds", () => {
+  assert.match(SRC, /<div class="card ev-card" data-card="\$\{seg\.hash\}">\n\s+<div class="top"><span class="ctitle">\$\{esc\(LOOKUP_COPY\.backed\)\}/);
+  assert.match(SRC, /return `<div class="evidence could-cite">\$\{head\}/);
+  assert.match(SRC, /const seg = segments\.find\(\(s\) => s\.hash === key\);\n\s+if \(seg\) return \{ text: seg\.text/, "Docs' showWhereTarget: by the sentence's hash");
+});
+
 test("a sentence that could not be found says so on its own card only", () => {
   const { X } = world();
   const a = fakeCard("h1"), b = fakeCard("h2");

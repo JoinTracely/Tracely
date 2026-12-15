@@ -279,6 +279,13 @@ its underline. Checked on a Docs stand-in that draws only lines near the view
 (a sentence ~1,800px down, not drawn at the press, was centred and washed);
 not checked in real Docs. Tests: `server/test/ext-press-guard.test.js`.
 
+Since 2.21.89 the "Sources you could cite" cards have it too, under their
+quote (owner, 2026-12-14, from a tester: "in the popup theres like 5 cite in
+docs that appear, but no underlines"). Those sentences check out, so nothing
+in the Doc marks them, and they were the one card without the button
+(`SHOW_WHERE_CARDS`). Their wash is the neutral grey, since they are not a
+finding. The folded evidence recommendations still have none.
+
 ## A named source is a citation issue; an unnamed one needs evidence
 
 Owner, 2026-10-14, on the flawed AI paper: "According to a 2023 study
@@ -493,8 +500,8 @@ quiet cite button) for a claim that checks out but cites nothing. The
   - **A read source backs it:** no flag. If the sentence cites nothing, its
     sources wait folded at the panel's foot under "Sources you could cite"
     (`couldCiteItems`, `couldCiteSectionHtml`), with the mode's own Cite in
-    doc and Copy cite. Neutral, never a finding colour; hidden when
-    Citation issues are off.
+    doc and Copy cite, and Show me where (2.21.89). Neutral, never a finding
+    colour, never underlined; hidden when Citation issues are off.
   - **A read source says otherwise:** "False claim" (`refuted`, red), whose
     explanation is what that source says (`LOOKUP_COPY.refuted`). It keeps
     the check's fix, and its sources show as "Sources that disagree"

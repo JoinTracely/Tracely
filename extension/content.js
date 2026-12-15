@@ -6642,13 +6642,22 @@
      sign-in (SIGNED_OUT_OK). `missed` is the card whose sentence could not be
      found on the page just now: its button says so until the next press. */
   const SHOW_COPY = { show: "Show me where", missed: "Couldn't find it on the page", title: "Scroll the page to this sentence" };
+  /* Also on "Sources you could cite" (2.21.89; owner, 2026-12-14, from a
+     tester: "in the popup theres like 5 cite in docs that appear, but no
+     underlines"). Those sentences check out, so nothing in the Doc marks
+     them, and their card was the one kind without the button: the writer had
+     a quote and no way to the sentence. Its row goes under the quote, above
+     the sources. The evidence recommendations keep none. */
+  const SHOW_WHERE_CARDS = ".list .card[data-card]:not(.ev-card), .list .could-cite .card[data-card]";
   function showWhereButtons(shadow, onShow, missed = null) {
-    for (const card of shadow.querySelectorAll(".list .card[data-card]:not(.ev-card)")) {
+    for (const card of shadow.querySelectorAll(SHOW_WHERE_CARDS)) {
       if (card.querySelector("[data-show-where]")) continue;
       const key = card.dataset.card;
       const html = `<button class="act" data-show-where="${esc(key)}" title="${esc(SHOW_COPY.title)}">${esc(missed === key ? SHOW_COPY.missed : SHOW_COPY.show)}</button>`;
       const row = [...card.children].find((c) => c.classList?.contains("row"));
+      const quote = row || !card.classList?.contains("ev-card") ? null : card.querySelector(".quote");
       if (row) row.insertAdjacentHTML("beforeend", html);
+      else if (quote) quote.insertAdjacentHTML("afterend", `<div class="row">${html}</div>`);
       else card.insertAdjacentHTML("beforeend", `<div class="row">${html}</div>`);
       card.querySelector("[data-show-where]")?.addEventListener("click", (e) => { e.stopPropagation(); onShow(key); });
     }
