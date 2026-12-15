@@ -93,7 +93,7 @@ test("the margin icon: one a line, the most serious kind on it, left of where th
     ${sliceBetween(SRC, "  const MARK_ICON =", "\n")}
     ${sliceBetween(SRC, "  const MARK_ICON_RANK =", "\n")}
     ${sliceBetween(SRC, "    function drawMarginIcons(svgBars) {", "    // Docs' small scrolls blit pixels")}
-    ({ drawMarginIcons })`, vm.createContext({ document, lastVerdictByHash }));
+    ({ drawMarginIcons })`, vm.createContext({ document, lastVerdictByHash, FEATURES: { marginIcons: true } }));
   // Line A carries a citation note and a wrong fact; line B a writing note.
   // …and s4 is one sentence wrapped over lines C and D.
   X.drawMarginIcons([{ hash: "s1", node: lineA2 }, { hash: "s2", node: lineA1 }, { hash: "s3", node: lineB }, { hash: "s4", node: lineD }, { hash: "s4", node: lineC }]);
@@ -109,4 +109,9 @@ test("the margin icon: one a line, the most serious kind on it, left of where th
   assert.match(a.innerHTML, /^<circle /, "the header's icon, inside our own <svg>");
   assert.equal(b.attrs["data-tracely-margin-icon"], "writing");
   assert.match(SRC, /joinBars\(\);\n\s+drawMarginIcons\(svgBars\);/, "drawn with the bars, after they are joined");
+});
+
+test("the margin icons are off (owner, 2026-12-14: \"I don't like the little exclamation points on the left side\")", () => {
+  assert.match(SRC, /marginIcons: false,/);
+  assert.match(SRC, /function drawMarginIcons\(svgBars\) \{\n\s+if \(!FEATURES\.marginIcons\) return;/, "nothing is drawn in the margin");
 });

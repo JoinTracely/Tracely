@@ -67,7 +67,11 @@ test("near the bottom of the screen the card goes above at its full size — nev
   t.X.open(t.pop, t.card);
   const frames = [];
   for (let i = 0; i < 4; i++) { t.X.place(line(600)); frames.push(`${topOf(t.pop)}:${t.card.offsetHeight}`); }
-  assert.deepEqual(frames, ["8:574", "8:574", "8:574", "8:574"], "above, at all the room there is, from the first frame");
+  // Since 2.21.86 (owner, 2026-12-14: "make the overlay as large as it needs to be"):
+  // whole, from the first frame, moved down over its own line by the 26px it lacks.
+  assert.deepEqual(frames, ["8:600", "8:600", "8:600", "8:600"], "above, whole, from the first frame");
+  assert.equal(t.card.style.maxHeight, "", "never capped while the window can show it");
+  assert.equal(t.pop.querySelector().style.visibility, "hidden", "over its line, the tail points at nothing");
 });
 
 test("it keeps its place frame after frame, and while the pointer is on it — whatever its content does", () => {
@@ -83,7 +87,8 @@ test("it keeps its place frame after frame, and while the pointer is on it — w
   X.repaint();
   X.place(line(600));
   assert.equal(X.side(), "above", "it does not flip out from under the pointer");
-  assert.equal(card.style.maxHeight, `${582 - 8}px`, "it is capped where it is; its list scrolls");
+  assert.equal(card.style.maxHeight, "", "whole, not capped (2.21.86): no list to scroll");
+  assert.equal(topOf(pop), 8, "it grows down over its line by what the room above lacks, so the part under the pointer is still the card");
   // Back to its size: uncapped again, still above.
   card.natural = 400;
   X.repaint();
@@ -92,7 +97,7 @@ test("it keeps its place frame after frame, and while the pointer is on it — w
   assert.equal(X.side(), "above");
 });
 
-test("below when it fits there; the roomier side, capped, when it fits on neither", () => {
+test("below when it fits there; the roomier side, over its line, when it fits on neither; capped only past the window", () => {
   const { X, card, pop } = load();
   card.natural = 300;
   X.open(pop, card);
@@ -104,7 +109,16 @@ test("below when it fits there; the roomier side, capped, when it fits on neithe
   b.X.open(b.pop, b.card);
   b.X.place(line(420)); // 358 below, 402 above
   assert.equal(b.X.side(), "above");
-  assert.equal(b.card.style.maxHeight, `${402 - 8}px`);
+  assert.equal(b.card.style.maxHeight, `${800 - 16 - 8}px`, "taller than the window: the window's height, less its margins and the tail");
+  assert.equal(topOf(b.pop), 8, "from the top of the window down, over its line");
+  // Taller than the room above but not than the window: whole (2.21.86).
+  const e = load();
+  e.card.natural = 500;
+  e.X.open(e.pop, e.card);
+  e.X.place(line(420));
+  assert.equal(e.X.side(), "above");
+  assert.equal(e.card.style.maxHeight, "");
+  assert.equal(topOf(e.pop), 8);
   // Repainted (new content) and no longer fitting where it is, it changes side then — never on a scroll.
   const c = load();
   c.card.natural = 300;
@@ -139,7 +153,7 @@ test("one piece: a scroll carries the card with its line, half out of view inclu
  * keeps its side (held) while its content grows. It was capped to the room
  * left, and the card's overflow: hidden cut off whatever did not fit, buttons
  * included: only a list of sources had a scroll region of its own. */
-test("held while Suggest fix grows it: it stays put, capped, the card scrolls and its buttons stay in view", () => {
+test("held while Suggest fix grows it: it keeps its side and grows over its line, whole, its buttons in view", () => {
   const { X, card, pop, actions } = load();
   card.natural = 150;
   X.open(pop, card);
@@ -151,8 +165,18 @@ test("held while Suggest fix grows it: it stays put, capped, the card scrolls an
   X.repaint();
   X.place(line(560));
   assert.equal(X.side(), "below", "it does not move out from under the pointer");
-  assert.equal(topOf(pop), top);
-  assert.equal(card.style.maxHeight, `${218 - 8}px`);
+  // Since 2.21.86 (owner, 2026-12-14: "sometimes on different devices I have to scroll on the
+  // overlay to see all the sources"): up over its line by the 210px the room below lacks.
+  assert.equal(card.style.maxHeight, "", "whole: nothing to scroll");
+  assert.equal(card.style.overflowY, "hidden");
+  assert.equal(topOf(pop), top - (420 - 210), "moved up by exactly what it lacked");
+  assert.equal(topOf(pop) + 420, 800 - 8 - 8, "its bottom, buttons included, at the window's edge less the margin");
+  assert.ok(topOf(pop) <= top && topOf(pop) + 420 >= top + 150, "it still covers where it was, so the pointer is still on it");
+  // Taller than the window: capped there, and then the card scrolls with its buttons kept in view.
+  card.natural = 1200;
+  X.repaint();
+  X.place(line(560));
+  assert.equal(card.style.maxHeight, `${800 - 16 - 8}px`);
   assert.equal(card.style.overflowY, "auto", "capped, the card scrolls: nothing is out of reach");
   assert.equal(actions.style.position, "sticky", "its buttons stay at the bottom while the rest scrolls");
   assert.equal(actions.style.background, "#fff", "over the text scrolling under them");
