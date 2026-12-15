@@ -276,6 +276,7 @@
     citeMarks: true,      // underline the citation a note is about — the "(Fitzgerald)", the reference entry (citationMarks)
     refList: true,        // on an essay or paper: a reference listed twice, or one nothing in the text cites (referenceListIssues)
     typePreview: true,    // Docs: every in-doc edit is typed as a private preview first, sent only on Accept (the "Type preview" block, previewDocEdit)
+    marginIcons: false,   // the kind's icon in the page's left margin beside each flagged line (drawMarginIcons) — off (owner, 2026-12-14: "I don't like the little exclamation points on the left side"); the hover card names the kind in words and the panel's tabs carry the icons
     verdictClasses: true, // a "false" that is about the citation is "Wrong source cited", one about a conclusion that doesn't follow is "Doesn't make sense", and an organisation credited but another cited is "Wrong source cited" (classifyFinding; owner, 2026-10-24)
   };
 
@@ -7837,6 +7838,7 @@
        annotation observer ignores it. Only in-tree lines get one; fields and
        Docs' fallback paths have no margin to put it in. */
     function drawMarginIcons(svgBars) {
+      if (!FEATURES.marginIcons) return;
       const lines = new Map(); // a line (its SVG parent and baseline) → { parent, ry, rh, tf, kind }
       const first = new Map(); // each mark's first piece: its top line, then its leftmost
       for (const sb of svgBars) {
