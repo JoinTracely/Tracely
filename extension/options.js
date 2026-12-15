@@ -742,6 +742,7 @@ $("clearChecks").addEventListener("click", () => {
 /* ── Help ──────────────────────────────────────────────────────────────── */
 // What changed lately, in the words the testers' notes used (newest first).
 const WHATS_NEW = [
+  ["2.21.90", "Tracely now finds your Works Cited however you head it: Work Cited, Works Cited Page, References, Reference List, Bibliography, Sources, Citations and more. Cite in doc puts the entry under your own heading instead of starting a second list."],
   ["2.21.89", "Sentences listed under Sources you could cite now have Show me where, which takes you to the sentence in your document. They check out, so they aren't underlined."],
   ["2.21.88", "Cite in doc now puts the reference into your Works Cited itself, in the same press as the citation. It only asks you to paste it when Google Docs won't take it."],
   ["2.21.87", "A citation that names only its source, like (CDC), now counts as cited. A citation your Works Cited doesn't list is underlined, with a button to add its entry, and Tracely tells you when your writing mixes two citation styles and which one to use."],
