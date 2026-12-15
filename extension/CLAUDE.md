@@ -1524,6 +1524,51 @@ checked in real Docs: the stand-in fakes the hook, so the hook's part is
 covered by its tests on the fake Docs (`ext-docs-edit.test.js`). Tests:
 `server/test/ext-entry-in.test.js`, `server/test/ext-docs-edit.test.js`.
 
+## Every way to head the list
+
+Since 2.21.90. Owner, 2026-12-15, from a tester whose essay ended
+"Work Cited:": Tracely read only three headings (Works Cited, References,
+Bibliography), so it saw no list there, and Cite in doc would have started a
+second "Works Cited" under the writer's own. Then: "theres definitely a lot
+of ways to write works cited, add all of them".
+- **One list of headings** (`REF_HEAD_WORDS`, `REF_HEAD_LINE`, beside the
+  reference list's helpers). A line that is only one of them, in any case,
+  with a colon, full stop or dash after it, or its style beside it ("Works
+  Cited (MLA)", "APA References"). It reads:
+  - MLA's: Works Cited, Work Cited, Work's Cited, WorksCited, Works Cite,
+    Works Sited, Works Citied, each perhaps with Page, List or Section after
+    it; Cited Works; Works Consulted; Works Referenced.
+  - APA's: References and Reference, with Cited, List, Page, Section or
+    Used; List of References.
+  - Chicago's: Bibliography, Bibliographies, Selected Bibliography.
+  - Any style's: Annotated Bibliography, Literature Cited, Sources and
+    Source (with Cited, Used, Consulted, List or Page), List of Sources,
+    Citations and Citation (with Used, List or Page), Sources and
+    Citations, Resources.
+  - Never: Notes, Endnotes, Footnotes, Further Reading, or a line over 60
+    characters.
+- **Who reads it:** `worksCitedBlock` (the last such line is the list, as
+  before), the kinds of writing (`REF_LIST_HEAD` is the same regex), and
+  the research-paper rule in `detectGenre` (a found list, not its three
+  words).
+- **The style a heading names** (`refHeadStyle`, the list's `style`):
+  MLA's, APA's or Chicago's words, or the style written beside them; none
+  for the any-style headings. `docCitationStyle` adds its 3 points from
+  it, so "Work Cited" counts toward MLA as "Works Cited" did.
+- **The list's name in a note** is the writer's own (`refListTitle`): "(CDC)
+  isn't in your Work Cited". All-lowercase is capitalised word by word, "of"
+  and "and" kept small. Tracely's own new heading is still `refHeadingFor`.
+
+Measured, free, against main on the repo's 1,174 documents: 12 more lists
+found (Annotated Bibliography 5, Reference 2, Literature Cited 2, Sources,
+Citation), each a real list; no kind of writing and no citation note changed.
+Three documents' style changed: two headed "Reference" now read APA, and an
+annotated bibliography whose only APA citations were in its own list now
+names none. Before `refHeadStyle` left "Annotated Bibliography" out, it made
+an APA document read as Chicago. Not checked in a browser: the change is in
+what the text is read as, and the tests cover the plan Cite in doc sends.
+Tests: `server/test/ext-ref-headings.test.js`.
+
 ## Works Cited when the writing needs one
 
 Since 2.21.35 (owner, 2026-10-09: "when it needs to its still not
