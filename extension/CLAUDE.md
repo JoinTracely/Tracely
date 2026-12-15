@@ -284,7 +284,11 @@ quote (owner, 2026-12-14, from a tester: "in the popup theres like 5 cite in
 docs that appear, but no underlines"). Those sentences check out, so nothing
 in the Doc marks them, and they were the one card without the button
 (`SHOW_WHERE_CARDS`). Their wash is the neutral grey, since they are not a
-finding. The folded evidence recommendations still have none.
+finding. The folded evidence recommendations still have none. Checked on
+the Docs stand-in with a looked-up, backed sentence seeded in its saved
+checks: the card showed the button under its quote, and at 1100×420 it
+scrolled the editor from the top to the sentence, centred it and washed it
+grey.
 
 ## A named source is a citation issue; an unnamed one needs evidence
 
