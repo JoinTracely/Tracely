@@ -742,6 +742,47 @@ test("engine: no text API → replace refuses without rects, append refuses outr
   assert.equal(docs.pastes.length, 0);
 });
 
+/* The entry goes IN (2.21.88). Owner, 2026-12-14: "after citing a sentence,
+ * it only gives me the works cited section and just tells me to copy paste it
+ * in, i want it to put it IN my works cited". Both ways the hook had depend on
+ * how Docs' text looks; the third is a line of the list, found by its words. */
+const ENTRY = 'Dunster, Gideon P., et al. "Sleepmore in Seattle." Science Advances, 2018.';
+const NEW_LINE = '\nCDC. "Sleep in High School Students." 2020.';
+
+test("engine: insertAfter puts a reference entry on its own line after a list's line, however the document ends", async () => {
+  const docs = new FakeDocs(`Teens sleep less (CDC).\nWorks Cited\n${ENTRY}`);
+  docs.T = docs.T.replace(/\u0003\n$/, ""); // a Doc whose last characters planAppend doesn't know
+  const h = loadHook({ docs });
+  assert.equal((await h.call("appendLine", { line: "CDC. Sleep. 2020.", dryRun: true })).reason, "doc-end-unknown");
+  const dry = await h.call("insertAfter", { find: ENTRY, text: NEW_LINE, dryRun: true });
+  assert.equal(dry.ok, true, JSON.stringify(dry));
+  assert.equal(docs.pastes.length, 0, "a dry run pastes nothing");
+  const r = await h.call("insertAfter", { find: ENTRY, text: NEW_LINE });
+  assert.equal(r.ok, true, JSON.stringify(r));
+  assert.ok(docs.T.includes(ENTRY + NEW_LINE), docs.T);
+  assert.ok(!docs.pastes.at(-1).text.includes("Sleepmore"), "the entry above is never pasted over: its italic title stays");
+  const u = await h.call("undo", { undoToken: r.undoToken });
+  assert.equal(u.ok, true, JSON.stringify(u));
+  assert.ok(!docs.T.includes("Sleep in High School"), "one Undo takes it back");
+});
+
+test("engine: no text API → insertAfter selects the line where it is, lets it go at its end and pastes only the new line", async () => {
+  for (const copyBreak of [null, "\r\n"]) {
+    const body = `Teens sleep less (CDC).\nWorks Cited\n${ENTRY}`;
+    const docs = new FakeDocs(body);
+    docs.mouse = true;
+    if (copyBreak) docs.copyBreak = copyBreak; // however Docs' copy writes the new line's break
+    const h = loadHook({ docs, pre: (ctx) => { delete ctx._docs_annotate_getAnnotatedText; } });
+    const k = body.indexOf(ENTRY) + 1; // the fake's x is the model offset, and its text starts with \u0003
+    const hint = { rects: [{ left: k - 0.5, top: 300, width: ENTRY.length + 1, height: 12 }] };
+    const r = await h.call("insertAfter", { find: ENTRY, text: NEW_LINE, hint });
+    assert.equal(r.ok, true, JSON.stringify(r));
+    assert.deepEqual([r.path, r.verified], ["mouse", "copy-readback"]);
+    assert.equal(docs.body(), body + NEW_LINE);
+    assert.equal(docs.pastes.at(-1).text, NEW_LINE, "never the entry above pasted over itself");
+  }
+});
+
 test("engine: an edit made blind (no text API) is never undone later by a bare Cmd+Z — only rolled back at once", async () => {
   const S = "The film stars Tom Cruise.";
   const body = `${S} The end is near.`;
@@ -1581,6 +1622,120 @@ test("content.js: an entry that sorts last, or whose neighbour can't be found, i
   await w.probeInDoc();
   assert.equal(await w.docCite(h, 0), true);
   assert.deepEqual(ops().filter((o) => o.op !== "ping").map((o) => o.op), ["replace", "appendLine"], "refused in place → at the end, never nowhere");
+});
+
+/* The entry goes IN (2.21.88): one press, the citation and its entry. */
+const LIST_LINE = "Adams, J. (2020). Peace. https://a.org";
+const APA_ENTRY = "NASA. (n.d.). Can you see the Great Wall? https://example.com/wall";
+const endRefused = (m) => (m.op === "appendLine" ? { ok: false, reason: "doc-end-unknown", endShape: "len 99 … ·" } : { ok: true, dryRun: true });
+
+test("content.js: a Doc whose end the hook can't place a line at gets the entry after the list's last line — in the list, not handed over", async () => {
+  let n = 0;
+  const { w, ops, copied, S, h } = citeSetup((m) => (m.op === "ping" ? okPing(m) : { ok: true, undoToken: `t${++n}` }), endRefused);
+  w.setDoc(`${S} It is long.\nReferences\n${LIST_LINE}`, [{ ...seg(S), hash: h }]);
+  await w.probeInDoc();
+  assert.equal(await w.docCite(h, 0), true);
+  const edits = ops().filter((o) => o.op !== "ping");
+  assert.deepEqual(edits.map((o) => o.op), ["replace", "insertAfter"], "one press: the citation and its entry, one group");
+  assert.equal(edits[1].find, LIST_LINE);
+  assert.equal(edits[1].text, `\n${APA_ENTRY}`);
+  assert.equal(edits[1].lines, undefined, "only what the hook reads crosses to it");
+  assert.equal(w.sourcesMap.get(h).pasteEntry, null);
+  assert.equal(w.state().statusMsg, "cited (NASA, n.d.) in doc");
+  assert.deepEqual(plain(w.state().lastDocEdit.tokens), ["t2", "t1"], "one Undo takes both back");
+  await new Promise((r) => setTimeout(r, 0));
+  assert.deepEqual(copied, [], "nothing to paste");
+});
+
+test("content.js: with no list and the end refused, the heading and the entry go in after the text's last sentence", async () => {
+  let n = 0;
+  const { w, ops, h } = citeSetup((m) => (m.op === "ping" ? okPing(m) : { ok: true, undoToken: `t${++n}` }), endRefused);
+  await w.probeInDoc();
+  assert.equal(await w.docCite(h, 0), true);
+  const edits = ops().filter((o) => o.op !== "ping");
+  assert.deepEqual(edits.map((o) => o.op), ["replace", "insertAfter"]);
+  assert.equal(edits[1].find, "It is long.");
+  assert.equal(edits[1].text, `\nReferences\n${APA_ENTRY}`);
+  assert.equal(w.sourcesMap.get(h).pasteEntry, null);
+});
+
+test("content.js: an in-order insert Docs refuses for real is retried after the entry it sorts after when the end can't be used", async () => {
+  let n = 0;
+  const { w, ops, S, h } = citeSetup((m) => {
+    if (m.op === "ping") return okPing(m);
+    if (m.op === "undo") return { ok: true };
+    if (m.op === "insertLineBefore") return { ok: false, reason: "mismatch", changed: true, undoToken: `t${++n}` };
+    return { ok: true, undoToken: `t${++n}` };
+  }, endRefused);
+  w.setDoc(`${S} It is long.\nReferences\n${LIST_LINE}\nZhou, L. (2021). Z. https://z.org`, [{ ...seg(S), hash: h }]);
+  await w.probeInDoc();
+  assert.equal(await w.docCite(h, 0), true, "the citation lands");
+  const edits = ops().filter((o) => o.op !== "ping");
+  assert.deepEqual(edits.map((o) => o.op), ["replace", "insertLineBefore", "undo", "replace", "insertAfter"]);
+  assert.equal(edits[4].find, LIST_LINE, "still in order: after Adams, before Zhou");
+});
+
+test("content.js: every way refused — only then is the entry handed over, and Copy diagnostics says which way said what", async () => {
+  const { w, ops, h, S } = citeSetup((m) => (m.op === "ping" ? okPing(m) : { ok: true, undoToken: "t" }),
+    (m) => (m.op === "appendLine" ? { ok: false, reason: "doc-end-unknown" } : { ok: false, reason: "not-found" }));
+  w.setDoc(`${S} It is long.\nReferences\n${LIST_LINE}`, [{ ...seg(S), hash: h }]);
+  await w.probeInDoc();
+  assert.equal(await w.docCite(h, 0), true);
+  assert.deepEqual(ops().filter((o) => o.op !== "ping").map((o) => o.op), ["replace"]);
+  assert.equal(w.sourcesMap.get(h).pasteEntry, APA_ENTRY);
+});
+
+function noApiSetup(respond, { S = "The Great Wall is visible from space.", citedUrl = null } = {}) {
+  const body = `${S} It is long.\nReferences\n${LIST_LINE}`;
+  const env = loadWiring({ respond: (m) => (m.op === "ping" ? { ok: true, api: false, editor: true, editable: true } : respond(m)), body });
+  const h = env.w.hashText(S);
+  env.w.setDoc(body, [{ ...seg(S), hash: h }]);
+  env.w.cache.set(h, { verdict: "needs_citation" });
+  env.w.sourcesMap.set(h, { loading: false, list: [{ title: "Can you see the Great Wall?", url: "https://example.com/wall", publisher: "NASA" }], citedUrl });
+  // Docs draws only the pages near the view: the list's line is found once the view has gone to it.
+  const ed = { scrollTop: 0, scrollHeight: 4000, clientHeight: 800, getBoundingClientRect: () => ({ top: 0, bottom: 900, height: 900 }) };
+  env.ctx.svgLineNodes = () => [{}];
+  env.ctx.document.querySelector = (sel) => (sel === ".kix-appview-editor" ? ed : null);
+  env.ctx.showWhereRects = (_key, t) => (t.text === LIST_LINE && ed.scrollTop > 0 ? [{ left: 96, top: 420, width: 300, height: 14 }] : []);
+  return { ...env, ed, h };
+}
+
+test("content.js: a Doc that doesn't share its text gets the entry too — the list's line brought into view and selected where it is", async () => {
+  let n = 0;
+  const { w, ops, ed, h } = noApiSetup(() => ({ ok: true, undoToken: `m${++n}`, rollbackOnly: true, path: "mouse" }));
+  await w.probeInDoc();
+  assert.equal(await w.docCite(h, 0), true);
+  const edits = ops().filter((o) => o.op !== "ping");
+  assert.deepEqual(edits.map((o) => o.op), ["replace", "insertAfter"]);
+  assert.equal(edits[1].find, LIST_LINE);
+  assert.deepEqual(plain(edits[1].hint.rects), [{ left: 96, top: 420, width: 300, height: 14 }], "measured once the view was there");
+  assert.ok(ed.scrollTop > 0, "the view went to the list, and stays with the new entry");
+  assert.equal(w.sourcesMap.get(h).pasteEntry, null);
+  assert.equal(w.state().statusMsg, "cited (NASA, n.d.) in doc");
+});
+
+test("content.js: without the text API, an entry Docs won't take keeps the citation and is handed over — never rolled back with it", async () => {
+  let n = 0;
+  const { w, ops, copied, h } = noApiSetup((m) => (m.op === "insertAfter" ? { ok: false, reason: "selection-mismatch", check: "copy", path: "mouse" } : { ok: true, undoToken: `m${++n}`, rollbackOnly: true, path: "mouse" }));
+  await w.probeInDoc();
+  assert.equal(await w.docCite(h, 0), true);
+  assert.deepEqual(ops().filter((o) => o.op !== "ping").map((o) => o.op), ["replace", "insertAfter"], "no undo: the citation stays");
+  assert.equal(w.sourcesMap.get(h).pasteEntry, APA_ENTRY);
+  assert.equal(w.state().statusMsg, "cited (NASA, n.d.) in doc — paste its reference into References");
+  await new Promise((r) => setTimeout(r, 0));
+  assert.deepEqual(copied, [APA_ENTRY]);
+});
+
+test("content.js: Add its entry on a Doc without the text API: only the entry, and a refusal says so", async () => {
+  const S = "The Great Wall is visible from space (NASA, n.d.).";
+  const ok = noApiSetup(() => ({ ok: true, undoToken: "m1", rollbackOnly: true, path: "mouse" }), { S, citedUrl: "https://example.com/wall" });
+  await ok.w.probeInDoc();
+  assert.equal(await ok.w.docCite(ok.h, 0), true);
+  assert.deepEqual(ok.ops().filter((o) => o.op !== "ping").map((o) => o.op), ["insertAfter"], "the citation is there already");
+  const no = noApiSetup(() => ({ ok: false, reason: "offscreen" }), { S, citedUrl: "https://example.com/wall" });
+  await no.w.probeInDoc();
+  assert.equal(await no.w.docCite(no.h, 0), false, "nothing landed, so it is a failure, not a hand-over");
+  assert.equal(no.w.editView(`cite:${no.h}:https://example.com/wall`, "Cite in doc").label, "Couldn't apply — copied instead");
 });
 
 /* "Find the cited work" (2.21.24). Owner, 2026-10-06: citing a found source

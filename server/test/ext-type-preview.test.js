@@ -121,6 +121,9 @@ test("previewPlan: insertAfter is find + text; reference lines and unknown steps
   assert.deepEqual(p.lines, [{ line: "Works Cited", before: null }, { line: "Lee, J. A Life. 2021.", before: "Smith, A. Wars. 2020." }]);
   assert.equal(p.other, 1, "a step it cannot draw is still counted, never hidden");
   assert.deepEqual(plain(PURE.previewPlan(null)), { edits: [], lines: [], other: 0 });
+  // 2.21.88: an entry put after a line of the list is a line the list gains, never an edit of that line.
+  const entry = plain(PURE.previewPlan({ steps: [{ action: "insertAfter", find: "Adams, J. Peace. 2020.", text: "\nReferences\nLee, J. A Life. 2021.", lines: ["References", "Lee, J. A Life. 2021."] }] }));
+  assert.deepEqual(entry, { edits: [], lines: [{ line: "References", before: null }, { line: "Lee, J. A Life. 2021.", before: null }], other: 0 });
 });
 
 test("previewLineRows: the reference-list half reads as 'Also adds to Works Cited'", () => {

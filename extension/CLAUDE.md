@@ -839,7 +839,8 @@ applies the edits (main against this branch):
   either fails, the marker goes in and the entry is copied, and the card says
   to paste it. Not reproduced in real Docs, so not changed beyond the
   above: a tester's Copy diagnostics (`edit` lines, `endShape`) will say
-  which.
+  which. Since 2.21.88 the entry has two more ways in ("The entry goes in
+  with its citation", below).
 
 Not reproduced: "When I click over a sentence, it flashes". On the stand-in,
 a click on an underlined sentence, and Docs redrawing that line, left every
@@ -1422,7 +1423,7 @@ writing it detected."
     copied for pasting. Those dry runs are not edits, so Copy diagnostics
     never heard of them. Now each refusal is an `edit: "cite-entry"` line
     with the hook's reason, `check` and `endShape` (`noteEntryRefused` in
-    `citePlan`), never the entry.
+    `citePlan`), never the entry. The cause, and its fix: the next section.
 - **Two citation styles** (`mixedstyle`, amber, `mixedStyleTips`). Each
   parenthetical citation is read as the style its shape belongs to
   (`citeParts`): (Lee, 2021) APA, (Lee 2021, 4) Chicago author-date, (Lee
@@ -1459,6 +1460,53 @@ the hook accepting, that press added only the entry and the note went. On an
 essay citing (CDC) and (Dunster et al., 2018), the two-styles card recommended
 MLA for an argumentative essay, and Rewrite in doc made it (Dunster et al.).
 Not checked in real Docs. Tests: `server/test/ext-named-citations.test.js`.
+
+## The entry goes in with its citation
+
+Since 2.21.88. Owner, 2026-12-14: "when I click add its entry, it doesnt
+work. Also, when tracely adds citation, the citation should automatically go
+to entry if thats what tracely thinks should happen. It shouldnt be like the
+first underline is add citation, second is add entry", and "after citing a
+sentence, it only gives me the works cited section and just tells me to copy
+paste it in, i want it to put it IN my works cited".
+
+Cite in doc sends the citation and its entry as one group with one Undo
+(`citePlan`). The hook had two ways to place the entry, and each depends on
+how Docs' text looks: above the entry it sorts before (`insertLineBefore`,
+which needs that entry to be a paragraph of its own) and at the end of the
+document (`appendLine`, which needs the document's last characters to be
+"\n\u0003\n", else "doc-end-unknown", measured on a real Doc 2026-10-03).
+When both dry runs were refused, or the Doc shared no text API, the entry was
+copied for pasting, and Add its entry re-ran the same plan, refused the same
+way. Now (`citePlan`, "the entry's ways in"):
+- **A third way: after a line of the list** (`entryAfterPlan`, beside
+  `refInsertBefore`; the hook's `insertAfter` with `"\n" + entry`). It finds
+  the line by its words like any sentence, so it needs neither the document's
+  end nor a paragraph of its own. The line is the entry the new one sorts
+  after, else the heading (it sorts first), else the list's last line. With
+  no list, the heading and the entry go after the text's last sentence. A
+  line the text has twice is taken as its last copy. It is tried when the end
+  is refused, and is the in-order insert's fallback (`retry`) then.
+- **No text API: by its place on the page** (way `mouse`). The list's line
+  is brought into view (`revealLine`, like Show me where: the estimate, then
+  either side, until `showWhereRects` finds it) and its rects go with the step
+  (`freshHint`, now awaited). The hook selects the line, checks it by copy
+  read-back, lets it go at its end and pastes only the new line
+  (`mouseReplace`), so the line above keeps its formatting; the read-back
+  folds line breaks (`lineFold`). The view stays there with the new entry.
+- **A soft step.** That step is `soft`: if it fails, the citation stays and
+  the entry is handed over (`softFailed`, `handOver`, `softMsg`), never
+  rolled back with it. Nothing landed (Add its entry alone) is a failure, as
+  before.
+- **Handed over now means no way at all.** Copy diagnostics' `cite-entry`
+  lines carry `way: "after"` for the third way's refusal, and "no-api" only
+  when no way is left.
+- **The preview** draws the entry as a line the list gains (`previewPlan`,
+  the step's `lines`), never as an edit of the line it goes after.
+
+Not checked in real Docs: the stand-in fakes the hook, so the hook's part is
+covered by its tests on the fake Docs (`ext-docs-edit.test.js`). Tests:
+`server/test/ext-entry-in.test.js`, `server/test/ext-docs-edit.test.js`.
 
 ## Works Cited when the writing needs one
 
