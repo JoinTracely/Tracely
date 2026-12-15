@@ -1356,7 +1356,14 @@
         return { ok: true, dryRun: true, path: "mouse", ms: Math.round(now() - t0) };
       }
       const text = kind === "insertAfter" ? got.replace(/\s+$/, "") + req.text.replace(/\s+$/, "") : replacement;
-      paste(text, kind === "insertAfter" && req.html ? escHtml(got.replace(/\s+$/, "")) + req.html : null);
+      if (kind === "insertAfter") {
+        /* After the words, never over them (2.21.88): the selection, proven
+           to be exactly them, is let go at its end and only the new text is
+           pasted, so the line keeps its own formatting (a Works Cited
+           entry's italic title). Pasting it whole again made it plain. */
+        press("ArrowRight", "ArrowRight", 39);
+        paste(req.text.replace(/\s+$/, ""), req.html || null);
+      } else paste(text, null);
       await sleep(120);
       // Read back: shift+click at the (unmoved) start extends from the caret
       // at the end of the pasted text back over it — and the start moves by
@@ -1366,7 +1373,8 @@
         clickAt(p0.x, p0.y, { shift: true });
         for (let k = 0; k < Math.abs(lead); k++) arrow(lead > 0 ? 1 : -1, true);
         const b = copyReadback();
-        if (b != null && nrm(b).trim() === nrm(text).trim()) back = b;
+        // A new line (a reference entry) is read back however Docs' copy writes its break (lineFold).
+        if (b != null && lineFold(b) === lineFold(text)) back = b;
         else await sleep(120);
       }
       press("ArrowRight", "ArrowRight", 39); // collapse to the end of the edit

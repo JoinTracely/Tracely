@@ -1071,6 +1071,33 @@
     const k = refSortKey(line);
     return entries.find((e) => refSortKey(e) > k) ?? null;
   }
+  /* The third way a new reference entry goes in (2.21.88, citePlan): right
+     after a line of the text, found by its words like any sentence, so it
+     depends neither on how the document ends nor on its neighbour being a
+     paragraph of its own. With a list: after the entry it sorts after
+     (`before` is the one it goes above), else after the list's last line,
+     its heading when it has none. With no list: the heading, then the entry,
+     after the text's last sentence. `hint` says which copy of `find` is
+     meant when the text has several: the last, since a list is the text's
+     last part. Pure: { find, text, lines, hint }, or null. */
+  function entryAfterPlan(text, list, entry, heading, before = null) {
+    const T = String(text ?? "");
+    let find = "", lines;
+    if (list) {
+      const head = T.slice(list.headStart).split("\n")[0].trim();
+      const i = before == null ? -1 : list.entries.indexOf(before);
+      find = i > 0 ? list.entries[i - 1] : i === 0 ? head : list.entries[list.entries.length - 1] ?? head;
+      lines = [entry];
+    } else {
+      const last = T.split("\n").map((l) => l.trim()).filter(Boolean).pop() ?? "";
+      find = (last.match(/[^.!?]+(?:[.!?]+["'\u201d\u2019)\]]*|$)/g) ?? []).map((p) => p.trim()).filter(Boolean).pop() ?? "";
+      lines = [heading, entry];
+    }
+    find = String(find ?? "").trim();
+    if (!find || !entry || lines.some((l) => !String(l ?? "").trim())) return null;
+    const copies = T.split(find).length - 1;
+    return { find, text: lines.map((l) => `\n${l}`).join(""), lines, hint: copies > 1 ? { occurrences: copies, occurrence: copies - 1 } : {} };
+  }
   /* A list's marker is not part of its entry. When the References are a list,
      the text arrives with each item's marker ("* National Education
      Association. (2024). …", "1. Johnson, R. (2023). …"), which is not text
@@ -11094,6 +11121,8 @@
         const out = { ...s };
         if (typeof s.replacement === "string") out.replacement = typedText(s.replacement, s.find);
         if (typeof s.line === "string") out.line = typedText(s.line);
+        if (typeof s.text === "string") out.text = typedText(s.text);
+        if (Array.isArray(s.lines)) out.lines = s.lines.map((l) => typedText(l));
         return out;
       };
       return {
@@ -11134,6 +11163,7 @@
       let untracked = 0; // steps that landed with no way to take them back (the bridge)
       let rollbackOnly = false; // a step the hook could only verify blind: no later Undo
       let fail = null;
+      let softFail = null; // a `soft` step that failed: the steps before it stand (citePlan's "mouse" entry)
       let reason = null; // why it failed, before any "stuck" — for a late take-back
       let shown = null;  // { copied } once the failure is on screen
       let lateBack = false;
@@ -11156,9 +11186,9 @@
         for (const step of job.steps) {
           // freshHint: where the sentence is on screen NOW. The preview before
           // this can take seconds, and the page may have scrolled under it.
-          const { hint, freshHint, ...payload } = step;
+          const { hint, freshHint, soft, lines, ...payload } = step;
           let fresh = null;
-          try { fresh = freshHint?.() ?? null; } catch { fresh = null; }
+          try { fresh = (await freshHint?.()) ?? null; } catch { fresh = null; }
           // Rects that can't be measured now (the underline is being redrawn) stay as they were.
           const r = await docApply(payload, fresh ? (fresh.rects || !hint?.rects ? fresh : { ...fresh, rects: hint.rects }) : hint, path);
           // One line per step, so "it didn't work" can be read off the console
@@ -11170,6 +11200,8 @@
           if (r.undoToken) tokens.unshift(r.undoToken);
           else if (r.ok && !r.noop) untracked++;
           if (r.rollbackOnly) rollbackOnly = true;
+          // A soft step's failure keeps what landed before it, unless nothing did.
+          if (!r.ok && soft && (tokens.length || untracked)) { softFail = { ...r, action: payload.action }; break; }
           if (!r.ok) { fail = reason = { ...r, action: payload.action }; break; }
         }
         if (fail && tokens.length) {
@@ -11191,9 +11223,10 @@
         // changed nothing (a no-op) or went by the bridge keeps the previous
         // edit's Undo; one verified blind drops it (no later Undo is safe).
         if (tokens.length) lastDocEdit = rollbackOnly ? null : { key, tokens, onUndone: job.onUndone, label: String(job.doneMsg || "edited in doc") };
+        if (softFail) job.softFailed = softFail; // onApplied hands the rest over
         try { job.onApplied?.(job); } catch { /* bookkeeping only */ } // job: what was sent, spaces cleaned (typedJob)
         statusKind = "idle";
-        statusMsg = job.doneMsg;
+        statusMsg = softFail && job.softMsg ? job.softMsg : job.doneMsg;
         lastCheckEnd = lastTextChangeAt = Date.now(); // the text just changed: read again in READ_INTERVAL_MS (the export lags slightly)
         setEditState(key, { state: "applied", at: Date.now(), base: docText });
         requestDocsMarks(); // the edited sentence's underline drops right away
@@ -11416,20 +11449,22 @@
       const rep = replaceMap.get(hash);
       if (!seg || !rep?.text || docBusy) return false;
       const styled = formatCitation(rep.src, settings.citationStyle || "mla");
-      const { steps, retry, hint, pasteEntry, listName } = await citePlan(seg, styled, rep.src, { swapped: rep.text });
+      const { steps, retry, hint, pasteEntry, handOver, listName } = await citePlan(seg, styled, rep.src, { swapped: rep.text });
       if (!steps.length) return false;
       return runDocEdit(`rep:${hash}`, {
         steps,
         retry,
         copy: rep.text,
         doneMsg: pasteEntry ? `replaced it with the evidence — paste its reference into ${listName}` : "replaced it with the evidence",
+        softMsg: `replaced it with the evidence — paste its reference into ${listName}`,
         notes: hint.occurrences > 1 ? { ambiguous: "that sentence is in the doc more than once — paste the replacement over the one you mean" } : null,
-        onApplied: () => {
+        onApplied: (j) => {
+          const paste = pasteEntry ?? (j?.softFailed ? handOver : null);
           markEdited(hash);
           // The new sentence quotes the source that backs it: its sources are that one, no second search.
           const newHash = hashText(rep.text);
-          if (!sourcesMap.has(newHash)) sourcesMap.set(newHash, { loading: false, list: [rep.src], unbacked: 0, unread: [], partial: null, copiedUrl: null, citedUrl: rep.src.url });
-          if (pasteEntry) copyFallback(pasteEntry);
+          if (!sourcesMap.has(newHash)) sourcesMap.set(newHash, { loading: false, list: [rep.src], unbacked: 0, unread: [], partial: null, copiedUrl: null, citedUrl: rep.src.url, pasteEntry: paste });
+          if (paste) copyFallback(paste);
           persistCaches();
         },
       });
@@ -11572,7 +11607,7 @@
       const named = swapped ? null : nameTheSource(seg.text, src, style);
       // A speech or a news story names its source in the sentence, and has no list.
       const spoken = swapped || named || genreWantsList(docGenre) ? null : attributeAloud(seg.text, src);
-      const { steps, retry, hint, pasteEntry, listName, replacement } = await citePlan(seg, styled, src, { anchor, swapped: swapped ?? named ?? spoken, listOnly: Boolean(spoken), join: !replace });
+      const { steps, retry, hint, pasteEntry, handOver, listName, replacement } = await citePlan(seg, styled, src, { anchor, swapped: swapped ?? named ?? spoken, listOnly: Boolean(spoken), join: !replace });
       if (!steps.length) {
         if (editGate.collect && `cite:${hash}:${src.url}`.startsWith(editGate.collect.prefix)) return false; // preparing: nothing to choose, and no copy
         // Marker and entry are both in the doc already: nothing to change —
@@ -11597,8 +11632,10 @@
         retry,
         copy: styled.ref,
         doneMsg: pasteEntry ? `${did} in doc — paste its reference into ${listName}` : `${did} in doc`,
+        softMsg: `${did} in doc — paste its reference into ${listName}`,
         notes: hint.occurrences > 1 && !anchor ? { ambiguous: REPEATED_NOTE.replace("Fix in doc", "Cite in doc") } : null,
-        onApplied: () => {
+        onApplied: (j) => {
+          const paste = pasteEntry ?? (j?.softFailed ? handOver : null);
           if (replacement) {
             const newHash = hashText(replacement);
             // A swapped citation was what the verdict was about: the sentence
@@ -11609,11 +11646,11 @@
             if (!(hint.occurrences > 1)) markEdited(hash); // another copy keeps its underline
           }
           st.citedUrl = src.url;
-          st.pasteEntry = pasteEntry;
+          st.pasteEntry = paste;
           st.citedList = listName;
           st.replaced = Boolean(swapped);
           st.named = named ? narrativeCitation(src, style).name : null;
-          if (pasteEntry) copyFallback(pasteEntry);
+          if (paste) copyFallback(paste);
           persistCaches();
         },
         onUndone: () => {
@@ -11665,9 +11702,8 @@
          none of them is an edit, so noteDiag never heard of them. The hook's
          own words and shape, never the entry. */
       const noteEntryRefused = (reason, r = {}) => {
-        if (typeof noteDiag === "function") noteDiag({ edit: "cite-entry", ok: false, reason, ...(r.check ? { check: r.check } : {}), ...(r.endShape ? { endShape: r.endShape } : {}), ...(list ? { list: true } : { list: false }) });
+        if (typeof noteDiag === "function") noteDiag({ edit: "cite-entry", ok: false, reason, ...(r.check ? { check: r.check } : {}), ...(r.endShape ? { endShape: r.endShape } : {}), ...(list ? { list: true } : { list: false }), ...(r.way ? { way: r.way } : {}) });
       };
-      if (entryLine && !canAppend) noteEntryRefused("no-api");
       // The writer's own entry for this work, rewritten where it stands — while
       // it is one line of the list that the hook can select and replace.
       let over = oldEntry && entryLine && canAppend && list?.entries.includes(oldEntry) ? oldEntry : null;
@@ -11690,15 +11726,52 @@
           above = null;
         }
       } else if (editPath() !== "hook") above = null; // the dev bridge only appends
-      if (entryLine && canAppend && editPath() === "hook" && !above && !over) {
-        const plan = await docsEdit("appendLine", { line: list ? entryLine : heading, dryRun: true }, { timeoutMs: 3000 });
-        if (!plan.ok) {
-          canAppend = false;
-          noteEntryRefused(plan.reason ?? "?", plan);
-          console.debug(`[tracely] cite: the reference can't be placed here (${plan.reason ?? "?"}${plan.endShape ? ` · ${plan.endShape}` : ""}) — it will be handed over to paste`);
+      /* The entry's ways in (2.21.88; owner, 2026-12-14: "after citing a
+         sentence, it only gives me the works cited section and just tells me
+         to copy paste it in, i want it to put it IN my works cited", and "the
+         citation should automatically go to entry … It shouldnt be like the
+         first underline is add citation, second is add entry"). The hook was
+         asked two ways, and each depends on how Docs' text looks: above the
+         entry it sorts before (that entry must be a paragraph of its own) and
+         at the end of the document (planAppend must know its last characters,
+         else "doc-end-unknown", measured 2026-10-03). Both refused, the entry
+         was handed over to paste, and "Not in your Works Cited" then asked for
+         it again. Now, when the end is refused, a third way: right after a
+         line of the list, found by its words like any sentence
+         (`entryAfterPlan`, insertAfter). It is also the in-order insert's
+         fallback when the end is refused. On a Doc that doesn't share its
+         text (no API: no dry run is possible) the line is brought into view
+         and selected by where its words are on the page, as a sentence's fix
+         is (mouseReplace); if that fails, the citation stays and the entry is
+         handed over (`soft`, runDocEdit). Handed over now means no way at all. */
+      const after = entryLine && !over && editPath() === "hook" ? entryAfterPlan(docText, list, entryLine, heading, above) : null;
+      const afterStep = after ? { action: "insertAfter", find: after.find, text: after.text, lines: after.lines, hint: after.hint } : null;
+      const probeAfter = async () => {
+        const r = await docsEdit("insertAfter", { find: after.find, text: after.text, hint: after.hint, dryRun: true }, { timeoutMs: 3000 });
+        if (!r.ok) {
+          noteEntryRefused(r.reason ?? "?", { ...r, way: "after" });
+          console.debug(`[tracely] cite: the entry can't go after the list's line either (${r.reason ?? "?"})`);
         }
+        return Boolean(r.ok);
+      };
+      let way = null, fallback = null; // "before" | "append" | "after" | "mouse"
+      if (entryLine && !over) {
+        if (editPath() !== "hook") way = "append"; // the dev bridge only appends
+        else if (canAppend) {
+          const plan = await docsEdit("appendLine", { line: list ? entryLine : heading, dryRun: true }, { timeoutMs: 3000 });
+          if (plan.ok) { if (above) fallback = "append"; else way = "append"; }
+          else {
+            noteEntryRefused(plan.reason ?? "?", plan);
+            console.debug(`[tracely] cite: the entry can't go at the end (${plan.reason ?? "?"}${plan.endShape ? ` · ${plan.endShape}` : ""})${after ? " — trying after the list's line" : ""}`);
+            if (after && await probeAfter()) { if (above) fallback = "after"; else way = "after"; }
+          }
+          if (above) way = "before"; // its own dry run passed
+        } else if (afterStep && typeof svgLineNodes === "function" && svgLineNodes().length) way = "mouse";
+        else noteEntryRefused("no-api");
       }
-      const pasteEntry = entryLine && !canAppend ? (list ? entryLine : `${heading}\n${entryLine}`) : null;
+      if (entryLine && !over && !way) canAppend = false;
+      const handOver = entryLine ? (list ? entryLine : `${heading}\n${entryLine}`) : null;
+      const pasteEntry = entryLine && !over && !way ? handOver : null;
       // The marker first: it is the step most likely to be refused (the
       // sentence changed), and refusing before anything landed needs no rollback.
       const freshHint = () => segHint(seg, anchor);
@@ -11710,18 +11783,54 @@
         replacement = citeIntoSentence(seg.text, marker, CITE_STYLES.map(([k]) => formatCitation(src, k).marker), { join });
         if (replacement) steps.push({ action: "replace", find: seg.text, replacement, hint, freshHint });
       }
-      if (entryLine && canAppend) {
-        if (over) steps.push({ action: "replace", find: over, replacement: entryLine, hint: overHint });
-        else {
-          if (!list) steps.push({ action: "appendLine", line: heading });
-          steps.push(above ? { action: "insertLineBefore", line: entryLine, before: above } : { action: "appendLine", line: entryLine });
+      if (entryLine && over) steps.push({ action: "replace", find: over, replacement: entryLine, hint: overHint });
+      else if (way === "before") steps.push({ action: "insertLineBefore", line: entryLine, before: above });
+      else if (way === "append") {
+        if (!list) steps.push({ action: "appendLine", line: heading });
+        steps.push({ action: "appendLine", line: entryLine });
+      } else if (way === "after") steps.push(afterStep);
+      else if (way === "mouse") steps.push({ ...afterStep, soft: true, freshHint: () => revealLine(after) });
+      const listName = list ? list.heading.replace(/\b\w/g, (c) => c.toUpperCase()) : heading;
+      // If Docs refuses the in-order insert for real: the same group, the entry by the next way that passed its dry run.
+      const retryStep = fallback === "after" ? afterStep : fallback === "append" ? { action: "appendLine", line: entryLine } : null;
+      return {
+        steps, hint, pasteEntry, handOver: way === "mouse" ? handOver : null, listName, replacement, entryLine, rewroteEntry: Boolean(over && entryLine && canAppend),
+        retry: way === "before" && retryStep ? steps.map((st) => (st.action === "insertLineBefore" ? retryStep : st)) : null,
+      };
+    }
+
+    /* citePlan's no-API way in for an entry ("mouse"): the line it goes
+       after, brought into view and measured, since the hook then selects by
+       where the words are on the page (mouseReplace). Like Show me where:
+       about where its place in the text says, then either side, until Docs'
+       annotation layer has drawn it, then centred. Its hint with the rects,
+       or the hint alone (the hook then refuses, and the entry is handed
+       over). The view stays there, with the new entry in it: the caret is
+       there too after the paste, so going back would hide where typing goes. */
+    async function revealLine(after) {
+      const ed = typeof document.querySelector === "function" ? document.querySelector(".kix-appview-editor") : null;
+      if (!ed || typeof showWhereRects !== "function") return after.hint;
+      const target = { text: after.find, at: docText.lastIndexOf(after.find), lastCopy: true };
+      const pause = (ms) => new Promise((r) => setTimeout(r, ms));
+      const seen = () => (showWhereRects("tracely-entry", target) ?? []).filter((r) => r.top >= 0 && r.top + r.height <= innerHeight);
+      let rects = seen();
+      if (!rects.length) {
+        const base = (target.at >= 0 && docText.length ? target.at / docText.length : 1) * ed.scrollHeight - ed.clientHeight / 2;
+        for (const k of [0, 0.7, -0.7, 1.4, -1.4]) {
+          ed.scrollTop = Math.max(0, base + k * ed.clientHeight);
+          for (let i = 0; i < 6 && !rects.length; i++) { await pause(120); rects = seen(); }
+          if (rects.length) break;
         }
       }
-      const listName = list ? list.heading.replace(/\b\w/g, (c) => c.toUpperCase()) : heading;
-      return {
-        steps, hint, pasteEntry, listName, replacement, entryLine, rewroteEntry: Boolean(over && entryLine && canAppend),
-        retry: above ? steps.map((st) => (st.action === "insertLineBefore" ? { action: "appendLine", line: st.line } : st)) : null,
-      };
+      if (!rects.length) return after.hint;
+      const box = ed.getBoundingClientRect();
+      const top = Math.min(...rects.map((r) => r.top)), bottom = Math.max(...rects.map((r) => r.top + r.height));
+      if (top < box.top + 40 || bottom > box.bottom - 40) {
+        ed.scrollTop += (top + bottom) / 2 - (box.top + box.height / 2);
+        await pause(120);
+        rects = seen();
+      }
+      return rects.length ? { ...after.hint, rects: rects.slice(0, 8) } : after.hint;
     }
 
     /* "Replace citation": the sentence's faulty citation swapped for the
@@ -11769,8 +11878,10 @@
         copy: same ? citedWorkEntry(src, style).entry : swapped,
         doneMsg: same ? (plan.pasteEntry ? `copied the entry for ${shown} — paste it into ${plan.listName}` : `added the entry for ${shown} to ${plan.listName}`)
           : plan.pasteEntry ? `replaced the citation with ${shown} — paste its reference into ${plan.listName}` : `replaced the citation with ${shown}`,
+        softMsg: `replaced the citation with ${shown} — paste its reference into ${plan.listName}`,
         notes: plan.hint.occurrences > 1 && !(anchor && anchor.hash === seg.hash) ? { ambiguous: REPEATED_NOTE.replace("Fix in doc", "Replace citation") } : null,
-        onApplied: () => {
+        onApplied: (j) => {
+          if (j?.softFailed && plan.handOver) plan.pasteEntry = plan.handOver; // the entry by its place on the page didn't go in
           if (!(plan.hint.occurrences > 1)) markEdited(seg.hash); // the new sentence is checked afresh
           const where = plan.rewroteEntry ? `, and your ${plan.listName} entry for it now gives the record's details`
             : plan.entryLine && !plan.pasteEntry ? `, and its entry is in your ${plan.listName}` : "";
@@ -12014,6 +12125,7 @@
       for (const st of Array.isArray(job?.steps) ? job.steps : []) {
         const find = String(st?.find ?? "");
         if (st?.action === "replace") edits.push({ find, next: String(st.replacement ?? ""), hint: st.hint ?? null });
+        else if (st?.action === "insertAfter" && Array.isArray(st.lines)) for (const l of st.lines) lines.push({ line: String(l ?? ""), before: null });
         else if (st?.action === "insertAfter") edits.push({ find, next: find.replace(/\s+$/, "") + String(st.text ?? "").replace(/\s+$/, ""), hint: st.hint ?? null });
         else if (st?.action === "appendLine" || st?.action === "insertLineBefore") lines.push({ line: String(st.line ?? ""), before: st.before == null ? null : String(st.before) });
         else other++;

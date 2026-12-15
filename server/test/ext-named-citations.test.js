@@ -192,10 +192,12 @@ test("wired: Docs offers Add its entry for a citation Tracely put in, in the pan
 });
 
 test("wired: why an entry was handed over to paste goes into Copy diagnostics, never the entry", () => {
-  const plan = sliceBetween(SRC, "    async function citePlan(", "      const pasteEntry = entryLine && !canAppend");
-  assert.match(plan, /noteDiag\(\{ edit: "cite-entry", ok: false, reason, \.\.\.\(r\.check \? \{ check: r\.check \} : \{\}\), \.\.\.\(r\.endShape \? \{ endShape: r\.endShape \} : \{\}\), \.\.\.\(list \? \{ list: true \} : \{ list: false \}\) \}\)/);
-  assert.match(plan, /if \(entryLine && !canAppend\) noteEntryRefused\("no-api"\);/);
-  assert.match(plan, /canAppend = false;\n\s+noteEntryRefused\(plan\.reason \?\? "\?", plan\);/);
+  const plan = sliceBetween(SRC, "    async function citePlan(", "      const pasteEntry = entryLine && !over && !way ? handOver : null;");
+  assert.match(plan, /noteDiag\(\{ edit: "cite-entry", ok: false, reason, \.\.\.\(r\.check \? \{ check: r\.check \} : \{\}\), \.\.\.\(r\.endShape \? \{ endShape: r\.endShape \} : \{\}\), \.\.\.\(list \? \{ list: true \} : \{ list: false \}\), \.\.\.\(r\.way \? \{ way: r\.way \} : \{\}\) \}\)/);
+  // 2.21.88: each way's refusal, and "no-api" only when no way is left.
+  assert.match(plan, /noteEntryRefused\(plan\.reason \?\? "\?", plan\);/);
+  assert.match(plan, /noteEntryRefused\(r\.reason \?\? "\?", \{ \.\.\.r, way: "after" \}\);/);
+  assert.match(plan, /svgLineNodes\(\)\.length\) way = "mouse";\n\s+else noteEntryRefused\("no-api"\);/);
   assert.doesNotMatch(plan, /noteEntryRefused\([^)]*entryLine/, "the entry's words never");
 });
 
