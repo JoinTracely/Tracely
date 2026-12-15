@@ -895,6 +895,29 @@ opens nothing), switches after `HOVER_SWAP_MS` 220, ignores a 1px change in
 its line's box, and opens, switches and leaves with fades (a 4px rise on
 open; nothing scales or bounces).
 
+Since 2.21.85 (owner, 2026-12-14: "when I hover over a underline, and drag my
+cursor onto the overlay, it clips away from my cursor. … also make the
+highlight when I hover over unerline not flicker"). Measured on the Docs
+stand-in before the fix:
+- **The card opened away from the pointer.** With the pointer at x=901 on its
+  line, the card hung from the line's start at x=385-705. Now it hangs from the
+  line's start only while the pointer is within the card's reach from there;
+  past that, it opens just far enough right to be under the pointer
+  (`popHangX`; 620-940 for the same hover).
+- **A pause on the way closed it.** A rest in the safe triangle over empty page
+  closed the card after `HOVER_REST_MS` (300 ms), so a 0.45 s pause lost it. Now
+  that rest waits `HOVER_TRI_MS` (1.2 s). It is still a timer, so a pointer
+  that stops never leaves a card up for good. A rest on another underline
+  still swaps after `HOVER_REST_MS`.
+- **The highlight flickered.** Underlines are re-matched every 900 ms, and each
+  re-match rebuilt the hovered sentence's wash at 0 and faded it back in: three
+  drops to 0 in 3 s. A wash for the hovered or open sentence is now rebuilt lit,
+  so `paintDocsActive` has nothing to fade.
+
+After: no drop in 90 samples, and every path to the card (quick, slow, curved,
+with a 0.45 s or 0.9 s pause) reached it. Not checked in real Docs. Tests:
+`server/test/ext-hover-intent.test.js`.
+
 "Let Tracely fix these" ("go do all of them and then disappear and just leave
 the accept reject"): the press closes the panel; as each change is ready the
 cursor goes to its underline (only when on screen — never a scroll) and leaves

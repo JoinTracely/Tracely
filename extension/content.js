@@ -3954,14 +3954,31 @@
      HOVER_OPEN_MS, another takes over after HOVER_SWAP_MS on it, the card
      hangs from the START of its line (POP_LINE_IN), the same place every
      time, and opens and leaves with a fade. */
-  const HOVER_OPEN_MS = 160, HOVER_SWAP_MS = 220, HOVER_REST_MS = 300, HOVER_HIDE_MS = 350;
+  /* And it holds on the way (owner, 2026-12-14: "when I hover over a
+     underline, and drag my cursor onto the overlay, it clips away from my
+     cursor"). Measured on the stand-in: the pointer at x=901 on its line, the
+     card hung from the line's start at x=385-705, and a pause of 0.45 s on the
+     way to it closed it (a rest in the triangle over empty page was
+     HOVER_REST_MS, 300). Now the card opens under the pointer
+     (runHoverDecision) and a rest on the way closes it only after
+     HOVER_TRI_MS: still a timer, so a pointer that stops never leaves a card up
+     for good. */
+  const HOVER_OPEN_MS = 160, HOVER_SWAP_MS = 220, HOVER_REST_MS = 300, HOVER_HIDE_MS = 350, HOVER_TRI_MS = 1200;
   function hoverIntent(s) {
     if (!s.open) return s.under ? { act: "open", hash: s.under, ms: HOVER_OPEN_MS } : { act: "none" };
     if (s.onCard || s.onOwn) return { act: "stay" };
     const other = s.under && s.under !== s.popHash ? s.under : null;
-    if (s.inTri) return other ? { act: "swap", hash: other, ms: HOVER_REST_MS, rest: true } : { act: "hide", ms: HOVER_REST_MS, rest: true };
+    if (s.inTri) return other ? { act: "swap", hash: other, ms: HOVER_REST_MS, rest: true } : { act: "hide", ms: HOVER_TRI_MS, rest: true };
     if (other) return { act: "swap", hash: other, ms: HOVER_SWAP_MS };
     return { act: "hide", ms: HOVER_HIDE_MS };
+  }
+  /* Where a card hangs from (its caret's x): `lineIn` px into its line, the
+     same place every time, unless the pointer is past the card's `reach`
+     from there; then just far enough right that the card is under the
+     pointer. A hover near the line's start opens where it always did. */
+  function popHangX(hit, px, lineIn, reach) {
+    const start = hit.left + Math.min(lineIn, ((hit.right ?? hit.left) - hit.left) / 2);
+    return Math.max(start, Math.min(px, hit.right ?? px) - reach);
   }
   /* Is (x, y) on the way from `apex` to the card? The region is the convex
      hull of a short segment around the apex (2·slack wide, so the first pixel
@@ -7749,7 +7766,11 @@
             wash.setAttribute("rx", "2");
             wash.setAttribute("fill", withAlpha(color, MARK_BAND_ALPHA)); // a highlight, not a line: the bar above is the line
             if (tf) wash.setAttribute("transform", tf);
-            wash.style.opacity = "0";
+            /* Lit already, it is drawn lit: underlines are re-matched every
+               900 ms, and a wash rebuilt at 0 faded back in each time (owner,
+               2026-12-14: "make the highlight when I hover over unerline not
+               flicker"; on the stand-in it dropped to 0 three times in 3 s). */
+            wash.style.opacity = sb.hash === popHash || sb.hash === docsHoverHash ? "1" : "0";
             sb.node.parentNode.insertBefore(wash, bar);
             inTree++;
             docsBars.push({
@@ -9589,8 +9610,10 @@
       if (!st.bar) return;
       if (popEl && popHash !== st.bar.hash) forgetPopStep(); // another underline takes over: the one left starts over
 
-      // From the START of the hovered line — the same place every time it opens, as Grammarly's hangs from its word.
-      const hit = { ...st.hit, centerX: st.hit.left + Math.min(POP_LINE_IN, ((st.hit.right ?? st.hit.left) - st.hit.left) / 2) };
+      // From the START of the hovered line — the same place every time it opens, as Grammarly's hangs from its word —
+      // unless the pointer is past the card's reach from there: then just far enough right that the card is under it
+      // (owner, 2026-12-14: it "clips away from my cursor").
+      const hit = { ...st.hit, centerX: popHangX(st.hit, hoverPt.x, POP_LINE_IN, (st.bar.flow ? POP_WIDTH_FLOW : POP_WIDTH) - 2 * POP_CARET) };
       if (st.bar.flow) showFlowPopover(st.bar, hit, st.bar);
       else showDocsPopover(st.bar.hash, hit, st.bar);
       popApex = { x: hoverPt.x, y: hoverPt.y };
