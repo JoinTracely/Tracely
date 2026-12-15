@@ -154,8 +154,10 @@ off-topic or essay-review notes, so no colour for them; a fix replaces one
 sentence with one sentence, accepted one at a time
 (`src/shared/desktopFeatures.ts`, the extension's `FEATURES`). Colour only
 ever means a finding; never colour alone — in the
-extension every underline is one solid line (owner, 2026-10-09) and the kind is
-an icon in the page margin beside it (`MARK_ICON`) and in one legend. The
+extension every underline is one solid line (owner, 2026-10-09); its card names
+the kind in words, and the panel's tabs are its one legend, with icons (the icon
+in the page margin beside each line is off since 2.21.86, owner 2026-12-14:
+`FEATURES.marginIcons`). The
 design file and the ratified decisions: `docs/design-file.md`.
 
 ## Not without the other human

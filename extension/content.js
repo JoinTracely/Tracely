@@ -4405,6 +4405,35 @@
   /* The sentence with the flagged citation swapped for the record's marker,
      keeping a page the writer gave. null unless that citation is in the
      sentence exactly once: which copy is meant would otherwise be a guess. */
+  /* Where Cite in doc puts its marker. Owner, 2026-12-14: "in the same
+     sentence (the sentence has a citation on the back), when I clicked to
+     cite in APA format it just cites another time, so there are two
+     parentheses back to back." The marker always went beside whatever the
+     sentence already cited.
+     - The same work, cited in another style (`others`: its marker in every
+       style), is swapped for this one.
+     - Another work's citation closing the sentence is joined, "(Lee, 2021;
+       Park, 2023)", the way MLA, APA and Chicago author-date cite two works.
+     - Otherwise the marker goes before the closing punctuation, as before.
+       So does a citation meant to replace one the sentence has twice
+       (`join` false): never joined to the citation it was to replace.
+     null when the marker is already there. */
+  function citeIntoSentence(sentence, marker, others = [], { join = true } = {}) {
+    const s = String(sentence ?? ""), m = String(marker ?? "");
+    if (!m || s.includes(m)) return null;
+    for (const o of others) {
+      if (!o || o === m) continue;
+      const at = s.indexOf(o);
+      if (at >= 0 && s.indexOf(o, at + o.length) < 0) return s.slice(0, at) + m + s.slice(at + o.length);
+    }
+    const punct = s.match(/[.!?]+["'’”)\]]*$/);
+    const at = punct ? s.length - punct[0].length : s.length;
+    const head = s.slice(0, at).replace(/\s+$/, ""), tail = s.slice(at);
+    const last = head.match(/\([^()]+\)$/);
+    const cited = last ? last[0].match(CITATION_MARK) : null;
+    if (join && cited && cited[0] === last[0] && /^\([^()]+\)$/.test(m)) return `${head.slice(0, -1)}; ${m.slice(1, -1)})${tail}`;
+    return `${head} ${m}${tail}`;
+  }
   function swapCitation(sentence, raw, marker, style) {
     const s = String(sentence ?? ""), r = String(raw ?? "");
     if (!r || !marker) return null;
@@ -5513,6 +5542,9 @@
       placePanel(shadow.querySelector(".panel"));
     });
   }
+
+  // The verdict a sentence Tracely's own fix put in the doc is kept with (docFix): accurate, not asked again.
+  const fixedVerdict = () => ({ verdict: "accurate", explanation: "Tracely's own fix.", revision: null, confidence: "high", fixed: true, cls: CLASSIFY_GEN }); // cls: read as it is (classifyFinding)
 
   // Carry [n] citation markers from the original sentence into a revision that
   // dropped them (mirrors applyFix in the app).
@@ -7921,7 +7953,7 @@
       if (typeof followDocLayout === "function") followDocLayout();
       // The hook caps at 40 wants — cap here too so nothing is silently dropped
       // on the other side of the protocol.
-      const issues = currentIssues().slice(0, 40);
+      const issues = currentIssues().filter(({ seg }) => !quietMark(seg.text)).slice(0, 40);
       const flows = activeFlowIssues();
       // Citation notes get their own marks, on the citation (citationMarks).
       const notes = FEATURES.essayFeedback && isArgumentGenre(docGenre) && review.kind === "essay"
@@ -7934,6 +7966,7 @@
       coTipsByHash = new Map();
       const tips = [];
       for (const t of allTips) {
+        if (quietMark(t.mark)) continue; // inside a sentence an edit is replacing (quietEdit)
         const host = issues.find(({ seg }) => tipCoversSentence(seg.text, t.mark));
         if (host && EVIDENCE_TIP_KINDS.includes(t.kind) && host.f.verdict === "questionable") continue; // the same kind, already its card (withoutCarriedNotes)
         if (host) coTipsByHash.set(host.seg.hash, [...(coTipsByHash.get(host.seg.hash) ?? []), t]);
@@ -8493,6 +8526,7 @@
     let popSide = null; // "above" | "below": the side the open card keeps
     let popHeld = false; // the pointer is on the card: it does not change side under it
     let popPlanned = false; // side and size decided for what the card shows now
+    let popShift = 0; // how far over its own line a card taller than its side's room has moved (decided with the side)
     function popNaturalHeight() {
       // What the scroll regions hide when the card is capped, added back.
       let hidden = 0;
@@ -8527,10 +8561,21 @@
         if (!popSide || (!popHeld && !fits(popSide)) || cramped) {
           popSide = fits("below") ? "below" : fits("above") ? "above" : spaceAbove > spaceBelow ? "above" : "below";
         }
-        // Capped only when it is taller than the room on its side, so the
-        // buttons never fall past the fold; then its list is what scrolls.
+        /* As tall as it needs. Owner, 2026-12-14: "make the overlay as large
+           as it needs to be, sometimes on different devices I have to scroll
+           on the overlay to see all the sources", and "when I scroll down and
+           click 'find a source,' it just sends me back to the top": on a short
+           screen the card was capped to the room on its side and scrolled, and
+           each repaint put that scroll back at its top. Now a card taller than
+           its side's room moves over its own line by just enough to show
+           whole, and only a card taller than the window scrolls. The move is
+           decided here, with the side, so a scroll still carries the card as
+           one piece; it only ever grows the card's span, so a pointer on the
+           card stays on it. */
         const room = roomOf(popSide);
-        const cap = cardH > room ? `${Math.max(MIN_CARD, room)}px` : "";
+        const most = Math.max(MIN_CARD, innerHeight - 16 - TAIL_NET);
+        popShift = cardH > room ? Math.max(0, Math.min(cardH, most) - room) : 0;
+        const cap = cardH > most ? `${most}px` : "";
         if (popCard.style.maxHeight !== cap) popCard.style.maxHeight = cap;
         /* Capped, the card itself scrolls. A step with no list of its own (a
            problem's why, a suggested fix) used to lose its bottom, buttons
@@ -8552,8 +8597,11 @@
         const tail = dmTail(above ? "down" : "up", above);
         if (above) popEl.appendChild(tail); else popEl.insertBefore(tail, popEl.firstChild);
       }
+      // Over its line, the tail would point at nothing.
+      const tailEl = popEl.querySelector("[data-pop-arrow]");
+      if (tailEl) { const vis = popShift > 0 ? "hidden" : ""; if (tailEl.style.visibility !== vis) tailEl.style.visibility = vis; }
       // Carried with its line, wherever that is — half out of view included.
-      const top = above ? markTop - POP_GAP - popCard.offsetHeight - TAIL_NET : below;
+      const top = above ? markTop - POP_GAP - popCard.offsetHeight - TAIL_NET + popShift : below - popShift;
       // A sub-pixel or 1px change in its line's measured box is not a move: the card stays put for it.
       const moved = (now, want) => now === "" || Math.abs((parseFloat(now) || 0) - want) >= 1.5;
       const L = Math.round(left), T = Math.round(top);
@@ -8961,11 +9009,20 @@
       // used to paint itself empty right there, over "Sentence fixed".
       const fixKey = editState(`deepfix:${hash}`) ? `deepfix:${hash}` : `fix:${hash}`;
       const fixState = editState(fixKey);
-      if (fixState === "applied" || fixState === "undoing") {
+      /* Rewritten from this card, and the doc read since: the edit's state is
+         settled (settleEditStates) and the sentence is gone, so the card was
+         painted empty, or (a cite) offered Cite in doc again on a sentence
+         that is no longer there, which then did nothing (owner, 2026-12-14:
+         "click 'cite in doc,' nothing happens"). It goes on saying what was
+         done until the pointer leaves. */
+      const gone = !seg && editedHashes.has(hash);
+      if (gone && pst.step === "sources" && sourcesMap.get(hash)?.citedUrl) { paintSources(hash, { hash, text: "" }, f, pst, put, { note: citedNote(hash) }); requestPlace(); return; }
+      if (fixState === "applied" || fixState === "undoing" || (gone && !f)) {
         put(dmHead(DM.green, POP_COPY.appliedTitle), dmBody(POP_COPY.appliedBody));
         const done = dmBtn(POP_COPY.done, true);
         done.addEventListener("click", () => { setEditState(fixKey, null); popSteps.delete(hash); hideDocsPopover(); });
-        const undo = dmBtn(fixState === "undoing" ? POP_COPY.undoing : POP_COPY.undo, false, { disabled: fixState === "undoing" || lastDocEdit?.key !== fixKey });
+        const undoKey = [fixKey, `trim:${hash}`].find((k) => lastDocEdit?.key === k) ?? fixKey;
+        const undo = dmBtn(fixState === "undoing" ? POP_COPY.undoing : POP_COPY.undo, false, { disabled: fixState === "undoing" || lastDocEdit?.key !== undoKey });
         undo.addEventListener("click", () => { popPinned = true; undoLastDocEdit(); });
         put(dmActions(done, undo));
         requestPlace(); return;
@@ -9285,7 +9342,9 @@
       // Inserted: the marker is in the sentence, the entry in the Sources list.
       const citedUrl = s?.citedUrl ?? null;
       const citedState = citedUrl ? editState(citedKey(citedUrl)) : null;
-      if (citedState === "applied" || citedState === "undoing") {
+      // Cited, and the doc read since: still what was done (see paintPop), never Cite in doc on a sentence that is gone.
+      const citedGone = Boolean(citedUrl) && !segments.some((x) => x.hash === hash);
+      if (citedState === "applied" || citedState === "undoing" || citedGone) {
         const src = s.list.find((x) => x.url === citedUrl);
         const c = src ? formatCitation(src, style) : null;
         // The desktop overlay's rule (CLAUDE.md, "The confirmation says
@@ -10653,6 +10712,30 @@
     // A sentence we just rewrote: its underline drops now, and the old text is
     // not re-checked while the export (a few seconds behind) still shows it.
     function markEdited(hash) { editedHashes.set(hash, Date.now()); }
+    /* What an edit replaces draws nothing until the doc is read again. Owner,
+       2026-12-14: "after I fix a fact, part of the fixed sentence briefly is
+       underlined yellow, before the whole sentence then becomes yellow", and
+       after Cite in doc "part of the newly cited sentence is still underlined
+       yellow for a bit". From the paste to the next read, the marks were still
+       placed from the text as last read: the old sentence's own verdict until
+       the edit finished, and a note quoting part of it after. Each landed on
+       whichever lines of it the edit left word for word. Now an edit's old
+       sentences (`find`) stay unmarked from the moment it is sent until a read
+       shows the doc changed (`base`). A failed edit, or its Undo, brings the
+       marks straight back. A sentence that is in the doc more than once is
+       left alone: its other copy keeps its underline. */
+    let editQuiet = []; // { key, texts: the replaced sentences, base: docText when it was sent }
+    function quietEdit(key, job) {
+      const texts = (job.steps ?? []).filter((st) => st.action === "replace" && st.find && !(st.hint?.occurrences > 1)).map((st) => String(st.find));
+      editQuiet = editQuiet.filter((q) => q.key !== key && q.base === docText);
+      if (texts.length) editQuiet.push({ key, texts, base: docText });
+    }
+    function unquietEdit(key) { editQuiet = editQuiet.filter((q) => q.key !== key); }
+    function quietMark(text) {
+      if (!editQuiet.length || !text) return false;
+      editQuiet = editQuiet.filter((q) => q.base === docText); // read since: the marks are the new text's
+      return editQuiet.some((q) => q.texts.some((t) => t.includes(text) || text.includes(t)));
+    }
 
     function editReasonText(r) {
       switch (r?.reason) {
@@ -10786,6 +10869,8 @@
         }
       }
       setEditState(key, { state: "applying" });
+      quietEdit(key, job);
+      requestDocsMarks(); // the sentence being replaced is unmarked from the paste on
       const path = editPath();
       const tokens = []; // newest first
       let untracked = 0; // steps that landed with no way to take them back (the bridge)
@@ -10848,7 +10933,7 @@
         // changed nothing (a no-op) or went by the bridge keeps the previous
         // edit's Undo; one verified blind drops it (no later Undo is safe).
         if (tokens.length) lastDocEdit = rollbackOnly ? null : { key, tokens, onUndone: job.onUndone, label: String(job.doneMsg || "edited in doc") };
-        try { job.onApplied?.(); } catch { /* bookkeeping only */ }
+        try { job.onApplied?.(job); } catch { /* bookkeeping only */ } // job: what was sent, spaces cleaned (typedJob)
         statusKind = "idle";
         statusMsg = job.doneMsg;
         lastCheckEnd = lastTextChangeAt = Date.now(); // the text just changed: read again in READ_INTERVAL_MS (the export lags slightly)
@@ -10856,6 +10941,8 @@
         requestDocsMarks(); // the edited sentence's underline drops right away
         return true;
       }
+      unquietEdit(key); // nothing changed: its marks come back
+      requestDocsMarks();
       /* An in-order Works Cited insert that Docs did not take (the read-back
          did not show the entry as its own paragraph) has been rolled back
          cleanly: run the group once more with the entry at the END instead.
@@ -10889,6 +10976,7 @@
       let r = { ok: false };
       let reported = false;
       const undone = (u) => {
+        unquietEdit(e.key); // the old sentence is back, and so are its marks
         try { e.onUndone?.(); } catch { /* bookkeeping only */ }
         statusKind = "idle";
         statusMsg = u.already ? "already undone in the doc" : "undone";
@@ -10937,10 +11025,20 @@
         copy: rev,
         doneMsg: "fixed in doc",
         notes: repeated && !anchor ? { ambiguous: REPEATED_NOTE } : null,
-        onApplied: () => {
+        onApplied: (sent) => {
           if (!repeated) {
-            cache.delete(hash); // the rewritten sentence gets re-verified on the next read
+            cache.delete(hash);
             markEdited(hash);
+            /* Tracely's own fix is not checked again. Owner, 2026-12-14:
+               "when I fix a sentence with a false fact, it then changes the
+               sentence, but in a few seconds the new sentence has something
+               wrong with it as well." The fix is the check's own answer for
+               that sentence; asking again about it gets a different answer,
+               not a truer one (`fixedVerdict`, "Underlines hold while the
+               text holds"). Keyed as the next read will key it, so a sentence
+               the writer then changes is checked as usual. */
+            const put = sent?.steps?.[0]?.replacement;
+            if (put && !cache.has(hashText(put))) cache.set(hashText(put), fixedVerdict());
           }
           try { afterApplied?.(); } catch { /* a hook never undoes the edit */ }
           persistCaches();
@@ -11184,6 +11282,18 @@
       const src = st?.list?.[Number(i)];
       if (!seg || !src || docBusy) {
         console.debug(`[tracely] cite skipped: ${!seg ? "sentence no longer in the doc" : !src ? "source not found" : "another edit is running"}`);
+        // A press never does nothing (owner, 2026-12-14): the card that asked says why, as a failed edit does.
+        if (!editGate.collect) {
+          const note = docBusy ? "another edit is still going in, so try again in a moment" : !seg ? "that sentence changed since it was checked, so nothing was changed" : "that source is no longer in the list";
+          const k = src ? `cite:${hash}:${src.url}` : null;
+          if (k) {
+            setEditState(k, { state: "failed", note });
+            setTimeout(() => { if (docEditState.get(k)?.state === "failed" && !docBusy) setEditState(k, null); }, 4000);
+          }
+          statusKind = "idle";
+          statusMsg = `Couldn't cite (${note})`;
+          render();
+        }
         return false;
       }
       /* The STYLE's citation, not a number. This inserted " [n]" and a
@@ -11204,7 +11314,7 @@
       const named = swapped ? null : nameTheSource(seg.text, src, style);
       // A speech or a news story names its source in the sentence, and has no list.
       const spoken = swapped || named || genreWantsList(docGenre) ? null : attributeAloud(seg.text, src);
-      const { steps, retry, hint, pasteEntry, listName, replacement } = await citePlan(seg, styled, src, { anchor, swapped: swapped ?? named ?? spoken, listOnly: Boolean(spoken) });
+      const { steps, retry, hint, pasteEntry, listName, replacement } = await citePlan(seg, styled, src, { anchor, swapped: swapped ?? named ?? spoken, listOnly: Boolean(spoken), join: !replace });
       if (!steps.length) {
         if (editGate.collect && `cite:${hash}:${src.url}`.startsWith(editGate.collect.prefix)) return false; // preparing: nothing to choose, and no copy
         // Marker and entry are both in the doc already: nothing to change —
@@ -11267,7 +11377,7 @@
        whether each line can be placed; one that cannot is handed over to
        paste (pasteEntry). `entryLine` overrides the source's own reference;
        `listOnly` adds an entry only to a list the doc already has. */
-    async function citePlan(seg, styled, src, { anchor = null, swapped = null, entryLine: line = null, oldEntry = null, listOnly = false } = {}) {
+    async function citePlan(seg, styled, src, { anchor = null, swapped = null, entryLine: line = null, oldEntry = null, listOnly = false, join = true } = {}) {
       const hint = segHint(seg, anchor);
       const style = settings.citationStyle || "mla";
       const marker = styled.marker;
@@ -11327,11 +11437,10 @@
       if (swapped) {
         replacement = swapped;
         steps.push({ action: "replace", find: seg.text, replacement, hint, freshHint });
-      } else if (!seg.text.includes(marker)) {
-        const punct = seg.text.match(/[.!?]+["'’”)\]]*$/);
-        const at = punct ? seg.text.length - punct[0].length : seg.text.length;
-        replacement = seg.text.slice(0, at).replace(/\s+$/, "") + ` ${marker}` + seg.text.slice(at);
-        steps.push({ action: "replace", find: seg.text, replacement, hint, freshHint });
+      } else {
+        // Beside, joined with or in place of what the sentence already cites (citeIntoSentence).
+        replacement = citeIntoSentence(seg.text, marker, CITE_STYLES.map(([k]) => formatCitation(src, k).marker), { join });
+        if (replacement) steps.push({ action: "replace", find: seg.text, replacement, hint, freshHint });
       }
       if (entryLine && canAppend) {
         if (over) steps.push({ action: "replace", find: over, replacement: entryLine, hint: overHint });

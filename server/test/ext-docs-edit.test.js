@@ -969,6 +969,7 @@ function loadWiring({ harness = null, respond = () => undefined, clipboard = "ok
     // "Add Works Cited" looks each cited work up: here, by the author (or the query) it asks about.
     const lookups = new Map();
     async function lookupCitedWork(plan) { return lookups.get(plan.author ?? plan.citedRef) ?? { resolved: false, matches: [], note: "Not found." }; }
+    ${contentSlice("  const CITATION_MARK = ", "  const hasCitationMark = ")}
     ${contentSlice("  const REF_STOP = new Set(", "  function inTextCitations(body) {")}
     ${contentSlice("  // The essay-like kinds", "  /* What a literary essay is about")}
     ${contentSlice('  /* "(Shiraishi)" at the end of a sentence', "  function citationHygieneTips(")}
@@ -984,7 +985,7 @@ function loadWiring({ harness = null, respond = () => undefined, clipboard = "ok
       setDoc: (text, segs) => { docText = text; segments = segs; },
       setBars: (b) => { docsBars = b; },
       setPreview: (fn) => { previewDocEdit = fn; },
-      cache, sourcesMap, flowDismissed, editedHashes, docEditState, citedMap,
+      cache, sourcesMap, flowDismissed, editedHashes, docEditState, citedMap, quietMark, citeIntoSentence,
       state: () => ({ inDoc, lastDocEdit, statusMsg, statusKind, docBusy, flowSig, renders, marks, lastCheckEnd }),
     })`;
   const w = vm.runInContext(code, ctx, { filename: "content-slice.js" });
@@ -1072,7 +1073,8 @@ test("content.js: Fix in doc → Applied ✓ · Undo, the old sentence's underli
   const st = w.state();
   assert.equal(st.statusMsg, "fixed in doc");
   assert.deepEqual(plain(st.lastDocEdit.tokens), ["u1"]);
-  assert.equal(w.cache.has(h), false, "re-verified on the next read");
+  assert.equal(w.cache.has(h), false, "the old sentence's verdict goes");
+  assert.equal(w.cache.get(w.hashText("Einstein was a physicist."))?.verdict, "accurate", "the fix is kept as checked (2.21.86)");
   assert.ok(w.editedHashes.has(h), "the old text is neither underlined nor re-checked while the export lags");
   assert.ok(st.marks > 0, "underlines re-requested right away");
   const html = w.editBtnHtml(`fix:${h}`, "Fix in doc", `data-doc-fix="${h}"`);
@@ -1087,6 +1089,110 @@ test("content.js: Fix in doc → Applied ✓ · Undo, the old sentence's underli
   assert.equal(w.state().lastDocEdit, null);
   assert.equal(w.state().statusMsg, "undone");
   assert.equal(w.editView(`fix:${h}`, "Fix in doc").label, "Fix in doc");
+});
+
+/* Owner, 2026-12-14: "after I fix a fact, part of the fixed sentence briefly is
+ * underlined yellow, before the whole sentence then becomes yellow", and after
+ * Cite in doc "part of the newly cited sentence is still underlined yellow for a
+ * bit". Until the next read, marks were placed from the text as last read, on
+ * whatever lines of the old sentence the edit left word for word. */
+test("content.js: an edit's old sentence, and every note inside it, is unmarked from the paste until the doc is read again", async () => {
+  const S = "Einstein was a basketball player in 1921 (Smith, 2019).";
+  let answer = null;
+  const { w } = loadWiring({ respond: (m) => (m.op === "ping" ? okPing(m) : m.op === "replace" ? answer : m.op === "undo" ? { ok: true } : undefined), body: S });
+  await w.probeInDoc();
+  const h = w.hashText(S);
+  w.setDoc(S, [{ ...seg(S), hash: h }]);
+  w.cache.set(h, { verdict: "false", revision: "Einstein was a physicist in 1921 (Smith, 2019)." });
+  assert.equal(w.quietMark(S), false, "nothing is quiet before an edit");
+  answer = { ok: true, undoToken: "u1" };
+  assert.equal(await w.docFix(h), true);
+  assert.equal(w.quietMark(S), true, "the old sentence draws nothing");
+  assert.equal(w.quietMark("(Smith, 2019)"), true, "nor does a note on part of it (its citation)");
+  assert.equal(w.quietMark("Some other sentence."), false, "the rest of the doc is untouched");
+  w.setDoc("Einstein was a physicist in 1921 (Smith, 2019).", []);
+  assert.equal(w.quietMark("(Smith, 2019)"), false, "read again: the marks are the new text's");
+  // Undo brings the marks straight back, before any read.
+  w.setDoc(S, [{ ...seg(S), hash: h }]);
+  w.cache.set(h, { verdict: "false", revision: "Einstein was a physicist in 1921 (Smith, 2019)." });
+  await w.docFix(h);
+  assert.equal(w.quietMark(S), true);
+  await w.undoLastDocEdit();
+  assert.equal(w.quietMark(S), false, "undone: the sentence is back, and so are its marks");
+  // A failed edit changed nothing: its marks come back.
+  answer = { ok: false, reason: "not-found" };
+  await w.docFix(h);
+  assert.equal(w.quietMark(S), false, "a refused edit leaves the marks as they were");
+});
+
+test("content.js: a sentence in the doc twice keeps its other copy's marks while one copy is edited", async () => {
+  const S = "Einstein was a basketball player.";
+  const { w } = loadWiring({ respond: (m) => (m.op === "ping" ? okPing(m) : m.op === "replace" ? { ok: true, undoToken: "u1" } : undefined), body: `${S} ${S}` });
+  await w.probeInDoc();
+  const h = w.hashText(S);
+  w.setDoc(`${S} ${S}`, [{ ...seg(S), hash: h }, { ...seg(S), start: S.length + 1, end: 2 * S.length + 1, hash: h }]);
+  w.cache.set(h, { verdict: "false", revision: "Einstein was a physicist." });
+  await w.docFix(h, { hash: h, rects: [{ left: 0, top: 0, right: 10, bottom: 10 }] });
+  assert.equal(w.quietMark(S), false);
+});
+
+/* Owner, 2026-12-14: "when I fix a sentence with a false fact, it then changes
+ * the sentence, but in a few seconds the new sentence has something wrong with
+ * it as well." The fixed sentence went to the check again, which answered
+ * differently. */
+test("content.js: Tracely's own fix is kept as checked, keyed as the next read keys it, never sent again", async () => {
+  const S = "Einstein was a basketball player.";
+  const { w } = loadWiring({ respond: (m) => (m.op === "ping" ? okPing(m) : m.op === "replace" ? { ok: true, undoToken: "u1" } : undefined), body: S });
+  await w.probeInDoc();
+  const h = w.hashText(S);
+  w.setDoc(S, [{ ...seg(S), hash: h }]);
+  w.cache.set(h, { verdict: "false", revision: "Einstein was a  physicist." });
+  await w.docFix(h);
+  const kept = w.cache.get(w.hashText("Einstein was a physicist."));
+  assert.equal(kept?.verdict, "accurate", "the sentence as typed (spaces cleaned) is checked already");
+  assert.equal(kept.fixed, true);
+  assert.equal(kept.revision, null, "no fix of its own: nothing to underline");
+  assert.equal(w.cache.has(h), false, "the old sentence's verdict goes, as before");
+});
+
+test("content.js: Cite in doc on a sentence that is gone says why, in the card that asked — never a press that does nothing", async () => {
+  const S = "Most students use AI for homework.";
+  const { w, ops } = loadWiring({ respond: (m) => (m.op === "ping" ? okPing(m) : undefined), body: S });
+  await w.probeInDoc();
+  const h = w.hashText(S);
+  w.setDoc("Something else entirely.", []);
+  w.sourcesMap.set(h, { loading: false, list: [{ title: "Teens and AI", url: "https://example.com/ai", publisher: "Pew" }], citedUrl: null });
+  assert.equal(await w.docCite(h, 0), false);
+  assert.equal(ops().filter((o) => o.op !== "ping").length, 0, "nothing sent");
+  const st = w.docEditState.get(`cite:${h}:https://example.com/ai`);
+  assert.equal(st?.state, "failed");
+  assert.match(st.note, /sentence changed since it was checked/);
+  assert.match(w.state().statusMsg, /^Couldn't cite/);
+});
+
+/* Owner, 2026-12-14: "in the same sentence (the sentence has a citation on the
+ * back), when I clicked to cite in APA format it just cites another time, so
+ * there are two parentheses back to back." */
+test("content.js: Cite in doc joins a citation that closes the sentence, and swaps the same work cited in another style", async () => {
+  const c = (s, m, others, o) => w.citeIntoSentence(s, m, others, o);
+  const { w } = loadWiring({});
+  assert.equal(c("AI use grew.", "(Sidoti, 2025)"), "AI use grew (Sidoti, 2025).", "nothing cited: before the full stop, as before");
+  assert.equal(c("AI use grew (Lee, 2021).", "(Sidoti, 2025)"), "AI use grew (Lee, 2021; Sidoti, 2025).", "another work: one parenthesis, two works");
+  assert.equal(c("AI use grew (Sidoti).", "(Sidoti, 2025)", ["(Sidoti)", "(Sidoti, 2025)"]), "AI use grew (Sidoti, 2025).", "the same work in MLA, cited again in APA: swapped, not doubled");
+  assert.equal(c("AI use grew (Sidoti, 2025).", "(Sidoti, 2025)"), null, "already there: nothing to do");
+  assert.equal(c("AI use grew (see the chart below).", "(Sidoti, 2025)"), "AI use grew (see the chart below) (Sidoti, 2025).", "an aside is not a citation: beside it");
+  assert.equal(c("AI use grew (Lee, 2021).", "(Sidoti, 2025)", [], { join: false }), "AI use grew (Lee, 2021) (Sidoti, 2025).", "meant to replace a citation it couldn't place: never joined to it");
+  assert.equal(c("AI use grew (Lee, 2021)", "(Sidoti, 2025)"), "AI use grew (Lee, 2021; Sidoti, 2025)", "no full stop");
+  // Through Cite in doc itself.
+  const S = "Most students use AI for homework (Lee, 2021).";
+  const t = loadWiring({ respond: (m) => (m.op === "ping" ? okPing(m) : m.dryRun ? { ok: true, dryRun: true } : { ok: true, undoToken: "u1" }), body: S });
+  await t.w.probeInDoc();
+  const h = t.w.hashText(S);
+  t.w.setDoc(S, [{ ...seg(S), hash: h }]);
+  t.w.sourcesMap.set(h, { loading: false, list: [{ title: "Teens and AI", url: "https://example.com/ai", publisher: "NASA" }], citedUrl: null });
+  await t.w.docCite(h, 0);
+  const sent = t.ops().find((o) => o.op === "replace" && !o.dryRun);
+  assert.equal(sent.replacement, "Most students use AI for homework (Lee, 2021; NASA, n.d.).");
 });
 
 test("content.js: 'Applied ✓' lasts until the export shows the edit — then ⌘Z in Docs can't strand the sentence", async () => {

@@ -95,8 +95,8 @@ why the sentence is wrong. But Cite in doc cites the sentence as written, so:
   sentence", with a line that points to the fix (`DISAGREE_COPY`).
 - **The search button is renamed.** On a wrong sentence it reads "See what
   sources say", not "Find a source" (`claimIsWrong`).
-- **After the fix,** the fixed sentence is checked afresh, and its own Find
-  a source looks for sources that back it.
+- **After the fix,** the fixed sentence is kept as checked, not sent again
+  (2.21.86, "Edits leave nothing behind" below).
 
 Tests: `server/test/ext-backing-sources.test.js`.
 
@@ -787,6 +787,64 @@ Thorough meter is gone from the extension's Settings, because Thorough now
 only serves desktop critiques. Tests: `server/test/ext-evidence.test.js`,
 `ext-2-20.test.js`, `ext-settings-page.test.js`, `extension-beta.test.js`.
 
+## Edits leave nothing behind
+
+Since 2.21.86. Owner, 2026-12-14, a list from testers:
+- "Sometimes after I fix a fact, part of the fixed sentence briefly is
+  underlined yellow, before the whole sentence then becomes yellow."
+- "When I cite a sentence, part of the newly cited sentence is still
+  underlined yellow for a bit, before becoming not yellow."
+- "When I fix a sentence with a false fact … in a few seconds the new
+  sentence has something wrong with it as well."
+- "When I click on a sentence and click 'find a source,' and then 'cite in
+  doc,' nothing happens", "the work cited on the bottom has nothing added
+  to it", and, citing in APA a sentence that already had a citation, "two
+  parentheses back to back".
+
+What was found, on the Docs stand-in with a stand-in for the page hook that
+applies the edits (main against this branch):
+- **Marks from the text as last read.** Until the next read, the underlines
+  were still placed from the old text: the old sentence's verdict while the
+  edit landed, then a note quoting part of it (its "Source not cited"). Each
+  fell on whichever lines of it the edit left word for word. On main, three
+  pieces of underline stayed on the cited sentence after "Citation added".
+  Now an edit's old sentences (`quietEdit`, its replace steps' `find`) and
+  every mark inside them (`quietMark`, in `requestDocsMarks`) draw nothing
+  from the moment it is sent until a read shows the doc changed. A refused
+  edit, or Undo, brings them back at once. A sentence in the doc twice is
+  left alone. Branch: no underline on it until the new text's own.
+- **Tracely's own fix is not checked again.** It went back to the check,
+  which answered differently. The fix is kept as `accurate` under the hash
+  the next read gives it (`fixedVerdict`, from what was sent, spaces
+  cleaned), so it is neither drawn nor sent. A sentence the writer then
+  changes is checked as usual.
+- **The card went back to Cite in doc on a sentence that was gone.** Once
+  the read settles the edit (`settleEditStates`), the open card for the old
+  sentence fell back to its source list, and pressing Cite in doc again did
+  nothing: `docCite` found no sentence and said nothing. On main the card
+  turned from "Citation added" back to "1 source found" within a second, and
+  the second press sent nothing. Now the card keeps saying what was done
+  while its sentence is gone (`citedGone` in `paintSources`; a fixed
+  sentence's own card, `gone` in `paintPop`, which painted it empty). And
+  a refused Cite in doc says why, in the card that asked and the status line
+  ("that sentence changed since it was checked"), never nothing.
+- **A second citation joins the first** (`citeIntoSentence`). The same
+  work cited in another style is swapped ("(Sidoti)" becomes "(Sidoti,
+  2025)"); another work's citation closing the sentence is joined ("(Lee,
+  2021; Sidoti, 2025)"); an aside in parentheses is not a citation, and the
+  marker goes beside it. A citation meant to replace one the sentence has
+  twice is never joined to it (`join` false).
+- **Works Cited.** On the stand-in the entry went in every time. In real
+  Docs the entry needs Docs' text API and a document end the hook knows; when
+  either fails, the marker goes in and the entry is copied, and the card says
+  to paste it. Not reproduced in real Docs, so not changed beyond the
+  above: a tester's Copy diagnostics (`edit` lines, `endShape`) will say
+  which.
+
+Not reproduced: "When I click over a sentence, it flashes". On the stand-in,
+a click on an underlined sentence, and Docs redrawing that line, left every
+bar and the lit wash as they were. Tests: `server/test/ext-docs-edit.test.js`.
+
 ## Underlines hold while the text holds
 
 Owner, 2026-10-08: "use tracely at night … wake up and different things are
@@ -808,11 +866,16 @@ The verdict vocabulary is the desktop's (`docs/design-file.md`, "UI
 decisions"): red `#d93636` wrong or incoherent, orange `#ff5900`
 questionable, amber `#ffb800` missing citation, a faint grey still checking —
 and never colour alone. Since 2.21.34 every line is one solid line (owner,
-2026-10-09: "make them all solid and straight line"); the kind is an icon in
-the page's left margin beside the line where each mark starts (`MARK_ICON`,
-`drawMarginIcons`: one a line, the most serious; drawn in Docs' SVG so it
-scrolls and zooms with the text) and in the panel's header tabs, which are
-its legend since 2.21.54. Colour only ever means a finding. Tests: `server/test/ext-mark-patterns.test.js`.
+2026-10-09: "make them all solid and straight line"). The kind is named in
+words on the underline's card, and shown as an icon in the panel's header
+tabs, which are its legend since 2.21.54. Colour only ever means a finding.
+
+From 2.21.34 to 2.21.85 the kind was also an icon in the page's left margin
+beside the line where each mark starts (`MARK_ICON`, `drawMarginIcons`: one a
+line, the most serious; drawn in Docs' SVG so it scrolls and zooms with the
+text). It is off since 2.21.86 (owner, 2026-12-14: "I don't like the little
+exclamation points on the left side"): `FEATURES.marginIcons`, kept as a
+switch. Tests: `server/test/ext-mark-patterns.test.js`.
 
 ## The hover card, and fix-all's suggestions in the doc
 
@@ -917,6 +980,19 @@ stand-in before the fix:
 After: no drop in 90 samples, and every path to the card (quick, slow, curved,
 with a 0.45 s or 0.9 s pause) reached it. Not checked in real Docs. Tests:
 `server/test/ext-hover-intent.test.js`.
+
+Since 2.21.86 (owner, 2026-12-14: "make the overlay as large as it needs to
+be, sometimes on different devices I have to scroll on the overlay to see all
+the sources", and "when I scroll down and click 'find a source,' it just
+sends me back to the top"): a card is capped only when it is taller than the
+window (`placeDocsPopover`). One taller than the room on its side moves over
+its own line by just what it lacks (`popShift`, decided with the side, so a
+scroll still carries it as one piece), and its tail is hidden. The move only
+ever grows the card's span, so a pointer on it stays on it. On the stand-in
+at 1280×560, the sources card was capped at 255px with a scrolling list on
+main, and each repaint put that scroll back at its top; on this branch it
+is whole, 417px, from the window's top. Tests:
+`server/test/ext-hover-card.test.js`.
 
 "Let Tracely fix these" ("go do all of them and then disappear and just leave
 the accept reject"): the press closes the panel; as each change is ready the
