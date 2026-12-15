@@ -199,7 +199,9 @@ details. Since version 2.21.62 also:
   soon after), never which sentences, and since 2.21.83 whether Tracely
   could draw its underlines in that Doc (yes or no, and how many);
 - since 2.21.64, a list of the Google Docs it has checked: each one's title,
-  link, how many findings were open, and your own settings for it;
+  link, how many findings were open, and your own settings for it, which
+  since 2.21.91 include whether it asks for citations, and the same choice
+  for each site where you set it;
 - the sentences you told it never to flag again.
 
 These stay on your device and are never sent to us. Settings → Memory shows

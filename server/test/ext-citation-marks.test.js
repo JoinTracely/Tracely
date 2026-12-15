@@ -61,7 +61,7 @@ test("a dismissed note has no mark", () => {
 });
 
 // The legend is the header tabs since 2026-10-14 (panelHeadHtml): a citation note and a wrong source are one tab.
-// A claim with no citation ("Needs a citation") is blue with needs evidence since 2.21.90 (owner, 2026-12-14: "Yes, in blue").
+// A claim with no citation ("Needs a citation") is blue with needs evidence since 2.21.91 (owner, 2026-12-14: "Yes, in blue").
 test("one line for the citation family, and one tab", () => {
   assert.equal(X.MARK_COLORS.cite_tip, X.MARK_COLORS.wrong_source);
   assert.equal(X.MARK_PATTERN.cite_tip, X.MARK_PATTERN.needs_citation);

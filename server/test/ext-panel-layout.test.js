@@ -84,7 +84,7 @@ test("the header: the mark, then one row of tabs that counts each kind with its 
   const c = plain(X.tallyOf(["false", "incoherent", "false", "false", "questionable", "needs_citation"],
     [{ kind: "vague" }, { kind: "uncited" }, { kind: "refdup" }, { kind: "evidence" }, { kind: "offtopic" }, { kind: "bullet" }]));
   // Owner, 2026-10-14: a source nobody could find needs evidence; a named one not cited is a citation issue.
-  // Since 2.21.90 a claim with no citation is blue and counts under Evidence (owner, 2026-12-14).
+  // Since 2.21.91 a claim with no citation is blue and counts under Evidence (owner, 2026-12-14).
   assert.deepEqual(c, { wrong: 4, check: 3, cite: 2, writing: 3 }, "an unnamed source and a claim with no citation need evidence; the citation notes are citations; stray lines and resume tips are writing");
   X.setFilter(null);
   const h = X.panelHeadHtml(c, "6 issues found", false);

@@ -146,7 +146,7 @@
     if (f.verdict === "needs_citation" || f.verdict === "wrong_source") return typeof citationsOn === "function" ? citationsOn() : checkPref("showCitations", true) !== false;
     return true;
   }
-  /* The citations switch (2.21.90). Owner, 2026-12-14: "Some literature needs
+  /* The citations switch (2.21.91). Owner, 2026-12-14: "Some literature needs
      citations, others do not. Example, if I only write Lamine Yamal is 19
      years old, that should not need a citation. … it's hard for Tracely to
      tell. Please add a toggle next to the Tracely logo when you open the
@@ -274,7 +274,7 @@
   //                    now on needs evidence should be blue instead of orange"
   //   amber #ffb800  — add or fix the attribution (wrong_source, the citation notes)
   // A claim with no citation (needs_citation, "Needs a citation") is blue with
-  // needs evidence since 2.21.90 (owner, 2026-12-14: "Yes, in blue"). It was
+  // needs evidence since 2.21.91 (owner, 2026-12-14: "Yes, in blue"). It was
   // amber, which the desktop still draws it in.
   // A writing note (note_tip) was blue; writing tips are off (FEATURES), so
   // no note shares it. Five verdicts on three colours, so the card TITLE is
@@ -4423,7 +4423,7 @@
      be wrong and wrongly cited. Nothing is re-asked; a saved verdict is read
      again once (`cls`), so a Doc already checked changes on its next read.
      FEATURES.verdictClasses switches it off. */
-  const CLASSIFY_GEN = 2; // 2: a claim looked up and backed before 2.21.90 becomes "Needs a citation" (the citations switch)
+  const CLASSIFY_GEN = 2; // 2: a claim looked up and backed before 2.21.91 becomes "Needs a citation" (the citations switch)
   const CLASSIFY_COPY = {
     // True of a slip and of a body that republished another's work alike: the sentence and its citation should name one source.
     wrongCitation: ({ credit, author }) => `The sentence credits ${namedBody(credit)}, but its citation names ${namedBody(author)}. Cite the work you took this from, and name that source in the sentence.`,
