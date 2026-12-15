@@ -36,6 +36,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { sliceBetween } from "./helpers/anchors.js";
 import { WRITING_KINDS_TUNED } from "./fixtures/writing-kinds-tuned.js";
 import { WRITING_KINDS_BLIND } from "./fixtures/writing-kinds-blind.js";
+import { CITED_ARGUMENT_PAPER } from "./fixtures/cited-argument-paper.js";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const SRC = readFileSync(path.join(HERE, "..", "..", "extension", "content.js"), "utf8");
@@ -46,7 +47,7 @@ const X = vm.runInContext(`
   function hashText(s) { return s; }
   ${sliceBetween(SRC, "  const ISSUE_VERDICTS =", "  /* Card titles")}
   ${sliceBetween(SRC, "  // Bibliography block", "  function wireChrome(")}
-  ({ detectGenre, readKind, WRITING_KINDS, genreNote, isArgumentGenre, genreWantsList, flagShown, GENRE_QUIET })`, vm.createContext({}));
+  ({ detectGenre, readKind, WRITING_KINDS, genreNote, isArgumentGenre, genreWantsList, flagShown, GENRE_QUIET, citationTips })`, vm.createContext({}));
 const K = X.WRITING_KINDS;
 
 // What a genre changes: 1 checked with a list, 2 named in the sentence, 3 its own documents, 4 the writer's own account, 5 quiet.
@@ -171,6 +172,31 @@ test("shapes that are nothing else win over a word in the title", () => {
   assert.equal(X.readKind(request).kind, "email", "asking for a reference is an email");
   const grandpa = "Grandpa —\n\nCollege is good. My roommate puts ranch on everything.\n\nThe dorm is loud but I have stopped noticing.\n\nLove you lots,\nEllie";
   assert.equal(X.readKind(grandpa).kind, "letter", "a letter that opens on a name alone");
+});
+
+/* Owner, 2026-12-14, from a tester: an argument paper with APA citations and a
+ * References list was read as a news article ("Halvorsen explains …" is a
+ * reporter's voice too), and news is never checked for citations, so it got
+ * no amber notes. A paper that cites its works and lists them is never news or
+ * a feature (kindScores' citesList). On main this fixture was news, its "says"
+ * version a feature, and its question-headed version "Feature or interview". */
+test("a cited argument paper is never news or a feature, so its citations are checked", () => {
+  const paper = CITED_ARGUMENT_PAPER;
+  assert.deepEqual({ ...X.readKind(paper) }, { kind: "argumentative", shown: "" });
+  assert.equal(X.isArgumentGenre(X.detectGenre(paper)), true, "the panel asks for its citation and reference-list notes");
+  const notes = X.citationTips(paper, "apa", new Set(), X.detectGenre(paper), { kind: "argumentative" });
+  assert.ok(notes.some((n) => n.kind === "unlisted" && n.quote.includes("(Sato, 2017)")), "the citation its References lacks is underlined");
+
+  const says = paper.replace("Okafor explained that", "Okafor says that").replace("Lindqvist explains that", "Lindqvist says that");
+  assert.equal(X.readKind(says).kind, "argumentative", "a feature's voice over a cited list");
+  const asked = paper.replace("\nTeenagers need more sleep", "\nWhy can't you fall asleep at ten?\nTeenagers need more sleep")
+    .replace("\nSocial media makes the delay", "\nWhat does your phone do to your sleep?\nSocial media makes the delay")
+    .replace("\nThe loss of sleep", "\nWhat happens when you lose sleep?\nThe loss of sleep");
+  assert.equal(X.readKind(asked).kind, "argumentative", "questions to the reader as headings are not an interview's");
+
+  // Two citations in the text are not yet a cited paper: its voice still decides, as before.
+  const thin = paper.replace(/ \((?:National Sleep Council|Mendez & Fairbanks|Brightwater Institute|Okafor|Sato), \d{4}\)/g, "");
+  assert.equal(X.readKind(thin).kind, "news");
 });
 
 /* The model's kind (askKind → POST /api/kind, server/lib/kind.js), behind

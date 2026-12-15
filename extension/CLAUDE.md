@@ -1375,6 +1375,32 @@ read as a personal essay, an op-ed with no byline or masthead read as an
 argument, a prose poem, a document in a shape no rule knows yet (a recall
 notice, an R script with long comments).
 
+**A paper that cites its works is never news** (2.21.90; owner, 2026-12-14,
+from a tester). An argument paper ("This paper argues … should …") with APA
+citations and a six-entry References list read as a news article, so it got
+red notes and no amber ones: news is not checked for citations. Its sources
+came in as "X explains …" and "X reports …". `journalism` counted those as a
+reporter's quotes, so news (4.6) beat the paper's own kind (argumentative, 1).
+The research rule reads only an informative or plain essay, so it never
+fired. Now a list (`worksCitedBlock`) of 3 or more entries, with 3 or more
+works cited (`WORK_CITE`) before it, means no press voice and no interview
+shape (`citesList` in `kindScores`). Such a paper is never news or a feature,
+and its own kind wins. The research rule is unchanged: opened to every essay
+kind, it would rename every argument essay with a list a research paper.
+- **Measured** on the repo's 1,278 invented documents: the kind and genre
+  corpora, the other fixtures with a text, and eval's documents. 487 are in a
+  genre that keeps a list, and 176 have a citation note. No kind, header or
+  note changed. The corpora score as before: fresh 72.1% exact and 13.5% in
+  the wrong group; the genre sets 67/67, 49/50 and 38/40. The fresh set was
+  scored, not tuned on. Only 19 documents have such a list and citations, and
+  none read as news or a feature.
+- **On main**, the invented paper (`fixtures/cited-argument-paper.js`) was
+  news. With "says" it was a feature, and with questions to the reader as
+  headings the header named it "Feature or interview". Two citations still
+  leave it news.
+
+Tests: `server/test/ext-writing-kinds.test.js`.
+
 **The model's kind** (owner, 2026-10-15: "model next"; `askKind`,
 `kindWithModel`, server `/api/kind`). It is behind `FEATURES.modelKind`,
 which is off until the model is measured on the same corpora
