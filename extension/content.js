@@ -143,9 +143,41 @@
     if (f.verdict === "refuted") return true;
     if (checkPref("strictness", "balanced") === "clear" && (f.confidence ?? "medium") !== "high") return false;
     if (f.verdict === "questionable" || f.verdict === "unverified") return checkPref("showEvidence", true) !== false;
-    if (f.verdict === "needs_citation" || f.verdict === "wrong_source") return checkPref("showCitations", true) !== false;
+    if (f.verdict === "needs_citation" || f.verdict === "wrong_source") return typeof citationsOn === "function" ? citationsOn() : checkPref("showCitations", true) !== false;
     return true;
   }
+  /* The citations switch (2.21.91). Owner, 2026-12-14: "Some literature needs
+     citations, others do not. Example, if I only write Lamine Yamal is 19
+     years old, that should not need a citation. … it's hard for Tracely to
+     tell. Please add a toggle next to the Tracely logo when you open the
+     widget, and also when you hover over the widget on the bottom … turn on
+     or turn off whether Tracely should find citations." The writer decides,
+     for each document (a Doc by its id; in a text box, the site): on or off,
+     no guessing. A document with no choice of its own follows Settings →
+     Checking → Citation issues, which is on.
+     - On: a claim that needs a source is underlined blue as soon as it is
+       checked, and still looked up (lookupHides). One a source backs stays
+       blue, "Needs a citation", with that source and Cite in doc on its card
+       (lookedUp). Owner: "if a sentence is factually sound and it doesn't
+       have a source that backs it up, I need you to still underline it in
+       blue." Citing it ends the line (hasCitationMark in flagShown).
+     - Off: nothing asks for a source: no "Needs a citation", no citation
+       notes or Works Cited checks (kindShown, tipKindsOn), no evidence
+       recommendations. A claim is still looked up, and a false or
+       unsupported one is still red.
+     The kinds of writing that never cite (GENRE_OWN, a DBQ's outside
+     evidence, the quiet kinds) stay as they are either way. The switch is in
+     the panel's header and on a shelf that slides out of the launcher on
+     hover (citeHeadHtml, citePeekHtml). */
+  let citeDocKey = null; // the document the widget is on: a Doc's id, or "site:<host>" in a text box (each mode sets it)
+  function citationsOn() {
+    let own;
+    try { own = citeDocKey ? docPrefsAll?.[citeDocKey]?.cite : undefined; } catch { own = undefined; } // a slice without the store
+    return typeof own === "boolean" ? own : checkPref("showCitations", true) !== false;
+  }
+  // The switch is built and this document asks for citations: what needs a source is drawn before its lookup.
+  const citesAsked = () => typeof FEATURES === "object" && FEATURES.citationsSwitch === true && citationsOn();
+  function setCitationsOn(on) { if (citeDocKey && typeof setDocPref === "function") setDocPref(citeDocKey, { cite: Boolean(on) }); }
   /* "Never flag this again" (a card's button; the list is Settings → Memory,
      chrome.storage "ignoreList"): the sentence as it reads, whatever its case,
      spacing, quote marks or end stop, so the same sentence in another
@@ -221,7 +253,7 @@
      a fifth only the extension asks for: "wrong_source", a citation whose
      source could not be where the claim comes from (owner, 2026-10-15; the
      server's wrong-source check, FEATURES.citeFit). */
-  const VERDICT_LABEL = { false: "Contradicted — check this fact", questionable: "Needs evidence", incoherent: "Doesn't make sense", needs_citation: "Missing citation", wrong_source: "Wrong source cited", refuted: "False claim", unverified: "Unverified claim" };
+  const VERDICT_LABEL = { false: "Contradicted — check this fact", questionable: "Needs evidence", incoherent: "Doesn't make sense", needs_citation: "Needs a citation", wrong_source: "Wrong source cited", refuted: "False claim", unverified: "Unverified claim" };
   /* A "Needs evidence" sentence that already cites its source is not missing
      one: what could not be confirmed is that the source says it. Owner,
      2026-10-13, on "… scored approximately 65% higher … (Johnson, 2023)":
@@ -240,16 +272,19 @@
   //   red #d93636    — wrong or makes no sense (false, incoherent)
   //   blue #2563eb   — needs evidence (questionable). Owner, 2026-10-13: "from
   //                    now on needs evidence should be blue instead of orange"
-  //   amber #ffb800  — add or fix the attribution (needs_citation, wrong_source)
+  //   amber #ffb800  — add or fix the attribution (wrong_source, the citation notes)
+  // A claim with no citation (needs_citation, "Needs a citation") is blue with
+  // needs evidence since 2.21.91 (owner, 2026-12-14: "Yes, in blue"). It was
+  // amber, which the desktop still draws it in.
   // A writing note (note_tip) was blue; writing tips are off (FEATURES), so
   // no note shares it. Five verdicts on three colours, so the card TITLE is
   // what tells false from incoherent; colour alone never has to.
   // A claim its lookup found false ("refuted") or nothing backs
   // ("unverified") is red: the owner's call, 2026-10-23, that Tracely says
   // which it is rather than "needs evidence" (LOOKUP_FIRST).
-  const MARK_COLORS = { false: "#d93636", questionable: "#2563eb", incoherent: "#d93636", needs_citation: "#ffb800", wrong_source: "#ffb800", refuted: "#d93636", unverified: "#d93636", cite_tip: "#ffb800", note_tip: "#2563eb" };
-  const VERDICT_WASH = { false: "#fdecec", questionable: "#e9effd", incoherent: "#fdecec", needs_citation: "#fff4d6", wrong_source: "#fff4d6", refuted: "#fdecec", unverified: "#fdecec" };
-  const VERDICT_TEXT = { false: "#d93636", questionable: "#1d4ed8", incoherent: "#d93636", needs_citation: "#a67500", wrong_source: "#a67500", refuted: "#d93636", unverified: "#d93636" };
+  const MARK_COLORS = { false: "#d93636", questionable: "#2563eb", incoherent: "#d93636", needs_citation: "#2563eb", wrong_source: "#ffb800", refuted: "#d93636", unverified: "#d93636", cite_tip: "#ffb800", note_tip: "#2563eb" };
+  const VERDICT_WASH = { false: "#fdecec", questionable: "#e9effd", incoherent: "#fdecec", needs_citation: "#e9effd", wrong_source: "#fff4d6", refuted: "#fdecec", unverified: "#fdecec" };
+  const VERDICT_TEXT = { false: "#d93636", questionable: "#1d4ed8", incoherent: "#d93636", needs_citation: "#1d4ed8", wrong_source: "#a67500", refuted: "#d93636", unverified: "#d93636" };
   const MARK_PENDING = "#9a9ba1"; // a faint solid grey line while a sentence's check is in flight
 
   /* The bare-bones build: fact-checking (underline, card, suggested fix) and
@@ -266,6 +301,7 @@
     autoSources: false,   // the "Auto-src" switch; off = sources are looked up only when asked
     signInFirst: true,    // signed out, a card's button asks the writer to sign in first, then does what they pressed (SIGNIN_FIRST)
     lookupFirst: true,    // a "Needs evidence" or "Missing citation" claim is looked up before it is flagged: refuted, unverified, or no flag (LOOKUP_FIRST; owner, 2026-10-23)
+    citationsSwitch: true, // each document's own "Ask for citations" switch, in the header and beside the launcher; on, an uncited claim is blue before and after its lookup (citationsOn; owner, 2026-12-14)
     evidenceHints: true,  // "Evidence recommendations": suggested, searched only on a click (evidenceCandidates) — Student and Pro only (canRecommend)
     resumeTips: false,    // on a resume: free format rules, plus /api/review's bullet and typo notes — off: no writing tips (owner, 2026-10-13)
     quoteTips: true,      // on an essay or paper: a direct quote cited without its page (quoteCitationTips)
@@ -310,7 +346,7 @@
   // TEST ANCHOR (server/test/ext-*) — do not rename or re-indent the next line.
   const MARK_PATTERN = { false: "solid", incoherent: "solid", questionable: "solid", needs_citation: "solid", wrong_source: "solid", refuted: "solid", unverified: "solid", cite_tip: "solid", note_tip: "solid" };
   // Which header kind (TALLY_ICON) each mark's icon is: wrong, worth checking, a citation, the writing.
-  const MARK_ICON = { false: "wrong", incoherent: "wrong", questionable: "check", needs_citation: "cite", wrong_source: "cite", refuted: "wrong", unverified: "wrong", cite_tip: "cite", note_tip: "writing" };
+  const MARK_ICON = { false: "wrong", incoherent: "wrong", questionable: "check", needs_citation: "check", wrong_source: "cite", refuted: "wrong", unverified: "wrong", cite_tip: "cite", note_tip: "writing" };
   const MARK_ICON_RANK = { wrong: 4, check: 3, cite: 2, writing: 1 }; // one icon a line: the most serious
   // note_tip: a writing-feedback note on one sentence (essayFeedbackTips) —
   // "needs specific evidence", "explain this evidence". Blue (owner,
@@ -937,7 +973,7 @@
 
   // A verdict's dot-colour class suffix (the widget CSS's .d-*).
   function verdictKind(v) {
-    return v === "false" || v === "refuted" || v === "unverified" ? "false" : v === "questionable" ? "quest" : v === "needs_citation" || v === "wrong_source" ? "cite" : v === "incoherent" ? "inco" : "ok";
+    return v === "false" || v === "refuted" || v === "unverified" ? "false" : v === "questionable" || v === "needs_citation" ? "quest" : v === "wrong_source" ? "cite" : v === "incoherent" ? "inco" : "ok";
   }
 
   /* The widget cards' block (docs panel and field mode), from deepView.
@@ -3831,7 +3867,7 @@
   const LOOKUP_FIRST = ["questionable", "needs_citation"];
   const LOOKUP = { perCheck: 5, perMinute: 3, retryMs: 10 * 60_000 };
   function lookupFirstOn() { return typeof FEATURES === "object" && FEATURES.lookupFirst === true && checkPref("autoEvidence", true) !== false; }
-  function lookupHides(verdict) { return lookupFirstOn() && LOOKUP_FIRST.includes(verdict); }
+  function lookupHides(verdict) { return lookupFirstOn() && LOOKUP_FIRST.includes(verdict) && !(typeof citesAsked === "function" && citesAsked()); }
   // A number a reader would check: citationWorthy's quantity rule.
   function isStatistic(text) { return WORTHY_QUANTITY.test(WORTHY_NOT_A_QUANTITY.reduce((s, re) => s.replace(re, " "), String(text ?? ""))); }
   const LOOKUP_COPY = {
@@ -3847,6 +3883,8 @@
     couldCite: "Sources you could cite",
     backed: "A source backs this",
     couldCiteNote: "These sentences check out. Cite the source so your reader can check them too.",
+    // A claim a source backs, that cites nothing (the citations switch).
+    backedUncited: "A source backs this, but your sentence doesn't cite it. Cite the source so your reader can check it too.",
   };
   /* What a lookup's sources say about the sentence: "backed", "refuted",
      "unverified" or "unread". Only a source the server read counts
@@ -3872,6 +3910,8 @@
       return { ...f, verdict: "refuted", from, lookup: outcome, explanation: LOOKUP_COPY.refuted(src) };
     }
     if (outcome === "unverified") return { ...f, verdict: "unverified", from, lookup: outcome, explanation: LOOKUP_COPY.unverified, revision: "" };
+    // The citations switch: true but uncited, so what it needs is a citation ("Needs a citation", blue, its card the source). Drawn only while the document asks for citations (kindShown).
+    if (outcome === "backed" && typeof FEATURES === "object" && FEATURES.citationsSwitch === true && LOOKUP_FIRST.includes(f.verdict)) return { ...f, verdict: "needs_citation", from, lookup: outcome, explanation: LOOKUP_COPY.backedUncited, revision: "" };
     return { ...f, lookup: outcome };
   }
   // Statistics first, then a source the sentence names or cites, then a study, then the rest; in reading order within each.
@@ -3885,6 +3925,7 @@
      is never a flag: the panel offers them folded, at its foot. */
   function couldCiteItems(segments, cache, dismissed, sourcesMap) {
     const out = [];
+    if (typeof FEATURES === "object" && FEATURES.citationsSwitch === true) return out; // its sentences are the list's own blue cards, or asked nothing of (the citations switch)
     const seen = new Set();
     for (const seg of Array.isArray(segments) ? segments : []) {
       if (!seg || seen.has(seg.hash)) continue;
@@ -4382,7 +4423,7 @@
      be wrong and wrongly cited. Nothing is re-asked; a saved verdict is read
      again once (`cls`), so a Doc already checked changes on its next read.
      FEATURES.verdictClasses switches it off. */
-  const CLASSIFY_GEN = 1;
+  const CLASSIFY_GEN = 2; // 2: a claim looked up and backed before 2.21.91 becomes "Needs a citation" (the citations switch)
   const CLASSIFY_COPY = {
     // True of a slip and of a body that republished another's work alike: the sentence and its citation should name one source.
     wrongCitation: ({ credit, author }) => `The sentence credits ${namedBody(credit)}, but its citation names ${namedBody(author)}. Cite the work you took this from, and name that source in the sentence.`,
@@ -4475,7 +4516,7 @@
     else if (f.verdict === "accurate") {
       const wrong = wrongCitation(text);
       if (wrong) next = { ...f, verdict: "wrong_source", from, explanation: CLASSIFY_COPY.wrongCitation(wrong), revision: "", confidence: f.confidence ?? "medium" };
-    }
+    } else if (f.lookup === "backed" && f.verdict === "questionable" && typeof lookedUp === "function") next = lookedUp(f, "backed", []);
     return { ...next, cls: CLASSIFY_GEN };
   }
   // Each mode's verdicts, read again where they have not been: returns how many changed verdict.
@@ -5090,6 +5131,65 @@
   const MARK_PNG = "data:image/png;base64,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";
   let focusCard = null;     // the open card (foldCards): the underline last clicked, or the card last opened
   let panelFilter = null;   // the header tab chosen (wrong | check | cite | writing); null shows every kind
+  /* The citations switch's two places (citationsOn, above flagShown). In the
+     header, beside the name: "Citations" and its switch, with what it does
+     on hover, and a line under the tabs while it is off. Beside the launcher:
+     a shelf that slides out while the pointer rests on it, with the panel
+     closed (citePeek, wireCitePeek): what the switch does in words, and the
+     switch. The whole shelf is the switch, so a press on its words counts.
+     Its colours are the panel's ink, never a finding's. */
+  const CITE_SWITCH_COPY = {
+    title: "Ask for citations",
+    on: "On: facts and figures need a source, like (NASA, 2023)",
+    off: "Off: Tracely only checks that your facts are right",
+    where: () => (String(citeDocKey ?? "").startsWith("site:") ? "on this site" : "in this document"),
+    hint: (where) => `Ask for citations ${where}. On: Tracely underlines facts and figures that need a source, like (NASA, 2023), and helps you cite them. Off: it only checks that your facts are right, for writing that needs no sources.`,
+    offLine: (where) => `Citations are off ${where}, so Tracely only checks that your facts are right.`,
+  };
+  const citeSwitchShown = () => typeof FEATURES === "object" && FEATURES.citationsSwitch === true && Boolean(citeDocKey) && typeof citationsOn === "function";
+  const CSWITCH = (on) => `<span class="cswitch${on ? " on" : ""}" aria-hidden="true"><span class="knob"></span></span>`;
+  function citeHeadHtml() {
+    if (!citeSwitchShown()) return "";
+    const on = citationsOn();
+    return `<button class="head-cite" data-cite-switch="1" role="switch" aria-checked="${on}" aria-label="${esc(`${CITE_SWITCH_COPY.title} ${CITE_SWITCH_COPY.where()}`)}" title="${esc(CITE_SWITCH_COPY.hint(CITE_SWITCH_COPY.where()))}"><span>Citations</span>${CSWITCH(on)}</button>`;
+  }
+  function citeOffStripHtml() {
+    if (!citeSwitchShown() || citationsOn()) return "";
+    return `<div class="cite-off"><span>${esc(CITE_SWITCH_COPY.offLine(CITE_SWITCH_COPY.where()))}</span><button class="cite-off-on" data-cite-switch="1">Turn on</button></div>`;
+  }
+  let citePeek = false; // the launcher's shelf is out: kept across renders, so a redraw never plays its slide again
+  let citePeekTmr = 0;
+  const CITE_PEEK_OPEN_MS = 250; // a pointer passing over the launcher opens nothing
+  const CITE_PEEK_HIDE_MS = 400; // time to cross the gap to the shelf, or change one's mind
+  function citePeekHtml() {
+    if (!citeSwitchShown()) return "";
+    const on = citationsOn();
+    const where = CITE_SWITCH_COPY.where();
+    return `<div class="cite-peek${citePeek ? " out" : ""}" id="citePeek">
+      <button class="cp-btn" data-cite-switch="1" role="switch" aria-checked="${on}" aria-label="${esc(`${CITE_SWITCH_COPY.title} ${where}`)}" title="${esc(CITE_SWITCH_COPY.hint(where))}">
+        <span class="cp-words"><span class="cp-title">${esc(CITE_SWITCH_COPY.title)}</span><span class="cp-sub">${esc(on ? CITE_SWITCH_COPY.on : CITE_SWITCH_COPY.off)}</span></span>
+        ${CSWITCH(on)}
+      </button>
+    </div>`;
+  }
+  function setCitePeek(shadow, out) {
+    clearTimeout(citePeekTmr);
+    citePeek = out;
+    shadow.getElementById("citePeek")?.classList.toggle("out", out);
+  }
+  // Out after a short rest on the launcher or the shelf; back in a moment after the pointer leaves both. Keyboard focus brings it out too.
+  function wireCitePeek(shadow) {
+    const peek = shadow.getElementById("citePeek");
+    const pill = shadow.getElementById("pill");
+    if (!peek || !pill) { clearTimeout(citePeekTmr); citePeek = false; return; }
+    const enter = () => { clearTimeout(citePeekTmr); if (!citePeek) citePeekTmr = setTimeout(() => setCitePeek(shadow, true), CITE_PEEK_OPEN_MS); };
+    const leave = () => { clearTimeout(citePeekTmr); if (citePeek) citePeekTmr = setTimeout(() => setCitePeek(shadow, false), CITE_PEEK_HIDE_MS); };
+    for (const el of [pill, peek]) { el.addEventListener("pointerenter", enter); el.addEventListener("pointerleave", leave); }
+    pill.addEventListener("focus", () => { if (pill.matches(":focus-visible")) setCitePeek(shadow, true); });
+    peek.addEventListener("focusin", () => setCitePeek(shadow, true));
+    for (const el of [pill, peek]) el.addEventListener("focusout", (e) => { if (e.relatedTarget !== pill && !peek.contains(e.relatedTarget)) leave(); });
+    pill.addEventListener("click", () => setCitePeek(shadow, false)); // the panel opens, with the switch in its header
+  }
   function launcherHtml(countCls, countTxt, title) {
     return `<div class="launcher" id="pill" role="button" tabindex="0" title="${esc(title)}">
       <img class="launch-mark" src="${MARK_PNG}" alt="" draggable="false" />
@@ -5118,18 +5218,18 @@
   const TALLY = [
     ["wrong", "false", (n) => `${n} factual ${n === 1 ? "error" : "errors"}`],
     ["check", "questionable", (n) => `${n} need${n === 1 ? "s" : ""} evidence`],
-    ["cite", "needs_citation", (n) => `${n} citation ${n === 1 ? "issue" : "issues"}`],
+    ["cite", "wrong_source", (n) => `${n} citation ${n === 1 ? "issue" : "issues"}`],
     ["writing", "note_tip", (n) => `${n} writing ${n === 1 ? "note" : "notes"}`],
   ];
-  const verdictCat = (v) => (v === "questionable" ? "check" : v === "needs_citation" || v === "wrong_source" ? "cite" : "wrong");
+  const verdictCat = (v) => (v === "questionable" || v === "needs_citation" ? "check" : v === "wrong_source" ? "cite" : "wrong");
   const tipCat = (t) => (CITE_TIP_KINDS.includes(t?.kind) ? "cite" : EVIDENCE_TIP_KINDS.includes(t?.kind) ? "check" : "writing");
   // Settings → Checking: a note of a kind the writer turned off is not listed (the verdicts' half is flagShown). No storage, no switch.
   // (`never`: the never-flag list's version, so the notes' memo lists them again when it changes.)
-  const tipKindsOn = () => (typeof prefs === "object" && prefs ? { check: prefs.showEvidence !== false, cite: prefs.showCitations !== false, never: typeof ignoreGen === "number" ? ignoreGen : 0 } : { check: true, cite: true, never: 0 });
+  const tipKindsOn = () => (typeof prefs === "object" && prefs ? { check: prefs.showEvidence !== false, cite: typeof citationsOn === "function" ? citationsOn() : prefs.showCitations !== false, never: typeof ignoreGen === "number" ? ignoreGen : 0 } : { check: true, cite: true, never: 0 });
   const tipKindShown = (t) => tipKindsOn()[tipCat(t)] !== false && !neverFlagged(t.quote)
     // An unnamed source's "Needs evidence" note: while claims are looked up
     // before they are flagged, the lookup decides (LOOKUP_FIRST), never a note.
-    && !(typeof lookupFirstOn === "function" && lookupFirstOn() && t.kind === "vague");
+    && !(typeof lookupFirstOn === "function" && lookupFirstOn() && t.kind === "vague" && !(typeof citesAsked === "function" && citesAsked()));
   // The header's counts: the claims' verdicts, and every note the list shows.
   function tallyOf(verdicts, tips) {
     const c = { wrong: 0, check: 0, cite: 0, writing: 0 };
@@ -5177,6 +5277,7 @@
     return `<div class="head" id="dragHead" title="Drag to move · double-click to put it back">
       ${MARK_SOLID_SVG}
       <span class="name">Tracely</span>
+      ${typeof citeHeadHtml === "function" ? citeHeadHtml() : "" /* (absent from server/test's slices) */}
       ${kind ? `<span class="kind" title="${esc(opts.note || "What Tracely reads this as")}">${esc(kind)}</span>` : ""}
       <span class="status${statusErr ? " error" : ""}">${esc(status)}</span>
       ${opts.power ?? ""}
@@ -5184,6 +5285,7 @@
       <button class="hbtn close" id="panelClose" title="Close" aria-label="Close">${CLOSE_SVG}</button>
     </div>
     ${tabs.length ? `<div class="tabs" role="toolbar" aria-label="Show findings by kind">${tabs.join("")}</div>` : ""}
+    ${typeof citeOffStripHtml === "function" ? citeOffStripHtml() : "" /* (absent from server/test's slices) */}
     ${typeof signInStripHtml === "function" ? signInStripHtml() : "" /* (absent from server/test's slices) */}`;
   }
   // The claim cards, all of them: foldCards keeps one open. `cards` pairs each hash with its HTML.
@@ -5734,6 +5836,9 @@
       });
     }
     wireDrag(shadow);
+    // The citations switch, wherever it is drawn: this document's choice, heard by every mode's settings listener (setDocPref → notePrefs).
+    for (const sw of shadow.querySelectorAll("[data-cite-switch]")) sw.addEventListener("click", (e) => { e.stopPropagation(); setCitationsOn(!citationsOn()); });
+    wireCitePeek(shadow);
     for (const img of shadow.querySelectorAll(".src-ico img")) img.addEventListener("error", () => img.remove(), { once: true });
     const mark = shadow.querySelector(".launch-mark");
     mark?.addEventListener("error", () => { mark.outerHTML = `<span class="launch-plane">${PLANE_SVG}</span>`; }, { once: true });
@@ -6205,6 +6310,38 @@
     }
     .launcher .count.off { background: #9a9ba1; font-size: 12px; }
     .launcher .count.ok { display: none; }
+    /* The citations switch (citeHeadHtml, citePeekHtml): the panel's ink when on, its control grey when off. */
+    .cswitch { position: relative; flex-shrink: 0; display: block; width: 32px; height: 18px; border-radius: 999px; background: var(--w-ctl); transition: background .16s ease; }
+    .cswitch .knob { position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%; background: var(--surface); box-shadow: 0 1px 2px rgba(0,0,0,.25); transition: transform .18s cubic-bezier(.2,.8,.2,1), background .16s ease; }
+    .cswitch.on { background: var(--w-primary); }
+    .cswitch.on .knob { transform: translateX(14px); background: var(--w-on-primary); }
+    /* The launcher's shelf: slides out of the launcher on hover, the switch and what it does. */
+    .cite-peek {
+      position: absolute; right: 68px; bottom: 4px;
+      opacity: 0; visibility: hidden; pointer-events: none;
+      transform: translateX(10px) scale(.96); transform-origin: right center;
+      transition: opacity .16s ease, transform .22s cubic-bezier(.2,.8,.2,1), visibility 0s linear .22s;
+    }
+    .cite-peek.out { opacity: 1; visibility: visible; pointer-events: auto; transform: none; transition: opacity .16s ease, transform .22s cubic-bezier(.2,.8,.2,1), visibility 0s; }
+    .cite-peek::after { content: ""; position: absolute; top: 0; bottom: 0; right: -14px; width: 14px; } /* the gap to the launcher is part of it */
+    .cp-btn {
+      display: flex; align-items: center; gap: 14px; padding: 9px 12px 9px 16px;
+      border-radius: 16px; border: 1px solid var(--w-frame); background: var(--surface); color: var(--w-ink);
+      box-shadow: 0 10px 28px rgba(0,0,0,.14), 0 2px 6px rgba(0,0,0,.06);
+      font: inherit; text-align: left; white-space: nowrap; cursor: pointer;
+    }
+    .cp-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    .cp-words { display: flex; flex-direction: column; gap: 2px; }
+    .cp-title { font-size: 13.5px; font-weight: 600; line-height: 1.25; }
+    .cp-sub { font-size: 12px; line-height: 1.3; color: var(--w-muted); }
+    .root.left .cite-peek { right: auto; left: 68px; transform-origin: left center; transform: translateX(-10px) scale(.96); }
+    .root.left .cite-peek.out { transform: none; }
+    .root.left .cite-peek::after { right: auto; left: -14px; }
+    @media (prefers-reduced-motion: reduce) {
+      .cite-peek, .cite-peek.out, .root.left .cite-peek { transform: none; transition: opacity .12s ease, visibility 0s linear .12s; }
+      .cite-peek.out { transition: opacity .12s ease, visibility 0s; }
+      .cswitch, .cswitch .knob { transition: none; }
+    }
 
     /* ── Panel ────────────────────────────────────────────────────────── */
     /* ── Panel (Figma "Overlay Mockup - Widget (Clean)", 2026-10-14) ──────
@@ -6230,6 +6367,19 @@
     .head-mark { width: 20px; height: 20px; flex-shrink: 0; color: #ff5900; display: block; }
     .head .name { font-weight: 600; font-size: 16px; color: var(--w-ink); white-space: nowrap; }
     /* What Tracely reads the writing as (genreTitle): neutral, never a finding's colour. */
+    /* The citations switch beside the name: its word and the switch, one button. */
+    .head-cite {
+      flex-shrink: 0; display: inline-flex; align-items: center; gap: 7px; height: 28px; padding: 0 5px 0 10px;
+      border: none; border-radius: 999px; background: var(--w-fill); color: var(--w-ink);
+      font: inherit; font-size: 12.5px; font-weight: 500; cursor: pointer; transition: background .15s ease;
+    }
+    .head-cite:hover { background: var(--w-fill-hover); }
+    .head-cite:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    /* While it is off: one line under the tabs, with Turn on. */
+    .cite-off { flex-shrink: 0; display: flex; align-items: center; gap: 12px; padding: 10px 14px 10px 20px; background: var(--w-soft); border-bottom: 1px solid var(--w-line); font-size: 12px; line-height: 1.4; color: var(--w-sub); }
+    .cite-off span { flex: 1; min-width: 0; }
+    .cite-off-on { flex-shrink: 0; border: none; background: none; padding: 4px 2px; font: inherit; font-size: 12px; font-weight: 600; color: var(--w-ink); cursor: pointer; }
+    .cite-off-on:hover { text-decoration: underline; }
     .head .kind { min-width: 0; padding: 3px 8px; border-radius: 999px; background: var(--chip-wash); color: var(--chip-ink); font-size: 12px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     /* The tabs: the count, the filter and the legend in one row (panelHeadHtml). */
     .tabs { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 20px 14px; border-bottom: 1px solid var(--w-line); flex-shrink: 0; }
@@ -6705,6 +6855,7 @@
   // TEST ANCHOR (server/test/ext-*) — do not rename or re-indent the next line.
   function docsMode() {
     const DOC_ID = harness ? "harness" : (location.pathname.match(/\/document\/(?:u\/\d+\/)?d\/([^/]+)/)?.[1] ?? null);
+    citeDocKey = DOC_ID; // the citations switch is this Doc's
     if (!DOC_ID) return;
     // Settings → Documents: this Doc's own settings, and whether Tracely is quiet here — paused everywhere, or never checking this Doc.
     const docOff = () => docPref(DOC_ID).never;
@@ -13337,7 +13488,7 @@
     }
     function fixRowHtml(it, i) {
       const flag = it.verdict ? VERDICT_LABEL[it.verdict] : TIP_LABEL[it.kind] ?? "Note";
-      const dot = it.verdict ? `d-${it.verdict === "false" ? "false" : it.verdict === "questionable" ? "quest" : it.verdict === "needs_citation" || it.verdict === "wrong_source" ? "cite" : "inco"}` : tipDot({ kind: it.kind });
+      const dot = it.verdict ? `d-${it.verdict === "false" ? "false" : it.verdict === "questionable" || it.verdict === "needs_citation" ? "quest" : it.verdict === "wrong_source" ? "cite" : "inco"}` : tipDot({ kind: it.kind });
       const state = { waiting: FIX_COPY.waiting, searching: it.act === "list" ? "Looking up the cited works…" : FIX_COPY.searching, working: FIX_COPY.working, applying: FIX_COPY.applying, applied: FIX_COPY.applied, skipped: FIX_COPY.skipped, failed: it.why }[it.status] ?? "";
       const busy = ["waiting", "searching", "working", "applying"].includes(it.status);
       const src = it.src ? `<div class="fx-src">${faviconUrl(it.src.url) ? `<img src="${esc(faviconUrl(it.src.url))}" alt="" referrerpolicy="no-referrer" />` : ""}<span>${esc(it.src.title)}</span></div>` : "";
@@ -14074,7 +14225,7 @@
           : (FEATURES.offTopic || FEATURES.refList || FEATURES.quoteTips || FEATURES.essayFeedback) && isArgumentGenre(docGenre)
             ? citationTipsHtml([...citeTips, ...refTips], copiedTipId) + essayFeedbackHtml([...essayNotes, ...offTopic], review.inflight && review.kind === "essay", copiedTipId, review.kind === "essay" ? resolvedNotes(review.seen, essayNotes, docText) : [])
             : "");
-        const evidenceHtml = FEATURES.evidenceHints && genreWantsList(docGenre)
+        const evidenceHtml = FEATURES.evidenceHints && genreWantsList(docGenre) && (typeof citationsOn !== "function" || citationsOn()) // an "add a source" prompt: off with citations
           ? evidenceSectionHtml(evidenceCandidates(segments, cache, dismissed), showEvidence, sourcesFor, (seg) => sourcesMap.has(seg.hash), !canRecommend())
           : "";
         // Looked-up sentences that check out and cite nothing: their sources, offered folded (never a flag).
@@ -14117,6 +14268,7 @@
         ${panelHtml}
         ${readyPingHtml()}${typeof fixPingHtml === "function" ? fixPingHtml() : "" /* (absent from server/test's slices of render) */}
         ${typeof signInNoteHtml === "function" ? signInNoteHtml(expanded ? 0 : issues.length) : ""}
+        ${expanded || typeof citePeekHtml !== "function" ? "" : citePeekHtml()}
         ${launcherHtml(countCls, countTxt, issues.length ? `Tracely — ${issues.length} flagged` : "Tracely")}
       `;
       // "Find the cited work" and a note's "Find a source", added to the cards now they exist.
@@ -14380,6 +14532,7 @@
   // TEST ANCHOR (server/test/ext-*) — do not rename or re-indent the next line.
   function fieldMode() {
     const SITE_KEY = "tracely.site.enabled";
+    citeDocKey = `site:${location.hostname}`; // the citations switch is this site's
     const SETTINGS_KEY = "tracely.widget.settings";
     const DISMISS_KEY = "tracely.widget.dismissed.field"; // localStorage is origin-scoped → per-site
     // Verdicts, so a reload does not ask the model again: a second answer can
@@ -14454,6 +14607,7 @@
       if (fieldText) { readFieldKind(); settings.citationStyle = citeStyleFor(fieldText, "", docKind); }
       refilterSources(sourcesMap);
       render();
+      scheduleMarks(); // the citations switch, or Settings, changed what is underlined
     });
     panelTogglers.add(() => { if (!tracked) return; expanded = !expanded; render(); });
     let segments = [];
@@ -15692,7 +15846,7 @@
           : (FEATURES.offTopic || FEATURES.refList || FEATURES.quoteTips || FEATURES.essayFeedback) && isArgumentGenre(docGenre)
             ? citationTipsHtml([...citeTips, ...refTips], copiedTipId) + essayFeedbackHtml([...essayNotes, ...offTopic], review.inflight && review.kind === "essay", copiedTipId, review.kind === "essay" ? resolvedNotes(review.seen, essayNotes, fieldText) : [])
             : "");
-        const evidenceHtml = FEATURES.evidenceHints && genreWantsList(docGenre)
+        const evidenceHtml = FEATURES.evidenceHints && genreWantsList(docGenre) && (typeof citationsOn !== "function" || citationsOn()) // an "add a source" prompt: off with citations
           ? evidenceSectionHtml(evidenceCandidates(segments, cache, dismissed), showEvidence, sourcesFor, (seg) => sourcesMap.has(seg.hash), !canRecommend())
           : "";
         // Looked-up sentences that check out and cite nothing: their sources, offered folded (never a flag).
@@ -15732,6 +15886,7 @@
       root.innerHTML = `
         ${panelHtml}
         ${typeof signInNoteHtml === "function" ? signInNoteHtml(expanded || quiet ? 0 : issues.length) : ""}
+        ${quiet || expanded || typeof citePeekHtml !== "function" ? "" : citePeekHtml()}
         ${quiet
           ? `<div class="pill quiet" id="pill">${PILL_MARK}Tracely is off here</div>`
           : launcherHtml(countCls, countTxt, issues.length ? `Tracely — ${issues.length} flagged` : "Tracely")}

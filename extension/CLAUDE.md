@@ -506,6 +506,9 @@ quiet cite button) for a claim that checks out but cites nothing. The
     (`couldCiteItems`, `couldCiteSectionHtml`), with the mode's own Cite in
     doc and Copy cite, and Show me where (2.21.89). Neutral, never a finding
     colour, never underlined; hidden when Citation issues are off.
+    **Since 2.21.91 this is the citations switch's** (below): with the
+    switch on, such a claim stays a blue "Needs a citation" card and
+    underline, and the folded section is gone.
   - **A read source says otherwise:** "False claim" (`refuted`, red), whose
     explanation is what that source says (`LOOKUP_COPY.refuted`). It keeps
     the check's fix, and its sources show as "Sources that disagree"
@@ -547,6 +550,69 @@ Not covered: a signed-out writer is never looked up (`needsSignIn`), so
 their "Needs evidence" claims are simply not flagged. Not checked in a
 browser: the mock server's search always returns a source it couldn't open
 (an "unread" outcome, no flag). Tests: `server/test/ext-lookup-first.test.js`.
+
+## Each document's own citations switch
+
+Since 2.21.91. Owner, 2026-12-14: "Some literature needs citations, others
+do not. Example, if I only write Lamine Yamal is 19 years old, that should not
+need a citation … it's hard for Tracely to tell. Please add a toggle next to
+the Tracely logo when you open the widget, and also when you hover over the
+widget on the bottom without clicking it, have something extend out of it
+with a subtle animation where you turn or turn off whether Tracely should
+find citations. And make it clear to the user what this toggle does." Before
+it, he found that only false facts were underlined: the true, uncited claims
+sat at the panel's foot, where new users never look ("They'll just think that
+it's Tracely not working because nothing's getting underlined"). His answers:
+on or off only, no guessing; per document; on by default; off still checks
+the facts; on underlines a true but uncited fact **in blue**.
+
+- **The switch** (`citationsOn`, after `kindShown`). Each Doc by its id,
+  each text box by its site (`citeDocKey`, set by each mode), kept in
+  `docPrefs[key].cite` (`setCitationsOn` → `setDocPref`, so every mode's
+  settings listener redraws). A document with no choice of its own follows
+  Settings → Checking → Citation issues (`showCitations`, on).
+  `FEATURES.citationsSwitch` switches the whole of it.
+- **On** (`citesAsked`):
+  - a "Needs evidence" or "Needs a citation" claim is drawn blue as soon as
+    it is checked, signed out too (`lookupHides` is false), and is still
+    looked up;
+  - a source backs it and it cites nothing: it becomes "Needs a citation"
+    (`lookedUp`, `LOOKUP_COPY.backedUncited`, no rewrite), still blue, and
+    its card lists that source with Cite in doc. Citing it ends the line
+    (`hasCitationMark` in `flagShown`). A claim backed before 2.21.91 is read
+    again once (`CLASSIFY_GEN` 2, `classifyFinding`);
+  - a source says otherwise, or nothing backs it: red, as before;
+  - the unnamed-source note ("vague") shows again (`tipKindShown`);
+  - "Sources you could cite" is gone (`couldCiteItems` returns nothing):
+    those sentences are the list's own cards.
+- **Off:** no "Needs a citation" (not even looked up), no Wrong source cited,
+  no citation notes or Works Cited checks (`kindShown`, `tipKindsOn`), no
+  evidence recommendations. A "Needs evidence" claim still waits for its
+  lookup, so a false or unsupported one is still red and a true one shows
+  nothing.
+- **Either way** the kinds of writing that never cite (`GENRE_OWN`, a DBQ's
+  outside evidence, the quiet kinds) stay as they were. He wasn't asked
+  whether On should overrule them; that is the open question.
+- **Colour:** "Needs a citation" is blue (`MARK_COLORS`, `VERDICT_WASH`,
+  `VERDICT_TEXT`, `MARK_ICON`) and counts under Evidence (`verdictCat`,
+  `TALLY`). Wrong source cited and the citation notes stay amber, under
+  Citations. The desktop still draws a missing citation amber.
+- **Where it is** (the widget chrome, beside `launcherHtml`):
+  - **The header,** beside the name: "Citations" and its switch, one button
+    (`citeHeadHtml`), what it does on hover, and while it is off a line under
+    the tabs with Turn on (`citeOffStripHtml`).
+  - **The launcher's shelf** (`citePeekHtml`, `wireCitePeek`): with the panel
+    closed, a rest of `CITE_PEEK_OPEN_MS` (250) on the launcher slides out a
+    card to its left (right, with the launcher on the left): "Ask for
+    citations", one line on what on or off does, and the switch. The whole
+    card is the switch. It goes `CITE_PEEK_HIDE_MS` (400) after the pointer
+    leaves both; the gap between them counts as on it. Keyboard focus brings
+    it out. Its state (`citePeek`) survives every redraw, so it never plays
+    its slide twice. Reduced motion: a fade only.
+  - Its colours are the panel's ink and control grey, never a finding's.
+    Switching needs no sign-in.
+
+Not checked in real Docs. Tests: `server/test/ext-citations-switch.test.js`.
 
 ## "Needs evidence" is searched first
 
@@ -877,7 +943,8 @@ answered for: a second answer is a different answer. Tests:
 The verdict vocabulary is the desktop's (`docs/design-file.md`, "UI
 decisions"): red `#d93636` wrong or incoherent, orange `#ff5900`
 questionable, amber `#ffb800` missing citation, a faint grey still checking —
-and never colour alone. Since 2.21.34 every line is one solid line (owner,
+and never colour alone. (Since 2.21.91 a missing citation is blue, with
+needs evidence: "Each document's own citations switch", above.) Since 2.21.34 every line is one solid line (owner,
 2026-10-09: "make them all solid and straight line"). The kind is named in
 words on the underline's card, and shown as an icon in the panel's header
 tabs, which are its legend since 2.21.54. Colour only ever means a finding.

@@ -38,13 +38,14 @@ const byN = (n) => CITATION_KEY.find((x) => x.n === n).text;
 test("wrong_source: amber, a citation issue, titled \"Wrong source cited\", drawn in an essay and never in a quiet kind", () => {
   assert.ok(X.ISSUE_VERDICTS.includes("wrong_source"));
   assert.equal(X.VERDICT_LABEL.wrong_source, "Wrong source cited");
-  assert.equal(X.MARK_COLORS.wrong_source, X.MARK_COLORS.needs_citation, "amber, the citation colour");
-  assert.equal(X.VERDICT_WASH.wrong_source, X.VERDICT_WASH.needs_citation);
-  assert.equal(X.VERDICT_TEXT.wrong_source, X.VERDICT_TEXT.needs_citation);
+  assert.equal(X.MARK_COLORS.wrong_source, "#ffb800", "amber, the citation colour");
+  assert.equal(X.MARK_COLORS.wrong_source, X.MARK_COLORS.cite_tip, "the citation notes' colour");
+  assert.equal(X.VERDICT_WASH.wrong_source, "#fff4d6");
+  assert.equal(X.VERDICT_TEXT.wrong_source, "#a67500");
   assert.equal(X.MARK_PATTERN.wrong_source, "solid");
   assert.equal(X.MARK_ICON.wrong_source, "cite");
   assert.equal(X.verdictCat("wrong_source"), "cite", "under the Citations tab");
-  assert.match(SRC, /function verdictKind\(v\) \{\s*return [^;]*v === "needs_citation" \|\| v === "wrong_source" \? "cite"/, "its dot is the citation dot");
+  assert.match(SRC, /function verdictKind\(v\) \{\s*return [^;]*v === "wrong_source" \? "cite"/, "its dot is the citation dot");
   assert.match(SRC, /const STORED_VERDICTS = new Set\(\[[^\]]*"wrong_source"/, "kept with the doc like the rest");
   const f = { verdict: "wrong_source", explanation: "NASA does not publish PISA results; the OECD does." };
   assert.equal(X.flagShown(f, {}, "prose", byN(8)), true);

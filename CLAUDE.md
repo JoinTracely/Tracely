@@ -149,6 +149,10 @@ mirrored in `server/shared/marks.js`): red `#d93636` wrong or invented;
 blue `#2563eb` needs evidence — thin, missing or an unverified figure (owner,
 2026-10-13; it was orange `#ff5900`, which is now only the brand accent);
 amber `#ffb800` add or fix the attribution; grey `#9a9ba1` still checking.
+In the extension a claim with no citation ("Needs a citation") is blue since
+2.21.91 (owner, 2026-12-14), and each document has its own citations switch;
+the desktop still draws it amber (`extension/CLAUDE.md`, "Each document's
+own citations switch").
 No writing tips in either client (owner, 2026-10-13): no grammar, style,
 off-topic or essay-review notes, so no colour for them; a fix replaces one
 sentence with one sentence, accepted one at a time

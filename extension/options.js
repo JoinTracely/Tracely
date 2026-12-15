@@ -742,6 +742,7 @@ $("clearChecks").addEventListener("click", () => {
 /* ── Help ──────────────────────────────────────────────────────────────── */
 // What changed lately, in the words the testers' notes used (newest first).
 const WHATS_NEW = [
+  ["2.21.91", "Each document has its own Citations switch: in the panel's header, and on a shelf that slides out when you rest the pointer on the Tracely button. On, facts and figures you haven't cited are underlined in blue, with a source you can cite in one press. Off, Tracely only checks that your facts are right."],
   ["2.21.90", "A paper that cites its sources and lists them in References or Works Cited is no longer mistaken for a news article, so its citations are checked."],
   ["2.21.89", "Sentences listed under Sources you could cite now have Show me where, which takes you to the sentence in your document. They check out, so they aren't underlined."],
   ["2.21.88", "Cite in doc now puts the reference into your Works Cited itself, in the same press as the citation. It only asks you to paste it when Google Docs won't take it."],
