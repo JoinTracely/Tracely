@@ -1504,7 +1504,12 @@ way. Now (`citePlan`, "the entry's ways in"):
 - **The preview** draws the entry as a line the list gains (`previewPlan`,
   the step's `lines`), never as an edit of the line it goes after.
 
-Not checked in real Docs: the stand-in fakes the hook, so the hook's part is
+Checked on the Docs stand-in, with its page hook refusing the end and the
+in-order insert as the tester's Doc did: Replace citation on "(CDC)" put the
+new citation in and its entry after the list's last line, with one press;
+main said "paste its reference into Works Cited" and added nothing. With
+the third way refused too, the branch hands the entry over as main did. Not
+checked in real Docs: the stand-in fakes the hook, so the hook's part is
 covered by its tests on the fake Docs (`ext-docs-edit.test.js`). Tests:
 `server/test/ext-entry-in.test.js`, `server/test/ext-docs-edit.test.js`.
 
