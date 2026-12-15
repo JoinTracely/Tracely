@@ -1565,8 +1565,14 @@ Citation), each a real list; no kind of writing and no citation note changed.
 Three documents' style changed: two headed "Reference" now read APA, and an
 annotated bibliography whose only APA citations were in its own list now
 names none. Before `refHeadStyle` left "Annotated Bibliography" out, it made
-an APA document read as Chicago. Not checked in a browser: the change is in
-what the text is read as, and the tests cover the plan Cite in doc sends.
+an APA document read as Chicago.
+
+Checked on the Docs stand-in with its list headed "Work Cited:". Main said
+"No Works Cited: You cite (Dunster et al., 2018), but there is no Works
+Cited", though Dunster is listed, and its Add Works Cited would start a
+second list. The branch found the list, and its (CDC) card read "Not in your
+Work Cited". Not checked in real Docs. The tests cover the plan Cite in doc
+sends: the entry goes under "Work Cited:", with no second heading.
 Tests: `server/test/ext-ref-headings.test.js`.
 
 ## Works Cited when the writing needs one
