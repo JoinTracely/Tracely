@@ -742,6 +742,7 @@ $("clearChecks").addEventListener("click", () => {
 /* ── Help ──────────────────────────────────────────────────────────────── */
 // What changed lately, in the words the testers' notes used (newest first).
 const WHATS_NEW = [
+  ["2.21.89", "Sentences listed under Sources you could cite now have Show me where, which takes you to the sentence in your document. They check out, so they aren't underlined."],
   ["2.21.88", "Cite in doc now puts the reference into your Works Cited itself, in the same press as the citation. It only asks you to paste it when Google Docs won't take it."],
   ["2.21.87", "A citation that names only its source, like (CDC), now counts as cited. A citation your Works Cited doesn't list is underlined, with a button to add its entry, and Tracely tells you when your writing mixes two citation styles and which one to use."],
   ["2.21.86", "After a fix or a citation, no leftover underline sits on part of the sentence, and Tracely no longer flags its own fix. Cite in doc joins a citation already at the end of the sentence instead of adding a second one, and always says what happened. A card is now tall enough to show everything without scrolling. The icons beside lines in the left margin are gone."],
