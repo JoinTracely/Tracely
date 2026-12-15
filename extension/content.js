@@ -1111,77 +1111,21 @@
      not traced by name. A "[1]" is kept: it is how IEEE cites. MLA's "---."
      for the same author again is not a marker (no space after the first dash). */
   const LIST_MARK = /^(?:[*•●○◦▪■□▫·‣⁃–—-]|\(?\d{1,3}[.)])\s+/u;
-  /* Every way a writer heads a reference list (2.21.90). Owner, 2026-12-15:
-     an essay ended "Work Cited:", which was not one of the three headings
-     read (Works Cited, References, Bibliography), so Tracely saw no list and
-     Cite in doc would have started a second one under it; "theres definitely
-     a lot of ways to write works cited, add all of them". A line that is only
-     one of these, in any case, with a colon, full stop or dash after it, or
-     with its style beside it ("Works Cited (MLA)", "APA References"):
-     - MLA's: Works Cited, Work Cited, Work's Cited, WorksCited, Works-Cited,
-       Works Cite, Works Sited, Works Citied, each perhaps with Page, List or
-       Section after it, or "and Consulted"; Cited Works; Works Consulted;
-       Works Referenced.
-     - APA's: References, Reference, with Cited, List, Page, Section or Used;
-       List of References; Literature Cited.
-     - Chicago's: Bibliography, Bibliographies, Selected or Annotated
-       Bibliography.
-     - Any style's: Sources, Source, with Cited, Used, Consulted, List or Page;
-       List of Sources; Citations, Citation, with Used, List or Page; Sources
-       and Citations; Resources.
-     Never a list of works cited: Notes, Endnotes, Footnotes, Further Reading.
-     The kinds of writing read the same list (`REF_LIST_HEAD`). */
-  const REF_HEAD_WORDS = [
-    "(?:works?|work['’]s|works['’])[ -]?(?:cited|citied|cites?|sited)(?: and consulted)?(?: (?:page|list|section))?",
-    "cited works", "works? (?:consulted|referenced)",
-    "references?(?: (?:cited|list|page|section|used))?", "list of references", "literature cited",
-    "(?:selected |select |annotated )?bibliograph(?:y|ies)",
-    "sources?(?: (?:cited|used|consulted|list|page))?", "list of sources",
-    "citations?(?: (?:used|list|page))?", "sources and citations", "citations and sources", "resources",
-  ].join("|");
-  const REF_STYLE_TAG = "(?:mla|apa|chicago)";
-  // The heading's own words are group 1: never the style beside them or the stop after them.
-  const REF_HEAD_LINE = new RegExp(`^[^\\S\\n]*(?:${REF_STYLE_TAG}[^\\S\\n]+)?(${REF_HEAD_WORDS})(?:[^\\S\\n]*[-–—:]?[^\\S\\n]*\\(?${REF_STYLE_TAG}\\)?)?[^\\S\\n]*[:.\\-–—]?[^\\S\\n]*$`, "i");
-  // Which style a heading names: MLA's, APA's or Chicago's words, or the style written beside them; null for "Sources", "Literature Cited" or "Annotated Bibliography".
-  function refHeadStyle(heading, line = "") {
-    const tag = String(line).match(/\b(mla|apa|chicago)\b/i);
-    if (tag) return tag[1].toLowerCase();
-    const h = String(heading ?? "").toLowerCase();
-    if (/^(?:works?|work['’]s|works['’])[ -]?(?:cited|citied|cites?|sited)|^cited works|^works? (?:consulted|referenced)/.test(h)) return "mla";
-    if (/^reference|^list of references/.test(h)) return "apa";
-    // An annotated bibliography, and Literature Cited (CSE), come in any style: they name none.
-    if (/bibliograph/.test(h) && !/annotated/.test(h)) return "chicago";
-    return null;
-  }
-  // A list's name as the writer wrote it, for "isn't in your Work Cited": their own case, else each word capitalised.
-  function refListTitle(heading) {
-    const h = String(heading ?? "").trim();
-    return /\p{Lu}/u.test(h) ? h : h.replace(/(^|[\s-])(\p{Ll})/gu, (_, a, c) => a + c.toUpperCase()).replace(/ (Of|And) /g, (w) => w.toLowerCase());
-  }
   function worksCitedBlock(text) {
-    // A page break or a non-breaking space beside the heading is still the heading. The last heading is the list.
-    text = String(text ?? "");
-    let last = null;
-    for (let at = 0; ;) {
-      const nl = text.indexOf("\n", at);
-      const end = nl < 0 ? text.length : nl;
-      if (end - at <= 60) { // a heading is short; this skips every paragraph
-        const m = REF_HEAD_LINE.exec(text.slice(at, end));
-        if (m) last = { at, end, words: m[1], line: text.slice(at, end) };
-      }
-      if (nl < 0) break;
-      at = nl + 1;
-    }
+    // A page break or a non-breaking space beside the heading is still the heading.
+    const re = /(?:^|\n)[^\S\n]*(works cited|references|bibliography)[^\S\n]*:?[^\S\n]*(?=\n|$)/gi;
+    let m, last = null;
+    while ((m = re.exec(text))) last = m;
     if (!last) return null;
-    const headStart = last.at;
-    const bodyStart = last.end;
+    const headStart = last.index + (last[0].startsWith("\n") ? 1 : 0);
+    const bodyStart = last.index + last[0].length;
     let numbered = 0;
     const entries = text.slice(bodyStart).split("\n").map((l) => {
       const line = l.trim(), mark = line.match(LIST_MARK);
       if (mark && /\d/.test(mark[0])) numbered++;
       return mark ? line.slice(mark[0].length).trim() : line;
     }).filter(Boolean);
-    return { heading: last.words, style: refHeadStyle(last.words, last.line), headStart, end: text.length, entries, numbered };
+    return { heading: last[1], headStart, end: text.length, entries, numbered };
   }
 
   // ── source credibility ──
@@ -2143,7 +2087,7 @@
     // Essays and papers, by what they do.
     const listed = worksCitedBlock(raw);
     const noted = (raw.match(/[.!?,;”"’)][¹²³⁴⁵⁶⁷⁸⁹⁰]+|\[\d{1,3}\]/g) ?? []).length;
-    if ((essay === "informative" || essay === "essay") && ((listed && listed.entries.length >= 4 && (raw.slice(0, listed.headStart).match(WORK_CITE) ?? []).length >= 4) || (noted >= 5 && (/^(?:notes|endnotes)\s*:?$/im.test(raw) || Boolean(listed))))) add("research", 5);
+    if ((essay === "informative" || essay === "essay") && ((listed && listed.entries.length >= 4 && (raw.slice(0, listed.headStart).match(WORK_CITE) ?? []).length >= 4) || (noted >= 5 && /^(?:notes|endnotes|bibliography|works cited|references)\s*:?$/im.test(raw)))) add("research", 5);
     const paper = essayKind(raw, lines);
     if (paper !== "prose") add(paper, paper === "research" && lines.some((l) => /^(?:abstract|methods?|methodology|participants)\s*:?$/i.test(l.replace(/^(?:\d+|[IVX]+)[.)]?\s+/, ""))) ? 6.5 : 5);
     if (looksLikeLitReview(raw, words)) add("litreview", 5.5);
@@ -2626,7 +2570,7 @@
     return [...names.values()].filter((c) => c >= 3).length >= 2;
   }
   // A reference list and nothing else: never "cited nowhere" (there is no essay to cite them in).
-  const REF_LIST_HEAD = REF_HEAD_LINE; // every heading the reference list is read by (2.21.90)
+  const REF_LIST_HEAD = /^(?:works cited|works consulted|references|reference list|bibliography|sources(?: cited)?|citations|literature cited)\s*:?$/i;
   function looksLikeRefList(lines) {
     let body = lines;
     const h = lines.findIndex((l) => REF_LIST_HEAD.test(l));
@@ -2977,8 +2921,8 @@
       + count(/\b[\p{Lu}][\p{L}'’-]+(?: et al\.)? \((?:1[5-9]|20)\d\d[a-z]?\)/gu);
     let mla = count(/\([\p{Lu}][\p{L}'’-]+(?: (?:and|&) [\p{Lu}][\p{L}'’-]+| et al\.)? (?!(?:1[5-9]|20)\d\d\b)\d{1,4}(?:[-–]\d{1,4})?\)/gu);
     let chicago = count(/\([\p{Lu}][\p{L}'’-]+(?: et al\.)? (?:1[5-9]|20)\d\d(?:, \d{1,4}(?:[-–]\d+)?)?\)/gu) + count(/[.!?,]["”’]?[¹²³⁴⁵⁶⁷⁸⁹]/g);
-    // The heading's style counts (refHeadStyle): "Work Cited" is MLA's as much as "Works Cited" (2.21.90).
-    if (wc?.style === "mla") mla += 3; else if (wc?.style === "apa") apa += 3; else if (wc?.style === "chicago") chicago += 3;
+    const head = wc?.heading.toLowerCase();
+    if (head === "works cited") mla += 3; else if (head === "references") apa += 3; else if (head === "bibliography") chicago += 3;
     const best = Math.max(apa, mla, chicago);
     if (best < 2) return null;
     const tops = [["apa", apa], ["mla", mla], ["chicago", chicago]].filter(([, k]) => k === best);
@@ -3536,7 +3480,7 @@
     if (!wc) return [];
     const body = t.slice(0, wc.headStart);
     if (/\[\d+\]|[.!?]["”’]?[¹²³⁴⁵⁶⁷⁸⁹]/.test(body)) return []; // cited by number: not traced by name
-    const list = refListTitle(wc.heading);
+    const list = wc.heading.replace(/\b\w/g, (ch) => ch.toUpperCase());
     const out = [];
     for (const para of body.split(/\n+/)) {
       for (const [a, b] of splitLineSentences(para)) {
@@ -11855,7 +11799,7 @@
         steps.push({ action: "appendLine", line: entryLine });
       } else if (way === "after") steps.push(afterStep);
       else if (way === "mouse") steps.push({ ...afterStep, soft: true, freshHint: () => revealLine(after) });
-      const listName = list ? refListTitle(list.heading) : heading;
+      const listName = list ? list.heading.replace(/\b\w/g, (c) => c.toUpperCase()) : heading;
       // If Docs refuses the in-order insert for real: the same group, the entry by the next way that passed its dry run.
       const retryStep = fallback === "after" ? afterStep : fallback === "append" ? { action: "appendLine", line: entryLine } : null;
       return {
@@ -12202,7 +12146,7 @@
       const heads = new Set([...Object.values(REF_HEADINGS), "Bibliography"].map((h) => h.toLowerCase()));
       const head = lines.find((l) => heads.has(l.line.trim().replace(/:$/, "").toLowerCase())) ?? null;
       const list = head ? null : worksCitedBlock(String(text ?? ""))?.heading ?? null;
-      const name = head ? head.line.trim().replace(/:$/, "") : list ? refListTitle(list) : null;
+      const name = head ? head.line.trim().replace(/:$/, "") : list ? list.replace(/\b\w/g, (c) => c.toUpperCase()) : null;
       const rest = lines.filter((l) => l !== head);
       if (head && !rest.length) return [{ label: "Also adds the heading", text: name }];
       return rest.map((l) => ({ label: head ? `Also starts ${name} with` : name ? `Also adds to ${name}` : "Also adds at the end", text: l.line }));
