@@ -1148,21 +1148,77 @@
      not traced by name. A "[1]" is kept: it is how IEEE cites. MLA's "---."
      for the same author again is not a marker (no space after the first dash). */
   const LIST_MARK = /^(?:[*•●○◦▪■□▫·‣⁃–—-]|\(?\d{1,3}[.)])\s+/u;
+  /* Every way a writer heads a reference list (2.21.90). Owner, 2026-12-15:
+     an essay ended "Work Cited:", which was not one of the three headings
+     read (Works Cited, References, Bibliography), so Tracely saw no list and
+     Cite in doc would have started a second one under it; "theres definitely
+     a lot of ways to write works cited, add all of them". A line that is only
+     one of these, in any case, with a colon, full stop or dash after it, or
+     with its style beside it ("Works Cited (MLA)", "APA References"):
+     - MLA's: Works Cited, Work Cited, Work's Cited, WorksCited, Works-Cited,
+       Works Cite, Works Sited, Works Citied, each perhaps with Page, List or
+       Section after it, or "and Consulted"; Cited Works; Works Consulted;
+       Works Referenced.
+     - APA's: References, Reference, with Cited, List, Page, Section or Used;
+       List of References; Literature Cited.
+     - Chicago's: Bibliography, Bibliographies, Selected or Annotated
+       Bibliography.
+     - Any style's: Sources, Source, with Cited, Used, Consulted, List or Page;
+       List of Sources; Citations, Citation, with Used, List or Page; Sources
+       and Citations; Resources.
+     Never a list of works cited: Notes, Endnotes, Footnotes, Further Reading.
+     The kinds of writing read the same list (`REF_LIST_HEAD`). */
+  const REF_HEAD_WORDS = [
+    "(?:works?|work['’]s|works['’])[ -]?(?:cited|citied|cites?|sited)(?: and consulted)?(?: (?:page|list|section))?",
+    "cited works", "works? (?:consulted|referenced)",
+    "references?(?: (?:cited|list|page|section|used))?", "list of references", "literature cited",
+    "(?:selected |select |annotated )?bibliograph(?:y|ies)",
+    "sources?(?: (?:cited|used|consulted|list|page))?", "list of sources",
+    "citations?(?: (?:used|list|page))?", "sources and citations", "citations and sources", "resources",
+  ].join("|");
+  const REF_STYLE_TAG = "(?:mla|apa|chicago)";
+  // The heading's own words are group 1: never the style beside them or the stop after them.
+  const REF_HEAD_LINE = new RegExp(`^[^\\S\\n]*(?:${REF_STYLE_TAG}[^\\S\\n]+)?(${REF_HEAD_WORDS})(?:[^\\S\\n]*[-–—:]?[^\\S\\n]*\\(?${REF_STYLE_TAG}\\)?)?[^\\S\\n]*[:.\\-–—]?[^\\S\\n]*$`, "i");
+  // Which style a heading names: MLA's, APA's or Chicago's words, or the style written beside them; null for "Sources", "Literature Cited" or "Annotated Bibliography".
+  function refHeadStyle(heading, line = "") {
+    const tag = String(line).match(/\b(mla|apa|chicago)\b/i);
+    if (tag) return tag[1].toLowerCase();
+    const h = String(heading ?? "").toLowerCase();
+    if (/^(?:works?|work['’]s|works['’])[ -]?(?:cited|citied|cites?|sited)|^cited works|^works? (?:consulted|referenced)/.test(h)) return "mla";
+    if (/^reference|^list of references/.test(h)) return "apa";
+    // An annotated bibliography, and Literature Cited (CSE), come in any style: they name none.
+    if (/bibliograph/.test(h) && !/annotated/.test(h)) return "chicago";
+    return null;
+  }
+  // A list's name as the writer wrote it, for "isn't in your Work Cited": their own case, else each word capitalised.
+  function refListTitle(heading) {
+    const h = String(heading ?? "").trim();
+    return /\p{Lu}/u.test(h) ? h : h.replace(/(^|[\s-])(\p{Ll})/gu, (_, a, c) => a + c.toUpperCase()).replace(/ (Of|And) /g, (w) => w.toLowerCase());
+  }
   function worksCitedBlock(text) {
-    // A page break or a non-breaking space beside the heading is still the heading.
-    const re = /(?:^|\n)[^\S\n]*(works cited|references|bibliography)[^\S\n]*:?[^\S\n]*(?=\n|$)/gi;
-    let m, last = null;
-    while ((m = re.exec(text))) last = m;
+    // A page break or a non-breaking space beside the heading is still the heading. The last heading is the list.
+    text = String(text ?? "");
+    let last = null;
+    for (let at = 0; ;) {
+      const nl = text.indexOf("\n", at);
+      const end = nl < 0 ? text.length : nl;
+      if (end - at <= 60) { // a heading is short; this skips every paragraph
+        const m = REF_HEAD_LINE.exec(text.slice(at, end));
+        if (m) last = { at, end, words: m[1], line: text.slice(at, end) };
+      }
+      if (nl < 0) break;
+      at = nl + 1;
+    }
     if (!last) return null;
-    const headStart = last.index + (last[0].startsWith("\n") ? 1 : 0);
-    const bodyStart = last.index + last[0].length;
+    const headStart = last.at;
+    const bodyStart = last.end;
     let numbered = 0;
     const entries = text.slice(bodyStart).split("\n").map((l) => {
       const line = l.trim(), mark = line.match(LIST_MARK);
       if (mark && /\d/.test(mark[0])) numbered++;
       return mark ? line.slice(mark[0].length).trim() : line;
     }).filter(Boolean);
-    return { heading: last[1], headStart, end: text.length, entries, numbered };
+    return { heading: last.words, style: refHeadStyle(last.words, last.line), headStart, end: text.length, entries, numbered };
   }
 
   // ── source credibility ──
@@ -2130,7 +2186,7 @@
     if (!drafted && looksLikeNotes(own)) add("notes", 6);
     // Essays and papers, by what they do.
     const noted = (raw.match(/[.!?,;”"’)][¹²³⁴⁵⁶⁷⁸⁹⁰]+|\[\d{1,3}\]/g) ?? []).length;
-    if ((essay === "informative" || essay === "essay") && ((listed && listed.entries.length >= 4 && listCites >= 4) ||(noted >= 5 && /^(?:notes|endnotes|bibliography|works cited|references)\s*:?$/im.test(raw)))) add("research", 5);
+    if ((essay === "informative" || essay === "essay") && ((listed && listed.entries.length >= 4 && listCites >= 4) || (noted >= 5 && (/^(?:notes|endnotes)\s*:?$/im.test(raw) || Boolean(listed))))) add("research", 5);
     const paper = essayKind(raw, lines);
     if (paper !== "prose") add(paper, paper === "research" && lines.some((l) => /^(?:abstract|methods?|methodology|participants)\s*:?$/i.test(l.replace(/^(?:\d+|[IVX]+)[.)]?\s+/, ""))) ? 6.5 : 5);
     if (looksLikeLitReview(raw, words)) add("litreview", 5.5);
@@ -2613,7 +2669,7 @@
     return [...names.values()].filter((c) => c >= 3).length >= 2;
   }
   // A reference list and nothing else: never "cited nowhere" (there is no essay to cite them in).
-  const REF_LIST_HEAD = /^(?:works cited|works consulted|references|reference list|bibliography|sources(?: cited)?|citations|literature cited)\s*:?$/i;
+  const REF_LIST_HEAD = REF_HEAD_LINE; // every heading the reference list is read by (2.21.90)
   function looksLikeRefList(lines) {
     let body = lines;
     const h = lines.findIndex((l) => REF_LIST_HEAD.test(l));
@@ -2964,8 +3020,8 @@
       + count(/\b[\p{Lu}][\p{L}'’-]+(?: et al\.)? \((?:1[5-9]|20)\d\d[a-z]?\)/gu);
     let mla = count(/\([\p{Lu}][\p{L}'’-]+(?: (?:and|&) [\p{Lu}][\p{L}'’-]+| et al\.)? (?!(?:1[5-9]|20)\d\d\b)\d{1,4}(?:[-–]\d{1,4})?\)/gu);
     let chicago = count(/\([\p{Lu}][\p{L}'’-]+(?: et al\.)? (?:1[5-9]|20)\d\d(?:, \d{1,4}(?:[-–]\d+)?)?\)/gu) + count(/[.!?,]["”’]?[¹²³⁴⁵⁶⁷⁸⁹]/g);
-    const head = wc?.heading.toLowerCase();
-    if (head === "works cited") mla += 3; else if (head === "references") apa += 3; else if (head === "bibliography") chicago += 3;
+    // The heading's style counts (refHeadStyle): "Work Cited" is MLA's as much as "Works Cited" (2.21.90).
+    if (wc?.style === "mla") mla += 3; else if (wc?.style === "apa") apa += 3; else if (wc?.style === "chicago") chicago += 3;
     const best = Math.max(apa, mla, chicago);
     if (best < 2) return null;
     const tops = [["apa", apa], ["mla", mla], ["chicago", chicago]].filter(([, k]) => k === best);
@@ -3523,7 +3579,7 @@
     if (!wc) return [];
     const body = t.slice(0, wc.headStart);
     if (/\[\d+\]|[.!?]["”’]?[¹²³⁴⁵⁶⁷⁸⁹]/.test(body)) return []; // cited by number: not traced by name
-    const list = wc.heading.replace(/\b\w/g, (ch) => ch.toUpperCase());
+    const list = refListTitle(wc.heading);
     const out = [];
     for (const para of body.split(/\n+/)) {
       for (const [a, b] of splitLineSentences(para)) {
@@ -4845,6 +4901,8 @@
      quote's own citation, in the style's form — (Fitzgerald 45), (Smith,
      2019, p. 45), (Smith 2019, 45). Tracely never supplies the number. */
   const PAGE_INPUT = /^(?:\d{1,5}(?:\s*[-–]\s*\d{1,5})?|[ivxlcdm]{1,8}(?:\s*[-–]\s*[ivxlcdm]{1,8})?)$/i;
+  // What the writer typed, less a "p." "pp." "page" or "pg." before it: "p. 45" only refocused the box.
+  const pageOf = (v) => String(v ?? "").trim().replace(/^(?:pages?|pgs?\.?|pp?\.?)\s*(?=\d|[ivxlcdm]+\b)/i, "").trim();
   function pageEditFor(passage, quote, page, style) {
     const s = String(passage ?? ""), q = String(quote ?? "");
     const p = String(page ?? "").trim();
@@ -6952,6 +7010,12 @@
       background: var(--w-fill); border-radius: 10px; padding: 6px 6px 6px 12px;
     }
     .undo-strip button.act { padding: 5px 10px; font-size: 12px; }
+    /* "Added to your Works Cited", at the top of the open panel's list (the launcher's note sits under the panel). */
+    .just-strip { display: flex; align-items: center; gap: 8px; font-size: 12.5px; font-weight: 500; color: var(--ink); background: var(--w-fill); border-radius: 10px; padding: 6px 6px 6px 10px; }
+    .just-strip > span { flex: 1; min-width: 0; }
+    .just-strip .head-mark { width: 14px; height: 14px; flex-shrink: 0; }
+    .just-strip button.act { padding: 5px 10px; font-size: 12px; flex-shrink: 0; }
+    .list > .just-strip { margin: 6px 0; }
     /* The live search: its sites' icons in the panel card, and the "Sources
        ready" note over the launcher (ink only — colour is for findings). */
     .live-strip { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
@@ -7229,16 +7293,30 @@
      press is down on anything of Tracely's, a render waits: it runs right
      after the click the release makes. PRESS_HOLD_MS lets go of a press whose
      release never came (the pointer left the window, a long drag). Each
-     mode's render asks `shadow.__press.defer(render)` first. */
+     mode's render asks `shadow.__press.defer(render)` first.
+     Since 2.21.93 (the audit after "when we click delete this copy, nothing
+     happens") the guard also hears the press in the window's capture phase,
+     ahead of any listener a page adds later: an open Type preview rejects
+     itself on a press (its onDown), and the redraw that followed ran before
+     the shadow root heard the press, so the pressed button was replaced.
+     `only` narrows a guard on the page (the hover card, the fix cards) to
+     presses on Tracely's own boxes. Each paint asked for runs once. */
   const PRESS_HOLD_MS = 1500;
-  function pressGuard(shadow, win = globalThis.window) {
-    let held = false, pending = null, failsafe = 0;
-    const letGo = () => { held = false; const fn = pending; pending = null; if (fn) fn(); };
-    shadow.addEventListener("pointerdown", (e) => {
+  function pressGuard(shadow, win = globalThis.window, only = null) {
+    let held = false, failsafe = 0;
+    const pending = new Set();
+    const letGo = () => { held = false; const fns = [...pending]; pending.clear(); for (const fn of fns) fn(); };
+    const down = (e) => {
       if (e.button !== undefined && e.button !== 0) return;
+      if (only && !only(e)) return;
       held = true;
       clearTimeout(failsafe);
       failsafe = setTimeout(letGo, PRESS_HOLD_MS);
+    };
+    shadow.addEventListener("pointerdown", down, true);
+    win?.addEventListener?.("pointerdown", (e) => {
+      const path = typeof e.composedPath === "function" ? e.composedPath() : null;
+      if (path && path.includes(shadow)) down(e);
     }, true);
     const release = () => {
       if (!held) return;
@@ -7249,7 +7327,7 @@
     win?.addEventListener?.("pointercancel", release, true);
     return {
       // True when the render must wait; the latest one asked for runs on release.
-      defer(fn) { if (!held) return false; pending = fn; return true; },
+      defer(fn) { if (!held) return false; pending.add(fn); return true; },
       get held() { return held; },
     };
   }
@@ -7269,10 +7347,11 @@
      a quote and no way to the sentence. Its row goes under the quote, above
      the sources. The evidence recommendations keep none. */
   const SHOW_WHERE_CARDS = ".list .card[data-card]:not(.ev-card), .list .could-cite .card[data-card]";
-  function showWhereButtons(shadow, onShow, missed = null) {
+  function showWhereButtons(shadow, onShow, missed = null, has = null) {
     for (const card of shadow.querySelectorAll(SHOW_WHERE_CARDS)) {
       if (card.querySelector("[data-show-where]")) continue;
       const key = card.dataset.card;
+      if (has && !has(key)) continue; // nothing in the text to show ("No Works Cited" quotes nothing)
       const html = `<button class="act" data-show-where="${esc(key)}" title="${esc(SHOW_COPY.title)}">${esc(missed === key ? SHOW_COPY.missed : SHOW_COPY.show)}</button>`;
       const row = [...card.children].find((c) => c.classList?.contains("row"));
       const quote = row || !card.classList?.contains("ev-card") ? null : card.querySelector(".quote");
@@ -9163,6 +9242,7 @@
       b.setAttribute?.("data-dm-act", ""); // Sign in first: popSignInGate hears it
       b.disabled = disabled;
       if (title) b.title = title;
+      else if (disabled && label === POP_COPY.undo) b.title = "Only Tracely's latest change can be undone here. Use Ctrl+Z in the doc for this one";
       if (!disabled) {
         b.addEventListener("mouseenter", () => { b.style.background = primary ? DM.inkHover : DM.hover; });
         b.addEventListener("mouseleave", () => { b.style.background = primary ? DM.ink : DM.surface; });
@@ -9458,13 +9538,28 @@
       for (const d of popCard.querySelectorAll("div")) if (d.style.overflowY === "auto") hidden += Math.max(0, d.scrollHeight - d.clientHeight);
       return popCard.offsetHeight + hidden + Math.max(0, popCard.scrollHeight - popCard.clientHeight);
     }
+    // The open panel's box on the page (the widget's .panel), or null while it is closed.
+    function openPanelRect() {
+      try {
+        const panel = globalThis.document?.getElementById?.("tracely-host")?.shadowRoot?.querySelector(".panel");
+        const r = panel?.getBoundingClientRect?.();
+        return r && r.width > 0 && r.height > 0 ? r : null;
+      } catch { return null; }
+    }
     function placeDocsPopover(r) {
       if (!popEl || !popCard) return;
       const width = popWidth;
       const cx = r.centerX ?? r.left + 24;
       // Under the pointer, hanging down-right from it, so straight down is the card.
       const idealLeft = cx - POP_CARET;
-      const left = Math.max(8, Math.min(idealLeft, innerWidth - width - 8));
+      let left = Math.max(8, Math.min(idealLeft, innerWidth - width - 8));
+      // Never under Tracely's own open panel, which stacks above the card and hid its right-hand
+      // buttons on a narrow screen (the audit after "delete this copy, nothing happens"): beside it.
+      const pr = typeof openPanelRect === "function" ? openPanelRect() : null;
+      if (pr && left < pr.right && left + width > pr.left) {
+        if (pr.left - width - 8 >= 8) left = Math.min(left, pr.left - width - 8);
+        else if (pr.right + 8 + width <= innerWidth - 8) left = Math.max(left, pr.right + 8);
+      }
       const markTop = r.top, markH = (r.bottom ?? r.top + 4) - r.top;
       const below = markTop + markH + POP_GAP;
       if (!popPlanned) {
@@ -9641,6 +9736,17 @@
     }
     let popFlowBar = null;
     // The two entry points other code already calls: repaint if this claim is up.
+    // The hover card and the in-page fix cards are rebuilt on every streamed search event and edit
+    // state, as the panel is; a press on one holds its repaint until after the click (pressGuard).
+    let pagePressGuard;
+    function pagePress() {
+      if (pagePressGuard !== undefined) return pagePressGuard;
+      const doc = globalThis.document;
+      pagePressGuard = typeof pressGuard === "function" && doc?.addEventListener
+        ? pressGuard(doc, globalThis.window, (e) => Boolean(e.target?.closest?.("[data-tracely-docs-popover], [data-tracely-fix-cards], [data-tracely-fix-marks]")))
+        : null;
+      return pagePressGuard;
+    }
     function renderPopSources(hash) { if (popEl && (popHash === hash || stepOf(popHash).claim === hash)) paintPop(); }
     function renderPopDeep(hash) { if (popEl && popHash === hash) paintPop(); }
 
@@ -9694,6 +9800,7 @@
         const busy = editState(`cite:${addEntry.hash}:${addEntry.url}`) === "applying";
         fix = dmBtn(busy ? POP_COPY.applying : "Add its entry", true, { disabled: busy || docBusy });
         fix.addEventListener("click", () => { popPinned = true; docCite(addEntry.hash, addEntry.i); });
+        popEditNote(`cite:${addEntry.hash}:${addEntry.url}`, put);
       }
       let cited = null, src = null;
       if (target) {
@@ -9721,8 +9828,15 @@
     /* The note's own fix in the hover card (paintCiteTip): Delete, the page
        box, or Rewrite in doc. Returns the button for the action row; a page
        box goes in above it. null when the note has none the editor can make. */
+    // A note's fix that failed or couldn't start says why in the hover card too, not only in the
+    // panel and the status line (the audit after "when we click delete this copy, nothing happens").
+    function popEditNote(key, put) {
+      const st = docEditState.get(key);
+      if (st?.state === "failed" && st.note) put(el("div", { fontSize: "12.5px", lineHeight: "1.45", color: DM.body }, st.copied ? `Copied instead: ${st.note}` : st.note));
+    }
     function tipFixControls(tip, put) {
       if (!canEditDoc()) return null;
+      popEditNote(`del:${tip.id}`, put); // also when the passage it deletes is gone, and its button with it
       if (canDeleteTip(tip)) {
         const busy = editState(`del:${tip.id}`) === "applying";
         const b = dmBtn(deleteLabel(tip), true, { disabled: busy || docBusy });
@@ -9737,12 +9851,12 @@
         input.inputMode = "numeric";
         input.value = pageDrafts.get(tip.id) ?? "";
         input.setAttribute("aria-label", "Page number");
-        const b = dmBtn(busy ? "Adding…" : "Add page", true, { disabled: busy || docBusy || !PAGE_INPUT.test(input.value.trim()) });
-        const go = () => { if (PAGE_INPUT.test(input.value.trim())) { popPinned = true; docAddPage(tip.id, input.value.trim()); } };
+        const b = dmBtn(busy ? "Adding…" : "Add page", true, { disabled: busy || docBusy || !PAGE_INPUT.test(pageOf(input.value)) });
+        const go = () => { if (PAGE_INPUT.test(pageOf(input.value))) { popPinned = true; docAddPage(tip.id, pageOf(input.value)); } };
         input.addEventListener("focus", () => { popPinned = true; });
         input.addEventListener("input", () => {
           pageDrafts.set(tip.id, input.value);
-          const ok = PAGE_INPUT.test(input.value.trim());
+          const ok = PAGE_INPUT.test(pageOf(input.value));
           b.disabled = !ok || docBusy;
           b.style.opacity = b.disabled ? ".6" : "1";
         });
@@ -9752,10 +9866,12 @@
         const row = el("div", { display: "flex", gap: "8px", alignItems: "center", flex: "0 0 auto" });
         row.append(input, b);
         put(row);
+        popEditNote(key, put);
         return null;
       }
       if (tipRewrite(tip)) {
         put(dmBlock("SUGGESTED REWRITE", dmBlockBody(tipRewrite(tip))));
+        popEditNote(`rw:${tip.id}`, put);
         const busy = editState(`rw:${tip.id}`) === "applying";
         const b = dmBtn(busy ? POP_COPY.applying : "Rewrite in doc", true, { disabled: busy || docBusy });
         b.addEventListener("click", () => { popPinned = true; docRewriteTip(tip.id); });
@@ -9914,6 +10030,7 @@
     let popStepShown = null; // what the open card shows: a new step steps in (stepIn)
     function paintPop() {
       if (!popEl || !popCard) return;
+      if (typeof pagePress === "function" && pagePress()?.defer(paintPop)) return; // a press on the card: repaint after its click (pressGuard)
       popPlanned = false; // new content: its side and size are decided again (popHeld keeps the side)
       const hash = popHash;
       const stepNow = `${hash}|${stepOf(hash).step}|${popFlowBar?.hash === hash ? "flow" : ""}`;
@@ -11197,7 +11314,7 @@
 
     // "Paste a URL and cite it" — free metadata fetch, then cite in the doc if we can.
     async function citeUrlWidget(hash, rawUrl) {
-      if (docBusy) return;
+      if (docBusy) { if (typeof pressRefused === "function") pressRefused(`url:${hash}`, "cite it", BUSY_NOTE); return; }
       try {
         const data = await api("/api/cite-url", { url: rawUrl });
         const src = data.source;
@@ -11294,7 +11411,7 @@
     }
     async function findCitedWork(key) {
       const target = citedTargetFor(key);
-      if (!target) return false;
+      if (!target) { statusKind = "idle"; statusMsg = "Couldn't look it up (that citation changed since it was checked)"; render(); return false; }
       const cur = citedMap.get(key);
       if (cur?.loading) return true;
       if (cur?.resolved) { setStep(key, { step: "cited" }); render(); return true; } // answered this session
@@ -11313,7 +11430,7 @@
     function findClaimSource(tipId) {
       const tip = tipById(tipId);
       const i = tip ? claimSentenceIndex(tip.kind, tip.quote, segments) : -1;
-      if (i < 0) return;
+      if (i < 0) { statusKind = "idle"; statusMsg = "Couldn't search (that sentence changed since it was checked)"; render(); return; }
       const claim = segments[i];
       // An excuse is about the citation in its claim: a source cited from here replaces it.
       const c = tip.kind === "excuse" ? lookupableCitation(claim.text) : null;
@@ -11340,11 +11457,15 @@
        mark, which hold a second and fade over the next (owner, 2026-12-16:
        "they cant tell it was just added"). A line added out of view (the
        Works Cited entry, usually) is said by a note above the launcher, with
-       Show me. Undo glows the words it put back. Found the way the Type
+       Show me, or at the top of the panel's list while the panel is open
+       (it covers the launcher's note; owner, 2026-12-17: "just added off
+       screen doesnt exist"). That note is news, not motion: it shows with
+       motion off too, and never for an entry Docs didn't take (handed over
+       for pasting). Undo glows the words it put back. Found the way the Type
        preview finds a change (svgRangeRects), tried for about a second while
        Docs draws the new text; never measured while the page scrolls, and
        dropped with a quick fade when it does. Motion off: none of it. */
-    const JUST_IN_MS = 180, JUST_HOLD_MS = 1000, JUST_FADE_MS = 1200, JUST_TRIES = 8, JUST_WAIT_MS = 120, JUST_NOTE_MS = 6000;
+    const JUST_IN_MS = 180, JUST_HOLD_MS = 1000, JUST_FADE_MS = 1200, JUST_TRIES = 8, JUST_WAIT_MS = 120, JUST_NOTE_MS = 10000;
     let justLayer = null, justSeq = 0;
     let justNote = null; // { text, label, at }: a line added out of view
     let justNoteShown = null;
@@ -11368,16 +11489,22 @@
       const geo = svgRangeRects(t.text, t.a, t.b, t.near);
       return geo ? geo.pieces.map((q) => barTextRect(q)).filter((r) => r && r.width > 1 && r.height > 0) : [];
     }
+    // The list's name as the writer wrote it ("Added to your Work Cited"), or the heading Tracely just started.
     function justListName(lines) {
       const heads = new Set([...Object.values(REF_HEADINGS), "Bibliography"].map((h) => h.toLowerCase()));
       const head = lines.find((l) => heads.has(l.text.replace(/:$/, "").toLowerCase()));
-      const name = head ? head.text.replace(/:$/, "") : worksCitedBlock(String(docText ?? ""))?.heading?.replace(/:$/, "") ?? "";
-      return name ? name.replace(/\b\w/g, (c) => c.toUpperCase()) : "Works Cited";
+      const name = head ? head.text.replace(/:$/, "") : worksCitedBlock(String(docText ?? ""))?.heading ?? "";
+      return name ? refListTitle(name) : "Works Cited";
     }
     async function justAdded(job, { undo = false } = {}) {
-      if (!justMotion() || !job) return;
+      if (!job) return;
+      const glow = justMotion();
       let targets;
       try { targets = justTargets(job, undo); } catch { return; }
+      // An entry Docs didn't take was handed over for pasting: it isn't in the doc, so nothing says it was added.
+      if (job.softFailed) targets = targets.filter((t) => !t.line);
+      // Motion off: no glow, but a line added out of view is still said.
+      if (!glow) targets = undo ? [] : targets.filter((t) => t.line);
       if (!targets.length) return;
       const my = ++justSeq;
       const pause = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -11396,7 +11523,7 @@
         if (rs.length) shown.push(...rs);
         else if (t.line) away.push(t);
       });
-      if (shown.length) justGlow(shown, undo ? null : "Added");
+      if (shown.length && glow) justGlow(shown, undo ? null : "Added");
       if (away.length && !undo) {
         const at = Date.now();
         justNote = { text: away[away.length - 1].text, label: `Added to your ${justListName(away)}`, at };
@@ -11465,6 +11592,11 @@
       justNoteShown = justNote.at;
       return `<div class="ready-ping just-ping${enter}" role="status">${typeof MARK_SOLID_SVG === "string" ? MARK_SOLID_SVG : ""}<span class="ready-text">${esc(justNote.label)}</span><button class="act primary" data-just-show="1">Show me</button><button class="x" data-just-x="1" aria-label="Dismiss" title="Dismiss">✕</button></div>`;
     }
+    // The panel open: the same note at the top of its list (the launcher's note sits under the panel).
+    function justStripHtml() {
+      if (!justNote || !expanded) return "";
+      return `<div class="just-strip" role="status">${typeof MARK_SOLID_SVG === "string" ? MARK_SOLID_SVG : ""}<span>${esc(justNote.label)}</span><button class="act primary" data-just-show="1">Show me</button><button class="x" data-just-x="1" aria-label="Dismiss" title="Dismiss">✕</button></div>`;
+    }
     // Show me: the added line brought into view (revealLine, as an entry placed by the page), then its glow.
     async function justShow() {
       const n = justNote;
@@ -11474,6 +11606,8 @@
       await revealLine({ find: n.text, hint: null });
       const rs = justRects({ text: n.text, line: true });
       if (rs.length) justGlow(rs, "Added");
+      // Not drawn where it was looked for: say so, as Show me where does, never nothing.
+      else { statusKind = "idle"; statusMsg = `${SHOW_COPY.missed}: it is near the end of your doc`; render(); }
     }
     /* A scroll that glides (Show me where): ease in and out, at most 600ms.
        Frames only while it moves; a page that is not painting jumps. */
@@ -11640,7 +11774,7 @@
         const lb = listBuilds.get(key);
         buttons.push(editBtnHtml(`list:${key}`, lb?.loading ? "Looking up the cited works…" : `Add ${refHeadingFor(settings.citationStyle)}`, `data-tip-list="${esc(key)}"${lb?.loading ? " disabled" : ""}`));
       }
-      let html = addEntry ? editNoteHtml(`cite:${addEntry.hash}:${addEntry.url}`) : fixBtn ? editNoteHtml(`del:${key}`) : "";
+      let html = addEntry ? editNoteHtml(`cite:${addEntry.hash}:${addEntry.url}`) : tip && (fixBtn || tipDeletes(tip)) ? editNoteHtml(`del:${key}`) : "";
       if (tip?.kind === "nolist") html += editNoteHtml(`list:${key}`) + (listBuildNote(listBuilds.get(key)) ? `<div class="src-snip">${esc(listBuildNote(listBuilds.get(key)))}</div>` : "");
       if (c) html += citedWorkHtml(c, (i, src) => citedActionsHtml(key, c, i, src), c.resolved && c.target?.segHash ? `<div class="row"><button class="act" data-cited-more="${esc(key)}">${esc(CITED_COPY.different)}</button></div>` : "");
       const claim = st.claim ? segments.find((s) => s.hash === st.claim) : null;
@@ -11991,7 +12125,8 @@
        the button. A group that fails part-way is taken back, newest first, so
        the doc is exactly as it was; then the text is copied instead. */
     async function runDocEdit(key, job) {
-      if (docBusy) return false;
+      // Reached after a card's own awaits (citePlan's dry runs): another edit may have started meanwhile.
+      if (docBusy) return typeof pressRefused === "function" && !editGate.collect ? pressRefused(key, "apply it", BUSY_NOTE) : false;
       job = typedJob(job);
       if (editGate.collect && key.startsWith(editGate.collect.prefix)) {
         editGate.collect.take(key, job); // recorded for the writer to choose; nothing is sent
@@ -12001,11 +12136,13 @@
       // Settings → Checking → Preview each edit off: the click is the go-ahead, and Undo takes it back.
       if (previewDocEdit && prefs.previewEdits !== false && !job.previewed && !editGate.approved.has(key)) {
         let accepted = false;
-        try { accepted = await previewDocEdit(key, job); } catch { accepted = false; }
+        try { accepted = await previewDocEdit(key, job); } catch { accepted = null; }
         if (!accepted) {
           // Rejected (or the preview could not be shown): nothing reached the Doc.
           docBusy = false;
           setEditState(key, null);
+          // null: the preview couldn't be shown (showTypePreview's catch), which the writer must hear.
+          if (accepted === null && typeof pressRefused === "function") return pressRefused(key, "apply it", "Tracely couldn't show you the change first, so nothing was changed");
           return false;
         }
       }
@@ -12116,7 +12253,10 @@
 
     async function undoLastDocEdit() {
       const e = lastDocEdit;
-      if (!e || docBusy) return false;
+      if (!e || docBusy) {
+        if (e && typeof pressRefused === "function") return pressRefused(e.key, "undo it", BUSY_NOTE);
+        return false;
+      }
       docBusy = true;
       setEditState(e.key, { state: "undoing" });
       let r = { ok: false };
@@ -12162,7 +12302,8 @@
       const seg = segments.find((s) => s.hash === hash);
       const f = cache.get(hash);
       const rev = revision || f?.revision;
-      if (!seg || !rev || docBusy) return false;
+      if (!rev) return false; // no fix to apply: no button offers one
+      if (!seg || docBusy) return typeof pressRefused === "function" ? pressRefused(key ?? `${revision ? "deepfix" : "fix"}:${hash}`, "apply the fix", docBusy ? BUSY_NOTE : "that sentence changed since it was checked, so nothing was changed") : false;
       const hint = segHint(seg, anchor);
       // Another copy stays in the doc, flagged exactly as before: keep its
       // verdict and its underline (hiding the hash would hide every copy).
@@ -12247,10 +12388,26 @@
     }
     // The card stays up over an edit that removes its own underline, saying what happened.
     const tipDone = (tipId, key) => () => { popSteps.set(tipId, { ...stepOf(tipId), step: "tipdone", editKey: key }); };
+    // A press that can't start says why, in the card that asked and the status line, never nothing
+    // (owner, 2026-12-16: "when we click delete this copy, nothing happens"). Review all's
+    // planning (editGate.collect) only records, so it says nothing there.
+    const BUSY_NOTE = "another edit is still going in, so try again in a moment";
+    function pressRefused(key, verb, note) {
+      if (editGate.collect) return false;
+      // A second press on a button whose own change is going in: its button already says so.
+      const cur = docEditState.get(key)?.state;
+      if (cur === "applying" || cur === "undoing") return false;
+      setEditState(key, { state: "failed", note });
+      setTimeout(() => { if (docEditState.get(key)?.state === "failed" && !docBusy) setEditState(key, null); }, 4000);
+      statusKind = "idle";
+      statusMsg = `Couldn't ${verb} (${note})`;
+      render();
+      return false;
+    }
     async function docDeleteTip(tipId) {
       const tip = anyTipById(tipId);
       const plan = tip && tipDeletes(tip) ? deleteEditFor(docText, tip.quote, tip.kind === "refdup") : null;
-      if (!plan || docBusy) return false;
+      if (!plan || docBusy) return pressRefused(`del:${tipId}`, "delete it", docBusy ? BUSY_NOTE : tip ? "the passage has changed since the last read — delete it in the doc yourself" : "that note is gone since the last read");
       const key = `del:${tipId}`;
       return runDocEdit(key, {
         steps: [{ action: "replace", find: plan.find, replacement: plan.replacement, hint: { occurrence: plan.occurrence, occurrences: plan.occurrences } }],
@@ -12268,7 +12425,7 @@
     async function docDeleteSentence(hash) {
       const seg = segments.find((s) => s.hash === hash);
       const plan = seg ? deleteEditFor(docText, seg.text) : null;
-      if (!plan || docBusy) return false;
+      if (!plan || docBusy) return pressRefused(`del:${hash}`, "delete it", docBusy ? BUSY_NOTE : seg ? "Tracely couldn't delete that sentence safely — delete it in the doc yourself" : "that sentence changed since it was checked, so nothing was changed");
       return runDocEdit(`del:${hash}`, {
         steps: [{ action: "replace", find: plan.find, replacement: plan.replacement, hint: { occurrence: plan.occurrence, occurrences: plan.occurrences } }],
         copy: null,
@@ -12303,10 +12460,10 @@
     async function docReplaceWithEvidence(hash) {
       const seg = segments.find((s) => s.hash === hash);
       const rep = replaceMap.get(hash);
-      if (!seg || !rep?.text || docBusy) return false;
+      if (!seg || !rep?.text || docBusy) return typeof pressRefused === "function" ? pressRefused(`rep:${hash}`, "replace it", docBusy ? BUSY_NOTE : "that sentence changed since it was checked, so nothing was changed") : false;
       const styled = formatCitation(rep.src, settings.citationStyle || "mla");
       const { steps, retry, hint, pasteEntry, handOver, listName } = await citePlan(seg, styled, rep.src, { swapped: rep.text });
-      if (!steps.length) return false;
+      if (!steps.length) return typeof pressRefused === "function" ? pressRefused(`rep:${hash}`, "replace it", docBusy ? BUSY_NOTE : "Tracely couldn't find that sentence in the doc to replace, so nothing was changed") : false;
       return runDocEdit(`rep:${hash}`, {
         steps,
         retry,
@@ -12384,14 +12541,14 @@
     }
     async function docAddPage(tipId, page) {
       const tip = anyTipById(tipId);
-      if (!tip || tip.kind !== "page" || docBusy) return false;
+      if (!tip || tip.kind !== "page" || docBusy) return typeof pressRefused === "function" ? pressRefused(`page:${tipId}`, "add the page", docBusy ? BUSY_NOTE : "that note is gone since the last read") : false;
       const at = docText.indexOf(tip.quote);
       // The whole sentence(s) the quote sits in — how the engine finds text.
       const covering = at < 0 ? [] : segments.filter((s) => s.end > at && s.start < at + tip.quote.length);
-      if (!covering.length) return false;
+      if (!covering.length) return typeof pressRefused === "function" ? pressRefused(`page:${tipId}`, "add the page", docBusy ? BUSY_NOTE : "the quote changed since it was checked, so nothing was changed") : false;
       const passage = docText.slice(covering[0].start, covering[covering.length - 1].end);
       const replacement = pageEditFor(passage, tip.quote, page, settings.citationStyle || "mla");
-      if (!replacement) return false;
+      if (!replacement) return typeof pressRefused === "function" ? pressRefused(`page:${tipId}`, "add the page", docBusy ? BUSY_NOTE : !PAGE_INPUT.test(String(page ?? "").trim()) ? "that isn't a page number: type one like 45 or 45–46" : "Tracely couldn't find the citation the page goes in — add it in the doc yourself") : false;
       const hits = [];
       for (let i = docText.indexOf(passage); i >= 0; i = docText.indexOf(passage, i + 1)) hits.push(i);
       const key = `page:${tipId}`;
@@ -12406,7 +12563,7 @@
     async function docRewriteTip(tipId) {
       const tip = anyTipById(tipId);
       const rev = tipRewrite(tip);
-      if (!rev || docBusy) return false;
+      if (!rev || docBusy) return typeof pressRefused === "function" ? pressRefused(`rw:${tipId}`, "rewrite it", docBusy ? BUSY_NOTE : "that sentence changed since it was checked, so nothing was changed") : false;
       const hits = [];
       for (let i = docText.indexOf(tip.quote); i >= 0; i = docText.indexOf(tip.quote, i + 1)) hits.push(i);
       const key = `rw:${tipId}`;
@@ -12646,7 +12803,7 @@
         steps.push({ action: "appendLine", line: entryLine });
       } else if (way === "after") steps.push(afterStep);
       else if (way === "mouse") steps.push({ ...afterStep, soft: true, freshHint: () => revealLine(after) });
-      const listName = list ? list.heading.replace(/\b\w/g, (c) => c.toUpperCase()) : heading;
+      const listName = list ? refListTitle(list.heading) : heading;
       // If Docs refuses the in-order insert for real: the same group, the entry by the next way that passed its dry run.
       const retryStep = fallback === "after" ? afterStep : fallback === "append" ? { action: "appendLine", line: entryLine } : null;
       return {
@@ -12704,6 +12861,7 @@
       if (!src || !seg || !t.raw || docBusy) {
         console.debug(`[tracely] replace citation skipped: ${!src ? "record not found" : !seg ? "sentence no longer in the doc" : "another edit is running"}`);
         if (src && !seg && !docBusy) { statusKind = "idle"; statusMsg = "that sentence changed since it was checked — nothing was changed"; render(); }
+        else if (typeof pressRefused === "function" && !editGate.collect) pressRefused(`recite:${key}:${i}`, "replace the citation", docBusy ? BUSY_NOTE : !src ? "that work is no longer in the list" : "that citation is no longer in the sentence");
         return false;
       }
       const style = settings.citationStyle || "mla";
@@ -12810,9 +12968,10 @@
     }
     async function docAddWorksCited(tipId) {
       const tip = tipById(tipId);
-      if (!tip || tip.kind !== "nolist" || docBusy) return false;
+      if (!tip || tip.kind !== "nolist" || docBusy) return typeof pressRefused === "function" ? pressRefused(`list:${tipId}`, "add the list", docBusy ? BUSY_NOTE : "that note is gone since the last read") : false;
       const built = await buildWorksCited(tipId);
-      if (!built || built.loading || worksCitedBlock(docText)) return false;
+      if (built && !built.loading && worksCitedBlock(docText)) return typeof pressRefused === "function" ? pressRefused(`list:${tipId}`, "add the list", docBusy ? BUSY_NOTE : "your doc has a list of its own now, so nothing was added") : false;
+      if (!built || built.loading) return false; // still looking the works up: the button says so
       const style = settings.citationStyle || "mla";
       const heading = refHeadingFor(style);
       const lines = [heading, ...built.entries];
@@ -12847,7 +13006,7 @@
       const c = citedMap.get(key);
       const src = c?.matches?.[Number(i)];
       const t = c?.target;
-      if (!src || t?.kind !== "entry" || docBusy) return false;
+      if (!src || t?.kind !== "entry" || docBusy) return typeof pressRefused === "function" ? pressRefused(`entry:${key}:${i}`, "complete the entry", docBusy ? BUSY_NOTE : "that work is no longer in the list") : false;
       const list = worksCitedBlock(docText);
       const n = list ? list.entries.filter((e) => e === t.entry).length : 0;
       if (!n) {
@@ -12872,7 +13031,7 @@
     // flagged passage (the minimal diff pastes only the bridge), then the next
     // structural pass re-judges the flow.
     async function addTransition(hash, issue) {
-      if (docBusy || !issue?.transition) return false;
+      if (docBusy || !issue?.transition) return typeof pressRefused === "function" ? pressRefused(`flow:${hash}`, "add it", docBusy ? BUSY_NOTE : "that note is gone since the last read") : false;
       const bridge = issue.transition.trim().replace(/\s+/g, " ");
       const passage = String(issue.passage ?? "").trim();
       // A flow flag can be old (it lives until its paragraph changes): when
@@ -12997,7 +13156,7 @@
       const heads = new Set([...Object.values(REF_HEADINGS), "Bibliography"].map((h) => h.toLowerCase()));
       const head = lines.find((l) => heads.has(l.line.trim().replace(/:$/, "").toLowerCase())) ?? null;
       const list = head ? null : worksCitedBlock(String(text ?? ""))?.heading ?? null;
-      const name = head ? head.line.trim().replace(/:$/, "") : list ? list.replace(/\b\w/g, (c) => c.toUpperCase()) : null;
+      const name = head ? head.line.trim().replace(/:$/, "") : list ? refListTitle(list) : null;
       const rest = lines.filter((l) => l !== head);
       if (head && !rest.length) return [{ label: "Also adds the heading", text: name }];
       return rest.map((l) => ({ label: head ? `Also starts ${name} with` : name ? `Also adds to ${name}` : "Also adds at the end", text: l.line }));
@@ -13099,7 +13258,9 @@
         if (!t || typeof t.getBoundingClientRect !== "function") return;
         const pop = t.closest?.("[data-tracely-docs-popover]") ?? null;
         const host = t.getRootNode?.()?.host;
-        const panel = !pop && host?.id === "tracely-host" ? host.shadowRoot?.querySelector(".root") ?? null : null;
+        // The open panel's own box: .root is only the launcher's 56px, and the panel spills out of it,
+        // so a card placed beside .root sat under the panel (owner, 2026-12-16: "delete this copy, nothing happens").
+        const panel = !pop && host?.id === "tracely-host" ? host.shadowRoot?.querySelector(".panel") ?? host.shadowRoot?.querySelector(".root") ?? null : null;
         if (!pop && !panel) return;
         tpPress = { rect: t.getBoundingClientRect(), box: (pop ?? panel).getBoundingClientRect(), at: Date.now() };
       } catch { /* nothing to note */ }
@@ -13347,7 +13508,7 @@
           tpOpen = tpShow(previewPlan(job), resolve);
         } catch (err) {
           console.debug(`[tracely] type preview could not be shown (${err?.message ?? err}) — nothing was sent`);
-          resolve(false);
+          resolve(null); // not a Reject: runDocEdit says it couldn't be shown
         }
       });
     }
@@ -13429,12 +13590,12 @@
       // way Docs puts a suggestion's card in its margin: opaque, so nothing ever shows through it.
       // Its own fixed box, not in the clipped layer: off screen it sits beside the panel's card.
       const bubble = el("div", compact ? {
-        position: "fixed", left: "0", top: "0", zIndex: "902", pointerEvents: "auto", boxSizing: "border-box", width: "max-content", minWidth: "200px", maxWidth: "280px",
+        position: "fixed", left: "0", top: "0", zIndex: "2147483647", pointerEvents: "auto", boxSizing: "border-box", width: "max-content", minWidth: "200px", maxWidth: "280px",
         padding: "8px 10px 10px", background: "#fff", border: "1px solid #dadce0", borderRadius: "8px",
         boxShadow: "0 1px 3px rgba(60,64,67,0.3), 0 4px 8px 3px rgba(60,64,67,0.15)",
         fontFamily: APP.font, color: DM.ink, display: "none", flexDirection: "column", gap: "8px", opacity: "1", outline: "none", WebkitFontSmoothing: "antialiased",
       } : {
-        position: "fixed", left: "0", top: "0", zIndex: "902", pointerEvents: "auto", boxSizing: "border-box", width: "max-content",
+        position: "fixed", left: "0", top: "0", zIndex: "2147483647", pointerEvents: "auto", boxSizing: "border-box", width: "max-content",
         minWidth: "240px", maxWidth: "380px", padding: "10px 12px 12px", background: "#fff", border: `1.5px dashed ${DOC_INK}`,
         borderRadius: "12px", boxShadow: "0 8px 24px rgba(0,0,0,0.16)", fontFamily: APP.font, color: DM.ink,
         display: "none", flexDirection: "column", gap: "8px", opacity: "0", outline: "none", WebkitFontSmoothing: "antialiased",
@@ -13831,7 +13992,8 @@
           if (box) {
             const right = box.left + box.width + 12;
             left = right + w <= innerWidth - 8 ? right : box.left - 12 - w >= 8 ? box.left - 12 - w : box.left;
-            top = left === box.left ? box.top - 12 - h : box.top;
+            const at = box === press?.box && press?.rect ? press.rect.top - 16 : box.top; // level with the button pressed
+            top = left === box.left ? box.top - 12 - h : Math.max(box.top, Math.min(at, box.top + box.height - h));
           } else {
             left = innerWidth - w - 24;
             top = innerHeight - h - 96;
@@ -14172,6 +14334,8 @@
       fixSettle(item, "ready");
     }
     function prepareFixes() {
+      // Review all pressed while an edit is going in: say so (a run already going needs no word: its bar is up).
+      if (docBusy && !fixBatch?.preparing && !fixBatch?.applying) { statusKind = "idle"; statusMsg = "Couldn't start Review all (another edit is still going in, so try again in a moment)"; render(); return; }
       if (fixBatch?.preparing || fixBatch?.applying || docBusy || !walkOffered()) return;
       const plan = walkInputs();
       const b = { items: plan.items.map((it) => ({ ...it, status: "waiting", why: "", dropped: false })), left: plan.left, preparing: true, stopped: false, applying: false };
@@ -14419,6 +14583,7 @@
     }
     // Built when what they show changes; placed every frame (placeFixCards).
     function paintFixCards() {
+      if (typeof pagePress === "function" && pagePress()?.defer(paintFixCards)) return; // a press on a chip or a card: repaint after its click
       paintFixMarks();
       const b = fixBatch;
       const items = b ? b.items.map((it, i) => [it, i]).filter(([it]) => it.dropped && !it.inline && ["ready", "applying", "failed"].includes(it.status)) : [];
@@ -14786,6 +14951,7 @@
       window.addEventListener("keydown", function fixStopKey(e) { if (e.key === "Escape" && fixBatch?.preparing && !tpOpen) stopFixes(); }, true);
       window.addEventListener("pointerdown", tpNotePress, true);
       window.addEventListener("keydown", tpNotePress, true);
+      if (typeof pagePress === "function") pagePress(); // heard ahead of any preview's own press listener
       // Docs scrolls its editor, not the window: heard in the capture phase, as the marks hear it.
       window.addEventListener("scroll", noteDocScroll, { capture: true, passive: true });
       window.addEventListener("resize", noteDocScroll, { passive: true });
@@ -15010,7 +15176,7 @@
         <div class="panel${panelOpening ? " opening" : ""}">
           ${panelHeadHtml(tally, statusMsg, statusKind === "error" || statusKind === "offline", kindTitle(docShown, docText), { note: genreNote(docGenre, docText, settings.citationStyle, docShown), power })}
           <div class="list">
-            ${undoStrip}${typeof walkStripHtml === "function" ? walkStripHtml() : "" /* (absent from server/test's slices of render) */}${GENRE_QUIET.has(docGenre) ? genreHtml : ""}${claimsHtml}${tipsHtml}${flowCards}${claimsHtml || flowCards || tipsHtml || GENRE_QUIET.has(docGenre) ? "" : `<div class="empty">${statusKind === "offline" ? "Start the Tracely server, then reopen this doc." : "Nothing flagged. Keep writing — sentences are checked as you finish them."}</div>`}${couldCiteHtml}${evidenceHtml}
+            ${typeof justStripHtml === "function" ? justStripHtml() : "" /* (absent from server/test's slices of render) */}${undoStrip}${typeof walkStripHtml === "function" ? walkStripHtml() : "" /* (absent from server/test's slices of render) */}${GENRE_QUIET.has(docGenre) ? genreHtml : ""}${claimsHtml}${tipsHtml}${flowCards}${claimsHtml || flowCards || tipsHtml || GENRE_QUIET.has(docGenre) ? "" : `<div class="empty">${statusKind === "offline" ? "Start the Tracely server, then reopen this doc." : "Nothing flagged. Keep writing — sentences are checked as you finish them."}</div>`}${couldCiteHtml}${evidenceHtml}
           </div>
           <div class="foot${offer || FEATURES.citeHintsToggle || FEATURES.autoSources ? "" : " empty"}">
             <span class="foot-left">
@@ -15038,7 +15204,7 @@
       if (cardSources) {
         for (const card of shadow.querySelectorAll(".card[data-card]")) decorateCard(card, cardSources);
         if (undoShown) shadow.querySelector(".undo-strip")?.remove(); // a card carries the Undo now
-        if (typeof showWhereButtons === "function" && typeof showWhere === "function") showWhereButtons(shadow, showWhere, showWhereMissed); /* (absent from server/test's slices of render) */
+        if (typeof showWhereButtons === "function" && typeof showWhere === "function") showWhereButtons(shadow, showWhere, showWhereMissed, typeof showWhereTarget === "function" ? (k) => Boolean(showWhereTarget(k)) : null); /* (absent from server/test's slices of render) */
         foldCards(shadow, render);
       }
       if (typing) {
@@ -15078,7 +15244,8 @@
         }
         for (const btn of shadow.querySelectorAll("[data-tip-copy]")) {
           btn.addEventListener("click", () => {
-            const tip = [...resumeTips(docText, review.findings, dismissed), ...essayFeedbackTips(docText, review.findings, dismissed)].find((t) => t.id === btn.dataset.tipCopy);
+            // Any note with a rewrite (Two citation styles' included), not only the writing tips, which are off.
+            const tip = anyTipById(btn.dataset.tipCopy) ?? essayFeedbackTips(docText, review.findings, dismissed).find((t) => t.id === btn.dataset.tipCopy);
             if (!tip?.suggestion) return;
             navigator.clipboard?.writeText(tip.suggestion).catch(() => { /* denied */ });
             copiedTipId = tip.id;
@@ -15111,21 +15278,25 @@
         wireBetter(shadow, findBetterClaim, render);
         for (const btn of shadow.querySelectorAll("[data-tip-list]")) btn.addEventListener("click", () => docAddWorksCited(btn.dataset.tipList));
         for (const btn of shadow.querySelectorAll("[data-tip-rewrite]")) btn.addEventListener("click", () => docRewriteTip(btn.dataset.tipRewrite));
-        for (const btn of shadow.querySelectorAll("[data-tip-addentry]")) btn.addEventListener("click", () => { const a = unlistedCite(anyTipById(btn.dataset.tipAddentry)); if (a) docCite(a.hash, a.i); });
+        for (const btn of shadow.querySelectorAll("[data-tip-addentry]")) btn.addEventListener("click", () => { const a = unlistedCite(anyTipById(btn.dataset.tipAddentry)); if (a) docCite(a.hash, a.i); else { statusKind = "idle"; statusMsg = "Couldn't add its entry (that sentence changed since it was checked, so nothing was changed)"; render(); } });
         for (const input of shadow.querySelectorAll("[data-page-input]")) {
           input.addEventListener("input", () => pageDrafts.set(input.dataset.pageInput, input.value));
           // Typed into the box, never into the Doc behind it.
           input.addEventListener("keydown", (e) => {
             e.stopPropagation();
-            if (e.key === "Enter" && PAGE_INPUT.test(input.value.trim())) docAddPage(input.dataset.pageInput, input.value.trim());
+            if (e.key === "Enter" && PAGE_INPUT.test(pageOf(input.value))) docAddPage(input.dataset.pageInput, pageOf(input.value));
           });
         }
         for (const btn of shadow.querySelectorAll("[data-tip-page]")) {
           btn.addEventListener("click", () => {
             const box = [...shadow.querySelectorAll("[data-page-input]")].find((i) => i.dataset.pageInput === btn.dataset.tipPage);
-            const v = box?.value.trim() ?? "";
-            if (PAGE_INPUT.test(v)) docAddPage(btn.dataset.tipPage, v);
-            else box?.focus();
+            const v = pageOf(box?.value);
+            if (PAGE_INPUT.test(v)) { docAddPage(btn.dataset.tipPage, v); return; }
+            // Not a page yet: say what it wants, then put the caret back in the (redrawn) box.
+            statusKind = "idle";
+            statusMsg = v ? `"${v}" isn't a page number: type one like 45 or 45–46` : "Type the page number first, like 45 or 45–46";
+            render();
+            [...shadow.querySelectorAll("[data-page-input]")].find((i) => i.dataset.pageInput === btn.dataset.tipPage)?.focus();
           });
         }
         for (const btn of shadow.querySelectorAll("[data-copy-fix]")) {
@@ -15141,6 +15312,7 @@
         for (const btn of shadow.querySelectorAll("[data-flow-go]")) {
           btn.addEventListener("click", async () => {
             const fi = activeFlowIssues().find((x) => flowHashOf(x) === btn.dataset.flowGo);
+            if (!fi) { statusKind = "idle"; statusMsg = "Couldn't add it (that sentence changed since it was checked, so nothing was changed)"; render(); }
             if (!fi) return;
             if (!canEditDoc()) {
               try { await navigator.clipboard.writeText(fi.transition); } catch { /* denied */ }
@@ -15176,7 +15348,7 @@
           btn.addEventListener("click", () => docFix(btn.dataset.docFix));
         }
         for (const btn of shadow.querySelectorAll("[data-doc-trim]")) {
-          btn.addEventListener("click", () => { const plan = trimPlan(btn.dataset.docTrim); if (plan) docFix(btn.dataset.docTrim, null, plan.trimmed, plan.opts); });
+          btn.addEventListener("click", () => { const plan = trimPlan(btn.dataset.docTrim); if (plan) docFix(btn.dataset.docTrim, null, plan.trimmed, plan.opts); else { statusKind = "idle"; statusMsg = "Couldn't remove the detail (that sentence changed since it was checked, so nothing was changed)"; render(); } });
         }
         for (const btn of shadow.querySelectorAll("[data-trim-keep]")) {
           btn.addEventListener("click", () => keepDetail(btn.dataset.trimKeep));
@@ -15227,6 +15399,8 @@
           btn.addEventListener("click", () => {
             const input = shadow.querySelector(`[data-url-input="${btn.dataset.urlAdd}"]`);
             if (input?.value.trim()) citeUrlWidget(btn.dataset.urlAdd, input.value.trim());
+            // An empty box: say what it wants, then put the caret back in the (redrawn) box.
+            else { statusKind = "idle"; statusMsg = "Paste the source's link first, then press Cite"; render(); shadow.querySelector(`[data-url-input="${btn.dataset.urlAdd}"]`)?.focus(); }
           });
         }
         for (const input of shadow.querySelectorAll("[data-url-input]")) {
@@ -15836,6 +16010,16 @@
             ].map((k, i) => ({ ...k, easing: i === 2 ? "ease-in" : "ease-out" })), { duration: 1400, easing: "linear" });
           }
         }, 420);
+        // Motion off: no pulse, but the sentence still shows itself for a moment (with the sentence already
+        // in view, the scroll alone showed nothing).
+        else if (r) setTimeout(() => {
+          for (const { band, color } of markParts.get(hash) ?? []) {
+            const was = [band.style.background, band.style.transform];
+            band.style.background = withAlpha(color, Math.min(0.5, MARK_BAND_ALPHA * 1.6));
+            band.style.transform = "scaleY(1)";
+            setTimeout(() => { band.style.background = was[0]; band.style.transform = was[1]; }, 1400);
+          }
+        }, 420);
       }, 80);
     }
 
@@ -16247,7 +16431,7 @@
     }
     async function findCitedWork(key) {
       const target = citedTargetFor(key);
-      if (!target) return;
+      if (!target) { statusKind = "idle"; statusMsg = "Couldn't look it up (that citation changed since it was checked)"; render(); return; }
       const cur = citedMap.get(key);
       if (cur?.loading || cur?.resolved) return;
       const plan = citedLookupPlan(target, fieldText);
@@ -16262,7 +16446,7 @@
     function findClaimSource(tipId) {
       const tip = tipById(tipId);
       const i = tip ? claimSentenceIndex(tip.kind, tip.quote, segments) : -1;
-      if (i < 0) return;
+      if (i < 0) { statusKind = "idle"; statusMsg = "Couldn't search (that sentence changed since it was checked)"; render(); return; }
       const claim = segments[i];
       const c = tip.kind === "excuse" ? lookupableCitation(claim.text) : null;
       if (c) citedFallback.set(claim.hash, c.raw);
@@ -16706,7 +16890,7 @@
       // "Find the cited work" and a note's "Find a source", added to the cards now they exist.
       if (cardSources) {
         for (const card of shadow.querySelectorAll(".card[data-card]")) decorateCard(card, cardSources);
-        if (typeof showWhereButtons === "function" && typeof showWhere === "function") showWhereButtons(shadow, showWhere, showWhereMissed); /* (absent from server/test's slices of render) */
+        if (typeof showWhereButtons === "function" && typeof showWhere === "function") showWhereButtons(shadow, showWhere, showWhereMissed, typeof showWhereTarget === "function" ? (k) => Boolean(showWhereTarget(k)) : null); /* (absent from server/test's slices of render) */
         foldCards(shadow, render);
       }
       const listEl = shadow.querySelector(".list");
@@ -16725,7 +16909,8 @@
         }
         for (const btn of shadow.querySelectorAll("[data-tip-copy]")) {
           btn.addEventListener("click", () => {
-            const tip = [...resumeTips(fieldText, review.findings, dismissed), ...essayFeedbackTips(fieldText, review.findings, dismissed)].find((t) => t.id === btn.dataset.tipCopy);
+            // Any note with a rewrite (Two citation styles' included), not only the writing tips, which are off.
+            const tip = tipById(btn.dataset.tipCopy) ?? [...resumeTips(fieldText, review.findings, dismissed), ...essayFeedbackTips(fieldText, review.findings, dismissed)].find((t) => t.id === btn.dataset.tipCopy);
             if (!tip?.suggestion) return;
             navigator.clipboard?.writeText(tip.suggestion).catch(() => { /* denied */ });
             copiedTipId = tip.id;
@@ -16754,7 +16939,7 @@
           btn.addEventListener("click", () => {
             const hash = btn.dataset.fieldTrim;
             const src = sourcesMap.get(hash)?.partial;
-            if (!src?.partial?.trimmed) return;
+            if (!src?.partial?.trimmed) { statusKind = "idle"; statusMsg = "Couldn't remove the detail (that sentence changed since it was checked, so nothing was changed)"; render(); return; }
             sourcesMap.set(hashText(src.partial.trimmed), trimmedSourceEntry(src));
             fixInField(hash, src.partial.trimmed);
           });
@@ -16831,6 +17016,8 @@
           btn.addEventListener("click", () => {
             const input = shadow.querySelector(`[data-url-input="${btn.dataset.urlAdd}"]`);
             if (input?.value.trim()) citeUrlWidget(btn.dataset.urlAdd, input.value.trim());
+            // An empty box: say what it wants, then put the caret back in the (redrawn) box.
+            else { statusKind = "idle"; statusMsg = "Paste the source's link first, then press Cite"; render(); shadow.querySelector(`[data-url-input="${btn.dataset.urlAdd}"]`)?.focus(); }
           });
         }
         for (const input of shadow.querySelectorAll("[data-url-input]")) {

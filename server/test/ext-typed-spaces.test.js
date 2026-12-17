@@ -71,7 +71,7 @@ test("a job: what goes in is cleaned, what is looked for is not", () => {
 
 test("wired: every edit, in Docs and in fields, types through it", () => {
   const head = sliceBetween(SRC, "    async function runDocEdit(key, job) {", "      docBusy = true;");
-  assert.match(head, /if \(docBusy\) return false;\n\s+job = typedJob\(job\);\n\s+if \(editGate\.collect/, "before Review all collects it and before the preview shows it");
+  assert.match(head, /if \(docBusy\) return typeof pressRefused === "function" && !editGate\.collect \? pressRefused\(key, "apply it", BUSY_NOTE\) : false;\n\s+job = typedJob\(job\);\n\s+if \(editGate\.collect/, "before Review all collects it and before the preview shows it");
   assert.match(SRC, /function replaceInField\(find, replacement\) \{\n[^\n]*\n[^\n]*\n\s+replacement = typedText\(replacement, find\);/);
   assert.equal((SRC.match(/const replacement = typedText\(withMarkers\(seg\.text, rev\), seg\.text\);/g) ?? []).length, 2, "fixInField, in a textarea and in a contenteditable");
 });

@@ -20,7 +20,7 @@ import { sliceBetween } from "./helpers/anchors.js";
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const SRC = readFileSync(path.join(HERE, "..", "..", "extension", "content.js"), "utf8");
 
-function load() {
+function load({ panel = null } = {}) {
   const card = {
     natural: 300, style: {},
     get offsetHeight() { const cap = parseFloat(this.style.maxHeight); return Math.min(this.natural, Number.isFinite(cap) ? cap : Infinity); },
@@ -34,7 +34,9 @@ function load() {
   const actions = { style: {} };
   const tail = { style: {}, remove() {} };
   const pop = { style: {}, querySelector: () => tail, appendChild() {}, insertBefore() {}, addEventListener() {} };
-  const ctx = vm.createContext({ innerWidth: 1200, innerHeight: 800 });
+  // The widget's open panel, where a test puts one (openPanelRect reads the page's #tracely-host).
+  const document = panel ? { getElementById: (id) => (id === "tracely-host" ? { shadowRoot: { querySelector: (q) => (q === ".panel" ? { getBoundingClientRect: () => panel } : null) } } : null) } : undefined;
+  const ctx = vm.createContext({ innerWidth: 1200, innerHeight: 800, document });
   const X = vm.runInContext(`
     ${sliceBetween(SRC, "    const POP_WIDTH = 320", "\n")}
     ${sliceBetween(SRC, "    const MIN_CARD =", "\n")}
@@ -256,4 +258,21 @@ test("motion: calm — a fade on open, a cross-fade between cards, fades while a
   assert.match(SRC, /if \(!fixCardsShown\.has\(it\.key\)\) \{\n\s+fixCardsShown\.add\(it\.key\);\n(?:\s+\/\/[^\n]*\n)?\s+if \(!reducedMotion\(\) && typeof card\.animate === "function"\) card\.animate\(\[\{ opacity: 0, translate: "6px 0" \}/);
   assert.match(SRC, /\.ready-ping\.enter \{ animation: tracely-ping-in 200ms cubic-bezier\(0\.2, 0\.8, 0\.2, 1\)/);
   assert.match(SRC, /@media \(prefers-reduced-motion: reduce\) \{ \.ready-ping\.enter \{ animation: none; \} \}/);
+});
+
+// 2.21.93, the audit after "when we click delete this copy, nothing happens": the open
+// panel stacks above the hover card, so a card opened under it hid its buttons.
+test("with the panel open, the card opens beside it, never under it", () => {
+  const panel = { left: 740, right: 1180, top: 120, bottom: 760, width: 440, height: 640 };
+  const { X, card, pop } = load({ panel });
+  card.natural = 300;
+  X.open(pop, card);
+  X.place({ left: 600, top: 300, bottom: 304, centerX: 820 }); // a line that runs on under the panel
+  const left = parseFloat(pop.style.left);
+  assert.ok(left + 320 <= panel.left, `the card (${left}..${left + 320}) ends before the panel at ${panel.left}`);
+  const closed = load();
+  closed.card.natural = 300;
+  closed.X.open(closed.pop, closed.card);
+  closed.X.place({ left: 600, top: 300, bottom: 304, centerX: 820 });
+  assert.ok(parseFloat(closed.pop.style.left) + 320 > panel.left, "with the panel closed it hangs from the pointer as before");
 });

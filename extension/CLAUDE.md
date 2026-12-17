@@ -923,6 +923,72 @@ Not reproduced: "When I click over a sentence, it flashes". On the stand-in,
 a click on an underlined sentence, and Docs redrawing that line, left every
 bar and the lit wash as they were. Tests: `server/test/ext-docs-edit.test.js`.
 
+## A press always answers
+
+Since 2.21.93. Owner, 2026-12-16: "when we click delete this copy, nothing
+happens. Please audit whole app thouroughly and fix all issues such as
+this".
+- **Delete this copy did go through, behind the panel.** The second copy of
+  an entry is near the end, out of view, so the Type preview pinned its
+  Accept card beside the box of the last press (`tpNotePress`). That box was
+  `.root`, which is only the launcher's 56px; the open panel spills out of
+  it. So the card sat under the panel, and only a sliver of Accept showed
+  below it, or none in a short window. Every change pressed from the panel
+  whose words were off screen did the same: Cite in doc's entry alone, Apply
+  fix, Delete claim. Now the box is the panel's (`.panel`, `.root` only with
+  it closed), the card goes beside it, level with the button pressed, and it
+  stacks above the panel (z-index 2147483647, was 902).
+- **A Delete that can't start says why** (`pressRefused`, beside
+  `docDeleteTip`), in its card and the status line, as Cite in doc does since
+  2.21.86: its passage changed since the last read, or another edit is going
+  in. It used to return without a word.
+
+Checked on the Docs stand-in with 30 paragraphs before the list and the
+entry listed twice: on main the card opened under the panel; on the branch
+it opened beside it, Accept deleted the second copy, and its card and count
+went. Not checked in real Docs.
+
+Then the audit the owner asked for, of every button in both modes and the
+hover card (an agent's read of the code, each finding checked before it was
+fixed):
+- **A press the page redraws over.** The hover card's "Find a source" starts
+  its search on pointerdown, and the search repaints the card (`paintPop`
+  empties it) before the click: signed out, the sign-in card never opened.
+  The hover card and Review all's margin cards now wait for a press on them
+  too (`pagePress`, a `pressGuard` on the page with an `only` filter). A
+  guard also hears the press on the window, ahead of the Type preview's own
+  listener, whose Reject renders in that task. Each paint asked for runs once
+  on release (a Set), so the panel's and the card's both run.
+- **Every edit that can't start says why** (`pressRefused`, `BUSY_NOTE`):
+  Apply fix, Replace with evidence, Add Works Cited, Add page, Rewrite in
+  doc, complete an entry, Replace citation, a transition, Undo, the link
+  box's Cite, Review all, and `runDocEdit` itself when a card's own awaits
+  (citePlan's dry runs) let another edit start first. A Type preview that
+  could not be shown says so instead of reading as a Reject. A second press
+  on a button whose own change is going in leaves it saying Applying.
+- **The hover card shows a failed note fix** (`popEditNote`): Delete, Add
+  page, Rewrite and Add its entry, as the panel does. The panel keeps a
+  Delete's note after its button is gone.
+- **The hover card opens beside the open panel** (`openPanelRect` in
+  `placeDocsPopover`), which stacks above it.
+- **Copy rewrite** looked only in the writing tips, which are off, so the
+  Two citation styles card's did nothing. It finds any note now
+  (`anyTipById`, the field's `tipById`).
+- **No Show me where on a card with nothing to show** ("No Works Cited"
+  quotes nothing, so it could only say "Couldn't find it on the page").
+- **Smaller:** the page box takes "p. 45", "pp. 45–46" or "page 45"
+  (`pageOf`) and says what it wants when it is empty; an empty link box's
+  Cite says to paste a link; Find a source, Find the cited work, Add its
+  entry and Remove the detail say when their sentence changed; the Added
+  note's Show me says when it can't find the line; a greyed Undo says on
+  hover that only the latest change can be undone there; a field's Show me
+  where washes its sentence with motion off too.
+
+Not covered: the desktop app was not audited. Not checked in real Docs.
+Tests: `server/test/ext-type-preview.test.js`,
+`server/test/ext-card-fixes.test.js`, `server/test/ext-press-guard.test.js`,
+`server/test/ext-hover-card.test.js`.
+
 ## Underlines hold while the text holds
 
 Owner, 2026-10-08: "use tracely at night … wake up and different things are
@@ -1621,6 +1687,68 @@ the third way refused too, the branch hands the entry over as main did. Not
 checked in real Docs: the stand-in fakes the hook, so the hook's part is
 covered by its tests on the fake Docs (`ext-docs-edit.test.js`). Tests:
 `server/test/ext-entry-in.test.js`, `server/test/ext-docs-edit.test.js`.
+
+## Every way to head the list
+
+Since 2.21.93: first in 2.21.90, taken out with it by #85 (owner, 2026-12-15:
+"delete .90 and go all the way back to .89"), and put back when a tester's
+"Work Cited" list got no entry again (owner, 2026-12-16: "how come tracely
+still doesnt add to work cited when there is clearly a word cited section").
+Owner, 2026-12-15, from a tester whose essay ended
+"Work Cited:": Tracely read only three headings (Works Cited, References,
+Bibliography), so it saw no list there, and Cite in doc would have started a
+second "Works Cited" under the writer's own. Then: "theres definitely a lot
+of ways to write works cited, add all of them".
+- **One list of headings** (`REF_HEAD_WORDS`, `REF_HEAD_LINE`, beside the
+  reference list's helpers). A line that is only one of them, in any case,
+  with a colon, full stop or dash after it, or its style beside it ("Works
+  Cited (MLA)", "APA References"). It reads:
+  - MLA's: Works Cited, Work Cited, Work's Cited, WorksCited, Works Cite,
+    Works Sited, Works Citied, each perhaps with Page, List or Section after
+    it; Cited Works; Works Consulted; Works Referenced.
+  - APA's: References and Reference, with Cited, List, Page, Section or
+    Used; List of References.
+  - Chicago's: Bibliography, Bibliographies, Selected Bibliography.
+  - Any style's: Annotated Bibliography, Literature Cited, Sources and
+    Source (with Cited, Used, Consulted, List or Page), List of Sources,
+    Citations and Citation (with Used, List or Page), Sources and
+    Citations, Resources.
+  - Never: Notes, Endnotes, Footnotes, Further Reading, or a line over 60
+    characters.
+- **Who reads it:** `worksCitedBlock` (the last such line is the list, as
+  before), the kinds of writing (`REF_LIST_HEAD` is the same regex), and
+  the research-paper rule in `detectGenre` (a found list, not its three
+  words).
+- **The style a heading names** (`refHeadStyle`, the list's `style`):
+  MLA's, APA's or Chicago's words, or the style written beside them; none
+  for the any-style headings. `docCitationStyle` adds its 3 points from
+  it, so "Work Cited" counts toward MLA as "Works Cited" did.
+- **The list's name in a note** is the writer's own (`refListTitle`): "(CDC)
+  isn't in your Work Cited". All-lowercase is capitalised word by word, "of"
+  and "and" kept small. Tracely's own new heading is still `refHeadingFor`.
+
+Measured in 2.21.90, free, against 2.21.89 on the repo's 1,174 documents: 12 more lists
+found (Annotated Bibliography 5, Reference 2, Literature Cited 2, Sources,
+Citation), each a real list; no kind of writing and no citation note changed.
+Three documents' style changed: two headed "Reference" now read APA, and an
+annotated bibliography whose only APA citations were in its own list now
+names none. Before `refHeadStyle` left "Annotated Bibliography" out, it made
+an APA document read as Chicago.
+
+Checked on the Docs stand-in with its list headed "Work Cited:". Main said
+"No Works Cited: You cite (Dunster et al., 2018), but there is no Works
+Cited", though Dunster is listed, and its Add Works Cited would start a
+second list. The branch found the list, and its (CDC) card read "Not in your
+Work Cited". Not checked in real Docs. The tests cover the plan Cite in doc
+sends: the entry goes under "Work Cited:", with no second heading.
+Tests: `server/test/ext-ref-headings.test.js`.
+
+**Is it the page?** The owner asked whether the list missed because it was
+on the same page as the essay, and if so to flag that it belongs on a new
+page. It is not the page: a page break before or after the heading was read
+in 2.21.89 too. "Work Cited", "Work Cited:", "Sources:" and "Citations" were
+not, and Cite in doc then put "Works Cited" and the entry after the essay's
+last line, a second list. No new-page note was added.
 
 ## Works Cited when the writing needs one
 
