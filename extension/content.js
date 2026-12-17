@@ -3995,7 +3995,7 @@
     backed: "A source backs this",
     couldCiteNote: "These sentences check out. Cite the source so your reader can check them too.",
     // A claim a source backs, that cites nothing (the citations switch).
-    backedUncited: "A source backs this, but your sentence doesn't cite it. Cite the source so your reader can check it too.",
+    backedUncited: "A source backs this. Cite it so your reader can check it.",
   };
   /* What a lookup's sources say about the sentence: "backed", "refuted",
      "unverified" or "unread". Only a source the server read counts
@@ -5093,7 +5093,7 @@
      approved, and any Google account works here, so the card says so. */
   const SIGNIN_FIRST = {
     head: "Please sign in first",
-    body: "Your free Tracely account fixes what's flagged, cites sources and looks claims up. Any Google account works, so if your school blocks it, use a personal one.",
+    body: "A free account fixes flags, cites sources and looks claims up. Any Google account works; if your school blocks it, use a personal one.",
     strip: "Sign in to fix flags, find sources and have claims looked up.",
     note: "Sign in to fix what Tracely flagged",
     noteButton: "Sign in",
@@ -9226,11 +9226,9 @@
     const POP_COPY = {
       suggestFix: "Suggest fix", findSource: "Find a source", dismiss: "Dismiss", back: "Back", done: "Done", undo: "Undo", undoing: "Undoing…",
       apply: "Apply revision", applying: "Applying…", copyRevision: "Copy revision", copied: "Copied ✓",
-      revisionLabel: "SUGGESTED REVISION", foundLabel: "What the check found",
-      fixRule: "Same sentence, same voice — only the detail the check found wrong is changed.",
-      fixRuleNarrow: "Same sentence, same claim — only stated as carefully as the record supports.",
+      revisionLabel: "SUGGESTED REVISION",
       noEdit: "Paste it over the sentence yourself — this document isn't editable from here.",
-      appliedTitle: "Sentence fixed", appliedBody: "Your sentence now says what the check found. Undo — or ⌘Z — puts it back exactly as it was.",
+      appliedTitle: "Sentence fixed", appliedBody: "Undo, or ⌘Z, puts it back.",
       couldNot: "Could not apply",
       searching: "Searching for a source", searchHint: "Usually 10–15 seconds", cancel: "Cancel", keepWriting: "Keep writing",
       noSources: "No sources found", noBacking: "Nothing backs this as written", couldntRead: "Couldn't read the sources", searchFailed: "Search failed", searchAgain: "Search again",
@@ -9281,6 +9279,9 @@
        the left and PRO on the right. Now what does not fit drops to the next
        line (the link keeps its marginLeft:auto, so it sits at the right). */
     function dmActions(...kids) {
+      // Only buttons: the same even grid as the problem card (dmGrid).
+      const btns = kids.filter(Boolean);
+      if (btns.length >= 2 && btns.every((k) => String(k.tagName).toLowerCase() === "button")) return dmGrid(btns);
       const row = el("div", { display: "flex", flexWrap: "wrap", gap: "8px", alignItems: "center", flex: "0 0 auto" });
       row.setAttribute?.("data-dm-actions", ""); // a capped card keeps this row in view (placeDocsPopover)
       for (const k of kids) if (k) row.appendChild(k);
@@ -9577,7 +9578,7 @@
     let popCard = null, popAbove = false, popWidth = POP_WIDTH;
 
     function editState(key) { return docEditState.get(key)?.state ?? null; }
-    const fixTitle = (verdict) => verdict === "questionable" ? "Narrow this claim" : verdict === "false" ? "What to check" : "What to change";
+    const fixTitle = (verdict) => verdict === "questionable" ? "Narrow this claim" : verdict === "false" ? "Suggested fix" : "What to change"; // "What to check" read oddly over a ready revision (2.21.95)
 
     /* ── placement: the app's above/below rule, in viewport space ──────────
        Owner, 2026-10-09: "the underline overlay compacts when it is under the
@@ -10162,11 +10163,10 @@
       if (st.step === "sources") { paintSources(hash, seg, f, st, put, { note: citedNote(hash) }); requestPlace(); return; }
 
       if (st.step === "fix" || fixState === "applying") {
-        // The fix card: what the check found, the revision, Apply / Back.
+        // The fix card: the revision, Apply / Back. What the check found was
+        // the card before it, so it is not said again (owner, 2026-12-17:
+        // the cards are "too clogged").
         put(dmHead(color, fixTitle(f.verdict)));
-        put(dmBody(f.verdict === "questionable" ? POP_COPY.fixRuleNarrow : POP_COPY.fixRule));
-        if (f.basis) put(dmIssue(POP_COPY.foundLabel, f.basis));
-        else if (f.explanation) put(dmIssue(POP_COPY.foundLabel, f.explanation));
         put(paintDeep(hash, f));
         if (hasRevision) put(dmBlock(POP_COPY.revisionLabel, dmQuote(f.revision)));
         const applying = fixState === "applying";
@@ -10618,7 +10618,7 @@
       scroll.setAttribute("data-pop-sources", "");
       const note = noteEl();
       if (note) scroll.appendChild(note);
-      scroll.appendChild(dmBody(disagree ? (f?.revision ? DISAGREE_COPY.fix : DISAGREE_COPY.noFix) : `Ranked by how directly each source supports “${truncateClaim(seg.text)}.”`));
+      if (disagree) scroll.appendChild(dmBody(f?.revision ? DISAGREE_COPY.fix : DISAGREE_COPY.noFix)); // "Ranked by …" said nothing the list doesn't (owner, 2026-12-17)
       const rows = el("div", { display: "flex", flexDirection: "column", gap: "4px" });
       for (const item of list) rows.appendChild(dmRow(item, item.url === selected, () => setStep(stepKey, { selected: item.url })));
       scroll.appendChild(rows);

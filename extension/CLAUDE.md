@@ -1154,10 +1154,21 @@ Since 2.21.95 (owner, 2026-12-17: the hover cards are "a little too clogged
   `problemCopy.ts`).
 - The mock's explanations (`factcheck.js` `MOCK_RULES`) are one short
   sentence each.
+- **Every other card the same way** (owner, the same day: "the same for all
+  other overlays"). `dmActions` hands a row of only buttons to `dmGrid`, so
+  every step's buttons are the same even grid (a row with a hint or link in
+  it stays a wrapping row). The fix card is its title, the revision and its
+  buttons: the rule line and "What the check found" (the card before it)
+  are gone, and a false claim's fix card says "Suggested fix" (the desktop's
+  `fixFlowCopy.ts` still says "What to check"). The sources step drops
+  "Ranked by how directly …". Shorter: "Sentence fixed" ("Undo, or ⌘Z, puts
+  it back."), a backed claim that cites nothing (`LOOKUP_COPY.backedUncited`)
+  and the sign-in sheet (`SIGNIN_FIRST.body`).
 
 Checked on a Docs stand-in (SVG `rect[aria-label]` lines, the hook's ping
 answered editable), editable and not. Not checked in real Docs. Design file:
-"Tracely extension UI (2.21.93)", frame "Hover card, a false claim" (`7:174`).
+"Tracely extension UI (2.21.93)" (`bEKXw1NXpX9bqAk9fq4YIC`): the hover card
+frames, "Just added, with the fixed card" and "Sign in first" match.
 
 "Let Tracely fix these" ("go do all of them and then disappear and just leave
 the accept reject"): the press closes the panel; as each change is ready the
