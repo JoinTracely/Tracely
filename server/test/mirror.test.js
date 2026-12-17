@@ -39,6 +39,7 @@ import * as sentences from "../shared/sentenceSplit.js";
 import * as works from "../shared/worksCited.js";
 import * as structure from "../shared/structureText.js";
 import * as rubricText from "../shared/rubricText.js";
+import { authorDateCitation } from "../lib/evidence.js";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const SRC = path.join(HERE, "..", "..", "src");
@@ -51,6 +52,7 @@ const DESKTOP_FILES = {
   works: "shared/worksCited.ts",
   structure: "shared/structureText.ts",
   rubric: "shared/rubric.ts",
+  citedWork: "shared/citedWork.ts",
 };
 
 let SKIP = false;
@@ -399,4 +401,17 @@ test("buildGradePrompt agrees across paragraph and character limits", { skip: SK
   const cases = [];
   for (const texts of paragraphTexts) for (const l of limits) cases.push([texts, l]);
   same("buildGradePrompt", graded, desktop.graded, cases);
+});
+
+// The server's compareSource and the desktop's Find the cited work read an
+// author-date citation's names the same way (2026-12-16: "(Woods and Scott,
+// 2016)" was found as Barbara Woods's "King, Coretta Scott").
+test("an author-date citation's surnames agree: lib/evidence.js and shared/citedWork.ts", { skip: SKIP }, () => {
+  if (loadError) throw loadError;
+  const cases = [
+    "Woods and Scott, 2016", "(Woods & Scott, 2016)", "Woods&Scott 2016, 45", "Woods and Scott", "Lemola et al., 2015",
+    "(O’Brien and García-Ruiz, n.d.)", "Carskadon 2011, pp. 637-647", "(Genghis Khan and the, 2022)", "World Health Organization, 2020",
+    "Woods, H. C., & Scott, H. (2016). #Sleepyteens. Journal of Adolescence, 51, 41–49.", "The Elements of Style", "Table 2", "",
+  ];
+  for (const c of cases) assert.deepEqual(desktop.citedWork.citedSurnames(c), authorDateCitation(c)?.surnames ?? null, c);
 });

@@ -519,3 +519,52 @@ The 2021 pair is now in `references.json` so this cannot regress silently. What
 is still unsampled: a fabrication colliding with a real SMALL work — two
 invented names that happen to be a real two-author paper in the right year.
 Nothing here can rule that out, and no author ceiling would.
+
+## Find the cited work: a cited name in a title is not its author — 2026-12-16
+
+A practice run's "(Woods and Scott, 2016)" (Heather Cleland Woods and Holly
+Scott, *Journal of Adolescence*, 10.1016/j.adolescence.2016.05.008) was
+"found" by `/api/compare-source` as Barbara Woods's 2013 encyclopedia entry
+"King, Coretta Scott", and that entry went into the essay's Works Cited. The
+lookup scores the citation's words against a record's title AND authors, so
+"Scott" in the title counted as the second author; both records scored 1.0
+and the tie went by title. This is a different check from the one above (that
+one asks whether the cited work exists; this one picks the record the writer
+meant), but it reads the same pairs.
+
+Measured free with this set's 36 real and 11 invented two-author pairs, each
+cited three ways ("A & B, Y", "A and B, Y", "A and B"), the Crossref and Open
+Library answers cached, main against the fix (`server/lib/evidence.js`
+`authorDateCitation`; the desktop's port is `src/shared/citedWork.ts`):
+
+```
+                                   main    fix
+  real (111): first record by the cited authors       62    106
+              ... and from the cited year              48    104
+              first record by other authors            49      0
+              nothing found                             0      5
+  invented (33): something "found"                     26      9
+```
+
+No real citation that main resolved right was lost. The 5 not found are
+Strunk & White's 2000 edition (twice) and Luria & Delbrück (three times),
+which Crossref and Open Library hold under other forms. The 9 invented pairs
+still "found" are records that really carry both names (Ramirez and Doyle
+1974, Bergstrom and Ferreira 2007): real works by those names, which the card
+shows with their own year.
+
+**The rule.** For a citation that is only names and a year, every surname
+must be the family name of one of the record's authors ("et al." names the
+first only). Among those records: the cited year (a year either way next),
+then an article, book or report before an entry or a dataset, then the score.
+Crossref is asked once more, free and in parallel: for the cited year's
+works, or with no year, by its author field. Open Library is asked for the
+surnames alone. A reference entry or a title is looked up as before.
+
+**Cost.** No model call. One more Crossref request per author-date lookup,
+free. In the extension, a lookup that finds nothing goes on to search for a
+source for the sentence (`findCitedWork` → `startClaimSources`, a paid search
+from the writer's allowance). On this set that happens 22 more times in 144:
+the 17 invented pairs no longer "found", and the 5 above. Each was a lookup
+that showed the wrong work before. The owner kept that search automatic (2026-12-16:
+"Keep it automatic"), rather than a button the writer presses.

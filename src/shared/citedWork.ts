@@ -155,6 +155,8 @@ export interface CitedWorkQueries {
   openLibrary: string | null
   /** What candidates are SCORED against. Years stripped. */
   scoring: string
+  /** The surnames an author-date citation names (`citedSurnames`), when the search is the citation itself. */
+  names?: string[] | null
 }
 
 /** Long enough for a full reference, short enough to ride in a URL. */
@@ -192,9 +194,54 @@ export function citedWorkQueries({
     // leads with its authors and title, and a publisher or a place further on
     // is a term the work index may not hold.
     openLibrary: words.length > 0 ? words.slice(0, 6).join(' ') : null,
-    scoring
+    scoring,
+    names: entry ? null : citedSurnames(citation)
   }
 }
+
+// ── an author-date citation names its authors ─────────────────────────────
+
+/**
+ * A practice run, 2026-12-16 (server/lib/evidence.js `authorDateCitation`,
+ * where it was measured): "(Woods and Scott, 2016)", Heather Cleland Woods
+ * and Holly Scott's #Sleepyteens paper, was "found" as Barbara Woods's 2013
+ * encyclopedia entry "King, Coretta Scott", and its entry went into the
+ * essay. The scoring copy is matched against title AND authors, so "Scott"
+ * in the title counted as the second author. So for a citation that is only
+ * names and a year, every surname it names must be the family name of one
+ * of the record's authors ("et al." names the first only), and among those
+ * records the cited year comes first. Anything else (an entry, a title) is
+ * ranked as before. A port of the server's rule: change both.
+ */
+const CITE_SURNAME = String.raw`[\p{Lu}][\p{L}'’-]+`
+const AUTHOR_DATE = new RegExp(
+  String.raw`^(${CITE_SURNAME})(?:(?:,?\s+and\s+|\s*&\s*)(${CITE_SURNAME})|\s+et\s+al\.?)?` +
+    String.raw`(?:,?\s+((?:1[5-9]|20)\d\d)[a-z]?|,?\s+n\.\s?d\.)?(?:,?\s+(?:pp?\.\s*)?\d{1,4}(?:\s*[-–]\s*\d{1,4})?)?$`,
+  'u'
+)
+const NOT_A_SURNAME = /^(?:and|the|of|in|on|for|see|table|figure|chapter|page|part)$/i
+
+/** The surnames an author-date citation names ("(Woods & Scott, 2016)" → Woods, Scott), else null. */
+export function citedSurnames(citation: string): string[] | null {
+  const s = citation.replace(/^[([]\s*|\s*[)\]]$/g, '').replace(/\s+/g, ' ').trim()
+  const m = AUTHOR_DATE.exec(s)
+  if (!m || NOT_A_SURNAME.test(m[1]) || (m[2] && NOT_A_SURNAME.test(m[2]))) return null
+  return [m[1], m[2]].filter((x): x is string => Boolean(x))
+}
+
+const foldName = (s: string): string => s.normalize('NFKD').replace(/[̀-ͯ]/g, '').toLowerCase().trim()
+/** A record's author as "Given Family": the last word, a suffix aside. */
+const familyOf = (name: string): string => foldName(name).split(/\s+/).filter((w) => w && !NAME_SUFFIX.test(w)).at(-1) ?? ''
+
+/** Whether every cited surname is the family name of one of the record's authors. */
+export function citedNamesAgree(authors: string[], surnames: string[]): boolean {
+  const families = authors.map(familyOf)
+  return surnames.length > 0 && surnames.every((s) => families.includes(foldName(s)))
+}
+
+/** 0 for the cited year, 1 a year either way, 2 further, 3 no year on the record. */
+const yearGap = (year: number | null, cited: number | null): number =>
+  cited === null ? 0 : year === null ? 3 : Math.min(Math.abs(year - cited), 2)
 
 // ── scoring ───────────────────────────────────────────────────────────────
 
@@ -255,7 +302,9 @@ const normTitle = (title: string): string => tokenize(title).join(' ')
  */
 export function rankCitedWorkRecords<R extends CitedWorkRecord>(
   records: R[],
-  scoring: string
+  scoring: string,
+  names: string[] | null = null,
+  citedYear: number | null = null
 ): Array<{ record: R; score: number }> {
   const seen = new Set<string>()
   const unique: R[] = []
@@ -271,8 +320,11 @@ export function rankCitedWorkRecords<R extends CitedWorkRecord>(
   return unique
     .map((record) => ({ record, score: lexicalMatch(scoring, `${record.title} ${record.authors.join(' ')}`) }))
     .filter((r) => r.score >= CITED_WORK_FLOOR)
+    // An author-date citation: the records by those authors only, the cited year first.
+    .filter((r) => !names?.length || citedNamesAgree(r.record.authors, names))
     .sort(
       (a, b) =>
+        (names?.length ? yearGap(a.record.year, citedYear) - yearGap(b.record.year, citedYear) : 0) ||
         b.score - a.score ||
         (a.record.index === b.record.index ? 0 : a.record.index === 'crossref' ? -1 : 1) ||
         a.record.title.localeCompare(b.record.title)

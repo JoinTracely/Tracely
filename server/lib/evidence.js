@@ -442,8 +442,17 @@ export async function gatherEvidence({ claim, query, claimType } = {}) {
 
 // ── compareSource: resolve the writer's OWN citation string ────────────
 
-async function crossrefBibliographic(ref) {
-  const data = await fetchJson(`https://api.crossref.org/works?query.bibliographic=${encodeURIComponent(ref)}&rows=3`);
+// `year`: only works issued within a year of it (an online-first article and
+// its print issue are routinely a year apart), five of them.
+async function crossrefBibliographic(ref, { year = null } = {}) {
+  const near = year ? `&filter=from-pub-date:${year - 1},until-pub-date:${year + 1}&rows=5` : "&rows=3";
+  const data = await fetchJson(`https://api.crossref.org/works?query.bibliographic=${encodeURIComponent(ref)}${near}`);
+  return (data.message?.items ?? []).map(crossrefItemToSource).filter((s) => s.title);
+}
+
+// Works whose author field carries these names: an author-date citation with no year.
+async function crossrefByAuthors(surnames) {
+  const data = await fetchJson(`https://api.crossref.org/works?query.author=${encodeURIComponent(surnames.join(" "))}&rows=5`);
   return (data.message?.items ?? []).map(crossrefItemToSource).filter((s) => s.title);
 }
 
@@ -520,17 +529,68 @@ export async function authorWorks({ author, topic } = {}) {
   return { author: name, subject, works };
 }
 
+/* ── an author-date citation names its authors ───────────────────────────
+ * A practice run, 2026-12-16: "(Woods and Scott, 2016)" — Heather Cleland
+ * Woods and Holly Scott's #Sleepyteens paper — was "found" as Barbara Woods's
+ * 2013 encyclopedia entry "King, Coretta Scott", and its entry went into the
+ * essay's Works Cited. The scoring copy is matched against title AND authors,
+ * so "Scott" in the title counted as the second author, and the two records
+ * that scored 1.0 were tied and sorted by title. Measured free on the
+ * fabrication set's 36 real author pairs (eval/fabrication/references.json,
+ * three forms each): the first record had the wrong authors 49 times in 111 —
+ * replications and commentaries named after the paper ("Conceptual
+ * Replication of Mueller and Oppenheimer (2014)"), entries about a namesake —
+ * and 26 of the 33 invented pairs' citations were "found".
+ *
+ * So for a citation that is only names and a year: every surname it names
+ * must be the family name of one of the record's authors ("et al." names the
+ * first only), and a record that cites them in its title is no longer theirs.
+ * Among the records that are, the cited year first (a year either way next),
+ * then an article, book or report before a dataset or an entry, then the
+ * score. A year that disagrees does not rule a record out: a wrong year is
+ * what the writer is often looking up, and the card says the record's year.
+ * Crossref is asked once more, free and in parallel: for works from the
+ * cited year only, because its reference matcher ranks a paper's
+ * replications above the paper, or, with no year, for works whose AUTHOR
+ * field has the names. Open Library is asked for the surnames alone, because
+ * it ANDs every term and "Strunk and White, 2000" finds no book. Anything
+ * else (a reference entry, a title) is looked up as before. */
+const CITE_SURNAME = String.raw`[\p{Lu}][\p{L}'’-]+`;
+const AUTHOR_DATE = new RegExp(
+  String.raw`^(${CITE_SURNAME})(?:(?:,?\s+and\s+|\s*&\s*)(${CITE_SURNAME})|\s+et\s+al\.?)?` +
+    String.raw`(?:,?\s+((?:1[5-9]|20)\d\d)[a-z]?|,?\s+n\.\s?d\.)?(?:,?\s+(?:pp?\.\s*)?\d{1,4}(?:\s*[-–]\s*\d{1,4})?)?$`,
+  "u"
+);
+const NOT_A_SURNAME = /^(?:and|the|of|in|on|for|see|table|figure|chapter|page|part)$/i;
+export function authorDateCitation(ref) {
+  const s = String(ref ?? "").replace(/^[([]\s*|\s*[)\]]$/g, "").replace(/\s+/g, " ").trim();
+  const m = s.match(AUTHOR_DATE);
+  if (!m || NOT_A_SURNAME.test(m[1]) || (m[2] && NOT_A_SURNAME.test(m[2]))) return null;
+  return { surnames: [m[1], m[2]].filter(Boolean), year: m[3] ? Number(m[3]) : null };
+}
+const NAME_SUFFIX = /^(?:jr|sr|ii|iii|iv)\.?$/;
+// A record's author as "Given Family" (Crossref, Open Library): the last word, a suffix aside.
+const familyOf = (name) => foldName(name).split(/\s+/).filter((w) => w && !NAME_SUFFIX.test(w)).at(-1) ?? "";
+export function citedNamesAgree(record, surnames) {
+  const families = (record?.authors ?? []).map(familyOf);
+  return surnames.length > 0 && surnames.every((s) => families.includes(foldName(s)));
+}
+const WORK_RANK = { journal: 0, book: 0, chapter: 1, report: 1, news: 2, web: 3, encyclopedia: 4 };
+const yearGap = (m, year) => (!year ? 0 : Number.isInteger(m.year) ? Math.min(Math.abs(m.year - year), 2) : 3);
+
 // Crossref holds journal articles (and some books); Open Library holds books.
 // Government reports, news pages, and most websites are in NEITHER index, so
 // a no-confident-match result must NEVER be reported as "this source is fake"
 // — the resolvedNote carries that caveat to every surface that renders it.
 export async function compareSource({ citedRef } = {}) {
   const ref = String(citedRef ?? "").trim();
-  const [cr, ol] = await Promise.all([
+  const cited = authorDateCitation(ref);
+  const [cr, named, ol] = await Promise.all([
     crossrefBibliographic(ref).catch(() => []),
-    openLibrarySearch(ref).catch(() => []),
+    !cited ? [] : (cited.year ? crossrefBibliographic(ref, { year: cited.year }) : crossrefByAuthors(cited.surnames)).catch(() => []),
+    openLibrarySearch(cited ? cited.surnames.join(" ") : ref).catch(() => []),
   ]);
-  const matches = dedupeSources([...cr, ...ol]);
+  const matches = dedupeSources([...cr, ...named, ...ol]);
   // Score WITHOUT years on either side: a coincidental year match carries the
   // heaviest token weight and would let junk hits inflate their relevance.
   // (The raw ref is untouched — only the scoring copy is stripped.)
@@ -542,8 +602,15 @@ export async function compareSource({ citedRef } = {}) {
   }
   matches.sort((a, b) => (b.relevance - a.relevance) || String(a.title).localeCompare(String(b.title)));
 
-  const strong = matches.filter((m) => m.relevance >= COMPARE_RESOLVE_FLOOR);
-  const nearMisses = matches.filter((m) => m.relevance < COMPARE_RESOLVE_FLOOR);
+  let strong = matches.filter((m) => m.relevance >= COMPARE_RESOLVE_FLOOR);
+  if (cited) {
+    strong = strong
+      .filter((m) => citedNamesAgree(m, cited.surnames))
+      .sort((a, b) => (yearGap(a, cited.year) - yearGap(b, cited.year))
+        || ((WORK_RANK[a.venueType] ?? 3) - (WORK_RANK[b.venueType] ?? 3))
+        || (b.relevance - a.relevance) || String(a.title).localeCompare(String(b.title)));
+  }
+  const nearMisses = matches.filter((m) => !strong.includes(m));
   const resolved = strong.length > 0;
   const result = { matches: strong, nearMisses, resolved };
   if (!resolved) {

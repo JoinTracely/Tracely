@@ -468,6 +468,12 @@ is the whole toolchain, and it also runs the extension's tests (`test/ext-*`).
   `lib/prompts/` (SHA-pinned by `test/prompts.test.js`), the extension's check
   and source search in `lib/factcheck.js`, the desktop's reasoning in
   `lib/reasoning.js` (the relay's contract, byte-frozen prompts).
+- `lib/evidence.js` `compareSource` — `/api/compare-source`, the free
+  lookup behind "Find the cited work" (Crossref and Open Library, no model).
+  Since 2026-12-16 a citation that is only names and a year keeps only
+  records by those authors, the cited year first (`authorDateCitation`;
+  measured in `eval/fabrication/FINDINGS.md`). The desktop ports it in
+  `src/shared/citedWork.ts`, held to it by `test/mirror.test.js`.
 - `shared/` — leaf ports of desktop modules, mirror-tested
   (`test/mirror.test.js`, `test/mirror-contracts.test.js`); `shared/plan.js`
   is the plan policy, model tiers, allowances and effort per route;

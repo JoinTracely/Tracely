@@ -1750,6 +1750,63 @@ in 2.21.89 too. "Work Cited", "Work Cited:", "Sources:" and "Citations" were
 not, and Cite in doc then put "Works Cited" and the entry after the essay's
 last line, a second list. No new-page note was added.
 
+## One work, one entry, in the list's style
+
+Since 2.21.94. A practice run, 2026-12-16 (owner: "fix this without making
+tracely more expensive or making it worse in other metrics"): on an essay
+with planted errors, Tracely added "Woods, Barbara. “King, Coretta Scott.”
+2013." for "(Woods and Scott, 2016)", the list had Carskadon twice, and APA
+and MLA entries were mixed.
+- **The wrong work was the server's** (`server/lib/evidence.js`
+  `authorDateCitation`, deployed apart from any build): "Scott" in that
+  title counted as the second author. Every installed build gets the fix
+  from the deploy. The desktop's port is `src/shared/citedWork.ts`
+  (`citedSurnames`, mirror-tested).
+- **One work written two ways is listed once** (`sameWork`, beside the
+  reference list's helpers). Two entries are one work when they lead with the
+  same name, their years agree (when both give one), and each one's title is
+  in the other (80% of its words; the title before a colon will do, for a
+  subtitle one leaves out). `refTitle` reads the quoted title, else what
+  follows APA's "(Year)." or Chicago's "Year.", else MLA's after "Author.".
+  With no title of two words, never the same.
+  - `referenceListIssues` calls the later copy `refdup` ("Listed twice",
+    Delete this copy), as for a word-for-word copy.
+  - Cite in doc (`citePlan`) treats the work as listed, so it adds only the
+    citation. Not when it rewrites the writer's own entry (`oldEntry`).
+- **Tracely's entry goes in the list's style** (`refEntryStyle`, counted in
+  `docCitationStyle`, one point an entry). APA's "Author. (Year).", Chicago's
+  "58, no. 3 (2011): 637" or "Author. 2011.", and MLA's ", vol. 58",
+  ", pp. 637", "Accessed 3 Mar." or "Surname, Given. “Title.”". IEEE
+  ("[1] H. Lindqvist, …") counts as none. Three APA citations under "Works
+  Cited" used to tie with the heading's three points, read as no style, and
+  so took MLA. Two styles in the text still follow the kind's style
+  (`mixedStyleTips`, the owner's 2.21.87 rule).
+
+**When the lookup finds nothing, the sentence is searched, automatically.**
+Owner, 2026-12-16: "Keep it automatic". The server fix means "Find the
+cited work" now finds nothing where it used to show the wrong work, mostly
+for invented citations. The card then searches for a source for the
+sentence (`findCitedWork` → `startClaimSources`), as it already did for any
+citation it couldn't find. That search is paid and spends one of the
+writer's searches: 22 more of 144 lookups on the fabrication set
+(`eval/fabrication/FINDINGS.md`). He was asked whether to make it a button
+instead, and chose to keep it automatic.
+
+Measured, free, against main on the repo's 1,179 documents (65 with a
+list): no list note changed, and the style changed on 8. Each of the 8 went
+from none (so MLA) to the style its list is written in: six APA lists, an
+MLA one, and a biology "Literature Cited" read as Chicago author-date. No
+style that was already decided changed. Not checked in real Docs. Tests:
+`server/test/ext-same-work.test.js`.
+
+Not fixed here, from the same run: a blue light claim, a timing claim and an
+unverified quote were never flagged, the National Sleep Foundation sentence
+kept its survey claim after its figure went (Tracely's own fix is not checked
+again), and 1987 became 1992 for the first smartphone (IBM Simon: shown in
+1992, sold in 1994). Each is a model verdict or a model fix, so its fix is
+the check prompt's and needs a paid re-measure. The Doc's saved verdicts say
+which (memory, "read saved verdicts").
+
 ## Works Cited when the writing needs one
 
 Since 2.21.35 (owner, 2026-10-09: "when it needs to its still not

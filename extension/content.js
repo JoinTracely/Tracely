@@ -3022,6 +3022,11 @@
     let chicago = count(/\([\p{Lu}][\p{L}'’-]+(?: et al\.)? (?:1[5-9]|20)\d\d(?:, \d{1,4}(?:[-–]\d+)?)?\)/gu) + count(/[.!?,]["”’]?[¹²³⁴⁵⁶⁷⁸⁹]/g);
     // The heading's style counts (refHeadStyle): "Work Cited" is MLA's as much as "Works Cited" (2.21.90).
     if (wc?.style === "mla") mla += 3; else if (wc?.style === "apa") apa += 3; else if (wc?.style === "chicago") chicago += 3;
+    // And each entry's own (2.21.94): APA entries under "Works Cited" are APA's, so Tracely's entry joins them in it.
+    for (const e of wc?.entries ?? []) {
+      const s = refEntryStyle(e);
+      if (s === "apa") apa++; else if (s === "mla") mla++; else if (s === "chicago") chicago++;
+    }
     const best = Math.max(apa, mla, chicago);
     if (best < 2) return null;
     const tops = [["apa", apa], ["mla", mla], ["chicago", chicago]].filter(([, k]) => k === best);
@@ -3427,6 +3432,53 @@
   const refNorm = (s) => String(s).toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
   const refWords = (s) => (refNorm(s).match(/\p{L}{3,}/gu) || []).filter((w) => !REF_STOP.has(w));
   const REF_YEAR = /\b(1[5-9]\d\d|20\d\d)\b/;
+  /* One work in two entries (2.21.94). A practice run, 2026-12-16: the
+     writer's References listed Carskadon in APA, and the list then had her
+     twice: refdup caught only entries equal word for word or sharing a DOI
+     or link, and Cite in doc (citePlan) thought a work listed only when an
+     entry carried its DOI or link, which a student's entry seldom has. Two
+     entries are the same work when they lead with the same name, their
+     years agree (when both give one), and each one's title is in the other
+     (80% of its words). The title is the quoted one, else what follows
+     APA's "(Year)." or Chicago's "Year.", else MLA's after "Author.".
+     Without a title of two words or more, never the same. */
+  const REF_LINKS = /https?:\/\/\S+|\bwww\.\S+|\bdoi:\s*\S+|\b10\.\d{4,}\/\S+/gi;
+  function refTitle(entry) {
+    const e = String(entry ?? "");
+    return (e.match(/[“"]([^”"]{4,300})[”"]/)
+      ?? e.match(/\((?:(?:1[5-9]|20)\d\d[a-z]?|n\.\s?d\.)(?:,[^()]{1,24})?\)\.\s+([^.?!]{4,300})/)
+      ?? e.match(/^[^.()]{2,160}\.\s+(?:1[5-9]|20)\d\d[a-z]?\.\s+([^.?!]{4,300})/)
+      ?? e.match(/^[\p{Lu}][\p{L}'’-]+,\s+[\p{Lu}](?:[\p{L}'’-]+|\.)(?:\s+[\p{Lu}](?:[\p{L}'’-]+|\.)){0,2}?(?:,?\s+(?:and\s+[^.]{2,80}|et al\.?))?(?:(?<=\.)\s+|\.\s+)([^.?!]{4,300})/u)
+      ?? [])[1] ?? "";
+  }
+  function sameWork(a, b) {
+    const wa = refWords(String(a ?? "").replace(REF_LINKS, " ")), wb = refWords(String(b ?? "").replace(REF_LINKS, " "));
+    if (!wa.length || wa[0] !== wb[0]) return false;
+    const years = (s) => String(s).replace(REF_LINKS, " ").match(new RegExp(REF_YEAR.source, "g")) ?? [];
+    const ya = years(a), yb = years(b);
+    if (ya.length && yb.length && !ya.some((y) => yb.includes(y))) return false;
+    const titleA = refTitle(a), titleB = refTitle(b);
+    const ta = refWords(titleA), tb = refWords(titleB);
+    if (ta.length < 2 && tb.length < 2) return false;
+    const inA = new Set(wa), inB = new Set(wb);
+    const share = (t, set) => t.length < 2 || t.filter((w) => set.has(w)).length >= Math.ceil(t.length * 0.8);
+    // A subtitle one entry leaves out: the title before its colon, of two words or more, will do.
+    const covered = (title, t, set) => share(t, set) || (/:/.test(title) && refWords(title.split(":")[0]).length >= 2 && share(refWords(title.split(":")[0]), set));
+    return covered(titleA, ta, inB) && covered(titleB, tb, inA);
+  }
+  /* The style one reference entry is written in, or null: APA's "Author.
+     (Year)."; Chicago's "58, no. 3 (2011): 637" or author-date "Author.
+     2011."; MLA's ", vol. 58", ", pp. 637", "Accessed 3 Mar." or "Surname,
+     Given. “Title.”". docCitationStyle counts each, so Tracely's own entry
+     goes in the list's style. */
+  function refEntryStyle(entry) {
+    const e = String(entry ?? "").replace(REF_LINKS, " ");
+    if (/^\[\d+\]|^[\p{Lu}]\.\s/u.test(e)) return null; // IEEE's "[1] H. Lindqvist, …": none of the three
+    if (/^[^()]{2,250}?\s\((?:(?:1[5-9]|20)\d\d[a-z]?(?:,\s*[\p{L}]+\.?(?:\s+\d{1,2})?)?|n\.\s?d\.)\)\./u.test(e)) return "apa";
+    if (/\b\d+,?\s+no\.\s*\d+\s+\((?:1[5-9]|20)\d\d\)|\((?:1[5-9]|20)\d\d\):\s*\d/.test(e) || /^[^.()]{2,120}\.\s+(?:1[5-9]|20)\d\d[a-z]?\.\s/.test(e)) return "chicago";
+    if (/,\s+vol\.\s*\d|,\s+pp?\.\s*\d|\bAccessed\s+\d{1,2}\s+\p{Lu}/u.test(e) || /^[\p{Lu}][\p{L}'’-]+,\s+[\p{Lu}](?:[\p{L}'’-]+|\.)(?:\s+[\p{Lu}](?:[\p{L}'’-]+|\.)){0,2}?(?:,?\s+(?:and\s+[^.]{2,80}|et al\.?))?(?:(?<=\.)\s+|\.\s+)[“"]/u.test(e)) return "mla";
+    return null;
+  }
   /* A citation that names only who or what is cited, with no year or page:
      MLA's "(CDC)", "(Centers for Disease Control and Prevention)",
      "(Walker)", "(Lee and Park)", "(Smith et al.)". Owner, 2026-12-14: a
@@ -3693,7 +3745,7 @@
     if (!refs || refs.entries.length < 2) return [];
     const body = text.slice(0, refs.headStart);
     const out = [];
-    const seenText = new Set(), seenLink = new Set();
+    const seenText = new Set(), seenLink = new Set(), seenEntries = [];
     for (const entry of refs.entries) {
       const key = refNorm(entry);
       // A DOI is the same source however it is written (doi:…, https://doi.org/…); other links by address.
@@ -3701,7 +3753,9 @@
       const dois = (entry.match(/\b10\.\d{4,}\/[^\s"<>]+/g) || []).map(trim);
       const urls = (entry.match(/https?:\/\/\S+/gi) || []).filter((u) => !/doi\.org\//i.test(u)).map((u) => trim(u).replace(/^https?:\/\/(www\.)?/, ""));
       const links = [...dois, ...urls];
-      if (seenText.has(key) || links.some((l) => seenLink.has(l))) out.push({ quote: entry, kind: "refdup" });
+      // Or one work written two ways, in two styles say (sameWork, 2.21.94).
+      if (seenText.has(key) || links.some((l) => seenLink.has(l)) || seenEntries.some((e) => sameWork(e, entry))) out.push({ quote: entry, kind: "refdup" });
+      seenEntries.push(entry);
       seenText.add(key);
       for (const l of links) seenLink.add(l);
     }
@@ -12695,7 +12749,9 @@
       // By address WITHOUT its scheme: MLA prints "example.com/wall", APA
       // "https://example.com/wall", and the writer may have typed either.
       const urlKey = String(src.url ?? "").replace(/^https?:\/\/(www\.)?/i, "").replace(/\/+$/, "");
-      const listed = Boolean(list?.entries.some((l) => (urlKey && l.includes(urlKey)) || (doi && l.includes(doi))));
+      // Or an entry that is the same work written another way (sameWork, 2.21.94): the writer's
+      // own APA entry with no DOI is not listed twice. Never when rewriting the writer's entry.
+      const listed = Boolean(list?.entries.some((l) => (urlKey && l.includes(urlKey)) || (doi && l.includes(doi)) || (!oldEntry && sameWork(l, line ?? styled.ref))));
       const entryLine = listed || (listOnly && !list) ? null : line ?? styled.ref;
       console.debug(`[tracely] cite: ${style} · path ${editPath()} · text API ${inDoc.api ? "yes" : "no"} · reference list ${list ? `"${list.heading}"` : "none"}${listed ? " (source already listed)" : ""}`);
       const steps = [];

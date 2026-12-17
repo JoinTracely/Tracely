@@ -237,9 +237,10 @@ interface Lookup {
   searched: boolean
 }
 
+// v2 (2026-12-16): an author-date citation keeps only its authors' records, so v1's rankings are not served again.
 function cacheKey(queries: ReturnType<typeof citedWorkQueries>, citedYear: number | null): string {
   return createHash('sha256')
-    .update(`cited-work::v1::${queries.crossref.join('||')}::${queries.openLibrary ?? ''}::${queries.scoring}::${citedYear ?? ''}`)
+    .update(`cited-work::v2::${queries.crossref.join('||')}::${queries.openLibrary ?? ''}::${queries.scoring}::${citedYear ?? ''}`)
     .digest('hex')
 }
 
@@ -261,7 +262,7 @@ async function lookUp(queries: ReturnType<typeof citedWorkQueries>, citedYear: n
   ])
   const searched = answers.some((a) => a !== null)
   const records = answers.flatMap((a) => a ?? [])
-  const lookup: Lookup = { ranked: rankCitedWorkRecords(records, queries.scoring), searched }
+  const lookup: Lookup = { ranked: rankCitedWorkRecords(records, queries.scoring, queries.names ?? null, citedYear), searched }
 
   // A lookup that could not reach either index is not cached at all: it is
   // not an answer, and the next press should try again.
