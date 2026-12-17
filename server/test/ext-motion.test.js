@@ -114,8 +114,11 @@ test("the hover card's mark comes in with the card, not as a row stepping in", (
   assert.match(between("    function stepIn(card, delay = 0) {", "    function popLeaving("), /filter\(\(row\) => !row\.hasAttribute\?\.\("data-pop-mark"\)\)/);
 });
 
-test("the glow says 'Tracely just did this' in one colour, kept in one place", () => {
-  assert.match(SRC, /const MOTION_GLOW = "255, 89, 0";/);
+test("the glow says 'Tracely just did this' in green, kept in one place", () => {
+  // Owner, 2026-12-16: "Make it green": the green of "Sentence fixed" (DM.green), not a finding's colour.
+  assert.match(SRC, /const MOTION_GLOW = "22, 163, 74";/);
+  assert.match(SRC, /green: "#16a34a"/, "the same green the hover card says Sentence fixed in");
+  assert.match(SRC, /const MOTION_GLOW_INK = "21, 128, 61";/, "the tag a shade darker, so its white words read");
   const page = between("    /* ── motion in the page", "    /* The panel's extras for one card");
-  assert.ok(!/rgba\(255, ?89, ?0/.test(page), "the page's motion reads MOTION_GLOW, never its own copy");
+  assert.ok(!/rgba?\((22, ?163, ?74|21, ?128, ?61|255, ?89, ?0)/.test(page), "the page's motion reads MOTION_GLOW, never its own copy");
 });

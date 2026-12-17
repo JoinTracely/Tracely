@@ -1896,8 +1896,12 @@ extension". The code is the "── motion" block in the widget chrome and
     sentence, overshoots a little and settles, leans the way it moves, its
     name trailing. After the click it eases on (`easeInOut`, 220 ms).
   - **"Just added"** (`justAdded`, `justGlow`): words Tracely put in glow
-    in `MOTION_GLOW` (the brand orange, one constant) for about 2.6 s, with
-    an "Added" tag after the line's last word, never over the words that
+    in `MOTION_GLOW` for about 2.6 s: the green "Sentence fixed" is
+    written in (`DM.green`, #16a34a; owner, 2026-12-16: "Make it green"),
+    since red, blue, amber and grey each mean a finding. The Figma file
+    shows the brand orange it was designed in. It comes with an "Added" tag
+    (a shade darker, `MOTION_GLOW_INK`, so its white words read) after the
+    line's last word, never over the words that
     follow. Undo's words glow, without the tag. An entry added out of view
     gets a note by the launcher, "Added to your Works Cited", with Show me
     (`justNoteHtml`, `smoothScrollBy`).

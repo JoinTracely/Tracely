@@ -6180,7 +6180,12 @@
      animation-delay, or WAAPI's currentTime), so it carries on where it was.
      motionBefore (each mode, just before the rewrite) notes what was on
      screen; motionAfter (wireChrome, after it) compares and plays. */
-  const MOTION_GLOW = "255, 89, 0"; // "Tracely just did this": the brand orange #ff5900 (the one place to change it)
+  /* "Tracely just did this": the green Tracely already says "Sentence fixed" in
+     (DM.green, #16a34a; owner, 2026-12-16: "Make it green"). Red, blue, amber
+     and grey each mean a kind of finding, so the glow is none of them. The
+     "Added" tag is a shade darker, so its white words read (#15803d, 5:1). */
+  const MOTION_GLOW = "22, 163, 74";
+  const MOTION_GLOW_INK = "21, 128, 61";
   const MOTION_EASE = "cubic-bezier(0.22, 1, 0.36, 1)";
   function motionOn() {
     if (typeof FEATURES === "object" && FEATURES && FEATURES.motion === false) return false;
@@ -11331,7 +11336,7 @@
     }
     /* ── motion in the page (Figma "Tracely motion": sections 2, 3, 8, 11) ──
        What Tracely just wrote glows: the words an edit put in get a soft
-       wash in Tracely's colour (MOTION_GLOW) and an "Added" tag with the
+       wash in Tracely's green (MOTION_GLOW) and an "Added" tag with the
        mark, which hold a second and fade over the next (owner, 2026-12-16:
        "they cant tell it was just added"). A line added out of view (the
        Works Cited entry, usually) is said by a note above the launcher, with
@@ -11412,7 +11417,7 @@
       if (label) {
         // Beside where the new words end: the last line's right edge.
         const end = rects.reduce((m, r) => (r.top > m.top + 4 || (Math.abs(r.top - m.top) <= 4 && r.left + r.width > m.left + m.width) ? r : m), rects[0]);
-        tag = el("div", { position: "absolute", display: "flex", alignItems: "center", gap: "4px", background: `rgb(${MOTION_GLOW})`, color: "#fff", fontFamily: APP.font, fontSize: "10.5px", fontWeight: "600", lineHeight: "16px", padding: "0 6px 0 5px", borderRadius: "5px", whiteSpace: "nowrap", boxShadow: "0 1px 3px rgba(0,0,0,0.18)" });
+        tag = el("div", { position: "absolute", display: "flex", alignItems: "center", gap: "4px", background: `rgb(${typeof MOTION_GLOW_INK === "string" ? MOTION_GLOW_INK : MOTION_GLOW})`, color: "#fff", fontFamily: APP.font, fontSize: "10.5px", fontWeight: "600", lineHeight: "16px", padding: "0 6px 0 5px", borderRadius: "5px", whiteSpace: "nowrap", boxShadow: "0 1px 3px rgba(0,0,0,0.18)" });
         if (typeof MARK_PNG === "string") {
           const mk = document.createElement("img");
           mk.src = MARK_PNG; mk.alt = ""; mk.draggable = false;
