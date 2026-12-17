@@ -177,7 +177,7 @@ test("the header: Citations and its switch beside the name, what it does on hove
   assert.ok(head.indexOf('class="head-cite"') < head.indexOf('id="panelSettings"'));
   X.setCitationsOn(false);
   assert.match(X.citeHeadHtml(), /aria-checked="false"[^>]*><span>Citations<\/span><span class="cswitch"/);
-  assert.equal(X.citeOffStripHtml(), '<div class="cite-off"><span>Citations are off in this document, so Tracely only checks that your facts are right.</span><button class="cite-off-on" data-cite-switch="1">Turn on</button></div>');
+  assert.equal(X.citeOffStripHtml(), '<div class="cite-off"><span>Citations are off in this document. Tracely checks facts only.</span><button class="cite-off-on" data-cite-switch="1">Turn on</button></div>');
   assert.match(X.panelHeadHtml({}, "", false), /class="cite-off"/);
   X.setKey("site:example.org");
   assert.match(X.citeHeadHtml(), /aria-label="Ask for citations on this site"/, "a text box's is the site's");

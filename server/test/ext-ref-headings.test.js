@@ -127,7 +127,7 @@ test("a note names the list as the writer wrote it", () => {
   const note = [...X.citationTips(t, "mla", new Set(), X.detectGenre(t))].find((n) => n.kind === "unlisted");
   assert.ok(note, "no 'Not in your Work Cited' note");
   assert.equal(note.label, "Not in your Work Cited");
-  assert.match(note.message, /^\(CDC\) isn't in your Work Cited,/);
+  assert.match(note.message, /^\(CDC\) isn't in your Work Cited\./);
 });
 
 test("the kinds of writing read the same headings", () => {

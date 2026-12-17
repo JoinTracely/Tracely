@@ -114,7 +114,7 @@ export const PROBLEM_LABEL: Record<ScreenWatchProblemKind, string> = {
   // that overstating it once would cost the whole feature its credibility.
   'fabricated-citation': 'Source not found — may be fabricated',
   'citation-defect': 'Citation is incomplete',
-  'contradicted-claim': 'Contradicted — check this fact',
+  'contradicted-claim': 'Contradicted',
   'unsupported-by-evidence': 'Evidence does not carry this',
   'overstated-claim': 'Overstated — narrow this',
   'unverified-statistic': 'Unverified statistic',
@@ -420,7 +420,7 @@ export function popoverCopyFor(
     // instructed to state the correct fact plainly when it fires, so it is the
     // description rather than a generic line about reasoning.
     return {
-      title: 'Contradicted — check this fact',
+      title: 'Contradicted',
       description:
         summariseCritique(claim.critique) ??
         'A specific fact asserted here appears to be wrong. Check it against the original source before this goes any further.',

@@ -61,7 +61,7 @@ export const COLORS = {
 export const PROBLEM_KINDS = [
   { kind: "fabricated-citation",     label: "Source not found — may be fabricated", color: "red" },
   { kind: "citation-defect",         label: "Citation is incomplete",               color: "amber" },
-  { kind: "contradicted-claim",      label: "Contradicted — check this fact",       color: "red" },
+  { kind: "contradicted-claim",      label: "Contradicted",                         color: "red" },
   { kind: "cited-unverified",        label: "Citation may not support this",        color: "amber" },
   { kind: "unsupported-by-evidence", label: "Evidence does not carry this",         color: "blue" },
   { kind: "overstated-claim",        label: "Overstated — narrow this",             color: "amber" },

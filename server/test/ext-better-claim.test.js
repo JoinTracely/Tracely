@@ -83,10 +83,10 @@ test("the replacement: a read source on the side asked for, quoted with who said
 
 test("the button: Student and Pro find; Free's shines and opens 'Upgrade your plan', which rises in once", () => {
   const pro = load("pro");
-  assert.equal(pro.betterBtnHtml("h1"), `<button class="act" data-better-find="h1">Replace with better claim</button>`);
+  assert.equal(pro.betterBtnHtml("h1"), `<button class="act" data-better-find="h1">Better claim</button>`);
   assert.equal(load("student").betterBtnHtml("h1").includes("data-better-find"), true);
   const free = load("free");
-  assert.match(free.betterBtnHtml("h1"), /^<button class="act shine" data-better-upsell="h1"><svg[^>]*>.*<\/svg>Replace with better claim<\/button>$/);
+  assert.match(free.betterBtnHtml("h1"), /^<button class="act shine" data-better-upsell="h1"><svg[^>]*>.*<\/svg>Better claim<\/button>$/);
   assert.equal(free.betterUpsellHtml("h1"), "", "nothing until it is pressed");
   free.betterUpsell.set("h1", false);
   const first = free.betterUpsellHtml("h1");
@@ -177,12 +177,12 @@ test("wired: both panels, the hover card, Delete claim through the delete that e
   assert.doesNotMatch(field, /data-unfound-del/);
   assert.match(field, /data-unfound-apply="\$\{hash\}"/);
   // The hover card: the problem card, and a refuting source's row on the sources step.
-  assert.match(SRC, /if \(claimIsWrong\(f\.verdict\)\) paintBetter\(hash, put\);/);
+  assert.match(SRC, /const upsell = claimIsWrong\(f\.verdict\) \? paintBetter\(hash, put, row\) : null;\n\s+row\.push\(dis\);\n\s+put\(dmGrid\(row\), upsell\);/);
   assert.match(SRC, /if \(src && !citable && disagree && stepKey === hash\) \{\n\s+preview = betterBtn\(hash, \(\) => setStep\(hash, \{ step: "problem" \}\)\);/);
-  const hover = sliceBetween(SRC, "    function paintBetter(hash, put) {", "    function paintSources(");
+  const hover = sliceBetween(SRC, "    function paintBetter(hash, put, row) {", "    function paintSources(");
   assert.match(hover, /docDeleteSentence\(hash\)/);
   assert.match(hover, /docReplaceWithEvidence\(hash\)/);
-  assert.match(hover, /if \(betterUpsell\.has\(hash\)\) put\(dmUpsell\(hash\)\);/);
+  assert.match(hover, /return betterUpsell\.has\(hash\) \? dmUpsell\(hash\) : null;/);
   // Free's plans open the order page, as every other plan button does.
   assert.match(sliceBetween(SRC, "    function dmUpsell(hash) {", "    /* A hint-styled control"), /b\.addEventListener\("click", \(\) => openOrderPage\(\)\);/);
   assert.equal((SRC.match(/querySelectorAll\("\[data-upgrade\]"\)\) btn\.addEventListener\("click", \(\) => openOrderPage\(\)\);/g) || []).length, 2);

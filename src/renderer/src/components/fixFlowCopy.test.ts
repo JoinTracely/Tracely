@@ -15,7 +15,7 @@ describe('the fix card names what to do, not what is wrong', () => {
   // it did nothing — which is the complaint the whole card exists to answer.
   it('does not repeat the problem label as its own header', () => {
     notStrictEqual(fixTitle('unsupported-by-evidence'), 'Weak reasoning')
-    notStrictEqual(fixTitle('contradicted-claim'), 'Contradicted — check this fact')
+    notStrictEqual(fixTitle('contradicted-claim'), 'Contradicted')
     notStrictEqual(fixTitle('overstated-claim'), 'Overstated — narrow this')
   })
 

@@ -1139,6 +1139,48 @@ main, and each repaint put that scroll back at its top; on this branch it
 is whole, 417px, from the window's top. Tests:
 `server/test/ext-hover-card.test.js`.
 
+Since 2.21.95 (owner, 2026-12-17: the hover cards are "a little too clogged
+… the arrangement of the 4 buttons on the card are not clean … the
+'Contradicted -- check this fact' could just be 'contradicted'"):
+- **One grid of equal buttons** on the problem card (`dmGrid`): two to a row,
+  the card's action first, Dismiss last; an odd count gives the first the
+  whole top row. A wrong claim's Delete claim and better claim join that grid
+  (`paintBetter(hash, put, row)`, which returns the upsell to go under it)
+  instead of a second, ragged row. The better-claim button says **Better
+  claim** everywhere (`BETTER_COPY.replace`; it was "Replace with better
+  claim").
+- **"Contradicted"**, not "Contradicted — check this fact", in all three
+  copies (`VERDICT_LABEL`, `server/shared/marks.js`, the desktop's
+  `problemCopy.ts`).
+- The mock's explanations (`factcheck.js` `MOCK_RULES`) are one short
+  sentence each.
+- **Every other card the same way** (owner, the same day: "the same for all
+  other overlays"). `dmActions` hands a row of only buttons to `dmGrid`, so
+  every step's buttons are the same even grid (a row with a hint or link in
+  it stays a wrapping row). The fix card is its title, the revision and its
+  buttons: the rule line and "What the check found" (the card before it)
+  are gone, and a false claim's fix card says "Suggested fix" (the desktop's
+  `fixFlowCopy.ts` still says "What to check"). The sources step drops
+  "Ranked by how directly …". Shorter: "Sentence fixed" ("Undo, or ⌘Z, puts
+  it back."), a backed claim that cites nothing (`LOOKUP_COPY.backedUncited`)
+  and the sign-in sheet (`SIGNIN_FIRST.body`).
+- **The panel the same way** (owner, the same day: "the rest of the UI, for
+  example 'Panel, All tab'"). A `.row` of two or more `button.act` and
+  nothing else (no icon button, no hint) is a two-column grid of equal
+  buttons, an odd first button spanning the row (`WIDGET_CSS`, beside
+  `.row > button.act`); a row with an icon button lets its text buttons
+  grow instead. "Show me where" joins a row with fewer than two text
+  buttons, else starts its own (`showWhereButtons`). A folded card hides
+  everything but its title and quote with `!important`, so the grid's
+  `display` never unfolds it. Shorter: the uncited, vague, unlisted,
+  unfindable and note-to-self messages, the citations-off line, the empty
+  state and the consent text (`DOCS_CONSENT_TEXT`).
+
+Checked on a Docs stand-in (SVG `rect[aria-label]` lines, the hook's ping
+answered editable), editable and not. Not checked in real Docs. Design file:
+"Tracely extension UI (2.21.93)" (`bEKXw1NXpX9bqAk9fq4YIC`): the hover card
+frames, "Just added, with the fixed card" and "Sign in first" match.
+
 "Let Tracely fix these" ("go do all of them and then disappear and just leave
 the accept reject"): the press closes the panel; as each change is ready the
 cursor goes to its underline (only when on screen — never a scroll) and leaves
