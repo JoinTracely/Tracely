@@ -79,3 +79,18 @@ test("wired: the no-API way waits for its line to be found, and a soft step's fa
   assert.equal((SRC.match(/j\?\.softFailed \? handOver : null/g) || []).length, 2);
   assert.match(SRC, /if \(j\?\.softFailed && plan\.handOver\) plan\.pasteEntry = plan\.handOver;/);
 });
+
+test("a list headed the writer's way: the entry goes into it, never a second list under it", () => {
+  // Owner, 2026-12-17: "how come tracely still doesnt add to work cited when there is clearly a word cited section".
+  // Only Works Cited, References and Bibliography were read, so "Work Cited:" was no list and a second "Works Cited" was started after it.
+  // A page break either side of the heading never mattered.
+  const entry = 'Lee, Ann. "Sleep." 2019.';
+  for (const head of ["Work Cited:", "Work Cited", "\fWork Cited:", "Work Cited:\f", "Sources:", "Citations", "Works Cited Page"]) {
+    const text = `${ESSAY}\n${head}\n${ADAMS}\n${ZHOU}`;
+    const list = X.worksCitedBlock(text);
+    assert.ok(list, `${JSON.stringify(head)} is a list`);
+    const p = plain(X.entryAfterPlan(text, list, entry, "Works Cited", X.refInsertBefore(list.entries, entry)));
+    assert.deepEqual(p.lines, [entry], `${JSON.stringify(head)}: only the entry goes in`);
+    assert.equal(p.find, ADAMS, `${JSON.stringify(head)}: in order, inside the list`);
+  }
+});

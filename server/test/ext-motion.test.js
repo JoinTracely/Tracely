@@ -122,3 +122,16 @@ test("the glow says 'Tracely just did this' in green, kept in one place", () => 
   const page = between("    /* ── motion in the page", "    /* The panel's extras for one card");
   assert.ok(!/rgba?\((22, ?163, ?74|21, ?128, ?61|255, ?89, ?0)/.test(page), "the page's motion reads MOTION_GLOW, never its own copy");
 });
+
+test("'Added to your Works Cited' is said wherever the writer is looking, and only when it is true", () => {
+  // Owner, 2026-12-17: "just added off screen doesnt exist". The note sat above the launcher, which the open panel covers.
+  const page = between("    /* ── motion in the page", "    /* A scroll that glides");
+  assert.match(page, /function justStripHtml\(\) \{\n      if \(!justNote \|\| !expanded\) return "";/, "the open panel shows it at the top of its list");
+  assert.match(SRC, /\$\{typeof justStripHtml === "function" \? justStripHtml\(\) : ""[^}]*\}\$\{undoStrip\}/);
+  assert.match(page, /if \(job\.softFailed\) targets = targets\.filter\(\(t\) => !t\.line\);/, "an entry handed over for pasting was not added");
+  assert.match(page, /if \(!glow\) targets = undo \? \[\] : targets\.filter\(\(t\) => t\.line\);/, "motion off: no glow, the note still");
+  assert.match(page, /if \(shown\.length && glow\) justGlow\(/);
+  assert.doesNotMatch(page, /if \(!justMotion\(\) \|\| !job\) return;/);
+  assert.match(page, /JUST_NOTE_MS = 10000/);
+  assert.match(page, /return name \? refListTitle\(name\) : "Works Cited";/, "the list named as the writer wrote it");
+});
