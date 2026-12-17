@@ -295,6 +295,7 @@
      The switches are read OUTSIDE the regions server/test slices out of this
      file and runs in isolation, so those tests keep running the real code. */
   const FEATURES = {
+    motion: true,         // the motion PR's animations (Figma "Tracely motion"); off = things simply appear, as with reduced motion
     flow: false,          // "Flow issue" passage flags (/api/flow) and their margin bracket
     deepDive: false,      // "Explain in depth" (Pro) in the fix card and the widget cards — off (owner, 2026-10-13: "it should not say explain in depth for pro"); Student and Pro get evidence recommendations instead (canRecommend)
     citeHintsToggle: false, // the "Citation suggestions" switch; off = missing-citation marks always shown
@@ -6270,7 +6271,7 @@
   function motionBefore(shadow) {
     const list = shadow.querySelector(".panel .list");
     const tabs = shadow.querySelector(".panel .tabs");
-    const on = tabs?.querySelector(".tab.on:not(.sliding)") ?? tabs?.querySelector(".tab.on");
+    const on = tabs?.querySelector(":scope > .tab.on");
     const cards = [];
     for (const c of list?.querySelectorAll(".card[data-card]") ?? []) {
       if (c.classList.contains("out") || c.closest(".leave-wrap")) continue;
@@ -6280,7 +6281,8 @@
     const tr = tabs?.getBoundingClientRect();
     const or = on?.getBoundingClientRect();
     moPrev = {
-      open: Boolean(list), filter: typeof panelFilter === "undefined" ? null : panelFilter, list, cards,
+      // The tab the panel SHOWED: a tab's click sets panelFilter before this render runs.
+      open: Boolean(list), filter: on?.dataset.filter ?? null, list, cards,
       listScroll: list?.scrollTop ?? 0, listH: list?.getBoundingClientRect().height ?? 0,
       tab: tr && or ? { top: or.top - tr.top, left: or.left - tr.left, width: or.width, height: or.height } : null,
       citeOn: shadow.querySelector(".cswitch")?.classList.contains("on") ?? null,
@@ -6369,6 +6371,13 @@
     moDone = seen;
   }
 
+  /* The panel keeps its size from tab to tab (owner, 2026-12-16: "the
+     overlay aspect ratio changes which looks unprofessional"). It grows up
+     from the launcher, so a shorter list moved the header and the very tab
+     just pressed. A switch holds the list at least as tall as it was, until
+     the panel closes or the list empties; motion or not. */
+  let moListMin = 0;
+  let moGhost = null; // the list a tab switch left, fading out: { el, scroll }
   /* After a render (wireChrome): what changed since motionBefore, played. */
   function motionAfter(shadow) {
     const prev = moPrev;
@@ -6383,7 +6392,13 @@
       empty.insertAdjacentHTML("afterbegin", `<img class="empty-mark" src="${MARK_PNG}" alt="" draggable="false" />`);
     }
     motionButtons(shadow, on, Boolean(prev?.open));
-    if (!on || !panel) { moLeaving = []; return; }
+    const shownFilter = panel?.querySelector(".tabs > .tab.on")?.dataset.filter ?? null;
+    if (!list || !list.querySelector(".card[data-card]")) moListMin = 0;
+    else {
+      if (prev?.open && prev.list && prev.filter !== shownFilter) moListMin = Math.max(moListMin, Math.round(prev.listH));
+      if (moListMin) list.style.minHeight = `${moListMin}px`;
+    }
+    if (!on || !panel) { moLeaving = []; moGhost = null; return; }
     const wasOpen = Boolean(prev?.open);
     // Opening (section 5): the panel rises 8px and grows from 98% as it
     // fades in (.panel.opening); then the cards fade up 6px, 50ms apart.
@@ -6399,27 +6414,44 @@
       });
     }
     if (!wasOpen || !list) { moLeaving = []; return; }
-    const filter = typeof panelFilter === "undefined" ? null : panelFilter;
+    const filter = shownFilter;
 
     // The tabs (section 6): the dark highlight slides to the tab pressed,
-    // changing width; the list fades out in 90ms and the new one rises in.
+    // changing width; the old list dissolves off the new one, which rises
+    // 4px into place. The new list is whole from the first frame: two lists
+    // fading at once left the panel nearly blank for 100ms (owner,
+    // 2026-12-16: "it flicekrs and isnt smooth"). A redraw inside those 260ms
+    // carries both on from where they were (it used to drop the old list at
+    // once: a flicker too).
     if (prev.filter !== filter && prev.tab) {
       motionShot("tabSlide", 260, { from: prev.tab });
+      motionShot("tabList", 260);
+      moGhost?.el.remove();
+      moGhost = null;
       if (prev.list && prev.list !== list) {
         const ghost = prev.list;
         ghost.className = "list-ghost";
+        ghost.removeAttribute("style");
         ghost.setAttribute("aria-hidden", "true");
         ghost.inert = true;
-        Object.assign(ghost.style, { top: `${list.offsetTop}px`, height: `${Math.round(prev.listH)}px` });
-        panel.appendChild(ghost);
-        ghost.scrollTop = prev.listScroll;
-        const a = motionPlay(ghost, [{ opacity: 1 }, { opacity: 0 }], { duration: 90, easing: "ease-out", fill: "forwards" });
-        const drop = () => ghost.remove();
-        if (a) a.finished.then(drop, drop); else drop();
-        setTimeout(drop, 400);
+        moGhost = { el: ghost, scroll: prev.listScroll, h: Math.round(prev.listH) };
       }
-      motionPlay(list, [{ opacity: 0, transform: "translateY(4px)" }, { opacity: 1, transform: "none" }], { duration: 200, delay: 60, fill: "backwards" });
       moLeaving = [];
+    }
+    const tl = motionAge("tabList");
+    if (tl >= 0) {
+      if (moGhost && tl < 140) {
+        const g = moGhost;
+        Object.assign(g.el.style, { top: `${list.offsetTop}px`, height: `${g.h}px` });
+        if (g.el.parentNode !== panel) panel.appendChild(g.el);
+        g.el.scrollTop = g.scroll;
+        for (const a of g.el.getAnimations?.() ?? []) a.cancel();
+        const a = motionPlay(g.el, [{ opacity: 1 }, { opacity: 0 }], { duration: 140, easing: "ease-in-out", fill: "forwards" }, tl);
+        const drop = () => { g.el.remove(); if (moGhost === g) moGhost = null; };
+        if (a) a.finished.then(drop, () => {}); else drop();
+        setTimeout(drop, 140 - tl + 200);
+      } else if (moGhost) { moGhost.el.remove(); moGhost = null; }
+      motionPlay(list, [{ transform: "translateY(4px)" }, { transform: "none" }], { duration: 220 }, tl);
     }
     const slide = motionAge("tabSlide"), slid = motionData("tabSlide");
     const tabs = panel.querySelector(".tabs"), now = tabs?.querySelector(".tab.on");
@@ -8954,7 +8986,8 @@
        the same content. */
     function stepIn(card, delay = 0) {
       if (!card || reducedMotion()) return;
-      [...card.children].slice(0, 8).forEach((row, i) => {
+      // Not the corner mark (popMark): it comes with the card, so its nod is seen whole.
+      [...card.children].filter((row) => !row.hasAttribute?.("data-pop-mark")).slice(0, 8).forEach((row, i) => {
         if (typeof row.animate !== "function") return;
         const a = row.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 150, delay: delay + i * 25, easing: POP_EASE, fill: "backwards" });
         setTimeout(() => a.cancel(), delay + i * 25 + 500);
@@ -11389,14 +11422,23 @@
         tag.appendChild(document.createTextNode(label));
         layer.appendChild(tag);
         const w = tag.offsetWidth || 56;
-        const right = end.left + end.width - c.left + 5;
+        // After its line's last word, never over words that follow the new ones on that line.
+        let lineEnd = end.left + end.width;
+        try {
+          for (const n of svgLineNodes()) {
+            const r = n.getBoundingClientRect();
+            if (r.width > 0 && Math.abs(r.top + r.height / 2 - (end.top + end.height / 2)) < end.height / 2) lineEnd = Math.max(lineEnd, r.left + r.width);
+          }
+        } catch { /* beside the new words */ }
+        const right = lineEnd - c.left + 6;
         const fits = right + w <= c.width - 4;
         Object.assign(tag.style, fits
           ? { left: `${right}px`, top: `${end.top - c.top + (end.height - 16) / 2}px` }
           : { left: `${Math.max(4, Math.min(end.left + end.width - c.left - w, c.width - w - 4))}px`, top: `${end.top - c.top > 22 ? end.top - c.top - 20 : end.top - c.top + end.height + 4}px` });
       }
       const total = JUST_IN_MS + JUST_HOLD_MS + JUST_FADE_MS;
-      motionPlay(layer, [{ opacity: 0 }, { opacity: 1, offset: JUST_IN_MS / total }, { opacity: 1, offset: (JUST_IN_MS + JUST_HOLD_MS) / total }, { opacity: 0 }], { duration: total, easing: "ease-out", fill: "forwards" });
+      // Each step eased on its own: an easing over the whole run would cut the hold short.
+      motionPlay(layer, [{ opacity: 0, easing: "ease-out" }, { opacity: 1, offset: JUST_IN_MS / total }, { opacity: 1, offset: (JUST_IN_MS + JUST_HOLD_MS) / total, easing: "ease-in-out" }, { opacity: 0 }], { duration: total, easing: "linear", fill: "forwards" });
       if (tag) motionPlay(tag, [{ transform: "translateY(4px)" }, { transform: "none" }], { duration: 260, delay: 60, fill: "backwards" });
       let gone = false;
       const drop = () => { if (gone) return; gone = true; layer.remove(); if (justLayer === layer) justLayer = null; window.removeEventListener("scroll", onScroll, true); };
@@ -11518,7 +11560,7 @@
       if (typeof motionOn === "function" && motionOn()) {
         for (const el of els) {
           el.style.transition = "";
-          motionPlay(el, [{ opacity: 0 }, { opacity: 0.28, offset: 0.08 }, { opacity: 0.42, offset: 0.18 }, { opacity: 0.28, offset: 0.3 }, { opacity: 0.28, offset: 0.6 }, { opacity: 0 }], { duration: SHOW_FLASH_MS, easing: "ease-out", fill: "forwards" });
+          motionPlay(el, [{ opacity: 0, easing: "ease-out" }, { opacity: 0.28, offset: 0.08, easing: "ease-out" }, { opacity: 0.42, offset: 0.18, easing: "ease-in-out" }, { opacity: 0.28, offset: 0.3 }, { opacity: 0.28, offset: 0.6, easing: "ease-in" }, { opacity: 0 }], { duration: SHOW_FLASH_MS, easing: "linear", fill: "forwards" });
         }
       } else setTimeout(() => { for (const el of els) el.style.opacity = "0"; }, 30);
       setTimeout(drop, SHOW_FLASH_MS);
@@ -12887,7 +12929,11 @@
     const TP_GLIDE_MS = 500, TP_CLICK_MS = 300, TP_STRIKE_MS = 200, TP_FADE_MS = 120, TP_CHAR_MS = 30, TP_TYPE_MAX_MS = 1200;
     const TP_FLOW_MAX_LINES = 15;
     // A re-flow a little longer than its paragraph is drawn up to 15% narrower to stay in its lines (tpParagraph).
-    const TP_SQUEEZE_MIN = 0.85, TP_SQUEEZE_STEP = 0.025;
+    /* A fix a little longer than its paragraph closes up the spaces between
+       its words, down to half a space; the letters keep their width (owner,
+       2026-12-16: "the text looks squished"; 2.21.78 drew whole runs up to
+       15% narrower). Longer than that, the new words go in the card. */
+    const TP_SPACE_MIN = 0.5, TP_SPACE_STEP = 0.05;
     const TP_WASH = "rgba(28,28,28,0.07)"; // ink at 7%, under the struck words
     /* What Tracely writes, highlighted until it is accepted. Owner, 2026-10-13:
        "please highlight what tracely writes before I accept" — the ink wash it
@@ -13231,25 +13277,31 @@
          creates a white box that covers up text". A re-flow longer than the
          paragraph used to run onto a white sheet laid over the lines below.
          Now, once every word is in, it must end on the paragraph's last line:
-         a little longer is drawn a little narrower (`squeeze`, down to
-         TP_SQUEEZE_MIN); longer than that is not drawn in the line at all, and
-         the new words go in the card beside it instead (`overflow`, mode
-         "aside"). */
+         a little longer closes up its spaces (`tight`, a space's share, down
+         to TP_SPACE_MIN; its letters keep their width); longer than that is
+         not drawn in the line at all, and the new words go in the card beside
+         it instead (`overflow`, mode "aside"). */
       const er = end.at.node.getBoundingClientRect();
       const ex = er.left + end.at.f * er.width, ey = er.top;
       const lastTop = lines[lines.length - 1].top;
+      const spaceW = m.measureText(" ").width;
       const fits = (k) => {
-        const flow = previewFlow([{ text: diff.inserted, ins: true }, { text: P.slice(at), ins: false }], (s) => m.measureText(s).width * k,
+        const flow = previewFlow([{ text: diff.inserted, ins: true }, { text: P.slice(at), ins: false }], (s) => tpTightWidth(m, s, k, spaceW),
           { startX: ex + gap, left, right, top: ey, pitch });
         return flow[flow.length - 1].top <= lastTop + pitch / 2;
       };
-      let squeeze = 1;
-      while (!fits(squeeze) && squeeze - TP_SQUEEZE_STEP >= TP_SQUEEZE_MIN - 1e-9) squeeze = Math.round((squeeze - TP_SQUEEZE_STEP) * 1000) / 1000;
-      if (!fits(squeeze)) return { overflow: true };
+      let tight = 1;
+      while (!fits(tight) && tight - TP_SPACE_STEP >= TP_SPACE_MIN - 1e-9) tight = Math.round((tight - TP_SPACE_STEP) * 1000) / 1000;
+      if (!fits(tight)) return { overflow: true };
       return {
         rest: P.slice(at), pieces: whole.pieces, mask: rest.pieces, end: end.at, font, base: (h - (asc + desc)) / 2 + asc, h, pitch,
-        leftOff: left - lines[0].left, rightOff: right - lines[0].left, gap, squeeze,
+        leftOff: left - lines[0].left, rightOff: right - lines[0].left, gap, tight, spaceW,
       };
+    }
+    // A text's width with each plain space at `k` of its width (tpParagraph's `tight`); the letters as they are.
+    function tpTightWidth(m, s, k, spaceW) {
+      const w = m.measureText(s).width;
+      return k >= 1 ? w : w - (1 - k) * spaceW * (s.match(/ /g)?.length ?? 0);
     }
     // Rects grouped into visual lines: { top, height, left, right, gap } (gap: the widest space between two runs).
     function tpLines(rects) {
@@ -13524,8 +13576,8 @@
           bottom: Math.max(...lines.map((l) => l.top + l.height)), mask: para.mask.map((p) => barTextRect(p)).filter(Boolean),
         };
       };
-      // A squeezed paragraph (tpParagraph) is laid out and drawn that much narrower.
-      const measure = (s) => tpMeasurer().measureText(s).width * (para?.squeeze ?? 1);
+      // A tightened paragraph (tpParagraph) is laid out with its spaces that much narrower.
+      const measure = (s) => tpTightWidth(tpMeasurer(), s, para?.tight ?? 1, para?.spaceW ?? 0);
       let drawnSig = null; // what the canvas shows: drawn again only when it would differ
       const drawFlow = (t, c) => {
         if (!cv) { flowNow = null; return; }
@@ -13565,13 +13617,14 @@
         });
         ctx.font = para.font;
         ctx.textBaseline = "alphabetic";
+        // Tightened: the canvas closes up the spaces as the layout did (canvas word-spacing); the letters keep their width.
+        const tightPx = para.tight < 1 ? -(1 - para.tight) * para.spaceW : 0;
+        if (tightPx) ctx.wordSpacing = `${tightPx.toFixed(3)}px`;
         for (const l of lines) {
           for (const s of l.spans) {
             if (s.ins) { ctx.fillStyle = TP_INSERT; ctx.fillRect(s.x, l.top, measure(s.text.replace(/\s+$/, "")), para.h); }
             ctx.fillStyle = s.ins ? DOC_INK : "#000";
-            // Squeezed: the canvas draws the words into the narrower width the layout gave them.
-            if (para.squeeze < 1) ctx.fillText(s.text, s.x, l.top + para.base, measure(s.text));
-            else ctx.fillText(s.text, s.x, l.top + para.base);
+            ctx.fillText(s.text, s.x, l.top + para.base);
           }
         }
         ctx.restore();
@@ -13656,7 +13709,11 @@
         const p = pointOf(g), c = clip();
         const click = { x: p.x, y: p.y + p.h * 0.55 };
         const clickEnd = tl.clickAt + tl.clickMs;
-        const settle = Math.max(tl.readyAt, clickEnd + 150); // all typed, and off the click
+        // Off the click and on to where the words go: with motion, 220ms that eases in and out (a
+        // start at full speed jumped ~46px in its first frame); else the 150ms ease-out it was.
+        const swish = typeof motionOn === "function" && motionOn();
+        const mv = swish ? 220 : 150, mvEase = swish ? easeInOut : tpEase;
+        const settle = Math.max(tl.readyAt, clickEnd + mv); // all typed, and off the click
         const lerp = (a, b, k) => ({ x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k });
         let at, words = null, parked = false;
         if (from && t < tl.glideMs) {
@@ -13673,9 +13730,9 @@
           words = solid();
           const [startA, endA] = anchors();
           const s1 = freeSpot(startA, words), s2 = freeSpot(endA, words);
-          if (t < settle) at = lerp(click, s1, skipped ? 1 : tpEase((t - clickEnd) / 150));
-          else at = lerp(s1, s2, skipped ? 1 : tpEase((t - settle) / 150));
-          parked = skipped || (t >= clickEnd + 150 && (t < settle || t >= settle + 150));
+          if (t < settle) at = lerp(click, s1, skipped ? 1 : mvEase(Math.min(1, (t - clickEnd) / mv)));
+          else at = lerp(s1, s2, skipped ? 1 : mvEase(Math.min(1, (t - settle) / mv)));
+          parked = skipped || (t >= clickEnd + mv && (t < settle || t >= settle + mv));
         }
         tcCursorPress(t >= tl.clickAt && t < clickEnd ? (t - tl.clickAt) / tl.clickMs : 1);
         tcCursorAt(at.x, at.y);
@@ -15771,7 +15828,7 @@
               { background: withAlpha(color, Math.min(0.5, MARK_BAND_ALPHA * 1.6)), transform: "scaleY(1)", offset: 0.25 },
               { background: withAlpha(color, MARK_BAND_ALPHA), transform: "scaleY(1)", offset: 0.6 },
               { background: withAlpha(color, 0), transform: `scaleY(${MARK_BAND_SCALE_RESTING})` },
-            ], { duration: 1400, easing: "ease-out" });
+            ].map((k, i) => ({ ...k, easing: i === 2 ? "ease-in" : "ease-out" })), { duration: 1400, easing: "linear" });
           }
         }, 420);
       }, 80);
