@@ -112,6 +112,67 @@ function fakeCard(key, { rows = 1, ev = false } = {}) {
 }
 const fakeShadow = (cards) => ({ querySelectorAll: () => cards.filter((c) => !c.ev) });
 
+// 2.21.93, the audit after "when we click delete this copy, nothing happens".
+test("each paint asked for during a press runs once on release, whichever asked first", () => {
+  const { guard, fire, run } = world();
+  const ran = [];
+  const a = () => ran.push("a"), b = () => ran.push("b");
+  fire("shadow", "pointerdown", { button: 0 });
+  guard.defer(a); guard.defer(b); guard.defer(a);
+  fire("win", "pointerup");
+  run(0);
+  assert.deepEqual([...ran], ["a", "b"], "the panel's and the hover card's paints both run; neither twice");
+});
+
+test("the window hears a press on the widget first, so a redraw in that task cannot take the button", () => {
+  const timers = [];
+  const shadowL = {}, winL = {};
+  const ctx = vm.createContext({ setTimeout: (fn, ms) => { timers.push({ fn, ms }); return timers.length; }, clearTimeout: () => {} });
+  const X = vm.runInContext(`${between("  const PRESS_HOLD_MS =", "  function lsGet(key)")}\n({ pressGuard })`, ctx);
+  const shadow = { addEventListener: (t, fn) => { (shadowL[t] ??= []).push(fn); } };
+  const win = { addEventListener: (t, fn) => { (winL[t] ??= []).push(fn); } };
+  const guard = X.pressGuard(shadow, win);
+  // A Type preview's own window listener rejects it on this press and renders: the guard must already hold.
+  for (const fn of winL.pointerdown) fn({ button: 0, composedPath: () => [{}, shadow, win] });
+  assert.equal(guard.held, true, "a press inside the widget, heard on the window");
+  const other = X.pressGuard({ addEventListener() {} }, win);
+  assert.equal(other.held, false, "a press elsewhere holds nothing");
+});
+
+test("a guard on the page holds only for presses on Tracely's own cards", () => {
+  const docL = {}, winL = {};
+  const ctx = vm.createContext({ setTimeout: () => 1, clearTimeout: () => {} });
+  const X = vm.runInContext(`${between("  const PRESS_HOLD_MS =", "  function lsGet(key)")}\n({ pressGuard })`, ctx);
+  const doc = { addEventListener: (t, fn) => { (docL[t] ??= []).push(fn); } };
+  const win = { addEventListener: (t, fn) => { (winL[t] ??= []).push(fn); } };
+  const ours = (e) => Boolean(e.target?.ours);
+  const guard = X.pressGuard(doc, win, ours);
+  for (const fn of docL.pointerdown) fn({ button: 0, target: { ours: false } });
+  assert.equal(guard.held, false, "a press on the writer's own text");
+  for (const fn of docL.pointerdown) fn({ button: 0, target: { ours: true } });
+  assert.equal(guard.held, true, "a press on the hover card");
+});
+
+test("wired: the hover card and the fix cards wait for a press on them, set up before the preview hears it", () => {
+  assert.match(SRC, /function paintPop\(\) \{[\s\S]{0,400}if \(typeof pagePress === "function" && pagePress\(\)\?\.defer\(paintPop\)\) return;/);
+  assert.match(SRC, /function paintFixCards\([^)]*\) \{\n\s+if \(typeof pagePress === "function" && pagePress\(\)\?\.defer\(paintFixCards\)\) return;/);
+  assert.match(SRC, /pressGuard\(doc, globalThis\.window, \(e\) => Boolean\(e\.target\?\.closest\?\.\("\[data-tracely-docs-popover\], \[data-tracely-fix-cards\], \[data-tracely-fix-marks\]"\)\)\)/);
+});
+
+test("Show me where only on a card with a place in the text", () => {
+  const cards = [];
+  const shadow = { querySelectorAll: () => cards };
+  for (const key of ["h1", "tip:nolist"]) {
+    const row = { classList: { contains: (c) => c === "row" }, html: "", insertAdjacentHTML(_, h) { this.html += h; } };
+    cards.push({ dataset: { card: key }, classList: { contains: () => false }, children: [row], row,
+      querySelector(sel) { return sel === "[data-show-where]" ? (this.row.html.includes("data-show-where") ? { addEventListener() {} } : null) : null; } });
+  }
+  const { X } = world();
+  X.showWhereButtons(shadow, () => {}, null, (k) => k !== "tip:nolist");
+  assert.match(cards[0].row.html, /data-show-where="h1"/);
+  assert.equal(cards[1].row.html, "", "No Works Cited quotes nothing: no button that could only say it couldn't find it");
+});
+
 test("every card gets one Show me where, at the end of its own row of buttons", () => {
   const { X } = world();
   const shown = [];
@@ -163,7 +224,8 @@ test("wired: both modes hold their render for a press, add the button, and it ne
   assert.match(SRC, /shadow\.__press = pressGuard\(shadow\);\n\s+return \{ host, shadow, root \};/);
   assert.equal(SRC.split("if (shadow.__press?.defer(render)) return;").length - 1, 2, "Docs' render and the field's");
   assert.match(SRC, /function render\(\) \{\n\s+if \(orphaned\) \{ root\.innerHTML = orphanPillHtml\(\); return; \}\n\s+if \(shadow\.__press\?\.defer\(render\)\) return;/, "before Docs' render draws the panel (the orphan line is other tests' anchor)");
-  assert.equal(SRC.split("showWhereButtons(shadow, showWhere, showWhereMissed);").length - 1, 2);
+  // 2.21.93: only on a card with a place in the text ("No Works Cited" quotes nothing).
+  assert.equal(SRC.split("showWhereButtons(shadow, showWhere, showWhereMissed, typeof showWhereTarget === \"function\" ? (k) => Boolean(showWhereTarget(k)) : null);").length - 1, 2);
   assert.match(SRC, /const SIGNED_OUT_OK = "\[data-show-where\],/, "it looks, it changes nothing");
 });
 

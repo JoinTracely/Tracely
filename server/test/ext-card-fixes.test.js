@@ -34,7 +34,7 @@ const X = vm.runInContext(`const CHECK_INTERVAL_MS = 10000; const FEATURES = { c
   function hashText(s) { return "h" + s.length + s.slice(0, 24); }
   ${sliceBetween(SRC, "  const ISSUE_VERDICTS =", "  /* Card titles")}
   ${sliceBetween(SRC, "  // Bibliography block", "  function wireChrome(")}
-  ({ nameTheSource, narrativeCitation, deleteEditFor, pageEditFor, tipDeletes, DELETE_LABEL, PAGE_INPUT })`, vm.createContext({}));
+  ({ nameTheSource, narrativeCitation, deleteEditFor, pageEditFor, tipDeletes, DELETE_LABEL, PAGE_INPUT, pageOf })`, vm.createContext({}));
 
 const LEE = { title: "Literacy in the Mongol Empire", authors: ["Ann Lee"], year: 2021, url: "https://example.org/lee", kind: "journal", container: "Journal of World History" };
 const TWO = { ...LEE, authors: ["Ann Lee", "Bo Kim"] };
@@ -318,4 +318,56 @@ test("a Delete that can't start says why, in its card and the status line", asyn
   assert.equal(state, "failed");
   assert.match(note, /changed since the last read/);
   assert.match(w.state().statusMsg, /^Couldn't delete it \(/);
+});
+
+// 2.21.93, the audit after "when we click delete this copy, nothing happens":
+// every press that can't start says why, in its card and the status line.
+test("Add page and Rewrite in doc that can't start say why; nothing is sent", async () => {
+  const S = 'Gatsby believed in "the orgastic future that year by year recedes before us" (Fitzgerald).';
+  const body = `${S} It never arrived.`;
+  const page = { id: "tip:page", kind: "page", quote: '"the orgastic future that year by year recedes before us" (Fitzgerald)', message: "", suggestion: "" };
+  const gonePage = { ...page, id: "tip:page2", quote: '"a line no longer in the essay" (Fitzgerald)' };
+  const rw = { id: "tip:rw", kind: "evidence", action: "rewrite", quote: "A sentence that was rewritten.", message: "", suggestion: "" };
+  const { w, edits } = loadEdits({ body, tips: [page, gonePage, rw], segments: [{ text: S, start: 0, end: S.length }, { text: "It never arrived.", start: S.length + 1, end: body.length }], respond: (m) => okPing(m) ?? { ok: true, undoToken: "t1" } });
+  await w.probeInDoc();
+  const noteOf = (k) => [...(w.state().docEditState.find(([key]) => key === k)?.slice(1) ?? [])];
+  assert.equal(await w.docAddPage(page.id, "page five"), false);
+  assert.deepEqual(noteOf("page:tip:page"), ["failed", "that isn't a page number: type one like 45 or 45–46"]);
+  assert.match(w.state().statusMsg, /^Couldn't add the page \(that isn't a page number/);
+  assert.equal(await w.docAddPage(gonePage.id, "45"), false);
+  assert.deepEqual(noteOf("page:tip:page2"), ["failed", "the quote changed since it was checked, so nothing was changed"]);
+  assert.equal(await w.docRewriteTip(rw.id), false);
+  assert.match(w.state().statusMsg, /^Couldn't rewrite it \(/);
+  assert.equal(edits().length, 0, "nothing was sent");
+});
+
+test("a press while another change goes in says so; a second press on the same button leaves it Applying", async () => {
+  const S = 'Gatsby believed in "the orgastic future that year by year recedes before us" (Fitzgerald).';
+  const body = `${S} It never arrived. Trade grew under the Mongols. Pizza is delicious. Merchants used paper money.`;
+  const page = { id: "tip:page", kind: "page", quote: '"the orgastic future that year by year recedes before us" (Fitzgerald)', message: "", suggestion: "" };
+  const { w, edits } = loadEdits({ body, tips: [page, OFF], segments: [{ text: S, start: 0, end: S.length }], respond: (m) => okPing(m) ?? { ok: true, undoToken: "t1" } });
+  await w.probeInDoc();
+  const first = w.docAddPage(page.id, "180"); // goes in; the hook answers a moment later
+  assert.equal(await w.docAddPage(page.id, "180"), false, "the same button again");
+  assert.equal(w.state().docEditState.find(([k]) => k === "page:tip:page")[1], "applying", "its own button keeps saying Applying");
+  assert.equal(await w.docDeleteTip(OFF.id), false, "another card's press");
+  const del = w.state().docEditState.find(([k]) => k === "del:tip:off");
+  assert.deepEqual([...del.slice(1)], ["failed", "another edit is still going in, so try again in a moment"]);
+  assert.match(w.state().statusMsg, /^Couldn't delete it \(another edit is still going in/);
+  assert.equal(await first, true);
+  assert.equal(edits().length, 1, "only the first change was sent");
+});
+
+test("the page box takes \"p. 45\", \"pp. 45–46\" and \"page 45\" as the page; \"p. 45\" used to only refocus the box", () => {
+  for (const [typed, page] of [["45", "45"], ["p. 45", "45"], ["pp. 45–46", "45–46"], ["page 45", "45"], ["Pg. 12", "12"], ["p45", "45"], [" xii ", "xii"]]) {
+    assert.equal(X.pageOf(typed), page, typed);
+    assert.ok(X.PAGE_INPUT.test(X.pageOf(typed)), typed);
+  }
+  assert.ok(!X.PAGE_INPUT.test(X.pageOf("page five")));
+  assert.ok(!X.PAGE_INPUT.test(X.pageOf("")));
+});
+
+test("wired: Copy rewrite finds any note with a rewrite (Two citation styles' too), in both modes", () => {
+  assert.match(SRC, /const tip = anyTipById\(btn\.dataset\.tipCopy\) \?\? essayFeedbackTips\(docText, review\.findings, dismissed\)\.find/);
+  assert.match(SRC, /const tip = tipById\(btn\.dataset\.tipCopy\) \?\? \[\.\.\.resumeTips\(fieldText/);
 });

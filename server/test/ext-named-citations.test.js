@@ -186,7 +186,7 @@ test("wired: Docs offers Add its entry for a citation Tracely put in, in the pan
   assert.match(docs, /function unlistedCite\(tip\) \{/);
   assert.match(docs, /const addEntry = canEditDoc\(\) \? unlistedCite\(tip\) : null;\n\s+const target = addEntry \? null : citedTargetFor\(key\);/);
   assert.match(docs, /data-tip-addentry/);
-  assert.match(docs, /for \(const btn of shadow\.querySelectorAll\("\[data-tip-addentry\]"\)\) btn\.addEventListener\("click", \(\) => \{ const a = unlistedCite\(anyTipById\(btn\.dataset\.tipAddentry\)\); if \(a\) docCite\(a\.hash, a\.i\); \}\);/);
+  assert.match(docs, /for \(const btn of shadow\.querySelectorAll\("\[data-tip-addentry\]"\)\) btn\.addEventListener\("click", \(\) => \{ const a = unlistedCite\(anyTipById\(btn\.dataset\.tipAddentry\)\); if \(a\) docCite\(a\.hash, a\.i\); else \{ statusKind = "idle"; statusMsg = "Couldn't add its entry \(that sentence changed since it was checked, so nothing was changed\)"; render\(\); \} \}\);/, "and says why when its citation is gone (2.21.93)");
   assert.match(docs, /const addEntry = canEditDoc\(\) \? unlistedCite\(tip\) : null;\n\s+const target = addEntry \? null : tipCitedTarget\(tip, segments\);/);
   assert.match(docs, /fix = dmBtn\(busy \? POP_COPY\.applying : "Add its entry", true/);
 });
