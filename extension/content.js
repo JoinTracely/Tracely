@@ -3232,9 +3232,9 @@
     for (const { s, next } of sentences) {
       if (s.length < 12) continue;
       const bracket = s.match(BAD_INLINE);
-      if (bracket) out.push({ quote: bracket[0], kind: "badcite", message: "This cannot lead a reader to a source: name one source with its author, title and date (or n.d. if it truly has none), and cite it in your style. Do not guess missing details." });
+      if (bracket) out.push({ quote: bracket[0], kind: "badcite", message: "This can't lead a reader to a source. Name one, with its author, title and date (or n.d.), and cite it." });
       else if (PRESTIGE_EXCUSE.test(s)) out.push({ quote: s, kind: "excuse", message: "A source's reputation never excuses missing citation details. This line is a note to yourself, not part of your argument: delete it, and give the cited source's date (or n.d. if it truly has none)." });
-      else if (VERIFY_NOTE.test(s)) out.push({ quote: s, kind: "placeholder", message: "A note to yourself is not support. Verify the claim and cite where you found it, or remove it." });
+      else if (VERIFY_NOTE.test(s)) out.push({ quote: s, kind: "placeholder", message: "A note to yourself is not support. Check the claim and cite it, or remove it." });
       else if (nameOnlyCitation(s, text)) {
         const { raw, name } = nameOnlyCitation(s, text);
         out.push({ quote: s, kind: "nameonly", message: `${raw} names a person, not which of their works you mean. Find the cited work lists what ${name} has published on this subject — cite the one that makes this point, with its year.` });
@@ -3246,13 +3246,13 @@
       else if ((VAGUE_ATTRIBUTION.test(s) && !hasCitationMark(s) && !hasCitationMark(next)) || (citesSources && unnamedStudy(s, next, refsText))) {
         const who = sourceNamedIn(s);
         out.push(who
-          ? { quote: s, kind: "uncited", source: who, message: `This names its source (${who}) but doesn't cite it, so a reader can't find the exact work. Add an in-text citation and a reference entry for it.` }
-          : { quote: s, kind: "vague", message: "This doesn't say who found it, so no one can check it, and as written no evidence backs it. Find a source that does and cite it, or cut the claim." });
+          ? { quote: s, kind: "uncited", source: who, message: `This names its source (${who}) but doesn't cite it. Add a citation and its entry.` }
+          : { quote: s, kind: "vague", message: "This doesn't say who found it, so no one can check it. Find a source and cite it, or cut the claim." });
       }
       // An organisation the sentence credits by name and doesn't cite, in writing that cites its sources (orgCredited).
       else if (citesSources && !FIRST_PERSON.test(s) && orgCredited(s) && !hasCitationMark(s) && !hasCitationMark(next) && !orgListed(orgCredited(s), wcBlock?.entries)) {
         const org = orgCredited(s);
-        out.push({ quote: s, kind: "uncited", source: org, message: `This names its source (${org}) but doesn't cite it, so a reader can't find the exact work. Add an in-text citation and a reference entry for it.` });
+        out.push({ quote: s, kind: "uncited", source: org, message: `This names its source (${org}) but doesn't cite it. Add a citation and its entry.` });
       }
       if (out.length >= 8) break;
     }
@@ -3640,7 +3640,7 @@
         const named = new Set(namedCitations(s).map((n) => n.raw));
         const miss = inTextCitations(s).find((c) => !(c.surname && NOT_AN_AUTHOR.test(c.surname)) && (named.has(c.raw) || CITATION_MARK.test(c.raw)) && !citeListed(c, wc.entries));
         if (!miss) continue;
-        out.push({ quote: s, kind: "unlisted", cite: miss.raw, label: `Not in your ${list}`, message: `${miss.raw} isn't in your ${list}, so a reader can't find the work it cites. Add its entry to the list.` });
+        out.push({ quote: s, kind: "unlisted", cite: miss.raw, label: `Not in your ${list}`, message: `${miss.raw} isn't in your ${list}. Add its entry.` });
         if (out.length >= 8) return out;
       }
     }
@@ -4199,8 +4199,7 @@
        row, with the plans (betterUpsellHtml). */
   const BETTER_COPY = {
     delete: "Delete claim",
-    replace: "Replace with better claim",
-    short: "Better claim", // the hover card's grid: a half-width button (dmGrid)
+    replace: "Better claim", // was "Replace with better claim": a half-width button in both grids (2.21.95)
     finding: "Finding a better claim…",
     label: "Replace with",
     none: "Tracely couldn't find a source to build a better claim from. Delete the claim, or rewrite it to match what sources say.",
@@ -5258,7 +5257,7 @@
     off: "Off: Tracely only checks that your facts are right",
     where: () => (String(citeDocKey ?? "").startsWith("site:") ? "on this site" : "in this document"),
     hint: (where) => `Ask for citations ${where}. On: Tracely underlines facts and figures that need a source, like (NASA, 2023), and helps you cite them. Off: it only checks that your facts are right, for writing that needs no sources.`,
-    offLine: (where) => `Citations are off ${where}, so Tracely only checks that your facts are right.`,
+    offLine: (where) => `Citations are off ${where}. Tracely checks facts only.`,
   };
   const citeSwitchShown = () => typeof FEATURES === "object" && FEATURES.citationsSwitch === true && Boolean(citeDocKey) && typeof citationsOn === "function";
   const CSWITCH = (on) => `<span class="cswitch${on ? " on" : ""}" aria-hidden="true"><span class="knob"></span></span>`;
@@ -6959,7 +6958,7 @@
     }
     .card.shut:hover { background: var(--w-soft); border-color: transparent; }
     .card.shut:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-    .card.shut > :not(.top):not(.quote) { display: none; }
+    .card.shut > :not(.top):not(.quote) { display: none !important; } /* over the button grid's display (.row:has) */
     .card.shut > .top { display: contents; }
     .card.shut .kico { grid-column: 1; grid-row: 1 / span 2; width: 32px; height: 32px; border-radius: 9px; justify-content: center; align-items: center; background: color-mix(in srgb, currentColor 13%, var(--surface)); }
     .card.shut .kico svg { width: 14px; height: 14px; }
@@ -7051,6 +7050,15 @@
        filled: a full-width bar per button outweighed the advice. */
     .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
     .row > button.act { flex: 0 0 auto; }
+    /* Two or more buttons and nothing else: one even grid, as the hover card's
+       (dmGrid; owner, 2026-12-17: "the same kind of thing for the rest of the
+       UI"). A lone button keeps its own width; an odd count gives the first
+       the whole top row. A row with an icon, a hint or a link stays as above. */
+    .row:has(> button.act + button.act):not(:has(> :not(button.act), > button.act.icon)) { display: grid; grid-template-columns: 1fr 1fr; }
+    .row:has(> button.act + button.act):not(:has(> :not(button.act), > button.act.icon)) > button.act { min-width: 0; overflow: hidden; text-overflow: ellipsis; justify-content: center; }
+    .row:has(> button.act + button.act):not(:has(> :not(button.act), > button.act.icon)) > button.act:first-child:nth-last-child(2n+1) { grid-column: 1 / -1; }
+    /* With the copy icon at its end: the two buttons before it share the rest evenly. */
+    .row:has(> button.act.icon) > button.act:not(.icon) { flex: 1 1 auto; justify-content: center; }
     /* Copy, as an icon at the row's end beside Apply fix and Find a source. */
     .row > button.act.icon {
       margin-left: auto; width: 32px; height: 32px; padding: 0; border: none; border-radius: 8px;
@@ -7410,7 +7418,9 @@
       const html = `<button class="act" data-show-where="${esc(key)}" title="${esc(SHOW_COPY.title)}">${esc(missed === key ? SHOW_COPY.missed : SHOW_COPY.show)}</button>`;
       const row = [...card.children].find((c) => c.classList?.contains("row"));
       const quote = row || !card.classList?.contains("ev-card") ? null : card.querySelector(".quote");
-      if (row) row.insertAdjacentHTML("beforeend", html);
+      const full = row && [...(row.children ?? [])].filter((c) => c.matches?.("button.act:not(.icon)")).length >= 2;
+      if (full) row.insertAdjacentHTML("afterend", `<div class="row">${html}</div>`); // never a third squeezed into a full row
+      else if (row) row.insertAdjacentHTML("beforeend", html);
       else if (quote) quote.insertAdjacentHTML("afterend", `<div class="row">${html}</div>`);
       else card.insertAdjacentHTML("beforeend", `<div class="row">${html}</div>`);
       card.querySelector("[data-show-where]")?.addEventListener("click", (e) => { e.stopPropagation(); onShow(key); });
@@ -7500,7 +7510,7 @@
         if (docsOn) cycle();
       });
     }
-    const DOCS_CONSENT_TEXT = "Tracely sends this document's text to Tracely's server (api.jointracely.com) to check its facts, every few seconds while you write. It is processed there and not stored. This turns on checking for every Google Doc you open; switch it off any time with Turn off in Tracely's panel, or in its options.";
+    const DOCS_CONSENT_TEXT = "Tracely sends this document's text to its server (api.jointracely.com) every few seconds while you write, to check its facts. Nothing is stored. This turns checking on for every Google Doc; turn it off any time in the panel or options.";
 
     // ── state ──
     // Verdicts and source lists persist per doc: reopening the tab re-checks
@@ -10440,7 +10450,7 @@
         b.addEventListener("click", () => { popPinned = true; docDeleteSentence(hash); });
         btns.push(b);
       }
-      if (!rep?.text && !rep?.loading && !rep?.none) btns.push(betterBtn(hash, undefined, BETTER_COPY.short));
+      if (!rep?.text && !rep?.loading && !rep?.none) btns.push(betterBtn(hash));
       row.push(...btns);
       return betterUpsell.has(hash) ? dmUpsell(hash) : null;
     }
@@ -15253,7 +15263,7 @@
         <div class="panel${panelOpening ? " opening" : ""}">
           ${panelHeadHtml(tally, statusMsg, statusKind === "error" || statusKind === "offline", kindTitle(docShown, docText), { note: genreNote(docGenre, docText, settings.citationStyle, docShown), power })}
           <div class="list">
-            ${typeof justStripHtml === "function" ? justStripHtml() : "" /* (absent from server/test's slices of render) */}${undoStrip}${typeof walkStripHtml === "function" ? walkStripHtml() : "" /* (absent from server/test's slices of render) */}${GENRE_QUIET.has(docGenre) ? genreHtml : ""}${claimsHtml}${tipsHtml}${flowCards}${claimsHtml || flowCards || tipsHtml || GENRE_QUIET.has(docGenre) ? "" : `<div class="empty">${statusKind === "offline" ? "Start the Tracely server, then reopen this doc." : "Nothing flagged. Keep writing — sentences are checked as you finish them."}</div>`}${couldCiteHtml}${evidenceHtml}
+            ${typeof justStripHtml === "function" ? justStripHtml() : "" /* (absent from server/test's slices of render) */}${undoStrip}${typeof walkStripHtml === "function" ? walkStripHtml() : "" /* (absent from server/test's slices of render) */}${GENRE_QUIET.has(docGenre) ? genreHtml : ""}${claimsHtml}${tipsHtml}${flowCards}${claimsHtml || flowCards || tipsHtml || GENRE_QUIET.has(docGenre) ? "" : `<div class="empty">${statusKind === "offline" ? "Start the Tracely server, then reopen this doc." : "Nothing flagged. Sentences are checked as you finish them."}</div>`}${couldCiteHtml}${evidenceHtml}
           </div>
           <div class="foot${offer || FEATURES.citeHintsToggle || FEATURES.autoSources ? "" : " empty"}">
             <span class="foot-left">

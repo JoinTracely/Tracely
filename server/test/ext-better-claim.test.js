@@ -83,10 +83,10 @@ test("the replacement: a read source on the side asked for, quoted with who said
 
 test("the button: Student and Pro find; Free's shines and opens 'Upgrade your plan', which rises in once", () => {
   const pro = load("pro");
-  assert.equal(pro.betterBtnHtml("h1"), `<button class="act" data-better-find="h1">Replace with better claim</button>`);
+  assert.equal(pro.betterBtnHtml("h1"), `<button class="act" data-better-find="h1">Better claim</button>`);
   assert.equal(load("student").betterBtnHtml("h1").includes("data-better-find"), true);
   const free = load("free");
-  assert.match(free.betterBtnHtml("h1"), /^<button class="act shine" data-better-upsell="h1"><svg[^>]*>.*<\/svg>Replace with better claim<\/button>$/);
+  assert.match(free.betterBtnHtml("h1"), /^<button class="act shine" data-better-upsell="h1"><svg[^>]*>.*<\/svg>Better claim<\/button>$/);
   assert.equal(free.betterUpsellHtml("h1"), "", "nothing until it is pressed");
   free.betterUpsell.set("h1", false);
   const first = free.betterUpsellHtml("h1");

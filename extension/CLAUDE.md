@@ -1146,9 +1146,9 @@ Since 2.21.95 (owner, 2026-12-17: the hover cards are "a little too clogged
   the card's action first, Dismiss last; an odd count gives the first the
   whole top row. A wrong claim's Delete claim and better claim join that grid
   (`paintBetter(hash, put, row)`, which returns the upsell to go under it)
-  instead of a second, ragged row. In the grid the better-claim button says
-  **Better claim** (`BETTER_COPY.short`); the panels keep "Replace with
-  better claim".
+  instead of a second, ragged row. The better-claim button says **Better
+  claim** everywhere (`BETTER_COPY.replace`; it was "Replace with better
+  claim").
 - **"Contradicted"**, not "Contradicted — check this fact", in all three
   copies (`VERDICT_LABEL`, `server/shared/marks.js`, the desktop's
   `problemCopy.ts`).
@@ -1164,6 +1164,17 @@ Since 2.21.95 (owner, 2026-12-17: the hover cards are "a little too clogged
   "Ranked by how directly …". Shorter: "Sentence fixed" ("Undo, or ⌘Z, puts
   it back."), a backed claim that cites nothing (`LOOKUP_COPY.backedUncited`)
   and the sign-in sheet (`SIGNIN_FIRST.body`).
+- **The panel the same way** (owner, the same day: "the rest of the UI, for
+  example 'Panel, All tab'"). A `.row` of two or more `button.act` and
+  nothing else (no icon button, no hint) is a two-column grid of equal
+  buttons, an odd first button spanning the row (`WIDGET_CSS`, beside
+  `.row > button.act`); a row with an icon button lets its text buttons
+  grow instead. "Show me where" joins a row with fewer than two text
+  buttons, else starts its own (`showWhereButtons`). A folded card hides
+  everything but its title and quote with `!important`, so the grid's
+  `display` never unfolds it. Shorter: the uncited, vague, unlisted,
+  unfindable and note-to-self messages, the citations-off line, the empty
+  state and the consent text (`DOCS_CONSENT_TEXT`).
 
 Checked on a Docs stand-in (SVG `rect[aria-label]` lines, the hook's ping
 answered editable), editable and not. Not checked in real Docs. Design file:

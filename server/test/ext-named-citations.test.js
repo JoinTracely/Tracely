@@ -83,7 +83,7 @@ test("a citation the Works Cited doesn't list says so, on its sentence, amber", 
     assert.equal(got[0].quote, CDC_SENTENCE);
     assert.equal(got[0].cite, "(CDC)");
     assert.equal(got[0].label, "Not in your Works Cited");
-    assert.equal(got[0].message, "(CDC) isn't in your Works Cited, so a reader can't find the work it cites. Add its entry to the list.");
+    assert.equal(got[0].message, "(CDC) isn't in your Works Cited. Add its entry.");
     assert.equal(X.tipCat(got[0]), "cite");
     const mark = Array.from(X.citationMarks(text, "mla", new Set(), "prose")).find((m) => m.kind === "unlisted");
     assert.ok(mark && text.slice(mark.start, mark.end) === CDC_SENTENCE, "underlined on its sentence");

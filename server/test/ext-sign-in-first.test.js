@@ -241,7 +241,7 @@ function popWorld(label) {
 }
 
 test("the hover card asks on what it does, never on leaving or taking back", () => {
-  for (const label of ["Suggest fix", "Find a source", "Delete claim", "Replace with better claim", "Apply revision", "Cite in doc", "Copy citation", "Remove the detail", "See the sources"]) {
+  for (const label of ["Suggest fix", "Find a source", "Delete claim", "Better claim", "Apply revision", "Cite in doc", "Copy citation", "Remove the detail", "See the sources"]) {
     assert.deepEqual(popWorld(label), { stopped: true, asked: true }, label);
   }
   for (const label of ["Dismiss", "Back", "Done", "Undo", "Cancel", "Keep writing", "Not now", "Keep as is", "Get Pro", "See plans", "Open article ↗", "Open ↗"]) {
