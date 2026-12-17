@@ -946,8 +946,48 @@ this".
 Checked on the Docs stand-in with 30 paragraphs before the list and the
 entry listed twice: on main the card opened under the panel; on the branch
 it opened beside it, Accept deleted the second copy, and its card and count
-went. Not checked in real Docs. Tests: `server/test/ext-type-preview.test.js`,
-`server/test/ext-card-fixes.test.js`.
+went. Not checked in real Docs.
+
+Then the audit the owner asked for, of every button in both modes and the
+hover card (an agent's read of the code, each finding checked before it was
+fixed):
+- **A press the page redraws over.** The hover card's "Find a source" starts
+  its search on pointerdown, and the search repaints the card (`paintPop`
+  empties it) before the click: signed out, the sign-in card never opened.
+  The hover card and Review all's margin cards now wait for a press on them
+  too (`pagePress`, a `pressGuard` on the page with an `only` filter). A
+  guard also hears the press on the window, ahead of the Type preview's own
+  listener, whose Reject renders in that task. Each paint asked for runs once
+  on release (a Set), so the panel's and the card's both run.
+- **Every edit that can't start says why** (`pressRefused`, `BUSY_NOTE`):
+  Apply fix, Replace with evidence, Add Works Cited, Add page, Rewrite in
+  doc, complete an entry, Replace citation, a transition, Undo, the link
+  box's Cite, Review all, and `runDocEdit` itself when a card's own awaits
+  (citePlan's dry runs) let another edit start first. A Type preview that
+  could not be shown says so instead of reading as a Reject. A second press
+  on a button whose own change is going in leaves it saying Applying.
+- **The hover card shows a failed note fix** (`popEditNote`): Delete, Add
+  page, Rewrite and Add its entry, as the panel does. The panel keeps a
+  Delete's note after its button is gone.
+- **The hover card opens beside the open panel** (`openPanelRect` in
+  `placeDocsPopover`), which stacks above it.
+- **Copy rewrite** looked only in the writing tips, which are off, so the
+  Two citation styles card's did nothing. It finds any note now
+  (`anyTipById`, the field's `tipById`).
+- **No Show me where on a card with nothing to show** ("No Works Cited"
+  quotes nothing, so it could only say "Couldn't find it on the page").
+- **Smaller:** the page box takes "p. 45", "pp. 45–46" or "page 45"
+  (`pageOf`) and says what it wants when it is empty; an empty link box's
+  Cite says to paste a link; Find a source, Find the cited work, Add its
+  entry and Remove the detail say when their sentence changed; the Added
+  note's Show me says when it can't find the line; a greyed Undo says on
+  hover that only the latest change can be undone there; a field's Show me
+  where washes its sentence with motion off too.
+
+Not covered: the desktop app was not audited. Not checked in real Docs.
+Tests: `server/test/ext-type-preview.test.js`,
+`server/test/ext-card-fixes.test.js`, `server/test/ext-press-guard.test.js`,
+`server/test/ext-hover-card.test.js`.
 
 ## Underlines hold while the text holds
 

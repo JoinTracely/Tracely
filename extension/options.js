@@ -742,6 +742,7 @@ $("clearChecks").addEventListener("click", () => {
 /* ── Help ──────────────────────────────────────────────────────────────── */
 // What changed lately, in the words the testers' notes used (newest first).
 const WHATS_NEW = [
+  ["2.21.93", "A list headed Work Cited, Sources, Citations or any other common way now counts as your Works Cited, so Cite in doc adds its entry there instead of starting a second list. The Added note shows with the panel open. Delete this copy, and every other button that changes your document, now opens its Accept card beside the panel instead of under it, and any button that can't do what it says now tells you why."],
   ["2.21.92", "Tracely moves now: its cursor glides to the sentence, new words it adds glow for a moment with an Added tag, the button counts down as you fix things, and new underlines draw in. Switching tabs in the panel no longer changes its size or flickers, and the words Tracely types while it rewrites are no longer squeezed narrower. Turn on reduced motion in your computer's settings to keep things still."],
   ["2.21.91", "Each document has its own Citations switch: in the panel's header, and on a shelf that slides out when you rest the pointer on the Tracely button. On, facts and figures you haven't cited are underlined in blue, with a source you can cite in one press. Off, Tracely only checks that your facts are right."],
   ["2.21.90", "A paper that cites its sources and lists them in References or Works Cited is no longer mistaken for a news article, so its citations are checked."],
