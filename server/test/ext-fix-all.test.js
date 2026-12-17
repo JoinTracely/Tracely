@@ -323,7 +323,7 @@ test("it goes to each one, then leaves: a suggestion beside every change in the 
   const cards = layer.children;
   assert.deepEqual(plain(cards.map((c) => c.dataset.key)), ["s1", "c0", "c1", "c3", "tip:x"]);
   const first = allNodes(cards[0]).map((n) => n._text).join("|");
-  assert.match(first, /Fix · Contradicted — check this fact/);
+  assert.match(first, /Fix · Contradicted\|/);
   assert.match(first, /invented the American dollar\|used paper money/, "what goes, what comes in");
   assert.match(allNodes(cards[1]).map((n) => n._text).join("|"), /Source: Backs c0/);
   const buttons = (c) => allNodes(c).filter((n) => n.tagName === "button");

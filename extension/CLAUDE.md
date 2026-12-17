@@ -1139,6 +1139,26 @@ main, and each repaint put that scroll back at its top; on this branch it
 is whole, 417px, from the window's top. Tests:
 `server/test/ext-hover-card.test.js`.
 
+Since 2.21.95 (owner, 2026-12-17: the hover cards are "a little too clogged
+… the arrangement of the 4 buttons on the card are not clean … the
+'Contradicted -- check this fact' could just be 'contradicted'"):
+- **One grid of equal buttons** on the problem card (`dmGrid`): two to a row,
+  the card's action first, Dismiss last; an odd count gives the first the
+  whole top row. A wrong claim's Delete claim and better claim join that grid
+  (`paintBetter(hash, put, row)`, which returns the upsell to go under it)
+  instead of a second, ragged row. In the grid the better-claim button says
+  **Better claim** (`BETTER_COPY.short`); the panels keep "Replace with
+  better claim".
+- **"Contradicted"**, not "Contradicted — check this fact", in all three
+  copies (`VERDICT_LABEL`, `server/shared/marks.js`, the desktop's
+  `problemCopy.ts`).
+- The mock's explanations (`factcheck.js` `MOCK_RULES`) are one short
+  sentence each.
+
+Checked on a Docs stand-in (SVG `rect[aria-label]` lines, the hook's ping
+answered editable), editable and not. Not checked in real Docs. Design file:
+"Tracely extension UI (2.21.93)", frame "Hover card, a false claim" (`7:174`).
+
 "Let Tracely fix these" ("go do all of them and then disappear and just leave
 the accept reject"): the press closes the panel; as each change is ready the
 cursor goes to its underline (only when on screen — never a scroll) and leaves

@@ -248,12 +248,12 @@
   const authorsOwnAccount = (text) => typeof text === "string" && OWN_ACCOUNT.test(text.replace(ROMAN_I, " "));
   // TEST ANCHOR (server/test/ext-*) — do not rename or re-indent the next line.
   /* Card titles, in the app's voice: it names the problem in a short sentence
-     (problemCopy.ts — "Missing citation", "Contradicted — check this fact")
+     (problemCopy.ts — "Missing citation", "Contradicted")
      rather than tagging the sentence with a verdict. Same four verdicts, and
      a fifth only the extension asks for: "wrong_source", a citation whose
      source could not be where the claim comes from (owner, 2026-10-15; the
      server's wrong-source check, FEATURES.citeFit). */
-  const VERDICT_LABEL = { false: "Contradicted — check this fact", questionable: "Needs evidence", incoherent: "Doesn't make sense", needs_citation: "Needs a citation", wrong_source: "Wrong source cited", refuted: "False claim", unverified: "Unverified claim" };
+  const VERDICT_LABEL = { false: "Contradicted", questionable: "Needs evidence", incoherent: "Doesn't make sense", needs_citation: "Needs a citation", wrong_source: "Wrong source cited", refuted: "False claim", unverified: "Unverified claim" };
   /* A "Needs evidence" sentence that already cites its source is not missing
      one: what could not be confirmed is that the source says it. Owner,
      2026-10-13, on "… scored approximately 65% higher … (Johnson, 2023)":
@@ -4200,6 +4200,7 @@
   const BETTER_COPY = {
     delete: "Delete claim",
     replace: "Replace with better claim",
+    short: "Better claim", // the hover card's grid: a half-width button (dmGrid)
     finding: "Finding a better claim…",
     label: "Replace with",
     none: "Tracely couldn't find a source to build a better claim from. Delete the claim, or rewrite it to match what sources say.",
@@ -9285,6 +9286,22 @@
       for (const k of kids) if (k) row.appendChild(k);
       return row;
     }
+    /* The problem card's buttons, all one size (owner, 2026-12-17: "the
+       arrangement of the 4 buttons on the card are not clean"): two to a
+       row, equal widths. An odd count gives the first, the card's own
+       action, the whole top row. Marked as dmActions is, so a capped card
+       keeps it in view (placeDocsPopover). */
+    function dmGrid(btns) {
+      const kids = btns.filter(Boolean);
+      const grid = el("div", { display: "grid", gridTemplateColumns: "1fr 1fr", gap: "8px", flex: "0 0 auto" });
+      grid.setAttribute?.("data-dm-actions", "");
+      kids.forEach((b, i) => {
+        Object.assign(b.style, { width: "100%", minWidth: "0", justifyContent: "center", overflow: "hidden", textOverflow: "ellipsis" });
+        if (i === 0 && kids.length % 2) b.style.gridColumn = "1 / -1";
+        grid.appendChild(b);
+      });
+      return grid;
+    }
     function dmBtn(label, primary, { disabled = false, wide = false, title } = {}) {
       const b = el("button", {
         padding: "8px 14px", borderRadius: "8px", fontSize: "13px", whiteSpace: "nowrap", cursor: disabled ? "default" : "pointer",
@@ -10236,9 +10253,12 @@
         requestDocsMarks();
         render();
       });
-      put(dmActions(action, dis));
-      // A wrong claim: Delete claim, and a better claim (BETTER_COPY).
-      if (claimIsWrong(f.verdict)) paintBetter(hash, put);
+      // One grid (dmGrid): the card's action, a wrong claim's Delete claim
+      // and better claim (BETTER_COPY) beside it, Dismiss last.
+      const row = [action];
+      const upsell = claimIsWrong(f.verdict) ? paintBetter(hash, put, row) : null;
+      row.push(dis);
+      put(dmGrid(row), upsell);
       if (citedHere) {
         const more = dmBtn(hasRevision ? CITED_COPY.find : POP_COPY.findSource, false, { wide: true });
         if (!hasRevision) more.addEventListener("pointerdown", () => { fetchSources(hash).catch(() => {}); });
@@ -10393,10 +10413,11 @@
       if (!canEditDoc()) put(dmHint(editBlockReason()));
     }
     /* A wrong claim's way out in the hover card (BETTER_COPY): the better
-       claim once found, then its buttons, two to a row — Replace in doc and
-       Delete claim, or Delete claim and Replace with better claim. Free's
-       shines and opens "Upgrade your plan" here (dmUpsell). */
-    function paintBetter(hash, put) {
+       claim once found, above the card's buttons; its own buttons go into
+       the card's grid (`row`, dmGrid) — Replace in doc and Delete claim, or
+       Delete claim and Better claim. Free's shines and opens "Upgrade your
+       plan", which it returns to go under the grid (dmUpsell). */
+    function paintBetter(hash, put, row) {
       const rep = replaceMap.get(hash);
       if (rep?.text) put(dmBlock(BETTER_COPY.label, dmQuote(rep.text)), dmHint(rep.src.title || rep.src.url));
       else if (rep?.loading) put(dmHint(BETTER_COPY.finding));
@@ -10419,17 +10440,17 @@
         b.addEventListener("click", () => { popPinned = true; docDeleteSentence(hash); });
         btns.push(b);
       }
-      if (!rep?.text && !rep?.loading && !rep?.none) btns.push(betterBtn(hash));
-      put(dmActions(...btns));
-      if (betterUpsell.has(hash)) put(dmUpsell(hash));
+      if (!rep?.text && !rep?.loading && !rep?.none) btns.push(betterBtn(hash, undefined, BETTER_COPY.short));
+      row.push(...btns);
+      return betterUpsell.has(hash) ? dmUpsell(hash) : null;
     }
-    function betterBtn(hash, onPress = () => {}) {
+    function betterBtn(hash, onPress = () => {}, label = BETTER_COPY.replace) {
       if (canRecommend()) {
-        const b = dmBtn(BETTER_COPY.replace, false);
+        const b = dmBtn(label, false);
         b.addEventListener("click", () => { onPress(); findBetterClaim(hash); });
         return b;
       }
-      const b = dmShine(BETTER_COPY.replace);
+      const b = dmShine(label);
       b.addEventListener("click", () => { if (!betterUpsell.has(hash)) betterUpsell.set(hash, false); onPress(); paintPop(); });
       return b;
     }
