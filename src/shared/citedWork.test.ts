@@ -8,6 +8,8 @@ import {
   personFromFullName,
   citationQueryText,
   citationTarget,
+  citedNamesAgree,
+  citedSurnames,
   citedWorkQueries,
   citedYearOf,
   lexicalMatch,
@@ -150,6 +152,49 @@ describe('scoring — years excluded', () => {
     strictEqual(ranked[0].record.title, WEATHERFORD.title)
     const many = Array.from({ length: 6 }, (_, i) => ({ ...WEATHERFORD, title: `Genghis Khan volume ${i + 1}`, year: 2000 + i }))
     strictEqual(rankCitedWorkRecords(many, 'Genghis Khan').length, 3)
+  })
+})
+
+describe('an author-date citation names its authors (2026-12-16)', () => {
+  const SLEEPYTEENS: CitedWorkRecord = {
+    title: '#Sleepyteens: Social media use in adolescence is associated with poor sleep quality, anxiety, depression and low self-esteem',
+    authors: ['Heather Cleland Woods', 'Holly Scott'],
+    year: 2016,
+    venue: 'Journal of Adolescence',
+    doi: '10.1016/j.adolescence.2016.05.008',
+    url: null,
+    index: 'crossref'
+  }
+  const KING: CitedWorkRecord = { title: 'King, Coretta Scott', authors: ['Barbara Woods'], year: 2013, venue: null, doi: '10.1093/anb/x', url: null, index: 'crossref' }
+  const REPLY: CitedWorkRecord = { ...SLEEPYTEENS, title: 'A reply to Woods and Scott', authors: ['Ann Lee'], year: 2017, doi: '10.1/reply' }
+  const LATER: CitedWorkRecord = { ...SLEEPYTEENS, title: 'Woods and Scott revisited', year: 2019, doi: '10.1/later' }
+
+  it('reads the surnames of a citation that is only names and a year, and nothing else', () => {
+    deepStrictEqual(citedSurnames('(Woods & Scott, 2016)'), ['Woods', 'Scott'])
+    deepStrictEqual(citedSurnames('Woods and Scott 2016, 45'), ['Woods', 'Scott'])
+    deepStrictEqual(citedSurnames('Lemola et al., 2015'), ['Lemola'])
+    deepStrictEqual(citedSurnames('(O’Brien and García-Ruiz, n.d.)'), ['O’Brien', 'García-Ruiz'])
+    strictEqual(citedSurnames('(Genghis Khan and the, 2022)'), null)
+    strictEqual(citedSurnames('World Health Organization, 2020'), null)
+    strictEqual(citedSurnames('Table 2'), null)
+  })
+
+  it('a name in the title is not an author: the practice run’s King, Coretta Scott is not Woods and Scott', () => {
+    // Before: King scored 1, as the paper does, so with only King found it was the answer.
+    deepStrictEqual(rankCitedWorkRecords([KING], 'Woods Scott').map((r) => r.score), [1])
+    const q = citedWorkQueries({ citation: '(Woods & Scott, 2016)' })
+    deepStrictEqual(rankCitedWorkRecords([KING], q.scoring, q.names, 2016), [], 'now nothing, rather than the wrong work')
+    deepStrictEqual(q.names, ['Woods', 'Scott'])
+    const ranked = rankCitedWorkRecords([KING, REPLY, LATER, SLEEPYTEENS], q.scoring, q.names, 2016)
+    deepStrictEqual(ranked.map((r) => r.record.title), [SLEEPYTEENS.title, LATER.title], 'their records only, the cited year first')
+  })
+
+  it('an entry, or a citation that is not only names, is ranked as before', () => {
+    strictEqual(citedWorkQueries({ citation: '(Woods & Scott, 2016)', entry: 'Woods, H. C., & Scott, H. (2016). #Sleepyteens.' }).names, null)
+    strictEqual(citedWorkQueries({ citation: '(Genghis Khan and the, 2022)' }).names, null)
+    ok(citedNamesAgree(['Heather Cleland Woods', 'Holly Scott'], ['Woods', 'Scott']))
+    ok(citedNamesAgree(['Martin Luther King Jr.'], ['King']), 'a suffix is not the family name')
+    ok(!citedNamesAgree(['Barbara Woods'], ['Woods', 'Scott']))
   })
 })
 
