@@ -1148,21 +1148,77 @@
      not traced by name. A "[1]" is kept: it is how IEEE cites. MLA's "---."
      for the same author again is not a marker (no space after the first dash). */
   const LIST_MARK = /^(?:[*•●○◦▪■□▫·‣⁃–—-]|\(?\d{1,3}[.)])\s+/u;
+  /* Every way a writer heads a reference list (2.21.90). Owner, 2026-12-15:
+     an essay ended "Work Cited:", which was not one of the three headings
+     read (Works Cited, References, Bibliography), so Tracely saw no list and
+     Cite in doc would have started a second one under it; "theres definitely
+     a lot of ways to write works cited, add all of them". A line that is only
+     one of these, in any case, with a colon, full stop or dash after it, or
+     with its style beside it ("Works Cited (MLA)", "APA References"):
+     - MLA's: Works Cited, Work Cited, Work's Cited, WorksCited, Works-Cited,
+       Works Cite, Works Sited, Works Citied, each perhaps with Page, List or
+       Section after it, or "and Consulted"; Cited Works; Works Consulted;
+       Works Referenced.
+     - APA's: References, Reference, with Cited, List, Page, Section or Used;
+       List of References; Literature Cited.
+     - Chicago's: Bibliography, Bibliographies, Selected or Annotated
+       Bibliography.
+     - Any style's: Sources, Source, with Cited, Used, Consulted, List or Page;
+       List of Sources; Citations, Citation, with Used, List or Page; Sources
+       and Citations; Resources.
+     Never a list of works cited: Notes, Endnotes, Footnotes, Further Reading.
+     The kinds of writing read the same list (`REF_LIST_HEAD`). */
+  const REF_HEAD_WORDS = [
+    "(?:works?|work['’]s|works['’])[ -]?(?:cited|citied|cites?|sited)(?: and consulted)?(?: (?:page|list|section))?",
+    "cited works", "works? (?:consulted|referenced)",
+    "references?(?: (?:cited|list|page|section|used))?", "list of references", "literature cited",
+    "(?:selected |select |annotated )?bibliograph(?:y|ies)",
+    "sources?(?: (?:cited|used|consulted|list|page))?", "list of sources",
+    "citations?(?: (?:used|list|page))?", "sources and citations", "citations and sources", "resources",
+  ].join("|");
+  const REF_STYLE_TAG = "(?:mla|apa|chicago)";
+  // The heading's own words are group 1: never the style beside them or the stop after them.
+  const REF_HEAD_LINE = new RegExp(`^[^\\S\\n]*(?:${REF_STYLE_TAG}[^\\S\\n]+)?(${REF_HEAD_WORDS})(?:[^\\S\\n]*[-–—:]?[^\\S\\n]*\\(?${REF_STYLE_TAG}\\)?)?[^\\S\\n]*[:.\\-–—]?[^\\S\\n]*$`, "i");
+  // Which style a heading names: MLA's, APA's or Chicago's words, or the style written beside them; null for "Sources", "Literature Cited" or "Annotated Bibliography".
+  function refHeadStyle(heading, line = "") {
+    const tag = String(line).match(/\b(mla|apa|chicago)\b/i);
+    if (tag) return tag[1].toLowerCase();
+    const h = String(heading ?? "").toLowerCase();
+    if (/^(?:works?|work['’]s|works['’])[ -]?(?:cited|citied|cites?|sited)|^cited works|^works? (?:consulted|referenced)/.test(h)) return "mla";
+    if (/^reference|^list of references/.test(h)) return "apa";
+    // An annotated bibliography, and Literature Cited (CSE), come in any style: they name none.
+    if (/bibliograph/.test(h) && !/annotated/.test(h)) return "chicago";
+    return null;
+  }
+  // A list's name as the writer wrote it, for "isn't in your Work Cited": their own case, else each word capitalised.
+  function refListTitle(heading) {
+    const h = String(heading ?? "").trim();
+    return /\p{Lu}/u.test(h) ? h : h.replace(/(^|[\s-])(\p{Ll})/gu, (_, a, c) => a + c.toUpperCase()).replace(/ (Of|And) /g, (w) => w.toLowerCase());
+  }
   function worksCitedBlock(text) {
-    // A page break or a non-breaking space beside the heading is still the heading.
-    const re = /(?:^|\n)[^\S\n]*(works cited|references|bibliography)[^\S\n]*:?[^\S\n]*(?=\n|$)/gi;
-    let m, last = null;
-    while ((m = re.exec(text))) last = m;
+    // A page break or a non-breaking space beside the heading is still the heading. The last heading is the list.
+    text = String(text ?? "");
+    let last = null;
+    for (let at = 0; ;) {
+      const nl = text.indexOf("\n", at);
+      const end = nl < 0 ? text.length : nl;
+      if (end - at <= 60) { // a heading is short; this skips every paragraph
+        const m = REF_HEAD_LINE.exec(text.slice(at, end));
+        if (m) last = { at, end, words: m[1], line: text.slice(at, end) };
+      }
+      if (nl < 0) break;
+      at = nl + 1;
+    }
     if (!last) return null;
-    const headStart = last.index + (last[0].startsWith("\n") ? 1 : 0);
-    const bodyStart = last.index + last[0].length;
+    const headStart = last.at;
+    const bodyStart = last.end;
     let numbered = 0;
     const entries = text.slice(bodyStart).split("\n").map((l) => {
       const line = l.trim(), mark = line.match(LIST_MARK);
       if (mark && /\d/.test(mark[0])) numbered++;
       return mark ? line.slice(mark[0].length).trim() : line;
     }).filter(Boolean);
-    return { heading: last[1], headStart, end: text.length, entries, numbered };
+    return { heading: last.words, style: refHeadStyle(last.words, last.line), headStart, end: text.length, entries, numbered };
   }
 
   // ── source credibility ──
@@ -2130,7 +2186,7 @@
     if (!drafted && looksLikeNotes(own)) add("notes", 6);
     // Essays and papers, by what they do.
     const noted = (raw.match(/[.!?,;”"’)][¹²³⁴⁵⁶⁷⁸⁹⁰]+|\[\d{1,3}\]/g) ?? []).length;
-    if ((essay === "informative" || essay === "essay") && ((listed && listed.entries.length >= 4 && listCites >= 4) ||(noted >= 5 && /^(?:notes|endnotes|bibliography|works cited|references)\s*:?$/im.test(raw)))) add("research", 5);
+    if ((essay === "informative" || essay === "essay") && ((listed && listed.entries.length >= 4 && listCites >= 4) || (noted >= 5 && (/^(?:notes|endnotes)\s*:?$/im.test(raw) || Boolean(listed))))) add("research", 5);
     const paper = essayKind(raw, lines);
     if (paper !== "prose") add(paper, paper === "research" && lines.some((l) => /^(?:abstract|methods?|methodology|participants)\s*:?$/i.test(l.replace(/^(?:\d+|[IVX]+)[.)]?\s+/, ""))) ? 6.5 : 5);
     if (looksLikeLitReview(raw, words)) add("litreview", 5.5);
@@ -2613,7 +2669,7 @@
     return [...names.values()].filter((c) => c >= 3).length >= 2;
   }
   // A reference list and nothing else: never "cited nowhere" (there is no essay to cite them in).
-  const REF_LIST_HEAD = /^(?:works cited|works consulted|references|reference list|bibliography|sources(?: cited)?|citations|literature cited)\s*:?$/i;
+  const REF_LIST_HEAD = REF_HEAD_LINE; // every heading the reference list is read by (2.21.90)
   function looksLikeRefList(lines) {
     let body = lines;
     const h = lines.findIndex((l) => REF_LIST_HEAD.test(l));
@@ -2964,8 +3020,8 @@
       + count(/\b[\p{Lu}][\p{L}'’-]+(?: et al\.)? \((?:1[5-9]|20)\d\d[a-z]?\)/gu);
     let mla = count(/\([\p{Lu}][\p{L}'’-]+(?: (?:and|&) [\p{Lu}][\p{L}'’-]+| et al\.)? (?!(?:1[5-9]|20)\d\d\b)\d{1,4}(?:[-–]\d{1,4})?\)/gu);
     let chicago = count(/\([\p{Lu}][\p{L}'’-]+(?: et al\.)? (?:1[5-9]|20)\d\d(?:, \d{1,4}(?:[-–]\d+)?)?\)/gu) + count(/[.!?,]["”’]?[¹²³⁴⁵⁶⁷⁸⁹]/g);
-    const head = wc?.heading.toLowerCase();
-    if (head === "works cited") mla += 3; else if (head === "references") apa += 3; else if (head === "bibliography") chicago += 3;
+    // The heading's style counts (refHeadStyle): "Work Cited" is MLA's as much as "Works Cited" (2.21.90).
+    if (wc?.style === "mla") mla += 3; else if (wc?.style === "apa") apa += 3; else if (wc?.style === "chicago") chicago += 3;
     const best = Math.max(apa, mla, chicago);
     if (best < 2) return null;
     const tops = [["apa", apa], ["mla", mla], ["chicago", chicago]].filter(([, k]) => k === best);
@@ -3523,7 +3579,7 @@
     if (!wc) return [];
     const body = t.slice(0, wc.headStart);
     if (/\[\d+\]|[.!?]["”’]?[¹²³⁴⁵⁶⁷⁸⁹]/.test(body)) return []; // cited by number: not traced by name
-    const list = wc.heading.replace(/\b\w/g, (ch) => ch.toUpperCase());
+    const list = refListTitle(wc.heading);
     const out = [];
     for (const para of body.split(/\n+/)) {
       for (const [a, b] of splitLineSentences(para)) {
@@ -6952,6 +7008,12 @@
       background: var(--w-fill); border-radius: 10px; padding: 6px 6px 6px 12px;
     }
     .undo-strip button.act { padding: 5px 10px; font-size: 12px; }
+    /* "Added to your Works Cited", at the top of the open panel's list (the launcher's note sits under the panel). */
+    .just-strip { display: flex; align-items: center; gap: 8px; font-size: 12.5px; font-weight: 500; color: var(--ink); background: var(--w-fill); border-radius: 10px; padding: 6px 6px 6px 10px; }
+    .just-strip > span { flex: 1; min-width: 0; }
+    .just-strip .head-mark { width: 14px; height: 14px; flex-shrink: 0; }
+    .just-strip button.act { padding: 5px 10px; font-size: 12px; flex-shrink: 0; }
+    .list > .just-strip { margin: 6px 0; }
     /* The live search: its sites' icons in the panel card, and the "Sources
        ready" note over the launcher (ink only — colour is for findings). */
     .live-strip { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
@@ -11340,11 +11402,15 @@
        mark, which hold a second and fade over the next (owner, 2026-12-16:
        "they cant tell it was just added"). A line added out of view (the
        Works Cited entry, usually) is said by a note above the launcher, with
-       Show me. Undo glows the words it put back. Found the way the Type
+       Show me, or at the top of the panel's list while the panel is open
+       (it covers the launcher's note; owner, 2026-12-17: "just added off
+       screen doesnt exist"). That note is news, not motion: it shows with
+       motion off too, and never for an entry Docs didn't take (handed over
+       for pasting). Undo glows the words it put back. Found the way the Type
        preview finds a change (svgRangeRects), tried for about a second while
        Docs draws the new text; never measured while the page scrolls, and
        dropped with a quick fade when it does. Motion off: none of it. */
-    const JUST_IN_MS = 180, JUST_HOLD_MS = 1000, JUST_FADE_MS = 1200, JUST_TRIES = 8, JUST_WAIT_MS = 120, JUST_NOTE_MS = 6000;
+    const JUST_IN_MS = 180, JUST_HOLD_MS = 1000, JUST_FADE_MS = 1200, JUST_TRIES = 8, JUST_WAIT_MS = 120, JUST_NOTE_MS = 10000;
     let justLayer = null, justSeq = 0;
     let justNote = null; // { text, label, at }: a line added out of view
     let justNoteShown = null;
@@ -11368,16 +11434,22 @@
       const geo = svgRangeRects(t.text, t.a, t.b, t.near);
       return geo ? geo.pieces.map((q) => barTextRect(q)).filter((r) => r && r.width > 1 && r.height > 0) : [];
     }
+    // The list's name as the writer wrote it ("Added to your Work Cited"), or the heading Tracely just started.
     function justListName(lines) {
       const heads = new Set([...Object.values(REF_HEADINGS), "Bibliography"].map((h) => h.toLowerCase()));
       const head = lines.find((l) => heads.has(l.text.replace(/:$/, "").toLowerCase()));
-      const name = head ? head.text.replace(/:$/, "") : worksCitedBlock(String(docText ?? ""))?.heading?.replace(/:$/, "") ?? "";
-      return name ? name.replace(/\b\w/g, (c) => c.toUpperCase()) : "Works Cited";
+      const name = head ? head.text.replace(/:$/, "") : worksCitedBlock(String(docText ?? ""))?.heading ?? "";
+      return name ? refListTitle(name) : "Works Cited";
     }
     async function justAdded(job, { undo = false } = {}) {
-      if (!justMotion() || !job) return;
+      if (!job) return;
+      const glow = justMotion();
       let targets;
       try { targets = justTargets(job, undo); } catch { return; }
+      // An entry Docs didn't take was handed over for pasting: it isn't in the doc, so nothing says it was added.
+      if (job.softFailed) targets = targets.filter((t) => !t.line);
+      // Motion off: no glow, but a line added out of view is still said.
+      if (!glow) targets = undo ? [] : targets.filter((t) => t.line);
       if (!targets.length) return;
       const my = ++justSeq;
       const pause = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -11396,7 +11468,7 @@
         if (rs.length) shown.push(...rs);
         else if (t.line) away.push(t);
       });
-      if (shown.length) justGlow(shown, undo ? null : "Added");
+      if (shown.length && glow) justGlow(shown, undo ? null : "Added");
       if (away.length && !undo) {
         const at = Date.now();
         justNote = { text: away[away.length - 1].text, label: `Added to your ${justListName(away)}`, at };
@@ -11464,6 +11536,11 @@
       const enter = justNoteShown !== justNote.at ? " enter" : "";
       justNoteShown = justNote.at;
       return `<div class="ready-ping just-ping${enter}" role="status">${typeof MARK_SOLID_SVG === "string" ? MARK_SOLID_SVG : ""}<span class="ready-text">${esc(justNote.label)}</span><button class="act primary" data-just-show="1">Show me</button><button class="x" data-just-x="1" aria-label="Dismiss" title="Dismiss">✕</button></div>`;
+    }
+    // The panel open: the same note at the top of its list (the launcher's note sits under the panel).
+    function justStripHtml() {
+      if (!justNote || !expanded) return "";
+      return `<div class="just-strip" role="status">${typeof MARK_SOLID_SVG === "string" ? MARK_SOLID_SVG : ""}<span>${esc(justNote.label)}</span><button class="act primary" data-just-show="1">Show me</button><button class="x" data-just-x="1" aria-label="Dismiss" title="Dismiss">✕</button></div>`;
     }
     // Show me: the added line brought into view (revealLine, as an entry placed by the page), then its glow.
     async function justShow() {
@@ -12646,7 +12723,7 @@
         steps.push({ action: "appendLine", line: entryLine });
       } else if (way === "after") steps.push(afterStep);
       else if (way === "mouse") steps.push({ ...afterStep, soft: true, freshHint: () => revealLine(after) });
-      const listName = list ? list.heading.replace(/\b\w/g, (c) => c.toUpperCase()) : heading;
+      const listName = list ? refListTitle(list.heading) : heading;
       // If Docs refuses the in-order insert for real: the same group, the entry by the next way that passed its dry run.
       const retryStep = fallback === "after" ? afterStep : fallback === "append" ? { action: "appendLine", line: entryLine } : null;
       return {
@@ -12997,7 +13074,7 @@
       const heads = new Set([...Object.values(REF_HEADINGS), "Bibliography"].map((h) => h.toLowerCase()));
       const head = lines.find((l) => heads.has(l.line.trim().replace(/:$/, "").toLowerCase())) ?? null;
       const list = head ? null : worksCitedBlock(String(text ?? ""))?.heading ?? null;
-      const name = head ? head.line.trim().replace(/:$/, "") : list ? list.replace(/\b\w/g, (c) => c.toUpperCase()) : null;
+      const name = head ? head.line.trim().replace(/:$/, "") : list ? refListTitle(list) : null;
       const rest = lines.filter((l) => l !== head);
       if (head && !rest.length) return [{ label: "Also adds the heading", text: name }];
       return rest.map((l) => ({ label: head ? `Also starts ${name} with` : name ? `Also adds to ${name}` : "Also adds at the end", text: l.line }));
@@ -15010,7 +15087,7 @@
         <div class="panel${panelOpening ? " opening" : ""}">
           ${panelHeadHtml(tally, statusMsg, statusKind === "error" || statusKind === "offline", kindTitle(docShown, docText), { note: genreNote(docGenre, docText, settings.citationStyle, docShown), power })}
           <div class="list">
-            ${undoStrip}${typeof walkStripHtml === "function" ? walkStripHtml() : "" /* (absent from server/test's slices of render) */}${GENRE_QUIET.has(docGenre) ? genreHtml : ""}${claimsHtml}${tipsHtml}${flowCards}${claimsHtml || flowCards || tipsHtml || GENRE_QUIET.has(docGenre) ? "" : `<div class="empty">${statusKind === "offline" ? "Start the Tracely server, then reopen this doc." : "Nothing flagged. Keep writing — sentences are checked as you finish them."}</div>`}${couldCiteHtml}${evidenceHtml}
+            ${typeof justStripHtml === "function" ? justStripHtml() : "" /* (absent from server/test's slices of render) */}${undoStrip}${typeof walkStripHtml === "function" ? walkStripHtml() : "" /* (absent from server/test's slices of render) */}${GENRE_QUIET.has(docGenre) ? genreHtml : ""}${claimsHtml}${tipsHtml}${flowCards}${claimsHtml || flowCards || tipsHtml || GENRE_QUIET.has(docGenre) ? "" : `<div class="empty">${statusKind === "offline" ? "Start the Tracely server, then reopen this doc." : "Nothing flagged. Keep writing — sentences are checked as you finish them."}</div>`}${couldCiteHtml}${evidenceHtml}
           </div>
           <div class="foot${offer || FEATURES.citeHintsToggle || FEATURES.autoSources ? "" : " empty"}">
             <span class="foot-left">
