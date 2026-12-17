@@ -14,6 +14,7 @@ import {
   routeProviders,
   isCitable,
   compareSource,
+  authorDateCitation,
   COMPARE_RESOLVE_FLOOR,
 } from "../lib/evidence.js";
 import { RELEVANCE_FLOOR_LEXICAL } from "../shared/marks.js";
@@ -300,5 +301,94 @@ test("compareSource: zero hits keeps the not-found caveat", async () => {
     assert.match(r.resolvedNote, /does NOT mean the source is fake/);
   } finally {
     restore();
+  }
+});
+
+// ── an author-date citation names its authors (practice run, 2026-12-16) ──
+// "(Woods and Scott, 2016)" was "found" as Barbara Woods's encyclopedia entry
+// "King, Coretta Scott" (2013): "Scott" in the title counted as the second
+// author, and that entry went into the essay's Works Cited.
+
+test("authorDateCitation reads names and a year, and nothing else", () => {
+  assert.deepEqual(authorDateCitation("Woods and Scott, 2016"), { surnames: ["Woods", "Scott"], year: 2016 });
+  assert.deepEqual(authorDateCitation("(Woods & Scott, 2016)"), { surnames: ["Woods", "Scott"], year: 2016 });
+  assert.deepEqual(authorDateCitation("Woods&Scott 2016, 45"), { surnames: ["Woods", "Scott"], year: 2016 });
+  assert.deepEqual(authorDateCitation("Woods and Scott"), { surnames: ["Woods", "Scott"], year: null });
+  assert.deepEqual(authorDateCitation("Lemola et al., 2015"), { surnames: ["Lemola"], year: 2015 });
+  assert.deepEqual(authorDateCitation("O’Brien and García-Ruiz, n.d."), { surnames: ["O’Brien", "García-Ruiz"], year: null });
+  for (const not of [
+    "Woods, H. C., & Scott, H. (2016). #Sleepyteens: Social media use in adolescence. Journal of Adolescence.",
+    "World Health Organization, 2020", "The Elements of Style", "Table 2", "", "Genghis Khan and the, 2022",
+  ]) assert.equal(authorDateCitation(not), null, not);
+});
+
+const crPeople = (title, people, year, type = "journal-article") => ({
+  DOI: `10.1000/${title.toLowerCase().replace(/[^a-z]+/g, "-")}`,
+  title: [title],
+  author: people.map(([given, family]) => ({ given, family })),
+  issued: { "date-parts": [[year]] },
+  "container-title": ["Some Journal"],
+  type,
+  URL: "https://example.org/work",
+});
+
+test("compareSource: a cited name in a record's TITLE is not its author", async () => {
+  const urls = [];
+  const original = globalThis.fetch;
+  globalThis.fetch = async (url) => {
+    const u = String(url);
+    urls.push(u);
+    if (u.includes("openlibrary.org")) return { ok: true, json: async () => ({ docs: [] }) };
+    const inYear = u.includes("filter=from-pub-date");
+    const items = inYear
+      ? [
+          crPeople("Social Media Use Measure", [["Heather Cleland", "Woods"], ["Holly", "Scott"]], 2016, "dataset"),
+          crPeople("#Sleepyteens: Social media use in adolescence is associated with poor sleep quality", [["Heather Cleland", "Woods"], ["Holly", "Scott"]], 2016),
+        ]
+      : [
+          crPeople("King, Coretta Scott", [["Barbara", "Woods"]], 2013, "reference-entry"),
+          crPeople("Woods-Blubaugh, Artha “Lady”", [["Shennette", "Garrett-Scott"]], 2012, "reference-entry"),
+          crPeople("Social Media Use Measure", [["Heather Cleland", "Woods"], ["Holly", "Scott"]], 2016, "dataset"),
+        ];
+    return { ok: true, json: async () => ({ message: { items } }) };
+  };
+  try {
+    const r = await compareSource({ citedRef: "Woods and Scott, 2016" });
+    assert.equal(r.resolved, true);
+    assert.equal(r.matches[0].title, "#Sleepyteens: Social media use in adolescence is associated with poor sleep quality");
+    assert.ok(r.matches.every((m) => m.authors.includes("Holly Scott")), "only Woods and Scott's own works");
+    assert.ok(r.nearMisses.some((m) => m.title === "King, Coretta Scott"));
+    assert.equal(urls.filter((u) => u.includes("api.crossref.org")).length, 2, "the year asks Crossref once more");
+    assert.ok(urls.some((u) => u.includes("openlibrary.org") && u.includes("q=Woods%20Scott&")), "Open Library gets the surnames");
+  } finally {
+    globalThis.fetch = original;
+  }
+});
+
+test("compareSource: a citation whose names no record carries is not resolved", async () => {
+  const restore = stubFetch([crPeople("Kahneman & Tversky (1979) as Math Problems", [["Ryan", "Oprea"]], 2022)], []);
+  try {
+    const r = await compareSource({ citedRef: "Kahneman & Tversky, 1979" });
+    assert.equal(r.resolved, false);
+    assert.match(r.resolvedNote, /does NOT mean the source is fake/);
+  } finally {
+    restore();
+  }
+});
+
+test("compareSource: a reference entry is looked up as before, one Crossref query", async () => {
+  const urls = [];
+  const original = globalThis.fetch;
+  globalThis.fetch = async (url) => {
+    urls.push(String(url));
+    if (String(url).includes("openlibrary.org")) return { ok: true, json: async () => ({ docs: [] }) };
+    return { ok: true, json: async () => ({ message: { items: [crItem("Rising seas and coastal flooding", "Pearson", 2020)] } }) };
+  };
+  try {
+    const r = await compareSource({ citedRef: "Pearson, J. (2020). Rising seas and coastal flooding. Nature." });
+    assert.equal(r.resolved, true);
+    assert.equal(urls.filter((u) => u.includes("api.crossref.org")).length, 1);
+  } finally {
+    globalThis.fetch = original;
   }
 });
