@@ -1782,6 +1782,16 @@ and MLA entries were mixed.
   so took MLA. Two styles in the text still follow the kind's style
   (`mixedStyleTips`, the owner's 2.21.87 rule).
 
+**When the lookup finds nothing, the sentence is searched, automatically.**
+Owner, 2026-12-16: "Keep it automatic". The server fix means "Find the
+cited work" now finds nothing where it used to show the wrong work, mostly
+for invented citations. The card then searches for a source for the
+sentence (`findCitedWork` → `startClaimSources`), as it already did for any
+citation it couldn't find. That search is paid and spends one of the
+writer's searches: 22 more of 144 lookups on the fabrication set
+(`eval/fabrication/FINDINGS.md`). He was asked whether to make it a button
+instead, and chose to keep it automatic.
+
 Measured, free, against main on the repo's 1,179 documents (65 with a
 list): no list note changed, and the style changed on 8. Each of the 8 went
 from none (so MLA) to the style its list is written in: six APA lists, an

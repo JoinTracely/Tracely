@@ -566,4 +566,5 @@ free. In the extension, a lookup that finds nothing goes on to search for a
 source for the sentence (`findCitedWork` → `startClaimSources`, a paid search
 from the writer's allowance). On this set that happens 22 more times in 144:
 the 17 invented pairs no longer "found", and the 5 above. Each was a lookup
-that showed the wrong work before.
+that showed the wrong work before. The owner kept that search automatic (2026-12-16:
+"Keep it automatic"), rather than a button the writer presses.
