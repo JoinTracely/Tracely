@@ -230,11 +230,14 @@ test("wired: a new card starts with no side; the pointer on the card holds it", 
   assert.match(follow, /if \(!clip \|\| \(pb\.bottom > clip\.top \+ 8 && pb\.top < clip\.bottom - 8\)\) \{/, "lost only once the card itself has left the view");
 });
 
-test("motion: calm — a fade and a 4px rise on open, a cross-fade between cards, fades while a close waits, nothing bounces", () => {
+test("motion: calm — a fade on open, a cross-fade between cards, fades while a close waits, nothing bounces", () => {
   // Owner, 2026-10-09: "Also add animations for the overlay popups" — then "still keep jumping around":
   // 2.21.36's spring (an overshoot), 8px slide, scale and drift added motion to every open and swap.
+  // Since the motion PR (Figma "Tracely motion", section 8, approved 2026-12-16) the 4px rise is gone too:
+  // the card only fades in, and its mark nods once.
   assert.match(SRC, /const POP_SPRING = POP_EASE;/, "no overshoot anywhere");
-  assert.match(SRC, /\? \[\{ opacity: 0 \}, \{ opacity: 1 \}\]\n\s+: \[\{ opacity: 0, transform: `translateY\(\$\{popAbove \? 4 : -4\}px\)` \}, \{ opacity: 1, transform: "none" \}\],\n\s+\{ duration: switching \? 100 : 150, easing: POP_EASE \},/);
+  assert.match(SRC, /const anim = el\.animate\(\n\s+\[\{ opacity: 0 \}, \{ opacity: 1 \}\],\n\s+\{ duration: switching \? 100 : 160, easing: POP_EASE \},/);
+  assert.ok(!/translateY\(\$\{popAbove/.test(SRC), "the card itself never moves in");
   const motion = SRC.slice(SRC.indexOf("    function animatePopoverIn(el, switching) {"), SRC.indexOf("    function hideDocsPopover({ instant = false } = {}) {"));
   assert.ok(motion.length > 500 && !/scale\(/.test(motion), "no scaling in or out");
   assert.match(SRC, /if \(!switching\) stepIn\(popCard, 40\);/, "its rows fade in after it");

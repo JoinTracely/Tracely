@@ -172,7 +172,7 @@ test("previewFlow: overflow — the re-flow may need more lines than the paragra
 
 test("tpTimeline: glide, click, strike while it lands, then the typing — capped at 1.2 s however long", () => {
   const t = plain(PURE.tpTimeline({ inDoc: true, glide: true, strike: true, chars: 17 }));
-  assert.deepEqual(t, { glideMs: 350, clickAt: 350, clickMs: 300, strikeAt: 450, strikeMs: 200, showAt: 650, typeAt: 710, perChar: 30, readyAt: 710 + 17 * 30 });
+  assert.deepEqual(t, { glideMs: 500, clickAt: 500, clickMs: 300, strikeAt: 600, strikeMs: 200, showAt: 800, typeAt: 860, perChar: 30, readyAt: 860 + 17 * 30 });
   const long = plain(PURE.tpTimeline({ inDoc: true, glide: false, strike: false, chars: 400 }));
   assert.equal(long.readyAt - long.typeAt, 1200);
   const pinned = plain(PURE.tpTimeline({ inDoc: false, glide: true, strike: true, chars: 10 }));
@@ -733,15 +733,15 @@ test("inline with motion: the original line stays until the click lands, then le
   const p = t.w.showTypePreview("fix:a", fixJob());
   // t = 0: the cursor at the pressed button's centre.
   assert.deepEqual(at(cursorOf(t)), [650, 415]);
-  t.pump(350); // arrived: at the change, mid-line, pressing
+  t.pump(500); // arrived (TP_GLIDE_MS, 500 since the motion PR): at the change, mid-line, pressing
   assert.deepEqual(at(cursorOf(t)), [100, 130 + 18 * 0.55]);
   assert.equal(t.drawn().filter((x) => x.op === "text").length, 0, "nothing drawn over the page before the click lands");
   t.pump(100); // mid-click: the arrow pressed in, the ring spreading
   assert.match(cursorOf(t).children[1].style.transform, /scale\(0\.9/);
   assert.notEqual(cursorOf(t).children[0].style.opacity, "0");
-  t.pump(200); // 650: the click has landed
+  t.pump(200); // 800: the click has landed
   assert.equal(t.bubble().style.opacity, "1", "the card is opaque from its first frame — no fade for words to show through");
-  t.pump(90);  // 740: typing began at 710, 30 ms a letter
+  t.pump(90);  // 890: typing began at 860, 30 ms a letter
   assert.equal(t.drawn().find((x) => x.op === "text").text, "o");
   assert.equal(t.byAttr("data-tracely-type-accept").parentNode.style.display, "none", "no Accept before it has been seen whole");
   t.pressBubble(); // a click on the bar skips to the end
