@@ -304,3 +304,18 @@ test("Cite in doc on an unnamed source names it: the sentence says who, and its 
   assert.equal(w.sourcesMap.get("hS").named, "Lee");
   assert.match(w.state().statusMsg, /^named Lee as the source in doc/);
 });
+
+// Owner, 2026-12-16: "when we click delete this copy, nothing happens … fix all issues such as this".
+// A Delete that can't start (its passage changed, or another edit is going in) used to return false
+// and say nothing. Now it says why in its card and the status line, as Cite in doc does.
+test("a Delete that can't start says why, in its card and the status line", async () => {
+  const gone = { ...OFF, id: "tip:gone", quote: "This sentence is not in the doc." };
+  const { w, edits } = loadEdits({ body: STRAY, tips: [OFF, gone], respond: (m) => okPing(m) ?? { ok: true, undoToken: "t1" } });
+  await w.probeInDoc();
+  assert.equal(await w.docDeleteTip(gone.id), false);
+  assert.equal(edits().length, 0, "nothing was sent");
+  const [, state, note] = w.state().docEditState.find(([k]) => k === "del:tip:gone");
+  assert.equal(state, "failed");
+  assert.match(note, /changed since the last read/);
+  assert.match(w.state().statusMsg, /^Couldn't delete it \(/);
+});

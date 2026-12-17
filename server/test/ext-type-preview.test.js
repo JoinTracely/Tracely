@@ -1004,3 +1004,19 @@ test("after a scroll the card, the strike and the cursor stay in the document's 
   assert.equal(await p, false);
   assert.equal(t.bubble(), null, "the card goes with it");
 });
+
+// Owner, 2026-12-16: "when we click delete this copy, nothing happens". The entry was off screen, so
+// the preview's Accept card was pinned beside the press's box, and that box was .root: only the
+// launcher's 56px, which the open panel spills out of. The card sat under the panel; only a sliver of
+// Accept showed. Now the box is the panel, the card goes beside it, level with the button pressed,
+// and it is stacked above Tracely's own panel.
+test("an off-screen change's Accept card sits beside the open panel, never under it", () => {
+  const note = SRC.slice(SRC.indexOf("    function tpNotePress(e) {"), SRC.indexOf("    function tpActive() {"));
+  assert.match(note, /querySelector\("\.panel"\) \?\? host\.shadowRoot\?\.querySelector\("\.root"\)/, "the panel's box first, the launcher's only with the panel closed");
+  const bubble = SRC.slice(SRC.indexOf('      bubble.setAttribute("data-tracely-type-bubble", "");') - 1600, SRC.indexOf('      bubble.setAttribute("data-tracely-type-bubble", "");'));
+  assert.equal((bubble.match(/zIndex: "2147483647"/g) ?? []).length, 2, "both shapes of the card stack above the panel");
+  assert.doesNotMatch(bubble, /zIndex: "902"/);
+  const place = SRC.slice(SRC.indexOf("          // Beside the card: the open popover, else the panel card that was pressed."), SRC.indexOf("        // In the text: inside the document's box"));
+  assert.match(place, /box === press\?\.box && press\?\.rect \? press\.rect\.top - 16 : box\.top/, "level with the button pressed");
+  assert.match(place, /Math\.max\(box\.top, Math\.min\(at, box\.top \+ box\.height - h\)\)/, "and inside the panel's height");
+});

@@ -12324,10 +12324,23 @@
     }
     // The card stays up over an edit that removes its own underline, saying what happened.
     const tipDone = (tipId, key) => () => { popSteps.set(tipId, { ...stepOf(tipId), step: "tipdone", editKey: key }); };
+    // A press that can't start says why, in the card that asked and the status line, never nothing
+    // (owner, 2026-12-16: "when we click delete this copy, nothing happens"). Review all's
+    // planning (editGate.collect) only records, so it says nothing there.
+    const BUSY_NOTE = "another edit is still going in, so try again in a moment";
+    function pressRefused(key, verb, note) {
+      if (editGate.collect) return false;
+      setEditState(key, { state: "failed", note });
+      setTimeout(() => { if (docEditState.get(key)?.state === "failed" && !docBusy) setEditState(key, null); }, 4000);
+      statusKind = "idle";
+      statusMsg = `Couldn't ${verb} (${note})`;
+      render();
+      return false;
+    }
     async function docDeleteTip(tipId) {
       const tip = anyTipById(tipId);
       const plan = tip && tipDeletes(tip) ? deleteEditFor(docText, tip.quote, tip.kind === "refdup") : null;
-      if (!plan || docBusy) return false;
+      if (!plan || docBusy) return pressRefused(`del:${tipId}`, "delete it", docBusy ? BUSY_NOTE : tip ? "the passage has changed since the last read — delete it in the doc yourself" : "that note is gone since the last read");
       const key = `del:${tipId}`;
       return runDocEdit(key, {
         steps: [{ action: "replace", find: plan.find, replacement: plan.replacement, hint: { occurrence: plan.occurrence, occurrences: plan.occurrences } }],
@@ -12345,7 +12358,7 @@
     async function docDeleteSentence(hash) {
       const seg = segments.find((s) => s.hash === hash);
       const plan = seg ? deleteEditFor(docText, seg.text) : null;
-      if (!plan || docBusy) return false;
+      if (!plan || docBusy) return pressRefused(`del:${hash}`, "delete it", docBusy ? BUSY_NOTE : seg ? "Tracely couldn't mark that sentence off safely — delete it in the doc yourself" : "that sentence changed since it was checked, so nothing was changed");
       return runDocEdit(`del:${hash}`, {
         steps: [{ action: "replace", find: plan.find, replacement: plan.replacement, hint: { occurrence: plan.occurrence, occurrences: plan.occurrences } }],
         copy: null,
@@ -13176,7 +13189,9 @@
         if (!t || typeof t.getBoundingClientRect !== "function") return;
         const pop = t.closest?.("[data-tracely-docs-popover]") ?? null;
         const host = t.getRootNode?.()?.host;
-        const panel = !pop && host?.id === "tracely-host" ? host.shadowRoot?.querySelector(".root") ?? null : null;
+        // The open panel's own box: .root is only the launcher's 56px, and the panel spills out of it,
+        // so a card placed beside .root sat under the panel (owner, 2026-12-16: "delete this copy, nothing happens").
+        const panel = !pop && host?.id === "tracely-host" ? host.shadowRoot?.querySelector(".panel") ?? host.shadowRoot?.querySelector(".root") ?? null : null;
         if (!pop && !panel) return;
         tpPress = { rect: t.getBoundingClientRect(), box: (pop ?? panel).getBoundingClientRect(), at: Date.now() };
       } catch { /* nothing to note */ }
@@ -13506,12 +13521,12 @@
       // way Docs puts a suggestion's card in its margin: opaque, so nothing ever shows through it.
       // Its own fixed box, not in the clipped layer: off screen it sits beside the panel's card.
       const bubble = el("div", compact ? {
-        position: "fixed", left: "0", top: "0", zIndex: "902", pointerEvents: "auto", boxSizing: "border-box", width: "max-content", minWidth: "200px", maxWidth: "280px",
+        position: "fixed", left: "0", top: "0", zIndex: "2147483647", pointerEvents: "auto", boxSizing: "border-box", width: "max-content", minWidth: "200px", maxWidth: "280px",
         padding: "8px 10px 10px", background: "#fff", border: "1px solid #dadce0", borderRadius: "8px",
         boxShadow: "0 1px 3px rgba(60,64,67,0.3), 0 4px 8px 3px rgba(60,64,67,0.15)",
         fontFamily: APP.font, color: DM.ink, display: "none", flexDirection: "column", gap: "8px", opacity: "1", outline: "none", WebkitFontSmoothing: "antialiased",
       } : {
-        position: "fixed", left: "0", top: "0", zIndex: "902", pointerEvents: "auto", boxSizing: "border-box", width: "max-content",
+        position: "fixed", left: "0", top: "0", zIndex: "2147483647", pointerEvents: "auto", boxSizing: "border-box", width: "max-content",
         minWidth: "240px", maxWidth: "380px", padding: "10px 12px 12px", background: "#fff", border: `1.5px dashed ${DOC_INK}`,
         borderRadius: "12px", boxShadow: "0 8px 24px rgba(0,0,0,0.16)", fontFamily: APP.font, color: DM.ink,
         display: "none", flexDirection: "column", gap: "8px", opacity: "0", outline: "none", WebkitFontSmoothing: "antialiased",
@@ -13908,7 +13923,8 @@
           if (box) {
             const right = box.left + box.width + 12;
             left = right + w <= innerWidth - 8 ? right : box.left - 12 - w >= 8 ? box.left - 12 - w : box.left;
-            top = left === box.left ? box.top - 12 - h : box.top;
+            const at = box === press?.box && press?.rect ? press.rect.top - 16 : box.top; // level with the button pressed
+            top = left === box.left ? box.top - 12 - h : Math.max(box.top, Math.min(at, box.top + box.height - h));
           } else {
             left = innerWidth - w - 24;
             top = innerHeight - h - 96;
