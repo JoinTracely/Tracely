@@ -1153,11 +1153,16 @@ That box was on purpose: a fix that made its paragraph a line longer was
 re-flowed onto a white sheet, with a shadow, laid over the lines below. Now
 the Type preview draws nothing outside the paragraph's own lines
 (`tpParagraph`):
-- **A little longer: drawn a little narrower.** The re-flow is laid out up to
-  15% narrower (`squeeze`, `TP_SQUEEZE_MIN`, in steps of 2.5%) until, with
-  every word in, it ends on the paragraph's last line. The canvas draws each
-  run into that width (`fillText`'s `maxWidth`), in the run's own font. On
-  the test paragraph a fix five words longer takes 7.5%.
+- **A little longer: its spaces close up** (2.21.92). The re-flow is laid
+  out with each space after the change down to half a space (`tight`,
+  `TP_SPACE_MIN`, in steps of 5%) until, with every word in, it ends on the
+  paragraph's last line. The canvas closes them the same way (its
+  `wordSpacing`), in the run's own font; the letters keep their width.
+  From 2.21.78 to 2.21.91 whole runs were drawn up to 15% narrower
+  (`fillText`'s `maxWidth`), and the owner saw it (2026-12-16: "the text
+  looks squished"). Only the spaces after the change can close up, so a fix
+  near a paragraph's end that needs more room now goes to the card (below)
+  where it used to be squeezed in.
 - **Longer than that: typed in the card instead** (mode `aside`). The old
   words are struck where they are, and the new ones are typed into the
   Accept card in the right margin, with its caret. Under the paragraph only
@@ -1860,6 +1865,82 @@ Checked in the browser pane on a page that runs the real WIDGET_CSS (from
 content.js) on a sample panel, and the real `DM` palette and `dm*` helpers
 on a sample hover card, in both themes. Not checked in real Docs. Tests:
 `server/test/ext-dark-theme.test.js`.
+
+## Motion
+
+Since 2.21.92. Owner, 2026-12-15: "make tracely more interactive and
+animated … the animations shouldnt make tracely less efficient … they should
+know it was just added somehow". He approved the 13 animations in the Figma
+file "Tracely motion" (`ZExfm8GwAw8QFMLilkcb9s`, in Herrick's drafts), each
+with a step-by-step row of stills, then: "Please build all of it into the
+extension". The code is the "── motion" block in the widget chrome and
+"── motion in the page" in Docs mode.
+- **Rules.** Only transform, opacity and clip-path move, never layout, so
+  nothing lays the page out again. Nothing loops while the page is idle:
+  the launcher's ring, a checking line's light and the waiting dots run
+  only while they wait. Reduced motion, or `FEATURES.motion` off, and
+  things simply appear (`motionOn`).
+- **Shots.** Every render rewrites the widget, so a CSS animation would
+  start over on each. A motion is a shot (`motionShot`): its start is
+  kept, and each render inside its length draws it again set back by its
+  age (`motionDelay`, or WAAPI's `currentTime` in `motionPlay`).
+  `motionBefore` (each mode, before the rewrite) notes what was on screen;
+  `motionAfter` (`wireChrome`) compares and plays. `motionPlay` finishes
+  anything a page that is not painting left mid-way, so the worst case is a
+  thing that simply appears.
+- **WAAPI easing goes on each keyframe**, with `easing: "linear"` on the
+  whole: an easing in the options runs over the whole animation and bends
+  every keyframe's timing (the glow's hold was cut short that way).
+- **What there is:**
+  - **The cursor** (`glidePose`, `TP_GLIDE_MS` 500): it curves to the
+    sentence, overshoots a little and settles, leans the way it moves, its
+    name trailing. After the click it eases on (`easeInOut`, 220 ms).
+  - **"Just added"** (`justAdded`, `justGlow`): words Tracely put in glow
+    in `MOTION_GLOW` for about 2.6 s: the green "Sentence fixed" is
+    written in (`DM.green`, #16a34a; owner, 2026-12-16: "Make it green"),
+    since red, blue, amber and grey each mean a finding. The Figma file
+    shows the brand orange it was designed in. It comes with an "Added" tag
+    (a shade darker, `MOTION_GLOW_INK`, so its white words read) after the
+    line's last word, never over the words that
+    follow. Undo's words glow, without the tag. An entry added out of view
+    gets a note by the launcher, "Added to your Works Cited", with Show me
+    (`justNoteHtml`, `smoothScrollBy`).
+  - **The launcher** (`launcherMotion`): a ring while checking, a nod when
+    done, the badge pops in, a new count rolls, and the last fix rolls the
+    number out into a check and three sparks. Hovered, the mark tilts.
+  - **The panel:** it opens from the launcher and its cards come in one
+    after another, the first time only. The tab highlight slides. A
+    dismissed card slides right and fades; a fixed one shrinks in place;
+    either way the gap then closes. Buttons: a light crosses the primary
+    button once per hover (`.glint`), icons lean the way their button
+    goes, "Copied ✓" slides in with a check, and waiting dots pulse. The
+    citations switch's knob stretches as it slides. All clear draws its
+    check.
+  - **The tabs** (owner, 2026-12-16: "it flicekrs and isnt smooth, and the
+    overlay aspect ratio changes"): a switch holds the list at least as tall
+    as it was (`moListMin`, motion or not) until the panel closes or
+    empties, so the header and the tab just pressed never move. The old list
+    dissolves off the new one (`moGhost`, 140 ms), which is whole from the
+    first frame and rises 4px; a redraw inside the switch carries both on.
+  - **The page:** new underlines draw in left to right, once per sentence
+    and colour (`strokeIn`, `docsDrawnOnce`); a field's grey checking line
+    has a light running along it and the answer wipes over it. Show me where
+    scrolls smoothly and the sentence's wash brightens once. Hovering a card
+    in the panel washes its sentence (`docsPanelHash`). The hover card fades
+    in (no movement, as decided 2026-10-09) with the mark in its corner,
+    which nods once (`popMark`).
+
+Checked on the Docs stand-in with the real content.js: the cursor's path,
+lean and click, the glow's timing and its tag, Undo's glow, the panel's
+opening, the tab slide and dissolve with a redraw in the middle, the panel's
+height across tabs (607px on every tab; the lists alone 279, 336 and 388),
+the launcher's ring, nod and roll, the dismiss and the gap, the glint, the
+knob, Show me where's pulse, the hover card's rows and nod, and the
+underlines drawing in. The browser pane was hidden for most of it, so timing
+was read by stepping each animation, not by watching frames. Not checked:
+real Docs, a field page, dark mode in the page, and reduced motion in a
+browser (the tests cover it). Tests: `server/test/ext-motion.test.js`,
+`ext-type-preview.test.js`, `ext-hover-card.test.js`.
 
 ## Measuring
 

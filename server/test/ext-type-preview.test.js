@@ -172,7 +172,7 @@ test("previewFlow: overflow — the re-flow may need more lines than the paragra
 
 test("tpTimeline: glide, click, strike while it lands, then the typing — capped at 1.2 s however long", () => {
   const t = plain(PURE.tpTimeline({ inDoc: true, glide: true, strike: true, chars: 17 }));
-  assert.deepEqual(t, { glideMs: 350, clickAt: 350, clickMs: 300, strikeAt: 450, strikeMs: 200, showAt: 650, typeAt: 710, perChar: 30, readyAt: 710 + 17 * 30 });
+  assert.deepEqual(t, { glideMs: 500, clickAt: 500, clickMs: 300, strikeAt: 600, strikeMs: 200, showAt: 800, typeAt: 860, perChar: 30, readyAt: 860 + 17 * 30 });
   const long = plain(PURE.tpTimeline({ inDoc: true, glide: false, strike: false, chars: 400 }));
   assert.equal(long.readyAt - long.typeAt, 1200);
   const pinned = plain(PURE.tpTimeline({ inDoc: false, glide: true, strike: true, chars: 10 }));
@@ -430,9 +430,9 @@ class FakeEl {
 }
 function recordingContext(log) {
   const stack = [];
-  const KEYS = ["font", "fillStyle", "shadowBlur", "shadowColor", "shadowOffsetY"];
+  const KEYS = ["font", "fillStyle", "shadowBlur", "shadowColor", "shadowOffsetY", "wordSpacing"];
   return {
-    font: "16px Georgia", fillStyle: "#000", textBaseline: "alphabetic", shadowBlur: 0, shadowColor: "transparent", shadowOffsetY: 0,
+    font: "16px Georgia", fillStyle: "#000", textBaseline: "alphabetic", shadowBlur: 0, shadowColor: "transparent", shadowOffsetY: 0, wordSpacing: "0px",
     measureText(s) {
       const size = parseFloat(String(this.font).match(/(\d+(?:\.\d+)?)px/)?.[1] ?? "16");
       return { width: s.length * size * 0.5, fontBoundingBoxAscent: size * 0.8, fontBoundingBoxDescent: size * 0.2 };
@@ -442,8 +442,8 @@ function recordingContext(log) {
     restore() { Object.assign(this, stack.pop() ?? {}); },
     clearRect() { log.length = 0; },
     fillRect(x, y, w, h) { log.push({ op: "rect", fill: this.fillStyle, x, y, w, h, shadow: this.shadowBlur }); },
-    // maxWidth: a squeezed paragraph's words, drawn narrower than they measure (tpParagraph's squeeze).
-    fillText(text, x, y, maxWidth) { log.push({ op: "text", fill: this.fillStyle, font: this.font, text, x, y, ...(maxWidth === undefined ? {} : { maxWidth }) }); },
+    // maxWidth would draw letters narrower than they measure: never since the motion PR (tpParagraph's `tight` closes up spaces only).
+    fillText(text, x, y, maxWidth) { log.push({ op: "text", fill: this.fillStyle, font: this.font, text, x, y, ...(this.wordSpacing !== "0px" ? { wordSpacing: this.wordSpacing } : {}), ...(maxWidth === undefined ? {} : { maxWidth }) }); },
   };
 }
 const CHAR_W = 8; // "16px Georgia": 8px a character at 100% zoom
@@ -574,7 +574,9 @@ function loadPreview({ reduced = true, lines = [], harness = null, docText = "",
     const boxes = [{ left: x - 1, top: y - 1, right: x + 15, bottom: y + 21 }];
     if (c.children[2].style.opacity !== "0") boxes.push({ left: x + 13, top: y + 19, right: x + 73, bottom: y + 37 });
     const words = svg.filter((n) => n.isConnected).map((n) => n.getBoundingClientRect());
-    const txt = drawn().filter((d) => d.op === "text" && d.text.trim()).map((d) => ({ left: d.x, top: d.y - 14, right: d.x + d.text.trimEnd().length * (d.maxWidth === undefined ? CHAR_W * zoom : d.maxWidth / d.text.length), bottom: d.y + 4 }));
+    // A run's drawn width: its letters, less what a tightened space gives up (canvas wordSpacing).
+    const runW = (d) => { const t = d.text.trimEnd(); return t.length * CHAR_W * zoom + (t.match(/ /g)?.length ?? 0) * parseFloat(d.wordSpacing ?? "0"); };
+    const txt = drawn().filter((d) => d.op === "text" && d.text.trim()).map((d) => ({ left: d.x, top: d.y - 14, right: d.x + runW(d), bottom: d.y + 4 }));
     return [...words, ...txt].some((r) => boxes.some((b) => b.left < r.right && b.right > r.left && b.top < r.bottom && b.bottom > r.top));
   };
   return { w, doc, svg, addLine, fire, pump, settle, find, findAll, layer, bubble, byAttr, px, outside, clickOutside, pressBubble, winListeners, drawn, covers, now: () => clock };
@@ -638,20 +640,20 @@ test("inline: the new words are typed IN the line, in the document's font, and t
   const texts = d.filter((x) => x.op === "text");
   // The strike ends after "short" (x = 100 + 14·8 = 212); a small gap (0.6 of a space), then the new words.
   const startX = 212 + 0.6 * CHAR_W;
-  // At full width the re-flow needs a fifth line, over "Next paragraph."; 7.5% narrower it ends on
-  // the paragraph's own last line (owner, 2026-10-25: "a white box that covers up text").
-  const W = CHAR_W * 0.925;
+  // At full width the re-flow needs a fifth line, over "Next paragraph." (owner, 2026-10-25: "a white
+  // box that covers up text"). With its spaces closed up to 55% of a space (3.6px less each), it ends on
+  // the paragraph's own last line. The letters keep their width (owner, 2026-12-16: "the text looks
+  // squished"; until the motion PR the whole run was drawn 7.5% narrower).
+  const S = 0.45 * CHAR_W; // what each space gives up
   const r1 = (v) => Math.round(v * 10) / 10;
-  const { maxWidth, ...first } = texts[0];
-  assert.deepEqual(first, { op: "text", fill: "#1c1c1c", font: "16.000px Georgia", text: "of average height", x: startX, y: 130 + 13.8 },
-    "same font and size as the run; baseline = (box − (ascent + descent)) / 2 + ascent");
-  assert.equal(r1(maxWidth), r1(17 * W), "drawn into the narrower width it was laid out in");
+  assert.deepEqual(texts[0], { op: "text", fill: "#1c1c1c", font: "16.000px Georgia", text: "of average height", x: startX, y: 130 + 13.8, wordSpacing: "-3.600px" },
+    "same font and size as the run; baseline = (box − (ascent + descent)) / 2 + ascent; the spaces closed up");
   assert.deepEqual(texts.map((x) => [x.text, r1(x.x), x.y - 13.8]), [
-    ["of average height", 216.8, 130], [", standing ", r1(startX + 17 * W), 130],
+    ["of average height", 216.8, 130], [", standing ", r1(startX + 17 * CHAR_W - 2 * S), 130],
     ["well under five feet tall. Pizza is delicious ", 100, 160],
     ["and everyone agrees on that point here.", 100, 190], // the paragraph's own last line
   ]);
-  assert.ok(texts.every((x) => r1(x.maxWidth) === r1(x.text.length * W)), "every line of it, kept words too");
+  assert.ok(texts.every((x) => x.maxWidth === undefined && x.wordSpacing === "-3.600px"), "every line of it, kept words too: spaces closed up, letters never squeezed");
   assert.equal(texts[1].fill, "#000", "the kept words in the page's ink");
   // The bitmap is the layer's own size, not innerWidth's: a squeezed canvas puts every x a little off.
   assert.deepEqual([t.byAttr("data-tracely-type-flow").width, t.byAttr("data-tracely-type-flow").height], [1265, 800]);
@@ -665,14 +667,14 @@ test("inline: the new words are typed IN the line, in the document's font, and t
   assert.ok(d.some((x) => x.op === "rect" && x.fill === "rgba(249,115,22,0.24)" && x.x === startX), "the inserted words are highlighted");
   assert.ok(!d.some((x) => x.op === "rect" && x.fill === "rgba(28,28,28,0.07)" && x.x === startX), "not the struck words' ink wash");
   // The text caret at the end of what was typed; the cursor parked beside where it began.
-  assert.deepEqual(at(t.byAttr("data-tracely-type-caret")), [Math.round((startX + 17 * W) * 100) / 100, 130]);
+  assert.deepEqual(at(t.byAttr("data-tracely-type-caret")), [Math.round((startX + 17 * CHAR_W - 2 * S) * 100) / 100, 130]);
   // The card in the right margin — the column's right edge (436) + 16 — level with the first changed line.
   const bar = t.bubble();
   assert.deepEqual([t.px(bar.style.left), t.px(bar.style.top)], [436 + 16, 130]);
   assert.deepEqual([bar.style.background, bar.style.opacity], ["#fff", "1"], "opaque: nothing shows through it");
   // Typed in: the cursor parks after the end of the line the new words end on, beside the card, on no word.
-  // That line, squeezed, ends at 416.6, inside the original run under it (420): after that.
-  assert.deepEqual(at(cursorOf(t)), [420 + 2, 131]);
+  // That line ends at 422 (", standing" after 345.6), past the original run under it (420): after that.
+  assert.deepEqual(at(cursorOf(t)), [422 + 2, 131]);
   assert.equal(cursorOf(t).children[2].style.opacity, "0", "its name would sit on the card: hidden");
   assert.equal(t.covers(), false);
   assert.match(bar.textContent, /Only you can see this until you accept/);
@@ -733,15 +735,15 @@ test("inline with motion: the original line stays until the click lands, then le
   const p = t.w.showTypePreview("fix:a", fixJob());
   // t = 0: the cursor at the pressed button's centre.
   assert.deepEqual(at(cursorOf(t)), [650, 415]);
-  t.pump(350); // arrived: at the change, mid-line, pressing
+  t.pump(500); // arrived (TP_GLIDE_MS, 500 since the motion PR): at the change, mid-line, pressing
   assert.deepEqual(at(cursorOf(t)), [100, 130 + 18 * 0.55]);
   assert.equal(t.drawn().filter((x) => x.op === "text").length, 0, "nothing drawn over the page before the click lands");
   t.pump(100); // mid-click: the arrow pressed in, the ring spreading
   assert.match(cursorOf(t).children[1].style.transform, /scale\(0\.9/);
   assert.notEqual(cursorOf(t).children[0].style.opacity, "0");
-  t.pump(200); // 650: the click has landed
+  t.pump(200); // 800: the click has landed
   assert.equal(t.bubble().style.opacity, "1", "the card is opaque from its first frame — no fade for words to show through");
-  t.pump(90);  // 740: typing began at 710, 30 ms a letter
+  t.pump(90);  // 890: typing began at 860, 30 ms a letter
   assert.equal(t.drawn().find((x) => x.op === "text").text, "o");
   assert.equal(t.byAttr("data-tracely-type-accept").parentNode.style.display, "none", "no Accept before it has been seen whole");
   t.pressBubble(); // a click on the bar skips to the end

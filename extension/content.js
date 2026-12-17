@@ -295,6 +295,7 @@
      The switches are read OUTSIDE the regions server/test slices out of this
      file and runs in isolation, so those tests keep running the real code. */
   const FEATURES = {
+    motion: true,         // the motion PR's animations (Figma "Tracely motion"); off = things simply appear, as with reduced motion
     flow: false,          // "Flow issue" passage flags (/api/flow) and their margin bracket
     deepDive: false,      // "Explain in depth" (Pro) in the fix card and the widget cards — off (owner, 2026-10-13: "it should not say explain in depth for pro"); Student and Pro get evidence recommendations instead (canRecommend)
     citeHintsToggle: false, // the "Citation suggestions" switch; off = missing-citation marks always shown
@@ -4985,7 +4986,7 @@
     noteButton: "Sign in",
     working: "Signing in…",
   };
-  const SIGNED_OUT_OK = "[data-show-where],[data-signin],[data-upgrade],[data-rec-plans],[data-better-later],[data-trim-keep],[data-doc-undo],[data-ready-show],[data-fxp-stop],[data-fxp-none],[data-fxp-list],[data-fx-skip],[data-fx-close],[data-walk-stop],#docsOn,#docsNotNow,#siteSwitch,#tracelyResume,#tracelyPausedSettings";
+  const SIGNED_OUT_OK = "[data-show-where],[data-just-show],[data-signin],[data-upgrade],[data-rec-plans],[data-better-later],[data-trim-keep],[data-doc-undo],[data-ready-show],[data-fxp-stop],[data-fxp-none],[data-fxp-list],[data-fx-skip],[data-fx-close],[data-walk-stop],#docsOn,#docsNotNow,#siteSwitch,#tracelyResume,#tracelyPausedSettings";
   const SIGNIN_HOLD_MS = 4_000; // the hover card a press came from stays this long after a sign-in, to be reached
   let signInSheet = null; // the card on screen: { el }
   let signInHoldUntil = 0;
@@ -5190,10 +5191,12 @@
     for (const el of [pill, peek]) el.addEventListener("focusout", (e) => { if (e.relatedTarget !== pill && !peek.contains(e.relatedTarget)) leave(); });
     pill.addEventListener("click", () => setCitePeek(shadow, false)); // the panel opens, with the switch in its header
   }
-  function launcherHtml(countCls, countTxt, title) {
+  // `checking`: sentences are being checked now, so the ring turns (launcherMotion).
+  function launcherHtml(countCls, countTxt, title, checking = false) {
+    const m = typeof launcherMotion === "function" ? launcherMotion(countCls, countTxt, checking) : null; /* (absent from server/test's slices) */
     return `<div class="launcher" id="pill" role="button" tabindex="0" title="${esc(title)}">
-      <img class="launch-mark" src="${MARK_PNG}" alt="" draggable="false" />
-      <span class="count ${countCls}">${esc(countTxt)}</span>
+      ${m?.ring ?? ""}<img class="launch-mark${m?.markCls ?? ""}" src="${MARK_PNG}" alt="" draggable="false"${m?.markStyle ? ` style="${m.markStyle}"` : ""} />
+      ${m?.badge ?? `<span class="count ${countCls}">${esc(countTxt)}</span>`}
     </div>`;
   }
   /* The header counts what is wrong, kind by kind. Owner, 2026-10-08: "on
@@ -5844,6 +5847,7 @@
     mark?.addEventListener("error", () => { mark.outerHTML = `<span class="launch-plane">${PLANE_SVG}</span>`; }, { once: true });
     const pill = shadow.getElementById("pill");
     pill?.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); pill.click(); } });
+    if (typeof motionAfter === "function") motionAfter(shadow); /* (absent from server/test's slices) */
   }
 
   /* The panel goes where the writer puts it. Owner, 2026-10-08: "make the
@@ -6159,6 +6163,392 @@
     shadow.getElementById("pill")?.addEventListener("click", toggle);
     shadow.getElementById("tracelyResume")?.addEventListener("click", () => resume());
     shadow.getElementById("tracelyPausedSettings")?.addEventListener("click", () => openSettings(section));
+  }
+
+  /* ── motion ──────────────────────────────────────────────────────────────
+     Owner, 2026-12-16: "I love it. Please build all of it into the
+     extension": the thirteen animations of the Figma file "Tracely motion"
+     (ZExfm8GwAw8QFMLilkcb9s), each with its step-by-step stills there. Its
+     rules: only position, size and opacity move; nothing loops while the
+     page is idle (the launcher's ring, a checking line's light and the
+     waiting dots loop only while they wait); reduced motion, or
+     FEATURES.motion off, lets things simply appear.
+     Every render rewrites the widget (root.innerHTML), so nothing in it
+     lives through a redraw, and a CSS animation would start over on each.
+     So a motion is a SHOT: its start is kept here, and each render inside
+     its length draws it again set back by its age (a negative
+     animation-delay, or WAAPI's currentTime), so it carries on where it was.
+     motionBefore (each mode, just before the rewrite) notes what was on
+     screen; motionAfter (wireChrome, after it) compares and plays. */
+  /* "Tracely just did this": the green Tracely already says "Sentence fixed" in
+     (DM.green, #16a34a; owner, 2026-12-16: "Make it green"). Red, blue, amber
+     and grey each mean a kind of finding, so the glow is none of them. The
+     "Added" tag is a shade darker, so its white words read (#15803d, 5:1). */
+  const MOTION_GLOW = "22, 163, 74";
+  const MOTION_GLOW_INK = "21, 128, 61";
+  const MOTION_EASE = "cubic-bezier(0.22, 1, 0.36, 1)";
+  function motionOn() {
+    if (typeof FEATURES === "object" && FEATURES && FEATURES.motion === false) return false;
+    try { return !matchMedia("(prefers-reduced-motion: reduce)").matches; } catch { return true; }
+  }
+  const motionNow = () => (typeof performance === "object" && performance.now ? performance.now() : Date.now());
+  const motionShots = new Map(); // name → { at, ms, data }
+  function motionShot(name, ms, data = null) {
+    if (motionOn()) motionShots.set(name, { at: motionNow(), ms, data });
+  }
+  // How far into its shot `name` is, in ms; -1 when it is not playing.
+  function motionAge(name) {
+    const s = motionShots.get(name);
+    if (!s) return -1;
+    const age = motionNow() - s.at;
+    if (age >= s.ms) { motionShots.delete(name); return -1; }
+    return age;
+  }
+  const motionData = (name) => (motionAge(name) >= 0 ? motionShots.get(name).data : null);
+  // An inline animation-delay that puts a CSS animation `age` ms in, after a lead of its own.
+  const motionDelay = (age, lead = 0) => `animation-delay:${Math.round(lead - age)}ms`;
+  /* One WAAPI animation, `age` ms in. A page that is not painting freezes
+     animations, and some of these hold an element hidden until they run, so
+     a timer finishes any that did not (the overlay's entrance-fade lesson):
+     the worst case is a thing that simply appears. Never for a loop. */
+  function motionPlay(el, frames, opts, age = 0) {
+    if (!el || typeof el.animate !== "function") return null;
+    try {
+      const a = el.animate(frames, { easing: MOTION_EASE, ...opts });
+      if (age > 0) a.currentTime = age;
+      const left = (opts.delay || 0) + (opts.duration || 0) - age;
+      setTimeout(() => { try { if (a.playState !== "finished" && a.playState !== "idle") a.finish(); } catch { /* gone */ } }, Math.max(0, left) + 300);
+      return a;
+    } catch { return null; }
+  }
+
+  /* The launcher (Figma section 4): while sentences are being checked an
+     orange arc turns once every 1.1 s on a faint track; when they are, it
+     lets go and the mark nods once. The badge pops in, overshooting to 112%;
+     a new count rolls in (the old number slides up and out, the new one up
+     in, the badge bumps); when the last problem goes, the number rolls out,
+     a check draws itself, three sparks turn and fade, and the badge leaves.
+     Hovered, it grows 6% and the mark tilts nose up (section 13, CSS). */
+  const LM_RING_MS = 1100;
+  let lmLast = null; // what the last render drew: { txt, checking }
+  let lmNum = null; // the number the badge last showed in orange, kept through a "…"
+  function launcherMotion(countCls, countTxt, checking) {
+    const on = motionOn();
+    const was = lmLast;
+    lmLast = { txt: countTxt, checking };
+    const num = countCls === "" && /^\d+$/.test(countTxt) ? Number(countTxt) : null;
+    if (was && on) {
+      if (checking && !was.checking) motionShot("lmRingIn", 220);
+      if (!checking && was.checking) { motionShot("lmRingOut", 220); motionShot("lmNod", 460); }
+      if (num != null && lmNum == null) motionShot("lmPop", 320);
+      else if (num != null && num !== lmNum) motionShot("lmRoll", 300, { from: lmNum, to: num });
+      else if (countCls === "ok" && lmNum > 0) motionShot("lmClear", 1200, { from: lmNum });
+    }
+    if (num != null) lmNum = num;
+    else if (countCls === "ok" || countTxt === "off") lmNum = null; // a "…" keeps it: the next number rolls from it
+    const out = { ring: "", markCls: "", markStyle: "", badge: null };
+    if (!on) return out;
+    const outAge = motionAge("lmRingOut");
+    if (checking || outAge >= 0) {
+      const inAge = motionAge("lmRingIn");
+      const fade = checking ? (inAge >= 0 ? motionDelay(inAge) : "animation:none") : motionDelay(outAge);
+      out.ring = `<svg class="lm-ring${checking ? "" : " out"}" viewBox="0 0 68 68" aria-hidden="true" style="${fade}"><circle class="trk" cx="34" cy="34" r="32"/><circle class="arc" cx="34" cy="34" r="32" style="animation-delay:-${Math.round(motionNow() % LM_RING_MS)}ms"/></svg>`;
+    }
+    const nod = motionAge("lmNod");
+    if (nod >= 0) { out.markCls = " nod"; out.markStyle = motionDelay(nod); }
+    const clear = motionAge("lmClear");
+    const roll = motionAge("lmRoll"), rolled = motionData("lmRoll");
+    const pop = motionAge("lmPop");
+    if (countCls === "ok" && clear >= 0) {
+      const d = motionShots.get("lmClear").data;
+      const sparks = [300, 340, 380].map((lead, i) => `<i class="lm-spark s${i + 1}" style="${motionDelay(clear, lead)}"></i>`).join("");
+      out.badge = `<span class="count clearing" aria-hidden="true" style="${motionDelay(clear, 900)}"><span class="cn cn-out" style="${motionDelay(clear)}">${esc(String(d.from))}</span><svg class="lm-check" viewBox="0 0 16 16" style="${motionDelay(clear, 160)}"><path d="M4 8.6 7 11.6 12.4 5.2"/></svg>${sparks}</span>`;
+    } else if (num != null && roll >= 0 && rolled?.to === num && rolled.from != null) {
+      out.badge = `<span class="count bump" style="${motionDelay(roll)}"><span class="cn cn-out" aria-hidden="true" style="${motionDelay(roll)}">${esc(String(rolled.from))}</span><span class="cn cn-in" style="${motionDelay(roll)}">${num}</span></span>`;
+    } else if (num != null && pop >= 0) {
+      out.badge = `<span class="count pop" style="${motionDelay(pop)}">${num}</span>`;
+    }
+    return out;
+  }
+
+  /* What the panel showed before a render, for motionAfter to compare. */
+  let moPrev = null;
+  function motionBefore(shadow) {
+    const list = shadow.querySelector(".panel .list");
+    const tabs = shadow.querySelector(".panel .tabs");
+    const on = tabs?.querySelector(":scope > .tab.on");
+    const cards = [];
+    for (const c of list?.querySelectorAll(".card[data-card]") ?? []) {
+      if (c.classList.contains("out") || c.closest(".leave-wrap")) continue;
+      const h = c.getBoundingClientRect().height;
+      if (h) cards.push({ key: c.dataset.card, el: c, h });
+    }
+    const tr = tabs?.getBoundingClientRect();
+    const or = on?.getBoundingClientRect();
+    moPrev = {
+      // The tab the panel SHOWED: a tab's click sets panelFilter before this render runs.
+      open: Boolean(list), filter: on?.dataset.filter ?? null, list, cards,
+      listScroll: list?.scrollTop ?? 0, listH: list?.getBoundingClientRect().height ?? 0,
+      tab: tr && or ? { top: or.top - tr.top, left: or.left - tr.left, width: or.width, height: or.height } : null,
+      citeOn: shadow.querySelector(".cswitch")?.classList.contains("on") ?? null,
+      clear: Boolean(shadow.querySelector(".tabs-clear")),
+    };
+  }
+
+  /* Why a card left the list, heard at the press (Dismiss slides it right;
+     anything else — a fix, a citation, a delete — shrinks it in place). */
+  const moIntent = new Map(); // card key → { kind, at }
+  let moLeaving = []; // [{ wrap, key, h, kind, at, prevKey, nextKey }]
+  let moHoverKey = null;
+  let moGlintHeld = null;
+  // Each mode's hooks: a card hovered in the panel washes its sentence in the page (section 11).
+  const motionHooks = { cardHover: null };
+  const moId = (b) => [...b.attributes].filter((a) => a.name.startsWith("data-") || a.name === "id").map((a) => `${a.name}=${a.value}`).join("&")
+    + "|" + (b.closest(".card[data-card]")?.dataset.card ?? "") + "|" + b.textContent.trim().slice(0, 40);
+
+  function motionWire(shadow) {
+    if (shadow.__motion) return;
+    shadow.__motion = true;
+    shadow.addEventListener("click", (e) => {
+      const b = e.target?.closest?.("button");
+      const card = b?.closest?.(".card[data-card]");
+      if (!b || !card) return;
+      moIntent.set(card.dataset.card, { kind: b.matches(".x, [data-dismiss], [data-tip-x], [data-flow-x]") ? "dismiss" : "fix", at: Date.now() });
+    }, true);
+    shadow.addEventListener("pointerover", (e) => {
+      const t = e.target;
+      // The panel's card under the pointer washes its sentence in the page.
+      const card = t?.closest?.(".list .card[data-card]");
+      const key = card ? card.dataset.card : null;
+      if (key !== moHoverKey) { moHoverKey = key; try { motionHooks.cardHover?.(key); } catch { /* the page's to paint */ } }
+      /* A light crosses the button a card asks for first, once per hover:
+         a redraw under a resting pointer is the same button, so it never
+         plays again until the pointer has been somewhere else (section 9). */
+      const b = t?.closest?.("button.act.primary:not(.shine)");
+      if (!b) { moGlintHeld = null; return; }
+      const id = moId(b);
+      if (id === moGlintHeld) return;
+      moGlintHeld = id;
+      if (!motionOn() || b.disabled) return;
+      b.classList.remove("glint");
+      void b.offsetWidth;
+      b.classList.add("glint");
+      setTimeout(() => b.classList.remove("glint"), 700);
+    });
+    shadow.addEventListener("pointerout", (e) => {
+      if (e.relatedTarget && shadow.contains(e.relatedTarget)) return;
+      moGlintHeld = null;
+      if (moHoverKey != null) { moHoverKey = null; try { motionHooks.cardHover?.(null); } catch { /* the page's to paint */ } }
+    });
+  }
+
+  const MO_ICON = {
+    find: `<svg class="bi bi-find" viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.3" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M10.2 10.2l3.3 3.3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>`,
+    down: `<svg class="bi bi-down after" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v9.2M4.6 9 8 12.4 11.4 9" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+    out: `<svg class="bi bi-out after" viewBox="0 0 16 16" aria-hidden="true"><path d="M6.2 4.2h5.6v5.6M11.6 4.4 4.6 11.4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+  };
+  /* The buttons' small motions (sections 9 and 10): an icon that leans the
+     way the button goes, a "… ✓" whose label slides up in with a check that
+     draws itself, and "Applying…" whose dots brighten in turn while it waits. */
+  let moDone = new Set(); // the "… ✓" buttons the last render showed
+  function motionButtons(shadow, on, wasOpen) {
+    const seen = new Set();
+    for (const b of shadow.querySelectorAll(".panel button.act, .panel a.src-open")) {
+      if (b.querySelector(".bi, .done-in, .dots")) continue;
+      const t = b.textContent;
+      if (b.matches("[data-show-where]") && t === SHOW_COPY.show) b.insertAdjacentHTML("beforeend", MO_ICON.down);
+      else if (b.matches("[data-sources], [data-claim-src]")) b.insertAdjacentHTML("afterbegin", MO_ICON.find);
+      else if (b.matches("a.src-open")) b.insertAdjacentHTML("beforeend", MO_ICON.out);
+      else if (b.children.length === 0 && / ✓$/.test(t)) {
+        const id = moId(b);
+        seen.add(id);
+        if (on && wasOpen && !moDone.has(id)) motionShot(`done:${id}`, 420);
+        const age = motionAge(`done:${id}`);
+        const still = age < 0;
+        b.innerHTML = `<span class="done-in${still ? " still" : ""}"${still ? "" : ` style="${motionDelay(age)}"`}>${esc(t.slice(0, -2))}<svg class="done-tick${still ? " still" : ""}" viewBox="0 0 16 16" aria-hidden="true"${still ? "" : ` style="${motionDelay(age, 90)}"`}><path d="M3.6 8.6 6.6 11.6 12.4 4.9"/></svg></span>`;
+        b.setAttribute("aria-label", t);
+      } else if (on && b.disabled && b.children.length === 0 && /\S…$/.test(t)) {
+        const ph = Math.round(motionNow() % 900);
+        b.innerHTML = `${esc(t.slice(0, -1))}<span class="dots" aria-hidden="true">${[0, 1, 2].map((i) => `<i style="animation-delay:${i * 150 - ph}ms"></i>`).join("")}</span>`;
+        b.setAttribute("aria-label", t);
+      }
+    }
+    moDone = seen;
+  }
+
+  /* The panel keeps its size from tab to tab (owner, 2026-12-16: "the
+     overlay aspect ratio changes which looks unprofessional"). It grows up
+     from the launcher, so a shorter list moved the header and the very tab
+     just pressed. A switch holds the list at least as tall as it was, until
+     the panel closes or the list empties; motion or not. */
+  let moListMin = 0;
+  let moGhost = null; // the list a tab switch left, fading out: { el, scroll }
+  /* After a render (wireChrome): what changed since motionBefore, played. */
+  function motionAfter(shadow) {
+    const prev = moPrev;
+    moPrev = null;
+    motionWire(shadow);
+    const on = motionOn();
+    const panel = shadow.querySelector(".panel");
+    const list = panel?.querySelector(".list");
+    // Nothing left to fix: the empty list carries the mark (section 13).
+    const empty = list?.querySelector(":scope > .empty");
+    if (empty && !empty.querySelector(".empty-mark") && panel.querySelector(".tabs-clear") && typeof MARK_PNG === "string") {
+      empty.insertAdjacentHTML("afterbegin", `<img class="empty-mark" src="${MARK_PNG}" alt="" draggable="false" />`);
+    }
+    motionButtons(shadow, on, Boolean(prev?.open));
+    const shownFilter = panel?.querySelector(".tabs > .tab.on")?.dataset.filter ?? null;
+    if (!list || !list.querySelector(".card[data-card]")) moListMin = 0;
+    else {
+      if (prev?.open && prev.list && prev.filter !== shownFilter) moListMin = Math.max(moListMin, Math.round(prev.listH));
+      if (moListMin) list.style.minHeight = `${moListMin}px`;
+    }
+    if (!on || !panel) { moLeaving = []; moGhost = null; return; }
+    const wasOpen = Boolean(prev?.open);
+    // Opening (section 5): the panel rises 8px and grows from 98% as it
+    // fades in (.panel.opening); then the cards fade up 6px, 50ms apart.
+    if (!wasOpen) { motionShot("panelIn", 200); motionShot("cardsIn", 760); }
+    const pin = motionAge("panelIn");
+    if (wasOpen && pin >= 0 && !panel.classList.contains("opening")) {
+      motionPlay(panel, [{ opacity: 0, transform: "translateY(8px) scale(0.98)" }, { opacity: 1, transform: "none", offset: 0.8 }, { opacity: 1, transform: "none" }], { duration: 200, fill: "backwards" }, pin);
+    }
+    const cin = motionAge("cardsIn");
+    if (cin >= 0 && list) {
+      [...list.querySelectorAll(".card[data-card]:not(.out)")].slice(0, 8).forEach((c, i) => {
+        motionPlay(c, [{ opacity: 0, transform: "translateY(6px)" }, { opacity: 1, transform: "none" }], { duration: 220, delay: 90 + i * 50, fill: "backwards" }, cin);
+      });
+    }
+    if (!wasOpen || !list) { moLeaving = []; return; }
+    const filter = shownFilter;
+
+    // The tabs (section 6): the dark highlight slides to the tab pressed,
+    // changing width; the old list dissolves off the new one, which rises
+    // 4px into place. The new list is whole from the first frame: two lists
+    // fading at once left the panel nearly blank for 100ms (owner,
+    // 2026-12-16: "it flicekrs and isnt smooth"). A redraw inside those 260ms
+    // carries both on from where they were (it used to drop the old list at
+    // once: a flicker too).
+    if (prev.filter !== filter && prev.tab) {
+      motionShot("tabSlide", 260, { from: prev.tab });
+      motionShot("tabList", 260);
+      moGhost?.el.remove();
+      moGhost = null;
+      if (prev.list && prev.list !== list) {
+        const ghost = prev.list;
+        ghost.className = "list-ghost";
+        ghost.removeAttribute("style");
+        ghost.setAttribute("aria-hidden", "true");
+        ghost.inert = true;
+        moGhost = { el: ghost, scroll: prev.listScroll, h: Math.round(prev.listH) };
+      }
+      moLeaving = [];
+    }
+    const tl = motionAge("tabList");
+    if (tl >= 0) {
+      if (moGhost && tl < 140) {
+        const g = moGhost;
+        Object.assign(g.el.style, { top: `${list.offsetTop}px`, height: `${g.h}px` });
+        if (g.el.parentNode !== panel) panel.appendChild(g.el);
+        g.el.scrollTop = g.scroll;
+        for (const a of g.el.getAnimations?.() ?? []) a.cancel();
+        const a = motionPlay(g.el, [{ opacity: 1 }, { opacity: 0 }], { duration: 140, easing: "ease-in-out", fill: "forwards" }, tl);
+        const drop = () => { g.el.remove(); if (moGhost === g) moGhost = null; };
+        if (a) a.finished.then(drop, () => {}); else drop();
+        setTimeout(drop, 140 - tl + 200);
+      } else if (moGhost) { moGhost.el.remove(); moGhost = null; }
+      motionPlay(list, [{ transform: "translateY(4px)" }, { transform: "none" }], { duration: 220 }, tl);
+    }
+    const slide = motionAge("tabSlide"), slid = motionData("tabSlide");
+    const tabs = panel.querySelector(".tabs"), now = tabs?.querySelector(".tab.on");
+    if (slide >= 0 && tabs && now) {
+      const tr = tabs.getBoundingClientRect(), nr = now.getBoundingClientRect();
+      const ov = tabs.cloneNode(true);
+      ov.className = "tabs tabs-ov";
+      ov.removeAttribute("role");
+      ov.setAttribute("aria-hidden", "true");
+      ov.inert = true;
+      for (const t of ov.querySelectorAll("[data-filter]")) t.removeAttribute("data-filter");
+      tabs.appendChild(ov);
+      now.classList.add("sliding");
+      const inset = (r) => `inset(${r.top}px ${Math.max(0, tr.width - r.left - r.width)}px ${Math.max(0, tr.height - r.top - r.height)}px ${r.left}px round 8px)`;
+      const to = { top: nr.top - tr.top, left: nr.left - tr.left, width: nr.width, height: nr.height };
+      const a = motionPlay(ov, [{ clipPath: inset(slid.from) }, { clipPath: inset(to) }], { duration: 240, fill: "both" }, slide);
+      const done = () => { ov.remove(); now.classList.remove("sliding"); };
+      if (a) a.finished.then(done, done); else done();
+      setTimeout(done, 260 - slide + 200);
+    }
+
+    // Leaving the list (section 12): a dismissed card slides 12px right and
+    // fades; one fixed or cited fades and shrinks in place; then its gap
+    // closes in 260ms. At most three at once, and only while the panel
+    // shows the same tab.
+    if (prev.filter === filter) {
+      const present = new Set([...list.querySelectorAll(".card[data-card]")].map((c) => c.dataset.card));
+      const gone = prev.cards.filter((c) => !present.has(c.key) && !moLeaving.some((l) => l.key === c.key));
+      if (gone.length && gone.length <= 3) {
+        for (const c of gone) {
+          const i = prev.cards.indexOf(c);
+          const prevKey = prev.cards.slice(0, i).reverse().find((p) => present.has(p.key))?.key ?? null;
+          const nextKey = prev.cards.slice(i + 1).find((p) => present.has(p.key))?.key ?? null;
+          const intent = moIntent.get(c.key);
+          const kind = intent && Date.now() - intent.at < 60_000 ? intent.kind : "fix";
+          moIntent.delete(c.key);
+          const wrap = document.createElement("div");
+          wrap.className = "leave-wrap";
+          wrap.setAttribute("aria-hidden", "true");
+          wrap.inert = true;
+          c.el.removeAttribute("data-card");
+          c.el.classList.remove("shut");
+          wrap.appendChild(c.el);
+          moLeaving.push({ wrap, key: c.key, h: c.h, kind, at: motionNow(), prevKey, nextKey });
+        }
+      }
+    }
+    const t = motionNow();
+    moLeaving = moLeaving.filter((l) => t - l.at < 440);
+    for (const l of moLeaving) {
+      const after = l.prevKey && list.querySelector(`.card[data-card="${CSS.escape(l.prevKey)}"]`);
+      const before = !after && l.nextKey && list.querySelector(`.card[data-card="${CSS.escape(l.nextKey)}"]`);
+      if (after) after.after(l.wrap);
+      else if (before) before.before(l.wrap);
+      else list.prepend(l.wrap);
+      const age = t - l.at;
+      for (const a of l.wrap.getAnimations?.({ subtree: true }) ?? []) a.cancel();
+      const card = l.wrap.firstElementChild;
+      motionPlay(card, l.kind === "dismiss"
+        ? [{ opacity: 1, transform: "none" }, { opacity: 0, transform: "translateX(12px)" }]
+        : [{ opacity: 1, transform: "none" }, { opacity: 0, transform: "scale(0.97)" }], { duration: 160, easing: "ease-in", fill: "forwards" }, age);
+      const a = motionPlay(l.wrap, [{ height: `${l.h}px`, marginBottom: "0px" }, { height: "0px", marginBottom: "-2px" }], { duration: 260, delay: 160, fill: "both" }, age);
+      const drop = () => { l.wrap.remove(); moLeaving = moLeaving.filter((x) => x !== l); };
+      if (a) a.finished.then(drop, () => {}); else drop();
+    }
+
+    // The citations switch (section 13): the knob stretches as it slides, and
+    // the line under the launcher's shelf fades to its new wording.
+    const citeOn = shadow.querySelector(".cswitch")?.classList.contains("on") ?? null;
+    if (prev.citeOn != null && citeOn != null && prev.citeOn !== citeOn) motionShot("knob", 260, { on: citeOn });
+    const knob = motionAge("knob"), kd = motionData("knob");
+    if (knob >= 0) {
+      const a = kd.on ? 0 : 14, b = kd.on ? 14 : 0;
+      for (const k of shadow.querySelectorAll(".cswitch .knob")) {
+        motionPlay(k, [{ transform: `translateX(${a}px)` }, { transform: `translateX(${(a + b) / 2}px) scaleX(1.42)` }, { transform: `translateX(${b}px)` }], { duration: 240 }, knob);
+      }
+    }
+
+    // All clear (section 13): the tabs give way to "All clear", its check
+    // sweeps in from the left as it rises 4px, and the empty list's mark and
+    // words fade up — once.
+    const clearNow = Boolean(panel.querySelector(".tabs-clear"));
+    if (clearNow && !prev.clear && prev.cards.length) motionShot("allClear", 900);
+    const ac = motionAge("allClear");
+    if (ac >= 0) {
+      const chip = panel.querySelector(".tabs-clear");
+      motionPlay(chip?.querySelector(".chip-ico"), [{ clipPath: "inset(0 100% 0 0)", transform: "translateY(4px)" }, { clipPath: "inset(0 0% 0 0)", transform: "none" }], { duration: 320, delay: 200, fill: "backwards" }, ac);
+      motionPlay(chip, [{ opacity: 0, transform: "translateY(4px)" }, { opacity: 1, transform: "none" }], { duration: 240, delay: 140, fill: "backwards" }, ac);
+      const e = list.querySelector(":scope > .empty");
+      motionPlay(e?.querySelector(".empty-mark"), [{ clipPath: "inset(0 100% 0 0)", transform: "translateY(4px)" }, { clipPath: "inset(0 0% 0 0)", transform: "none" }], { duration: 360, delay: 320, fill: "backwards" }, ac);
+      motionPlay(e, [{ opacity: 0, transform: "translateY(4px)" }, { opacity: 1, transform: "none" }], { duration: 260, delay: 300, fill: "backwards" }, ac);
+    }
   }
 
   /* ── the app's design tokens ───────────────────────────────────────────
@@ -6623,7 +7013,7 @@
       transition: transform .1s ease, border-color .15s ease, background .15s ease, color .15s ease;
     }
     button.act:hover:not([disabled]) { background: var(--w-soft); border-color: var(--w-ctl-hover); }
-    button.act:active:not([disabled]) { transform: scale(.98); }
+    button.act:active:not([disabled]) { transform: scale(.96); }
     button.act.primary { background: var(--w-primary); border-color: var(--w-primary); color: var(--w-on-primary); }
     button.act.primary:hover:not([disabled]) { background: var(--w-primary-hover); border-color: var(--w-primary-hover); color: var(--w-on-primary); }
     button.act[disabled] { opacity: .5; cursor: default; }
@@ -6721,9 +7111,10 @@
     .foot-ready b { color: var(--w-ink); font-weight: 600; }
     /* The panel eases up out of the pill when it opens (re-renders while it
        stays open don't replay it). Reduced motion: it just appears. */
-    .panel.opening { animation: tracely-panel-in 170ms cubic-bezier(0.2, 0.8, 0.2, 1) both; transform-origin: 100% 100%; }
+    .panel.opening { animation: tracely-panel-in 200ms cubic-bezier(0.22, 1, 0.36, 1) both; transform-origin: 100% 100%; }
     @keyframes tracely-panel-in {
       from { opacity: 0; transform: translateY(8px) scale(0.98); }
+      80% { opacity: 1; }
       to { opacity: 1; transform: none; }
     }
     @media (prefers-reduced-motion: reduce) { .panel.opening { animation: none; } }
@@ -6731,6 +7122,79 @@
     @keyframes tracely-flash {
       0% { box-shadow: 0 0 0 3px var(--ring); }
       100% { box-shadow: none; }
+    }
+
+    /* ── Motion (the "motion" block; Figma "Tracely motion") ─────────────
+       A class here is drawn only while its shot plays, with an inline delay
+       that keeps it where it was across a redraw. Only position, size and
+       opacity move. */
+    /* The launcher: pressed it gives a little; hovered the mark tilts nose up. */
+    .launcher:active { transform: scale(.94); }
+    .launch-mark { transition: transform .18s cubic-bezier(0.22, 1, 0.36, 1); }
+    .launcher:hover .launch-mark { transform: rotate(-10deg); }
+    .launch-mark.nod { animation: tr-nod 460ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+    @keyframes tr-nod { 0% { transform: none; } 26% { transform: rotate(10deg) scale(1.08); } 61% { transform: rotate(-4deg); } 100% { transform: none; } }
+    .lm-ring { position: absolute; left: -6px; top: -6px; width: 68px; height: 68px; pointer-events: none; overflow: visible; animation: tr-fade-in 220ms ease-out both; }
+    .lm-ring.out { animation: tr-fade-out 220ms ease-in both; }
+    .lm-ring circle { fill: none; stroke-width: 2.5; }
+    .lm-ring .trk { stroke: rgba(255, 89, 0, .18); }
+    .lm-ring .arc { stroke: #ff5900; stroke-linecap: round; stroke-dasharray: 52 160; transform-origin: 34px 34px; animation: tr-spin 1100ms linear infinite; }
+    @keyframes tr-spin { to { transform: rotate(360deg); } }
+    @keyframes tr-fade-in { from { opacity: 0; } }
+    @keyframes tr-fade-out { to { opacity: 0; } }
+    .launcher .count.pop { animation: tr-pop 320ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+    @keyframes tr-pop { 0% { opacity: 0; transform: scale(.4); } 60% { opacity: 1; transform: scale(1.12); } 100% { opacity: 1; transform: none; } }
+    .launcher .count.bump { overflow: hidden; animation: tr-bump 300ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+    @keyframes tr-bump { 45% { transform: scale(1.12); } }
+    .launcher .count .cn { display: block; line-height: 1; }
+    .launcher .count .cn-out { position: absolute; left: 0; right: 0; top: calc(50% - .5em); text-align: center; animation: tr-roll-out 260ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+    .launcher .count .cn-in { animation: tr-roll-in 260ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+    @keyframes tr-roll-out { to { opacity: 0; transform: translateY(-120%); } }
+    @keyframes tr-roll-in { from { opacity: 0; transform: translateY(120%); } }
+    .launcher .count.clearing { animation: tr-badge-out 260ms cubic-bezier(0.4, 0, 1, 1) both; }
+    @keyframes tr-badge-out { to { opacity: 0; transform: scale(.3); } }
+    .launcher .count .lm-check { width: 15px; height: 15px; fill: none; stroke: #fff; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 16; stroke-dashoffset: 16; animation: tr-draw 300ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+    @keyframes tr-draw { to { stroke-dashoffset: 0; } }
+    .launcher .count .lm-spark { position: absolute; width: 7px; height: 7px; background: #ff5900; opacity: 0; clip-path: polygon(50% 0, 61% 39%, 100% 50%, 61% 61%, 50% 100%, 39% 61%, 0 50%, 39% 39%); animation: tr-spark 460ms ease-out both; }
+    .launcher .count .s1 { top: -9px; left: -6px; }
+    .launcher .count .s2 { top: -11px; right: -5px; }
+    .launcher .count .s3 { bottom: -7px; right: -10px; }
+    @keyframes tr-spark { 0% { opacity: 0; transform: scale(0); } 40% { opacity: 1; transform: scale(1.2) rotate(20deg); } 100% { opacity: 0; transform: scale(.6) rotate(45deg); } }
+    /* The buttons: pressed they give a little; the one a card asks for first
+       carries a light across, once per hover (motionWire). */
+    button.act.primary:not(.shine) { position: relative; overflow: hidden; }
+    button.act.primary.glint::after { content: ""; position: absolute; inset: 0; background: linear-gradient(105deg, transparent 32%, rgba(255, 255, 255, .42) 50%, transparent 68%); transform: translateX(-110%); animation: tr-glint 560ms linear both; pointer-events: none; }
+    :host(.tracely-dark) button.act.primary.glint::after { background: linear-gradient(105deg, transparent 32%, rgba(0, 0, 0, .16) 50%, transparent 68%); }
+    @keyframes tr-glint { to { transform: translateX(110%); } }
+    .act .bi { display: inline-block; width: 13px; height: 13px; vertical-align: -2px; margin-right: 5px; transition: transform .18s cubic-bezier(0.22, 1, 0.36, 1); }
+    .act .bi.after { margin: 0 0 0 5px; }
+    .act:hover:not([disabled]) .bi-down { transform: translateY(2px); }
+    .act:hover:not([disabled]) .bi-find { transform: rotate(-14deg); }
+    .act:hover .bi-out { transform: translate(2px, -2px); }
+    .act .done-in { display: inline-flex; align-items: center; gap: 5px; animation: tr-label-in 220ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+    @keyframes tr-label-in { from { opacity: 0; transform: translateY(6px); } }
+    .act .done-tick { width: 12px; height: 12px; flex-shrink: 0; fill: none; stroke: var(--w-ok-ink); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 16; stroke-dashoffset: 16; animation: tr-draw 260ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+    .act.primary .done-tick { stroke: currentColor; }
+    .act .done-in.still, .act .done-tick.still { animation: none; stroke-dashoffset: 0; }
+    .act .dots { display: inline-flex; gap: 2px; margin-left: 3px; vertical-align: middle; }
+    .act .dots i { width: 3px; height: 3px; border-radius: 50%; background: currentColor; opacity: .3; animation: tr-dot 900ms ease-in-out infinite; }
+    @keyframes tr-dot { 0%, 100% { opacity: .3; } 30% { opacity: 1; } }
+    /* The tabs' highlight, while it slides (motionAfter): a dark copy of the
+       row clipped to the moving highlight, over the row. */
+    .tabs { position: relative; }
+    .tabs-ov { position: absolute; left: 0; top: 0; right: 0; bottom: 0; pointer-events: none; border-bottom-color: transparent; background: var(--w-primary); }
+    .tabs-ov .tab, .tabs-ov .tab:hover { background: transparent; color: var(--w-on-primary); }
+    .tabs-ov .tab-n { color: var(--w-on-primary-dim); }
+    .tab.on.sliding, .tab.on.sliding:hover { background: var(--w-fill); color: var(--w-ink); }
+    .tab.on.sliding .tab-n { color: var(--w-muted); }
+    .list-ghost { position: absolute; left: 0; right: 0; overflow: hidden; padding: 12px; display: flex; flex-direction: column; gap: 2px; background: var(--surface); pointer-events: none; z-index: 1; }
+    .leave-wrap { overflow: hidden; flex-shrink: 0; pointer-events: none; }
+    .list > .empty .empty-mark { display: block; width: 22px; height: auto; margin: 0 auto 10px; }
+    .just-ping .head-mark { width: 14px; height: 14px; }
+    @media (prefers-reduced-motion: reduce) {
+      .launcher:active, .launcher:hover .launch-mark, .act:hover .bi { transform: none; }
+      .launch-mark, .act .bi { transition: none; }
+      .lm-ring .arc, .act .dots i { animation: none; }
     }
   `;
 
@@ -8116,6 +8580,15 @@
        fixed, edited away), a bar fades out where it was instead of blinking
        off; a bar new on the page draws in (isFreshMark). */
     let docsRecent = [];
+    const docsDrawnOnce = new Set(); // "hash|colour" of every underline drawn in this Doc: it draws itself in once
+    // One line of a stroke (settleDocsMotion): a clip from the left, opacity only at its start; never transform (Docs owns it).
+    function strokeIn(el, delay, ms, easing) {
+      if (typeof el.animate !== "function") return;
+      try {
+        const anim = el.animate([{ opacity: 0, clipPath: "inset(0 100% 0 0)" }, { opacity: 1, clipPath: "inset(0 100% 0 0)", offset: 0.01 }, { opacity: 1, clipPath: "inset(0 0% 0 0)" }], { duration: ms, delay, easing, fill: "backwards" });
+        setTimeout(() => { if (anim.playState !== "finished") anim.cancel(); }, delay + ms + 300);
+      } catch { /* it simply appears */ }
+    }
     function docOrigin() {
       if (!docsScroller || !docsScroller.isConnected) docsScroller = document.querySelector(".kix-appview-editor");
       return { x: docsScroller?.scrollLeft ?? 0, y: docsScroller?.scrollTop ?? 0 };
@@ -8128,8 +8601,27 @@
       const o = docOrigin();
       const now = docsBars.filter((b) => b.inSvg && !b.flow && b.el.isConnected).map((b) => [b, barRecord(b, o)]).filter(([, r]) => r);
       // In: new on the page, top to bottom, a few ms apart.
-      const fresh = now.filter(([, r]) => isFreshMark(recentBefore, r)).sort((a, b) => a[1].y - b[1].y || a[1].x0 - b[1].x0);
-      fresh.forEach(([b], i) => drawMarkIn(b.el, Math.min(i * 14, 180)));
+      const fresh = now.filter(([b, r]) => isFreshMark(recentBefore, r) && !docsDrawnOnce.has(`${b.hash}|${b.color}`)).sort((a, b) => a[1].y - b[1].y || a[1].x0 - b[1].x0);
+      if (typeof motionOn === "function" && motionOn() && fresh.length) {
+        /* Motion (Figma "Tracely motion", section 7): a sentence's lines draw
+           as ONE stroke, left to right and on down its wrap, 320ms in all,
+           each line's share of the time its share of the width; sentences a
+           little apart. Only the first time a sentence is ever drawn in this
+           Doc (docsDrawnOnce): one scrolled back into view is simply there. */
+        const groups = new Map();
+        for (const [b, r] of fresh) { if (!groups.has(b.hash)) groups.set(b.hash, []); groups.get(b.hash).push([b, r]); }
+        [...groups.values()].forEach((g, i) => {
+          const total = g.reduce((t, [, r]) => t + Math.max(1, r.x1 - r.x0), 0);
+          let at = Math.min(i * 40, 240);
+          for (const [b, r] of g) {
+            const ms = Math.max(60, 320 * Math.max(1, r.x1 - r.x0) / total);
+            strokeIn(b.el, at, ms, g.length > 1 ? "linear" : MARK_EASE);
+            at += ms;
+          }
+        });
+      } else fresh.forEach(([b], i) => drawMarkIn(b.el, Math.min(i * 14, 180)));
+      if (docsDrawnOnce.size > 4000) docsDrawnOnce.clear();
+      for (const [b] of now) docsDrawnOnce.add(`${b.hash}|${b.color}`);
       // Out: gone from this draw. Over a mark that took its place (an edit
       // re-hashed the sentence) it just goes; elsewhere it fades.
       for (const b of leaving) {
@@ -8167,7 +8659,7 @@
     function paintDocsActive() {
       for (const b of docsBars) {
         if (!b.wash) continue;
-        const on = b.hash === popHash || b.hash === docsHoverHash;
+        const on = b.hash === popHash || b.hash === docsHoverHash || b.hash === docsPanelHash;
         const op = on ? "1" : "0";
         if (b.wash.style.opacity !== op) fadeWash(b.wash, op);
         const h = String(on ? b.h0 + 1 : b.h0);
@@ -8232,7 +8724,7 @@
                900 ms, and a wash rebuilt at 0 faded back in each time (owner,
                2026-12-14: "make the highlight when I hover over unerline not
                flicker"; on the stand-in it dropped to 0 three times in 3 s). */
-            wash.style.opacity = sb.hash === popHash || sb.hash === docsHoverHash ? "1" : "0";
+            wash.style.opacity = sb.hash === popHash || sb.hash === docsHoverHash || sb.hash === docsPanelHash ? "1" : "0";
             sb.node.parentNode.insertBefore(wash, bar);
             inTree++;
             docsBars.push({
@@ -8480,14 +8972,17 @@
       // sits above its sentence.
       el.style.transformOrigin = `${ax}px ${popAbove ? "100%" : "0px"}`;
       // A fade and a 4px rise out of its line on open; a plain cross-fade from one card to the next.
+      // A fade on open (Figma "Tracely motion", section 8: nothing moves); a plain cross-fade from one card to the next.
       const anim = el.animate(
-        switching
-          ? [{ opacity: 0 }, { opacity: 1 }]
-          : [{ opacity: 0, transform: `translateY(${popAbove ? 4 : -4}px)` }, { opacity: 1, transform: "none" }],
-        { duration: switching ? 100 : 150, easing: POP_EASE },
+        [{ opacity: 0 }, { opacity: 1 }],
+        { duration: switching ? 100 : 160, easing: POP_EASE },
       );
       setTimeout(() => anim.cancel(), 500); // never a card held invisible by an animation that did not run
       if (!switching) stepIn(popCard, 40);
+      // Its mark nods once (popMark).
+      if (!switching && typeof motionPlay === "function" && typeof motionOn === "function" && motionOn()) {
+        motionPlay(el.querySelector?.("[data-pop-mark]"), [{ transform: "rotate(0deg)" }, { transform: "rotate(12deg)", offset: 0.3 }, { transform: "rotate(-5deg)", offset: 0.65 }, { transform: "rotate(0deg)" }], { duration: 420, delay: 120 });
+      }
     }
     // The suggestions and notes ease in without overshoot: nothing on the page bounces.
     const POP_SPRING = POP_EASE;
@@ -8496,7 +8991,8 @@
        the same content. */
     function stepIn(card, delay = 0) {
       if (!card || reducedMotion()) return;
-      [...card.children].slice(0, 8).forEach((row, i) => {
+      // Not the corner mark (popMark): it comes with the card, so its nod is seen whole.
+      [...card.children].filter((row) => !row.hasAttribute?.("data-pop-mark")).slice(0, 8).forEach((row, i) => {
         if (typeof row.animate !== "function") return;
         const a = row.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 150, delay: delay + i * 25, easing: POP_EASE, fill: "backwards" });
         setTimeout(() => a.cancel(), delay + i * 25 + 500);
@@ -10044,6 +10540,7 @@
     // follow loop does this every frame while a card is up, so this is only
     // for the frame between a paint and the loop).
     function requestPlace() {
+      if (typeof popMark === "function") popMark(); // the mark in its corner, after every paint
       if (!popAnchor?.el?.isConnected) return;
       const r = popAnchor.el.getBoundingClientRect();
       placeDocsPopover({ left: r.left, top: r.top, bottom: r.bottom, size: popAnchor.size, centerX: r.left + Math.min(popAnchorDx, r.width) });
@@ -10837,6 +11334,190 @@
       render();
       if (popEl && popHash === key) paintPop();
     }
+    /* ── motion in the page (Figma "Tracely motion": sections 2, 3, 8, 11) ──
+       What Tracely just wrote glows: the words an edit put in get a soft
+       wash in Tracely's green (MOTION_GLOW) and an "Added" tag with the
+       mark, which hold a second and fade over the next (owner, 2026-12-16:
+       "they cant tell it was just added"). A line added out of view (the
+       Works Cited entry, usually) is said by a note above the launcher, with
+       Show me. Undo glows the words it put back. Found the way the Type
+       preview finds a change (svgRangeRects), tried for about a second while
+       Docs draws the new text; never measured while the page scrolls, and
+       dropped with a quick fade when it does. Motion off: none of it. */
+    const JUST_IN_MS = 180, JUST_HOLD_MS = 1000, JUST_FADE_MS = 1200, JUST_TRIES = 8, JUST_WAIT_MS = 120, JUST_NOTE_MS = 6000;
+    let justLayer = null, justSeq = 0;
+    let justNote = null; // { text, label, at }: a line added out of view
+    let justNoteShown = null;
+    const justMotion = () => typeof motionOn === "function" && motionOn();
+    // What an edit put in, as places to find: the words a replace added to its sentence, and each line added.
+    function justTargets(job, undo = false) {
+      const plan = previewPlan(job);
+      const out = [];
+      for (const e of plan.edits) {
+        const [was, now] = undo ? [e.next, e.find] : [e.find, e.next];
+        const d = previewDiff(was, now);
+        if (!d.inserted.trim()) continue;
+        const a = nrm(d.keepBefore).length, b = a + nrm(d.inserted).length;
+        if (b > a) out.push({ text: now, a, b, near: e.hint?.rects?.[0] ?? null });
+      }
+      if (!undo) for (const l of plan.lines) { const t = String(l.line ?? "").trim(); if (t) out.push({ text: t, line: true }); }
+      return out;
+    }
+    function justRects(t) {
+      if (t.line) return (showWhereRects("tracely-just", { text: t.text, at: -1, lastCopy: true }) ?? []);
+      const geo = svgRangeRects(t.text, t.a, t.b, t.near);
+      return geo ? geo.pieces.map((q) => barTextRect(q)).filter((r) => r && r.width > 1 && r.height > 0) : [];
+    }
+    function justListName(lines) {
+      const heads = new Set([...Object.values(REF_HEADINGS), "Bibliography"].map((h) => h.toLowerCase()));
+      const head = lines.find((l) => heads.has(l.text.replace(/:$/, "").toLowerCase()));
+      const name = head ? head.text.replace(/:$/, "") : worksCitedBlock(String(docText ?? ""))?.heading?.replace(/:$/, "") ?? "";
+      return name ? name.replace(/\b\w/g, (c) => c.toUpperCase()) : "Works Cited";
+    }
+    async function justAdded(job, { undo = false } = {}) {
+      if (!justMotion() || !job) return;
+      let targets;
+      try { targets = justTargets(job, undo); } catch { return; }
+      if (!targets.length) return;
+      const my = ++justSeq;
+      const pause = (ms) => new Promise((r) => setTimeout(r, ms));
+      const found = new Map();
+      for (let i = 0; i < JUST_TRIES && found.size < targets.length; i++) {
+        await pause(i ? JUST_WAIT_MS : 60);
+        if (my !== justSeq) return;
+        if (typeof docScrolling === "function" && docScrolling()) continue;
+        targets.forEach((t, k) => { if (!found.has(k)) { const rs = justRects(t); if (rs.length) found.set(k, rs); } });
+      }
+      const c = docClip();
+      const seen = (r) => r.top + r.height > c.top && r.top < c.bottom && r.left + r.width > c.left && r.left < c.right;
+      const shown = [], away = [];
+      targets.forEach((t, k) => {
+        const rs = (found.get(k) ?? []).filter(seen);
+        if (rs.length) shown.push(...rs);
+        else if (t.line) away.push(t);
+      });
+      if (shown.length) justGlow(shown, undo ? null : "Added");
+      if (away.length && !undo) {
+        const at = Date.now();
+        justNote = { text: away[away.length - 1].text, label: `Added to your ${justListName(away)}`, at };
+        setTimeout(() => { if (justNote?.at === at) { justNote = null; render(); } }, JUST_NOTE_MS);
+        render();
+      }
+    }
+    function justGlow(rects, label) {
+      justLayer?.remove();
+      const c = docClip();
+      const layer = clipLayer("data-tracely-just", "2147483600");
+      fitLayer(layer, c);
+      justLayer = layer;
+      for (const r of rects.slice(0, 24)) {
+        layer.appendChild(el("div", { position: "absolute", left: `${r.left - c.left - 1}px`, top: `${r.top - c.top}px`, width: `${r.width + 2}px`, height: `${r.height}px`, background: `rgba(${MOTION_GLOW}, 0.22)`, borderRadius: "3px" }));
+      }
+      let tag = null;
+      if (label) {
+        // Beside where the new words end: the last line's right edge.
+        const end = rects.reduce((m, r) => (r.top > m.top + 4 || (Math.abs(r.top - m.top) <= 4 && r.left + r.width > m.left + m.width) ? r : m), rects[0]);
+        tag = el("div", { position: "absolute", display: "flex", alignItems: "center", gap: "4px", background: `rgb(${typeof MOTION_GLOW_INK === "string" ? MOTION_GLOW_INK : MOTION_GLOW})`, color: "#fff", fontFamily: APP.font, fontSize: "10.5px", fontWeight: "600", lineHeight: "16px", padding: "0 6px 0 5px", borderRadius: "5px", whiteSpace: "nowrap", boxShadow: "0 1px 3px rgba(0,0,0,0.18)" });
+        if (typeof MARK_PNG === "string") {
+          const mk = document.createElement("img");
+          mk.src = MARK_PNG; mk.alt = ""; mk.draggable = false;
+          Object.assign(mk.style, { width: "9px", height: "9px", filter: "brightness(0) invert(1)" });
+          tag.appendChild(mk);
+        }
+        tag.appendChild(document.createTextNode(label));
+        layer.appendChild(tag);
+        const w = tag.offsetWidth || 56;
+        // After its line's last word, never over words that follow the new ones on that line.
+        let lineEnd = end.left + end.width;
+        try {
+          for (const n of svgLineNodes()) {
+            const r = n.getBoundingClientRect();
+            if (r.width > 0 && Math.abs(r.top + r.height / 2 - (end.top + end.height / 2)) < end.height / 2) lineEnd = Math.max(lineEnd, r.left + r.width);
+          }
+        } catch { /* beside the new words */ }
+        const right = lineEnd - c.left + 6;
+        const fits = right + w <= c.width - 4;
+        Object.assign(tag.style, fits
+          ? { left: `${right}px`, top: `${end.top - c.top + (end.height - 16) / 2}px` }
+          : { left: `${Math.max(4, Math.min(end.left + end.width - c.left - w, c.width - w - 4))}px`, top: `${end.top - c.top > 22 ? end.top - c.top - 20 : end.top - c.top + end.height + 4}px` });
+      }
+      const total = JUST_IN_MS + JUST_HOLD_MS + JUST_FADE_MS;
+      // Each step eased on its own: an easing over the whole run would cut the hold short.
+      motionPlay(layer, [{ opacity: 0, easing: "ease-out" }, { opacity: 1, offset: JUST_IN_MS / total }, { opacity: 1, offset: (JUST_IN_MS + JUST_HOLD_MS) / total, easing: "ease-in-out" }, { opacity: 0 }], { duration: total, easing: "linear", fill: "forwards" });
+      if (tag) motionPlay(tag, [{ transform: "translateY(4px)" }, { transform: "none" }], { duration: 260, delay: 60, fill: "backwards" });
+      let gone = false;
+      const drop = () => { if (gone) return; gone = true; layer.remove(); if (justLayer === layer) justLayer = null; window.removeEventListener("scroll", onScroll, true); };
+      // It sits on the view, so it goes when the page moves: a quick fade from where it is.
+      const onScroll = () => {
+        window.removeEventListener("scroll", onScroll, true);
+        for (const a of layer.getAnimations?.() ?? []) a.pause();
+        const from = Number(getComputedStyle(layer).opacity) || 0;
+        for (const a of layer.getAnimations?.() ?? []) a.cancel();
+        const a = motionPlay(layer, [{ opacity: from }, { opacity: 0 }], { duration: 120, easing: "ease-out", fill: "forwards" });
+        if (a) a.finished.then(drop, drop); else drop();
+      };
+      window.addEventListener("scroll", onScroll, true);
+      setTimeout(drop, total + 150);
+    }
+    function justNoteHtml() {
+      if (!justNote || expanded) { justNoteShown = null; return ""; }
+      const enter = justNoteShown !== justNote.at ? " enter" : "";
+      justNoteShown = justNote.at;
+      return `<div class="ready-ping just-ping${enter}" role="status">${typeof MARK_SOLID_SVG === "string" ? MARK_SOLID_SVG : ""}<span class="ready-text">${esc(justNote.label)}</span><button class="act primary" data-just-show="1">Show me</button><button class="x" data-just-x="1" aria-label="Dismiss" title="Dismiss">✕</button></div>`;
+    }
+    // Show me: the added line brought into view (revealLine, as an entry placed by the page), then its glow.
+    async function justShow() {
+      const n = justNote;
+      justNote = null;
+      render();
+      if (!n || typeof revealLine !== "function") return;
+      await revealLine({ find: n.text, hint: null });
+      const rs = justRects({ text: n.text, line: true });
+      if (rs.length) justGlow(rs, "Added");
+    }
+    /* A scroll that glides (Show me where): ease in and out, at most 600ms.
+       Frames only while it moves; a page that is not painting jumps. */
+    function smoothScrollBy(box, dy, ms = Math.min(600, 300 + Math.abs(dy) * 0.3)) {
+      return new Promise((done) => {
+        const y0 = box.scrollTop, y1 = Math.max(0, Math.min(box.scrollHeight - box.clientHeight, y0 + dy));
+        if (!justMotion() || Math.abs(y1 - y0) < 2) { box.scrollTop = y1; done(); return; }
+        const ease = (k) => (k < 0.5 ? 4 * k * k * k : 1 - (-2 * k + 2) ** 3 / 2);
+        const t0 = motionNow();
+        let over = false;
+        const end = () => { if (over) return; over = true; box.scrollTop = y1; done(); };
+        const fail = setTimeout(end, ms + 400);
+        const step = () => {
+          if (over) return;
+          const k = Math.min(1, (motionNow() - t0) / ms);
+          box.scrollTop = y0 + (y1 - y0) * ease(k);
+          if (k < 1) requestAnimationFrame(step); else { clearTimeout(fail); end(); }
+        };
+        requestAnimationFrame(step);
+      });
+    }
+    /* The hover card carries the Tracely mark in its top corner (section 8),
+       and on opening it nods once. Repainting the card clears it, so every
+       placing puts it back (requestPlace). */
+    function popMark() {
+      if (!popCard || typeof MARK_SOLID_SVG !== "string" || typeof popCard.querySelector !== "function") return;
+      if (popCard.querySelector("[data-pop-mark]")) return;
+      const m = document.createElement("span");
+      m.setAttribute("data-pop-mark", "");
+      m.setAttribute("aria-hidden", "true");
+      Object.assign(m.style, { position: "absolute", top: "18px", right: "16px", width: "14px", height: "14px", color: "#ff5900", pointerEvents: "none", lineHeight: "0" });
+      m.innerHTML = MARK_SOLID_SVG;
+      const svg = m.firstElementChild;
+      if (svg) Object.assign(svg.style, { width: "100%", height: "100%", display: "block" });
+      popCard.style.position = "relative";
+      const head = popCard.firstElementChild;
+      if (head) head.style.paddingRight = "22px";
+      popCard.appendChild(m);
+    }
+    // A card in the panel under the pointer washes its sentence in the Doc (section 11).
+    let docsPanelHash = null;
+    if (typeof motionHooks === "object" && motionHooks) {
+      motionHooks.cardHover = (key) => { if (key !== docsPanelHash) { docsPanelHash = key; paintDocsActive(); } };
+    }
     /* The panel's extras for one card, after its HTML is in: "Find the cited
        work" / "Find a source" where the card earns them, the lookup's answer,
        and the search that follows it. Added to the rendered card rather than
@@ -10880,7 +11561,13 @@
         return el;
       });
       const drop = () => { for (const el of els) el.remove(); window.removeEventListener("scroll", drop, true); };
-      setTimeout(() => { for (const el of els) el.style.opacity = "0"; }, 30);
+      // Motion: it brightens once as it lands (.28 → .42 → .28), then fades (section 11).
+      if (typeof motionOn === "function" && motionOn()) {
+        for (const el of els) {
+          el.style.transition = "";
+          motionPlay(el, [{ opacity: 0, easing: "ease-out" }, { opacity: 0.28, offset: 0.08, easing: "ease-out" }, { opacity: 0.42, offset: 0.18, easing: "ease-in-out" }, { opacity: 0.28, offset: 0.3 }, { opacity: 0.28, offset: 0.6, easing: "ease-in" }, { opacity: 0 }], { duration: SHOW_FLASH_MS, easing: "linear", fill: "forwards" });
+        }
+      } else setTimeout(() => { for (const el of els) el.style.opacity = "0"; }, 30);
       setTimeout(drop, SHOW_FLASH_MS);
       setTimeout(() => window.addEventListener("scroll", drop, true), 400); // the wash sits on the view, so it goes when the page moves
     }
@@ -10914,7 +11601,8 @@
       const box = ed.getBoundingClientRect();
       const top = Math.min(...rects.map((r) => r.top)), bottom = Math.max(...rects.map((r) => r.top + r.height));
       if (top < box.top + 40 || bottom > box.bottom - 40) {
-        ed.scrollTop += (top + bottom) / 2 - (box.top + box.height / 2);
+        const dy = (top + bottom) / 2 - (box.top + box.height / 2);
+        if (typeof smoothScrollBy === "function") await smoothScrollBy(ed, dy); else ed.scrollTop += dy; // a glide (motion), else a jump
         await pause(SHOW_WAIT_MS);
         if (my !== showWhereSeq) return;
         rects = showWhereRects(key, target) ?? [];
@@ -11388,7 +12076,7 @@
         // Only an edit the hook can take back replaces the Undo. One that
         // changed nothing (a no-op) or went by the bridge keeps the previous
         // edit's Undo; one verified blind drops it (no later Undo is safe).
-        if (tokens.length) lastDocEdit = rollbackOnly ? null : { key, tokens, onUndone: job.onUndone, label: String(job.doneMsg || "edited in doc") };
+        if (tokens.length) lastDocEdit = rollbackOnly ? null : { key, tokens, onUndone: job.onUndone, label: String(job.doneMsg || "edited in doc"), job };
         if (softFail) job.softFailed = softFail; // onApplied hands the rest over
         try { job.onApplied?.(job); } catch { /* bookkeeping only */ } // job: what was sent, spaces cleaned (typedJob)
         statusKind = "idle";
@@ -11396,6 +12084,7 @@
         lastCheckEnd = lastTextChangeAt = Date.now(); // the text just changed: read again in READ_INTERVAL_MS (the export lags slightly)
         setEditState(key, { state: "applied", at: Date.now(), base: docText });
         requestDocsMarks(); // the edited sentence's underline drops right away
+        if (typeof justAdded === "function") justAdded(job); // what went in glows (motion)
         return true;
       }
       unquietEdit(key); // nothing changed: its marks come back
@@ -11435,6 +12124,7 @@
       const undone = (u) => {
         unquietEdit(e.key); // the old sentence is back, and so are its marks
         try { e.onUndone?.(); } catch { /* bookkeeping only */ }
+        if (typeof justAdded === "function" && e.job) justAdded(e.job, { undo: true }); // the words it put back glow (motion)
         statusKind = "idle";
         statusMsg = u.already ? "already undone in the doc" : "undone";
         setEditState(e.key, null);
@@ -12241,10 +12931,14 @@
        "Let Tracely fix these" (the panel; prepareFixes, below) does not come
        through here: it lists every change first, and the writer's Accept in
        that list is the preview (editGate.approved). */
-    const TP_GLIDE_MS = 350, TP_CLICK_MS = 300, TP_STRIKE_MS = 200, TP_FADE_MS = 120, TP_CHAR_MS = 30, TP_TYPE_MAX_MS = 1200;
+    const TP_GLIDE_MS = 500, TP_CLICK_MS = 300, TP_STRIKE_MS = 200, TP_FADE_MS = 120, TP_CHAR_MS = 30, TP_TYPE_MAX_MS = 1200;
     const TP_FLOW_MAX_LINES = 15;
     // A re-flow a little longer than its paragraph is drawn up to 15% narrower to stay in its lines (tpParagraph).
-    const TP_SQUEEZE_MIN = 0.85, TP_SQUEEZE_STEP = 0.025;
+    /* A fix a little longer than its paragraph closes up the spaces between
+       its words, down to half a space; the letters keep their width (owner,
+       2026-12-16: "the text looks squished"; 2.21.78 drew whole runs up to
+       15% narrower). Longer than that, the new words go in the card. */
+    const TP_SPACE_MIN = 0.5, TP_SPACE_STEP = 0.05;
     const TP_WASH = "rgba(28,28,28,0.07)"; // ink at 7%, under the struck words
     /* What Tracely writes, highlighted until it is accepted. Owner, 2026-10-13:
        "please highlight what tracely writes before I accept" — the ink wash it
@@ -12427,6 +13121,39 @@
        white), the "Tracely" pill below-right of it, and a ring for a click.
        One for the page: the walkthrough's cursor is the preview's. Above the
        panel (it starts on the panel's button), and never takes a click. */
+    /* The cursor's swish (Figma "Tracely motion", section 1). It curves to
+       its spot instead of sliding in a line (the height arrives before the
+       width), runs 7px past it sideways and settles back, leans up to 9° the
+       way it goes and straightens, and its name trails a little behind.
+       `u` is the ms since the glide began: the path takes pathMs, the
+       settle settleMs after it. Position, rotation and offset only. */
+    const easeInOut = (k) => { k = tpClamp(k, 0, 1); return k < 0.5 ? 4 * k * k * k : 1 - (-2 * k + 2) ** 3 / 2; };
+    // A wave through (time, value) points, eased between them.
+    const tcWave = (pts, k) => {
+      for (let i = 1; i < pts.length; i++) {
+        if (k <= pts[i][0]) { const [t0, v0] = pts[i - 1], [t1, v1] = pts[i]; const e = easeInOut((k - t0) / (t1 - t0 || 1)); return v0 + (v1 - v0) * e; }
+      }
+      return pts[pts.length - 1][1];
+    };
+    function glidePose(from, to, u, pathMs, settleMs) {
+      const dx = to.x - from.x, dy = to.y - from.y;
+      const sx = Math.sign(dx) || 1, sy = Math.sign(dy) || 1;
+      const over = Math.min(7, Math.abs(dx) * 0.08); // a short move barely overshoots
+      const k = tpClamp(u / pathMs, 0, 1);
+      const ex = easeInOut(k), ey = 0.55 * tpEase(k) + 0.45 * ex; // the height leads: the path bends
+      let x = from.x + (dx + sx * over) * ex, y = from.y + dy * ey;
+      if (u > pathMs) {
+        const st = tpClamp((u - pathMs) / settleMs, 0, 1);
+        x = to.x + sx * over * (1 - tpEase(st));
+        y = to.y;
+      }
+      const K = tpClamp(u / (pathMs + settleMs), 0, 1);
+      const reach = tpClamp(Math.abs(dx) / 160, 0, 1);
+      const lean = sx * 9 * reach * tcWave([[0, 0], [0.23, 1], [0.52, 0.45], [0.74, -0.33], [1, 0]], K);
+      const tagX = -sx * 10 * reach * tcWave([[0, 0], [0.26, 1], [0.62, 0.3], [0.8, -0.3], [1, 0]], K);
+      const tagY = -sy * 5 * tpClamp(Math.abs(dy) / 120, 0, 1) * tcWave([[0, 0], [0.16, 1], [0.6, 0], [1, 0]], K);
+      return { x, y, lean, tagX, tagY, done: u >= pathMs + settleMs };
+    }
     let tcCur = null;
     function tcCursor() {
       if (tcCur && tcCur.root.isConnected) return tcCur;
@@ -12446,9 +13173,16 @@
         position: "absolute", left: "13px", top: "19px", background: DOC_INK, color: "#fff", fontFamily: APP.font, fontSize: "11.5px",
         fontWeight: "600", lineHeight: "18px", padding: "0 7px", borderRadius: "6px", whiteSpace: "nowrap", boxShadow: "0 1px 3px rgba(0,0,0,0.2)",
       }, "Tracely");
+      if (typeof MARK_PNG === "string" && typeof pill.prepend === "function") { // (the tests' fake page has no prepend)
+        const mk = document.createElement("img");
+        mk.src = MARK_PNG; mk.alt = ""; mk.draggable = false;
+        Object.assign(mk.style, { width: "10px", height: "10px", display: "inline-block", verticalAlign: "-1px", marginRight: "4px", filter: "brightness(0) invert(1)" });
+        pill.prepend(mk);
+        pill.style.paddingLeft = "6px";
+      }
       root.append(ring, arrow, pill);
       document.documentElement.appendChild(root);
-      tcCur = { root, arrow, pill, ring, x: -100, y: -100 };
+      tcCur = { root, arrow, pill, ring, x: -100, y: -100, lean: 0, press: 1 };
       return tcCur;
     }
     // (x, y) is the arrow's tip.
@@ -12457,12 +13191,20 @@
       c.x = x; c.y = y;
       c.root.style.transform = `translate(${x}px, ${y}px)`;
     }
-    // A click, k from 0 to 1: the arrow presses to 0.9 and back, a ring spreads and fades.
+    // The swish's lean and the name's lag (glidePose); 0, 0, 0 puts them back.
+    function tcCursorPose(lean, tagX = 0, tagY = 0) {
+      const c = tcCursor();
+      c.lean = lean;
+      c.arrow.style.transform = `rotate(${lean.toFixed(2)}deg) scale(${c.press})`;
+      c.pill.style.transform = tagX || tagY ? `translate(${tagX.toFixed(2)}px, ${tagY.toFixed(2)}px)` : "";
+    }
+    // A click, k from 0 to 1: the arrow presses to 0.88 and back, a ring spreads to 1.6 and fades.
     function tcCursorPress(k) {
       const c = tcCursor();
       const on = k > 0 && k < 1;
-      c.arrow.style.transform = `scale(${on ? (k < 0.35 ? 1 - 0.1 * (k / 0.35) : 0.9 + 0.1 * tpClamp((k - 0.35) / 0.35, 0, 1)) : 1})`;
-      c.ring.style.opacity = on ? String(0.55 * (1 - k)) : "0";
+      c.press = on ? (k < 0.27 ? 1 - 0.12 * (k / 0.27) : 0.88 + 0.12 * tpClamp((k - 0.27) / 0.33, 0, 1)) : 1;
+      c.arrow.style.transform = `rotate(${(c.lean || 0).toFixed(2)}deg) scale(${c.press})`;
+      c.ring.style.opacity = on ? String(0.6 * (1 - k)) : "0";
       c.ring.style.transform = `scale(${0.3 + 1.3 * tpClamp(k, 0, 1)})`;
     }
     function tcCursorHide() {
@@ -12540,25 +13282,31 @@
          creates a white box that covers up text". A re-flow longer than the
          paragraph used to run onto a white sheet laid over the lines below.
          Now, once every word is in, it must end on the paragraph's last line:
-         a little longer is drawn a little narrower (`squeeze`, down to
-         TP_SQUEEZE_MIN); longer than that is not drawn in the line at all, and
-         the new words go in the card beside it instead (`overflow`, mode
-         "aside"). */
+         a little longer closes up its spaces (`tight`, a space's share, down
+         to TP_SPACE_MIN; its letters keep their width); longer than that is
+         not drawn in the line at all, and the new words go in the card beside
+         it instead (`overflow`, mode "aside"). */
       const er = end.at.node.getBoundingClientRect();
       const ex = er.left + end.at.f * er.width, ey = er.top;
       const lastTop = lines[lines.length - 1].top;
+      const spaceW = m.measureText(" ").width;
       const fits = (k) => {
-        const flow = previewFlow([{ text: diff.inserted, ins: true }, { text: P.slice(at), ins: false }], (s) => m.measureText(s).width * k,
+        const flow = previewFlow([{ text: diff.inserted, ins: true }, { text: P.slice(at), ins: false }], (s) => tpTightWidth(m, s, k, spaceW),
           { startX: ex + gap, left, right, top: ey, pitch });
         return flow[flow.length - 1].top <= lastTop + pitch / 2;
       };
-      let squeeze = 1;
-      while (!fits(squeeze) && squeeze - TP_SQUEEZE_STEP >= TP_SQUEEZE_MIN - 1e-9) squeeze = Math.round((squeeze - TP_SQUEEZE_STEP) * 1000) / 1000;
-      if (!fits(squeeze)) return { overflow: true };
+      let tight = 1;
+      while (!fits(tight) && tight - TP_SPACE_STEP >= TP_SPACE_MIN - 1e-9) tight = Math.round((tight - TP_SPACE_STEP) * 1000) / 1000;
+      if (!fits(tight)) return { overflow: true };
       return {
         rest: P.slice(at), pieces: whole.pieces, mask: rest.pieces, end: end.at, font, base: (h - (asc + desc)) / 2 + asc, h, pitch,
-        leftOff: left - lines[0].left, rightOff: right - lines[0].left, gap, squeeze,
+        leftOff: left - lines[0].left, rightOff: right - lines[0].left, gap, tight, spaceW,
       };
+    }
+    // A text's width with each plain space at `k` of its width (tpParagraph's `tight`); the letters as they are.
+    function tpTightWidth(m, s, k, spaceW) {
+      const w = m.measureText(s).width;
+      return k >= 1 ? w : w - (1 - k) * spaceW * (s.match(/ /g)?.length ?? 0);
     }
     // Rects grouped into visual lines: { top, height, left, right, gap } (gap: the widest space between two runs).
     function tpLines(rects) {
@@ -12833,8 +13581,8 @@
           bottom: Math.max(...lines.map((l) => l.top + l.height)), mask: para.mask.map((p) => barTextRect(p)).filter(Boolean),
         };
       };
-      // A squeezed paragraph (tpParagraph) is laid out and drawn that much narrower.
-      const measure = (s) => tpMeasurer().measureText(s).width * (para?.squeeze ?? 1);
+      // A tightened paragraph (tpParagraph) is laid out with its spaces that much narrower.
+      const measure = (s) => tpTightWidth(tpMeasurer(), s, para?.tight ?? 1, para?.spaceW ?? 0);
       let drawnSig = null; // what the canvas shows: drawn again only when it would differ
       const drawFlow = (t, c) => {
         if (!cv) { flowNow = null; return; }
@@ -12874,13 +13622,14 @@
         });
         ctx.font = para.font;
         ctx.textBaseline = "alphabetic";
+        // Tightened: the canvas closes up the spaces as the layout did (canvas word-spacing); the letters keep their width.
+        const tightPx = para.tight < 1 ? -(1 - para.tight) * para.spaceW : 0;
+        if (tightPx) ctx.wordSpacing = `${tightPx.toFixed(3)}px`;
         for (const l of lines) {
           for (const s of l.spans) {
             if (s.ins) { ctx.fillStyle = TP_INSERT; ctx.fillRect(s.x, l.top, measure(s.text.replace(/\s+$/, "")), para.h); }
             ctx.fillStyle = s.ins ? DOC_INK : "#000";
-            // Squeezed: the canvas draws the words into the narrower width the layout gave them.
-            if (para.squeeze < 1) ctx.fillText(s.text, s.x, l.top + para.base, measure(s.text));
-            else ctx.fillText(s.text, s.x, l.top + para.base);
+            ctx.fillText(s.text, s.x, l.top + para.base);
           }
         }
         ctx.restore();
@@ -12965,21 +13714,30 @@
         const p = pointOf(g), c = clip();
         const click = { x: p.x, y: p.y + p.h * 0.55 };
         const clickEnd = tl.clickAt + tl.clickMs;
-        const settle = Math.max(tl.readyAt, clickEnd + 150); // all typed, and off the click
+        // Off the click and on to where the words go: with motion, 220ms that eases in and out (a
+        // start at full speed jumped ~46px in its first frame); else the 150ms ease-out it was.
+        const swish = typeof motionOn === "function" && motionOn();
+        const mv = swish ? 220 : 150, mvEase = swish ? easeInOut : tpEase;
+        const settle = Math.max(tl.readyAt, clickEnd + mv); // all typed, and off the click
         const lerp = (a, b, k) => ({ x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k });
         let at, words = null, parked = false;
         if (from && t < tl.glideMs) {
           const f = { x: from.left + (from.width || 0) / 2, y: from.top + (from.height || 0) / 2 };
-          at = lerp(f, click, tpEase(t / tl.glideMs));
+          if (typeof motionOn === "function" && motionOn()) {
+            const pose = glidePose(f, click, t, tl.glideMs * 0.72, tl.glideMs * 0.28);
+            at = pose;
+            tcCursorPose(pose.lean, pose.tagX, pose.tagY);
+          } else at = lerp(f, click, tpEase(t / tl.glideMs));
         } else if (t < clickEnd) {
+          if (tcCursor().lean) tcCursorPose(0);
           at = click;
         } else {
           words = solid();
           const [startA, endA] = anchors();
           const s1 = freeSpot(startA, words), s2 = freeSpot(endA, words);
-          if (t < settle) at = lerp(click, s1, skipped ? 1 : tpEase((t - clickEnd) / 150));
-          else at = lerp(s1, s2, skipped ? 1 : tpEase((t - settle) / 150));
-          parked = skipped || (t >= clickEnd + 150 && (t < settle || t >= settle + 150));
+          if (t < settle) at = lerp(click, s1, skipped ? 1 : mvEase(Math.min(1, (t - clickEnd) / mv)));
+          else at = lerp(s1, s2, skipped ? 1 : mvEase(Math.min(1, (t - settle) / mv)));
+          parked = skipped || (t >= clickEnd + mv && (t < settle || t >= settle + mv));
         }
         tcCursorPress(t >= tl.clickAt && t < clickEnd ? (t - tl.clickAt) / tl.clickMs : 1);
         tcCursorAt(at.x, at.y);
@@ -13546,16 +14304,20 @@
       const first = target();
       if (!first) return;
       const x0 = c.x < 0 ? innerWidth - 60 : c.x, y0 = c.y < 0 ? innerHeight - 60 : c.y; // from the launcher the first time
-      if (reducedMotion()) { tcCursorAt(first.x, first.y); return; }
-      const ms = tpClamp(Math.hypot(first.x - x0, first.y - y0) * 0.45, 110, 290);
-      const t0 = Date.now();
-      for (let k = 0; k < 1;) {
+      if (reducedMotion() || (typeof motionOn === "function" && !motionOn())) { tcCursorAt(first.x, first.y); return; }
+      // The swish (glidePose): its path, then 160ms settling past and back.
+      const ms = tpClamp(220 + Math.hypot(first.x - x0, first.y - y0) * 0.5, 260, 480), settle = 160;
+      const t0 = Date.now(), from = { x: x0, y: y0 };
+      for (let done = false; !done;) {
         await tcFrame();
         if (fixTour?.instant || !tcCur) return; // stopped: the cursor is gone, and stays gone
-        k = tpClamp((Date.now() - t0) / ms, 0, 1);
-        const to = target() ?? first, e = tpEase(k);
-        tcCursorAt(x0 + (to.x - x0) * e, y0 + (to.y - y0) * e);
+        const to = target() ?? first;
+        const pose = glidePose(from, to, Date.now() - t0, ms, settle);
+        tcCursorAt(pose.x, pose.y);
+        tcCursorPose(pose.lean, pose.tagX, pose.tagY);
+        done = pose.done;
       }
+      tcCursorPose(0);
     }
     // Where the change starts, for the cursor: its first struck word, else where its words go in.
     const fixMarkPoint = (m) => () => { const s = fixMarkStart(m); return s ? { x: s.left + 2, y: s.top + s.height * 0.55 } : null; };
@@ -14264,12 +15026,13 @@
       // A page number being typed keeps its box and caret through the re-render.
       const typing = shadow.activeElement?.dataset?.pageInput ?? null;
       const caret = typing ? shadow.activeElement.selectionStart : null;
+      if (typeof motionBefore === "function") motionBefore(shadow); /* (absent from server/test's slices) */
       root.innerHTML = `
         ${panelHtml}
-        ${readyPingHtml()}${typeof fixPingHtml === "function" ? fixPingHtml() : "" /* (absent from server/test's slices of render) */}
+        ${readyPingHtml()}${typeof justNoteHtml === "function" ? justNoteHtml() : ""}${typeof fixPingHtml === "function" ? fixPingHtml() : "" /* (absent from server/test's slices of render) */}
         ${typeof signInNoteHtml === "function" ? signInNoteHtml(expanded ? 0 : issues.length) : ""}
         ${expanded || typeof citePeekHtml !== "function" ? "" : citePeekHtml()}
-        ${launcherHtml(countCls, countTxt, issues.length ? `Tracely — ${issues.length} flagged` : "Tracely")}
+        ${launcherHtml(countCls, countTxt, issues.length ? `Tracely — ${issues.length} flagged` : "Tracely", statusKind === "checking")}
       `;
       // "Find the cited work" and a note's "Find a source", added to the cards now they exist.
       if (cardSources) {
@@ -14292,6 +15055,8 @@
       // (noteSourcesReady) and Let Tracely fix these's suggestions (fixPingHtml).
       shadow.querySelector("[data-ready-show]")?.addEventListener("click", () => { const p = readyPing; readyPing = null; if (p) showSourcesFor(p.hash); });
       shadow.querySelector("[data-ready-x]")?.addEventListener("click", () => { readyPing = null; render(); });
+      shadow.querySelector("[data-just-show]")?.addEventListener("click", () => justShow());
+      shadow.querySelector("[data-just-x]")?.addEventListener("click", () => { justNote = null; render(); });
       shadow.querySelector("[data-fxp-none]")?.addEventListener("click", () => rejectAllFixes());
       shadow.querySelector("[data-fxp-stop]")?.addEventListener("click", () => stopFixes());
       shadow.querySelector("[data-fxp-list]")?.addEventListener("click", () => { expanded = true; render(); });
@@ -14865,6 +15630,12 @@
        children rather than a border, so the line paints over the band. Used
        for sentence marks and for citation notes (cite_tip) alike. */
     let fieldRecent = [], fieldDrawn = [];
+    let fieldPendingNow = new Set(), fieldPendingWas = new Set(); // sentences drawn grey this draw, and the last
+    let fieldPanelHash = null; // a card hovered in the panel: its sentence is washed as if hovered (section 11)
+    if (typeof motionHooks === "object" && motionHooks) {
+      motionHooks.cardHover = (key) => { if (key !== fieldPanelHash) { fieldPanelHash = key; paintHover(); } };
+    }
+    const FIELD_SHIMMER_MS = 1500;
     function paintMark(layer, hash, rects, color, pattern) {
       markRects.set(hash, rects);
       const fresh = isFreshMark(fieldRecent, { hash, color, x0: rects[0].left + scrollX, x1: rects[0].left + rects[0].width + scrollX, y: rects[0].top + scrollY });
@@ -14897,6 +15668,15 @@
         markParts.set(hash, [...(markParts.get(hash) || []), { band, line, color, pattern }]);
         layer.appendChild(bar);
         if (fresh) drawMarkIn(line, 0);
+        /* Motion (Figma "Tracely motion", section 7): the answer wipes in OVER
+           the grey "still checking" line it replaces, which goes once the
+           wipe is done, so the sentence is never bare between the two. */
+        if (fresh && fieldPendingWas.has(hash) && typeof motionOn === "function" && motionOn()) {
+          const grey = document.createElement("div");
+          Object.assign(grey.style, { position: "absolute", left: "0", right: "0", bottom: "0", height: "2px", background: MARK_PENDING, opacity: "0.45" });
+          bar.insertBefore(grey, line);
+          setTimeout(() => grey.remove(), MARK_IN_MS + 40);
+        }
       }
     }
 
@@ -14910,6 +15690,8 @@
       // What the reader saw last draw (fresh marks are tested against it).
       if (fieldDrawn.length) fieldRecent = fieldDrawn;
       fieldDrawn = [];
+      fieldPendingWas = fieldPendingNow;
+      fieldPendingNow = new Set();
       if (!tracked || !tracked.isConnected) return;
       const isTa = tracked instanceof HTMLTextAreaElement;
       let index = null;
@@ -14961,6 +15743,8 @@
         const rects = isTa ? taRects(tracked, seg.start + span.start, seg.start + span.end) : ceRects(tracked, index, seg.start + span.start, seg.start + span.end);
         if (rects.length === 0) continue;
         if (!pending) { paintMark(layer, seg.hash, rects, color, pattern); continue; }
+        fieldPendingNow.add(seg.hash);
+        const shimmer = typeof motionOn === "function" && motionOn();
         for (const r of rects) {
           // Provisional: a faint solid grey rule, no band — nothing to point at yet.
           const bar = document.createElement("div");
@@ -14970,6 +15754,22 @@
             background: "transparent", pointerEvents: "none",
             borderBottom: `2px solid ${color}`, opacity: "0.45",
           });
+          /* Motion: a light runs along it every 1.5 s while the check is out
+             (section 7), in step across redraws (its phase is the clock's);
+             it stops with the check, since the grey line goes. */
+          if (shimmer && typeof bar.animate === "function") {
+            bar.style.overflow = "hidden";
+            const light = document.createElement("div");
+            Object.assign(light.style, { position: "absolute", left: "0", bottom: "0", height: "2px", width: "40%", background: "linear-gradient(90deg, transparent, rgba(255,255,255,0.95), transparent)" });
+            const run = document.createElement("div");
+            Object.assign(run.style, { position: "absolute", left: "0", right: "0", bottom: "-2px", height: "2px", overflow: "hidden" });
+            run.appendChild(light);
+            bar.appendChild(run);
+            try {
+              const a = light.animate([{ transform: "translateX(-100%)" }, { transform: "translateX(250%)" }], { duration: FIELD_SHIMMER_MS, iterations: Infinity, easing: "ease-in-out" });
+              a.currentTime = motionNow() % FIELD_SHIMMER_MS;
+            } catch { /* a still grey line */ }
+          }
           layer.appendChild(bar);
         }
       }
@@ -14984,7 +15784,7 @@
        Re-applied after every draw, because drawMarks rebuilds the elements. */
     function paintHover() {
       for (const [h, parts] of markParts) {
-        const on = h === hoveredMark;
+        const on = h === hoveredMark || h === fieldPanelHash;
         for (const { band, line, color, pattern } of parts) {
           band.style.background = withAlpha(color, on ? MARK_BAND_ALPHA : 0);
           band.style.transform = `scaleY(${on ? 1 : MARK_BAND_SCALE_RESTING})`;
@@ -15025,6 +15825,17 @@
       setTimeout(() => {
         const r = markRects.get(hash)?.[0];
         if (r) window.scrollBy({ top: r.top + r.height / 2 - window.innerHeight / 2, behavior: "smooth" });
+        // Motion: once the page is there, its band brightens once and settles (section 11).
+        if (r && typeof motionOn === "function" && motionOn()) setTimeout(() => {
+          for (const { band, color } of markParts.get(hash) ?? []) {
+            motionPlay(band, [
+              { background: withAlpha(color, 0), transform: `scaleY(${MARK_BAND_SCALE_RESTING})` },
+              { background: withAlpha(color, Math.min(0.5, MARK_BAND_ALPHA * 1.6)), transform: "scaleY(1)", offset: 0.25 },
+              { background: withAlpha(color, MARK_BAND_ALPHA), transform: "scaleY(1)", offset: 0.6 },
+              { background: withAlpha(color, 0), transform: `scaleY(${MARK_BAND_SCALE_RESTING})` },
+            ].map((k, i) => ({ ...k, easing: i === 2 ? "ease-in" : "ease-out" })), { duration: 1400, easing: "linear" });
+          }
+        }, 420);
       }, 80);
     }
 
@@ -15883,13 +16694,14 @@
       }
 
       const prevScroll = shadow.querySelector(".list")?.scrollTop ?? 0;
+      if (typeof motionBefore === "function") motionBefore(shadow); /* (absent from server/test's slices) */
       root.innerHTML = `
         ${panelHtml}
         ${typeof signInNoteHtml === "function" ? signInNoteHtml(expanded || quiet ? 0 : issues.length) : ""}
         ${quiet || expanded || typeof citePeekHtml !== "function" ? "" : citePeekHtml()}
         ${quiet
           ? `<div class="pill quiet" id="pill">${PILL_MARK}Tracely is off here</div>`
-          : launcherHtml(countCls, countTxt, issues.length ? `Tracely — ${issues.length} flagged` : "Tracely")}
+          : launcherHtml(countCls, countTxt, issues.length ? `Tracely — ${issues.length} flagged` : "Tracely", statusKind === "checking")}
       `;
       // "Find the cited work" and a note's "Find a source", added to the cards now they exist.
       if (cardSources) {

@@ -155,6 +155,7 @@ test("the card opens under the pointer: from its line's start when the pointer i
 test("a re-match keeps the highlight as it was: a lit wash is rebuilt lit, so it never fades in again", () => {
   // Owner, 2026-12-14: "make the highlight when I hover over unerline not flicker". Underlines are
   // re-matched every 900 ms; each rebuilt the wash at 0 and faded it back (three dips to 0 in 3 s on the stand-in).
-  assert.match(SRC, /wash\.style\.opacity = sb\.hash === popHash \|\| sb\.hash === docsHoverHash \? "1" : "0";/);
-  assert.match(SRC, /const on = b\.hash === popHash \|\| b\.hash === docsHoverHash;\n\s+const op = on \? "1" : "0";\n\s+if \(b\.wash\.style\.opacity !== op\) fadeWash\(b\.wash, op\);/, "and paintDocsActive fades only a change");
+  // (docsPanelHash: a card hovered in the panel washes its sentence too, since the motion PR.)
+  assert.match(SRC, /wash\.style\.opacity = sb\.hash === popHash \|\| sb\.hash === docsHoverHash \|\| sb\.hash === docsPanelHash \? "1" : "0";/);
+  assert.match(SRC, /const on = b\.hash === popHash \|\| b\.hash === docsHoverHash \|\| b\.hash === docsPanelHash;\n\s+const op = on \? "1" : "0";\n\s+if \(b\.wash\.style\.opacity !== op\) fadeWash\(b\.wash, op\);/, "and paintDocsActive fades only a change");
 });
