@@ -232,7 +232,7 @@ test("one press prepares every change: searches at once, nothing reaches the doc
   assert.doesNotMatch(html, /Accept all|data-fx-all/);
   assert.match(html, /The Mongols <del>invented the American dollar<\/del><ins>used paper money<\/ins>\./, "what changes, before → after");
   assert.match(html, /\+<\/span> Lee, Ann\. Backs c0\. 2021\./, "and the line a citation adds");
-  assert.match(html, /1 couldn't be prepared \(no source backs it\) — its card is still there/);
+  assert.match(html, /1 needs a look in the panel \(no source backs it\)/);
   assert.equal((html.match(/data-fx-accept=/g) || []).length, 5);
 });
 

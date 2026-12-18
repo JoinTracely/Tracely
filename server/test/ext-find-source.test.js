@@ -20,7 +20,7 @@ import { sliceBetween } from "./helpers/anchors.js";
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const SRC = readFileSync(path.join(HERE, "..", "..", "extension", "content.js"), "utf8");
 const fn = (from) => `${sliceBetween(SRC, from, "\n  }\n")}\n  }\n`;
-const HELPERS = `${fn("  function offlineError(err) {")}${fn("  function searchFailureNote(err) {")}`;
+const HELPERS = `${fn("  function offlineError(err) {")}${fn("  function searchFailureNote(err) {")}${fn('  function failureStatus(err, what = "check") {')}`;
 
 // The search the page would make, held open until the test settles it.
 const STUBS = `
@@ -83,7 +83,7 @@ for (const [mode, make] of [["Docs", docs], ["field", field]]) {
     assert.equal(X.sourcesMap.has("a"), false);
     const f = X.sourceFailures.get("a");
     assert.equal(f?.auto, false);
-    assert.match(f.note, /^Tracely's source search isn't working on our side right now, so nothing was searched\. It isn't your writing\./);
+    assert.equal(f.note, "Searching is slow right now. Try again in a moment.", "calm, and what to do (2026-12-17)");
     assert.equal(X.state().sourcesInflight, 0, "a failure left the count up");
     X.fetchSources("a"); // Search again
     assert.equal(X.sourceFailures.has("a"), false, "the old reason is gone once the new search starts");
@@ -113,24 +113,32 @@ test("field: a found list is never searched twice (it used to pay again)", async
   assert.equal(X.calls.length, 0);
 });
 
-test("the reason is in the writer's words: limits as the server says them, Tracely's own failures as Tracely's", () => {
-  const X = vm.runInContext(`${HELPERS} ({ searchFailureNote })`, vm.createContext({}));
+test("the reason in calm words: the plan's limit as the server says it, everything else what to do next (2026-12-17)", () => {
+  // Owner, 2026-12-17: "get rid of red text errors … generate better error messages for everything".
+  const X = vm.runInContext(`${HELPERS} ({ searchFailureNote, failureStatus })`, vm.createContext({}));
   const note = (e) => X.searchFailureNote(e);
-  assert.equal(note({ kind: "rate_limit", message: "Slow down a moment — too many requests in the last minute." }), "Slow down a moment — too many requests in the last minute.");
-  assert.equal(note({ kind: "plan_limit", message: "You've used today's 5 source searches." }), "You've used today's 5 source searches.");
-  assert.equal(note({ kind: "budget", message: "Source search is paused for today to keep fact-checking available. Checking still works." }),
-    "Source search is paused for today to keep fact-checking available. Checking still works.");
-  assert.match(note({ kind: "no_key", message: "OpenAI rejected the API key." }), /isn't working on our side/);
-  assert.match(note({ kind: "server", message: "Docs bridge error" }), /isn't working on our side/);
-  assert.match(note({ status: 502, message: "Bad gateway" }), /isn't working on our side/);
-  assert.match(note(new TypeError("Failed to fetch")), /^Couldn't reach Tracely/);
-  assert.equal(note({ kind: "bad_request", message: "claim is required" }), "The search didn't answer (claim is required). Try again.");
-  assert.equal(note(null), "The search didn't answer. Try again.");
+  assert.equal(note({ kind: "plan_limit", message: "You've used today's 5 source searches." }), "You've used today's 5 source searches.", "it says when they come back");
+  assert.equal(note({ kind: "rate_limit", message: "Slow down a moment — too many requests in the last minute." }), "Lots of searches right now. Try again in a few minutes.");
+  assert.equal(note({ kind: "budget", message: "x" }), "Searching is paused for today. Fact-checking still works.");
+  assert.equal(note(new TypeError("Failed to fetch")), "You're offline. Search again when you're back.");
+  assert.equal(note({ kind: "no_engine", offline: true }), "You're offline. Search again when you're back.");
+  for (const e of [{ kind: "no_key", message: "OpenAI rejected the API key." }, { kind: "server", message: "x" }, { status: 502, message: "Bad gateway" }, { kind: "bad_request", message: "claim is required" }, null]) {
+    assert.equal(note(e), "Searching is slow right now. Try again in a moment.", JSON.stringify(e));
+  }
+  // The panel's status line: never the provider's words ("try a smaller portion of text"), never red.
+  const st = (e, w) => X.failureStatus(e, w);
+  assert.equal(st({ kind: "timeout", message: "The model took too long to answer — try a smaller portion of text." }), "Still checking. Long passages take a moment.");
+  assert.equal(st({ kind: "truncated", message: "The fact check response was truncated — try a smaller portion of text." }), "Still checking. Long passages take a moment.");
+  assert.equal(st({ kind: "no_engine", offline: true }), "Reconnecting. Checks resume on their own.");
+  assert.equal(st(new Error("Extension context invalidated — the extension was reloaded.")), "Tracely updated. Refresh this page to keep going.");
+  assert.equal(st({ kind: "plan_limit", message: "You've used today's checks." }), "You've used today's checks.");
+  assert.equal(st({ kind: "budget" }), "Paused for now. Checks resume soon.");
+  assert.equal(st({ kind: "server" }, "search"), "Searching is slow right now. Try again in a moment.");
 });
 
 test("the cards say it: the hover card's failed state and both panels read the reason", () => {
   // (Between them since 2.21.65: signed out, or out of searches, says that instead — ext-search-gates.test.js.)
-  assert.match(SRC, /const failed = !s && st\.searched \? sourceFailures\.get\(hash\) : null;\n\s+\/\/ Signed out, or out of searches:[\s\S]{0,1600}?\n\s+if \(failed \|\| \(!s && !sourcesInflight && st\.searched\)\) \{\n\s+put\(dmHead\(DM\.red, POP_COPY\.searchFailed\), dmBody\(failed\?\.note \|\| /);
+  assert.match(SRC, /const failed = !s && st\.searched \? sourceFailures\.get\(hash\) : null;\n\s+\/\/ Signed out, or out of searches:[\s\S]{0,1600}?\n\s+if \(failed \|\| \(!s && !sourcesInflight && st\.searched\)\) \{\n\s+put\(dmHead\(DM\.hint, POP_COPY\.searchFailed\), dmBody\(failed\?\.note \|\| POP_COPY\.searchSlow\)/, "grey: colour means a finding");
   // The panels show the writer's own failures, not an automatic one nobody asked for.
   assert.equal((SRC.match(/const failed = st \? null : sourceFailures\.get\(seg\.hash\);\n\s+if \(failed && !failed\.auto\) \{/g) || []).length, 2);
 });

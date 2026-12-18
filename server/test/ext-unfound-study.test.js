@@ -22,7 +22,7 @@ const X = vm.runInContext(`const CHECK_INTERVAL_MS = 10000; const FEATURES = {};
   function hashText(s) { return "h" + s.length; }
   ${sliceBetween(SRC, "  const ISSUE_VERDICTS =", "  /* Card titles")}
   ${sliceBetween(SRC, "  // Bibliography block", "  function wireChrome(")}
-  ({ unfindableStudy, searchedEmpty, unfoundStudy, studyFinding, evidenceReplacement, pickReplacement, unfoundHtml, UNFOUND_COPY })`, vm.createContext({}));
+  ({ unfindableStudy, searchedEmpty, unfoundStudy, studyFinding, evidenceReplacement, pickReplacement, unfoundHtml, UNFOUND_COPY, notFoundHere, notFoundHead, notFoundBody, NOT_FOUND_COPY })`, vm.createContext({}));
 
 const TWELVE = "A study involving 12 college students found that 10 participants reported positive experiences using AI.";
 const SURVEY = "Furthermore, a survey of 25 students at a California high school found that 22 students preferred using ChatGPT rather than traditional textbooks.";
@@ -79,17 +79,28 @@ test("the replacement: the source's own words in quotation marks, and who said t
   assert.equal(X.pickReplacement([{ ...PEW_SRC, quote: "" }], "apa"), null);
 });
 
-test("the card: delete it — and on Student and Pro, evidence that can take its place", () => {
+test("the card: not found online, Fix claim or Delete claim (owner, 2026-12-17)", () => {
+  // "instead of saying nothing backs this as written, say not found on internet, fix claim or delete claim.
+  // Make it seem like tracely is right, not that tracely failed searching."
   const free = X.unfoundHtml(undefined, "<b>ACTS</b>", true);
-  assert.match(free, /Tracely couldn't find this study/);
-  assert.match(free, /found nothing like it, so a reader can't check it\. Delete the sentence\./);
+  assert.match(free, /<div class="trim-head">Study not found online<\/div>/);
+  assert.match(free, /No study like this is online, so a reader can't check it\. Fix the claim or delete it\./);
   assert.match(free, /<b>ACTS<\/b>/);
-  assert.match(free, /Student and Pro can replace it with evidence Tracely finds on the same point\.<\/span><button class="act" data-rec-plans="1">See plans<\/button>/, "free: one line on what the plans add");
-  const paid = X.unfoundHtml(undefined, "", false);
-  assert.match(paid, /Delete the sentence, or replace it with evidence Tracely finds on the same point\./);
-  assert.doesNotMatch(paid, /data-rec-plans/);
+  assert.doesNotMatch(free, /couldn't|data-rec-plans/, "no failure, no locked line: Free's Fix claim is the upgrade button");
+  assert.equal(X.unfoundHtml(undefined, "", false), X.unfoundHtml(undefined, "", true), "the same words on every plan");
+  assert.equal(X.NOT_FOUND_COPY.fix, "Fix claim");
+  assert.equal(X.NOT_FOUND_COPY.del, "Delete claim");
+  assert.equal(X.notFoundHead(undefined, TWELVE), "Study not found online");
+  assert.equal(X.notFoundHead(undefined, PEW), "Statistic not found online");
+  assert.equal(X.notFoundHead(undefined, "Schools that start later see better attendance."), "Not found online");
+  assert.equal(X.notFoundBody(TWELVE), X.NOT_FOUND_COPY.study);
+  assert.equal(X.notFoundHere({ loading: false, list: [], unbacked: 2 }), true, "searched, nothing backs it");
+  assert.equal(X.notFoundHere({ loading: false, list: [], unread: [{ url: "x" }] }), true, "pages it couldn't open are not the writer's concern");
+  assert.equal(X.notFoundHere({ loading: false, list: [], partial: { url: "x" } }), false, "a detail to trim is a way out of its own");
+  assert.equal(X.notFoundHere({ loading: true }), false);
+  assert.equal(X.notFoundHere(undefined), false, "never searched");
   assert.match(X.unfoundHtml({ loading: true }, "", false), /Finding evidence on this point…/);
-  assert.match(X.unfoundHtml({ none: true }, "", false), /couldn't find evidence on this point either\. Delete the sentence\./);
+  assert.match(X.unfoundHtml({ none: true }, "", false), /No source online backs a fix for this\. Delete the claim\./);
   const found = X.unfoundHtml({ text: "According to Lee and Park (2023), “students reported that AI feedback helped them revise.”", src: PAPER_SRC }, "", false);
   assert.match(found, /<div class="fix-label">Replace with<\/div><div class="fix-text">According to Lee and Park \(2023\), “students reported that AI feedback helped them revise\.”<\/div>/);
   assert.match(found, /AI and learning · /, "and which source it is");
@@ -98,12 +109,13 @@ test("the card: delete it — and on Student and Pro, evidence that can take its
 test("wired: both panels, the hover card, the edits, and the plans", () => {
   // Panels: the block replaces the card's own fix row, so the card has one set of buttons.
   // A looked-up claim nothing backs ("unverified", ext-lookup-first) takes the same block.
-  assert.equal((SRC.match(/\} else if \(cache\.get\(seg\.hash\)\?\.verdict === "unverified" \|\| unfoundStudy\(seg\.text, st\)\) \{/g) || []).length, 2, "Docs and field panels");
-  assert.equal((SRC.match(/const unfound = \(f\.verdict === "unverified" && !sourcesMap\.get\(seg\.hash\)\?\.partial\) \|\| unfoundStudy\(seg\.text, sourcesMap\.get\(seg\.hash\)\);/g) || []).length, 2);
+  // Since 2026-12-17 any search that came back with nothing backing the sentence (notFoundHere), not only a study's.
+  assert.equal((SRC.match(/\} else if \(cache\.get\(seg\.hash\)\?\.verdict === "unverified" \|\| notFoundHere\(st\)\) \{/g) || []).length, 2, "Docs and field panels");
+  assert.equal((SRC.match(/const unfound = \(f\.verdict === "unverified" && !sourcesMap\.get\(seg\.hash\)\?\.partial\) \|\| notFoundHere\(sourcesMap\.get\(seg\.hash\)\);/g) || []).length, 2);
   assert.equal((SRC.match(/\$\{unfound \? "" : `<div class="row">\$\{lead\}<button class="act" data-sources/g) || []).length, 2);
   // The hover card: the problem card and the sources step.
-  assert.match(SRC, /if \(f\.verdict === "unverified" \|\| unfoundStudy\(seg\.text, sourcesMap\.get\(hash\)\)\) \{\n\s+put\(dmHead\(color, f\.verdict === "unverified" \? verdictLabel\(f\.verdict, seg\.text\) : UNFOUND_COPY\.head\)\);\n\s+paintUnfound\(hash, put\);/);
-  assert.match(SRC, /if \(f\?\.verdict === "unverified" \|\| unfoundStudy\(seg\.text, s\)\) \{\n\s+put\(dmHead\(MARK_COLORS\[f\?\.verdict === "unverified" \? "unverified" : "questionable"\], f\?\.verdict === "unverified" \? verdictLabel\(f\.verdict, seg\.text\) : UNFOUND_COPY\.head\), noteEl\(\)\);/);
+  assert.match(SRC, /if \(f\.verdict === "unverified" \|\| notFoundHere\(sourcesMap\.get\(hash\)\)\) \{\n\s+put\(dmHead\(color, notFoundHead\(f, seg\.text\)\)\);\n\s+const row = \[\];\n\s+const after = paintUnfound\(hash, put, row\);/);
+  assert.match(SRC, /if \(f\?\.verdict === "unverified" \|\| list\.length === 0\) \{\n\s+put\(dmHead\(MARK_COLORS\[f\?\.verdict\] \?\? MARK_COLORS\.questionable, notFoundHead\(f, seg\.text\)\), noteEl\(\)\);/);
   // Delete: the note's own one-replace delete, through runDocEdit (the preview, Undo).
   assert.match(SRC, /async function docDeleteSentence\(hash\) \{[\s\S]*?deleteEditFor\(docText, seg\.text\)[\s\S]*?return runDocEdit\(`del:\$\{hash\}`/);
   // Replace: the sentence and its reference entry, one group (citePlan), only what was found.

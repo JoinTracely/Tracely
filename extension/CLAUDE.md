@@ -75,8 +75,8 @@ change (`server/CLAUDE.md`, "Two products on one server").
 `backingSources` (content.js) offers a search result only when it backs the
 sentence: `supports`, and `refutes` for a sentence flagged false or
 incoherent. Since 2.21.25 it also never offers a source the server could not
-read (`verified: false`): those sit under a collapsed "Couldn't read these —
-check them yourself" with Open only. A backing source shows its receipt —
+read (`verified: false`): until 2.21.97 those sat under a collapsed "Couldn't read these —
+check them yourself" with Open only; since then they are not shown at all ("Calm messages", below). A backing source shows its receipt —
 "The source says: “…”" and "from the abstract" / "from the page" — in both
 panels and the Docs hover card; Cite in doc and Copy cite exist only on the
 backing list. A server without receipts (no `verified`) behaves as before.
@@ -163,6 +163,84 @@ never deletes outright); a quote without its page gets a **page box**
 (`pageEditFor`; the writer types the number, Tracely never supplies it); a
 review note with a rewrite gets **Rewrite in doc**. Tests:
 `server/test/ext-card-fixes.test.js`.
+
+## Calm messages: Tracely says what is, not what failed
+
+Since 2.21.97. Owner, 2026-12-17, with a screenshot of the panel's header in
+red: "get rid of red text errors here … many times it says that text too
+large, cant scan … generate better error messages for everything. Please
+also try to find ways to minimize errors a lot." And, of a card that read
+"Nothing backs this as written / The search found 1 source on this topic,
+but none says what this sentence says … ▸ Couldn't read these — check them
+yourself (2)": "people think they are errors. Number 1, get rid of the
+couldnt read these, people dont need to know that. Number 2, instead of
+saying nothing backs this as written, say not found on internet, fix claim
+or delete claim. Make it seem like tracely is right, not that tracely failed
+searching … Generally think of all instances of things like this and fix all
+of it".
+
+**Not found online** (`NOT_FOUND_COPY`, beside `RECEIPT_COPY`). One block
+for every claim no source backs (`notFoundHere`: searched, nothing backing,
+no detail to trim; pages it couldn't open count as nothing), a looked-up
+"unverified" claim, and an unnamed study (`UNFOUND_COPY` now reads from it):
+- **Its title** (`notFoundHead`): "Not found online", "Statistic not found
+  online" (`isStatistic`) or "Study not found online" (`unfindableStudy`).
+  The verdict label for `unverified` is the same ("Unverified claim" until
+  2.21.97). The desktop and `server/shared/marks.js` still say "Unverified
+  statistic" for their own kind.
+- **Its words:** "No source online says this. Fix the claim or delete it."
+  (`NOT_FOUND_COPY.body`; a study's and a field's say the same their way).
+  No count of pages, no "Tracely couldn't", no "Search again".
+- **Its buttons**, in the card's grid: **Fix claim** (the check's own fix
+  when it has one, `data-doc-fix`; else what a source says on the point,
+  `findBetterClaim` or a study's `findReplacement`, which is Free's shining
+  upgrade button, `betterBtnHtml`) and **Delete claim**. A field can't
+  delete, so it has Fix claim and says to delete it. The Suggested fix block
+  shows with it.
+- **Gone:** the unread list (`unreadSourcesHtml`, `dmUnread` return
+  nothing), the panels' "nothing backs it" and evidence-first branches, the
+  hover card's "Couldn't read these" title, and the locked plans line under
+  the study card.
+
+**Status line and failures** (`failureStatus`, beside `offlineError`). The
+header's status is never red (`.status.error` is `--w-faint`) and never the
+server's or Chrome's words:
+- offline: "Reconnecting. Checks resume on their own."
+- a timed-out or cut-short check ("The model took too long to answer — try
+  a smaller portion of text.", the owner's "text too large"): "Still
+  checking. Long passages take a moment." (It is retried by itself, below.)
+- the extension reloaded: "Tracely updated. Refresh this page to keep going."
+- the plan's limit: the server's words, which say when it resets.
+- A search: `searchFailureNote` ("Searching is slow right now. Try again in
+  a moment.", "You're offline. Search again when you're back.", …); a
+  cited-work lookup: `citedFailureNote`; an edit Docs refused:
+  `editReasonText` ("Google Docs was busy. Try again in a moment"). The
+  refusal's code still goes to Copy diagnostics. Hover-card failure titles
+  are grey (`DM.hint`), never red: colour only means a finding.
+- Smaller: a live search's page it didn't open is "Skipped"; Show me where
+  that can't find its line says "Scroll a little, then try again".
+
+**Fewer errors at the source:**
+- **A smaller batch, at once** (`nextCheckSize`, `CHECK_SIZE`, beside
+  `holdFailed`). A check sends up to 40 sentences. One that timed out or was
+  cut short is sent again on the next read at half the size, down to 8 (one
+  of the server's shards), instead of being held 30 s to fail the same way;
+  each answer grows the size back by half. In production, 7 of about 400
+  checks in three days timed out, all large batches.
+- **The server keeps what answered** (`server/lib/factcheck.js`
+  `runFactCheck`). A sharded check whose shard fails for any reason, not
+  only a timeout, answers with the other shards; the failed sentences are
+  absent, which every installed build already re-sends. Server-side, so it
+  needs a deploy; nothing in the response changes.
+- **Offline that wasn't** (`background.js`). The hosted server gets 5 s to
+  answer the probe (`HOSTED_PROBE_TIMEOUT_MS`; it had the local server's
+  1.5 s, so a slow school network read as offline for a minute). Down, it is
+  probed again after 10 s (`PROBE_RETRY_MS`), not 60. A call whose
+  connection dropped probes once more and is sent again.
+
+Not checked in real Docs. Tests: `ext-unfound-study`, `ext-backing-sources`,
+`ext-find-source`, `ext-check-timing`, `ext-reconnect`,
+`factcheck-shards` (all in `server/test/`).
 
 ## The live source search
 
@@ -514,7 +592,9 @@ quiet cite button) for a claim that checks out but cites nothing. The
     the check's fix, and its sources show as "Sources that disagree"
     (`claimIsWrong`).
   - **Nothing it read backs it:** "Unverified statistic" when it states a
-    figure (`isStatistic`), else "Unverified claim" (`unverified`, red,
+    figure (`isStatistic`), else "Unverified claim" (since 2.21.97
+    "Statistic not found online" and "Not found online", with Fix claim and
+    Delete claim: "Calm messages", above) (`unverified`, red,
     counted under Errors and switched with Needs evidence). Its fix is
     deleting it: the check's rewrite goes, and the card is the "study
     Tracely can't find" card (below) in its own words, `LOOKUP_COPY`:
@@ -648,7 +728,8 @@ evidence on the web to replace this with, that fits the text".
   source it couldn't open: an unread page might be that study, so it never
   says "can't find" over one. A named source stays a citation issue.
 - **What it says.** The card (both panels, the Docs hover card's problem
-  card and its sources step) reads "Tracely couldn't find this study" with
+  card and its sources step) reads "Tracely couldn't find this study" (since
+  2.21.97 "Study not found online", with Fix claim: "Calm messages") with
   **Delete the sentence**. That is the note's one-replace delete
   (`docDeleteSentence`, through the preview, with Undo). The card's own fix
   row goes, so it has one set of buttons. A field can't delete a sentence,
@@ -742,6 +823,7 @@ Three things made it look dead, and each is fixed:
   `searchFailureNote`). The server's limit messages are shown as they are.
   `no_key`, `server` and 5xx answers read "Tracely's source search isn't
   working on our side right now". Offline reads "Couldn't reach Tracely".
+  (Calmer since 2.21.97: "Calm messages", above.)
   An automatic search's failure shows only in its own hover card, when the
   writer opens it.
 - **A "Needs evidence" card whose own search found nothing searches again**
@@ -1275,6 +1357,16 @@ That box was on purpose: a fix that made its paragraph a line longer was
 re-flowed onto a white sheet, with a shadow, laid over the lines below. Now
 the Type preview draws nothing outside the paragraph's own lines
 (`tpParagraph`):
+- **A justified paragraph** (2.21.97; owner, 2026-12-17: "the justified
+  alignment issue that streches spaces to align both mragins"). Docs
+  stretches each line's spaces but the last, so the run the re-flow
+  continued in measured a font up to 5% too big, and its lines were drawn
+  ragged. When every line but the last ends at one edge and the runs' widths
+  disagree (`justify`), the size is the narrowest run's, and each re-flowed
+  line but the paragraph's last is stretched to the edge (`lineStretch`, at
+  most three spaces' worth a space). Anywhere else the run's own measure
+  stands. Tracely never sets alignment: it pastes plain text, which takes the
+  paragraph's own; Format → Align → Left (Ctrl+Shift+L) undoes a justified one.
 - **A little longer: its spaces close up** (2.21.92). The re-flow is laid
   out with each space after the change down to half a space (`tight`,
   `TP_SPACE_MIN`, in steps of 5%) until, with every word in, it ends on the

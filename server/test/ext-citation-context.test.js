@@ -132,7 +132,7 @@ test("extension: none found says a reader can't find it; an older server says wh
   const plan = { thin: true, author: "Khan", topic: "mongol", claimTerms: [], display: "Khan, 2022" };
   const none = plain(await load({ matches: [], resolved: false, authorWorks: { author: "Khan", works: [] } }).X.lookupCitedWork(plan));
   assert.equal(none.resolved, false);
-  assert.match(none.note, /No work by Khan on your essay's subject turned up in Crossref or Open Library, so a reader can't find this source from “Khan, 2022”/);
+  assert.match(none.note, /No journal article or book by Khan is on your essay's subject, so a reader can't find this source from “Khan, 2022”\. Name the work/);
   const old = load({ matches: [{ title: "Some Khan paper", authors: ["A Khan"] }], resolved: true }).X;
   const r = plain(await old.lookupCitedWork(plan));
   assert.equal(r.resolved, false, "a one-word lookup's matches are never offered");

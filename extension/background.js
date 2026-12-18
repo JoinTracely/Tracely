@@ -53,7 +53,16 @@ const API_PATHS = new Set(["/api/status", "/api/check", "/api/flow", "/api/revie
 const STREAM_PATHS = new Set(["/api/sources/stream"]);
 
 const PROBE_INTERVAL_MS = 60_000;
+/* How long each server gets to answer the probe. Owner, 2026-12-17: "find
+   ways to minimize errors a lot". The hosted server had the local one's
+   1.5 s, so a slow school network or a server waking up read as "Tracely is
+   offline" for the next PROBE_INTERVAL_MS, and every check in that minute
+   failed without being sent. The local server still answers at once or not
+   at all. */
 const PROBE_TIMEOUT_MS = 1500;
+const HOSTED_PROBE_TIMEOUT_MS = 5000;
+// While it is down, it is asked again this often, not once a minute.
+const PROBE_RETRY_MS = 10_000;
 
 /* A hand copy of lib/llm.js's MODEL_TIERS — the two ids the server serves.
    An MV3 worker cannot import from the server tree, and the extension ships
@@ -78,7 +87,7 @@ function probeServer() {
     serverUp = false;
     for (const base of [LOCAL_SERVER, HOSTED_SERVER]) {
       try {
-        const res = await fetch(`${base}/api/status`, { signal: AbortSignal.timeout(PROBE_TIMEOUT_MS) });
+        const res = await fetch(`${base}/api/status`, { signal: AbortSignal.timeout(base === LOCAL_SERVER ? PROBE_TIMEOUT_MS : HOSTED_PROBE_TIMEOUT_MS) });
         if (res.ok) { SERVER = base; serverUp = true; break; }
       } catch { /* not reachable — try the next */ }
     }
@@ -90,7 +99,7 @@ function probeServer() {
 }
 
 async function serverReachable() {
-  if (serverUp === null || Date.now() - lastProbeAt > PROBE_INTERVAL_MS) await probeServer();
+  if (serverUp === null || Date.now() - lastProbeAt > (serverUp ? PROBE_INTERVAL_MS : PROBE_RETRY_MS)) await probeServer();
   return serverUp;
 }
 
@@ -811,17 +820,28 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
           sendResponse(await relay(msg.path, msg.body, { token: authToken }));
           return;
         } catch {
-          // Server died between probe and call. Remember it so the next call
-          // re-probes rather than retrying a host we just watched fail.
-          serverUp = false;
-          lastProbeAt = Date.now();
+          /* The call never got its answer: a dropped connection, or the
+             server died between probe and call. Probe again now, and if it
+             answers, send the call once more, so a blip on the network is a
+             short wait, not a minute of "offline". A check the server may
+             have run is sent again on the next read anyway (holdFailed), so
+             this costs nothing new. Down, the next call re-probes within
+             PROBE_RETRY_MS. */
+          serverUp = null;
+          if (await probeServer()) {
+            try {
+              const { authToken } = await getAuth();
+              sendResponse(await relay(msg.path, msg.body, { token: authToken }));
+              return;
+            } catch { serverUp = false; lastProbeAt = Date.now(); }
+          }
         }
       }
       sendResponse({
         ok: false,
         offline: true,
         kind: "no_engine",
-        message: "Tracely is offline — the server did not answer. Checks will run again when it is back.",
+        message: "Reconnecting to Tracely. Checks resume on their own.",
       });
     } catch (err) {
       sendResponse({ ok: false, kind: err?.kind ?? "server", message: err?.message ?? String(err) });
@@ -848,7 +868,7 @@ chrome.runtime.onConnect?.addListener((port) => {
       const state = { started: false };
       try {
         if (!(await serverReachable())) {
-          post({ type: "end", result: { ok: false, offline: true, kind: "no_engine", started: false, message: "Tracely is offline — the server did not answer. Checks will run again when it is back." } });
+          post({ type: "end", result: { ok: false, offline: true, kind: "no_engine", started: false, message: "Reconnecting to Tracely. Checks resume on their own." } });
           return;
         }
         const { authToken } = await getAuth();

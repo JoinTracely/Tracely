@@ -76,5 +76,5 @@ test("a source row's meta: publisher, then the label in the meta's own grey, the
   assert.equal(html, `Centers for Disease Control &amp; Prevention · <span class="src-cred" title="Published by the government, university or organisation it is about.">Official</span>`);
   assert.equal(X.sourceMetaHtml({ url: "https://historydraft.com/x" }), `<span class="src-cred" title="Tracely does not recognise this publisher. It may still be fine — check who wrote it and whether they cite their own sources.">Check this one</span>`, "no publisher: the label alone");
   assert.ok(!/color|style=/.test(html), "no colour of its own: colour only means a finding");
-  assert.ok(X.unreadSourcesHtml("h", [{ url: "https://en.wikipedia.org/wiki/X", title: "X", publisher: "Wikipedia" }], true).includes(">Encyclopedia</span>"), "the unread list says it too");
+  assert.equal(X.unreadSourcesHtml("h", [{ url: "https://en.wikipedia.org/wiki/X", title: "X", publisher: "Wikipedia" }], true), "", "no unread list since 2026-12-17 (owner: \"people dont need to know that\")");
 });

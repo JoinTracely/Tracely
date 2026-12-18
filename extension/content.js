@@ -253,7 +253,7 @@
      a fifth only the extension asks for: "wrong_source", a citation whose
      source could not be where the claim comes from (owner, 2026-10-15; the
      server's wrong-source check, FEATURES.citeFit). */
-  const VERDICT_LABEL = { false: "Contradicted", questionable: "Needs evidence", incoherent: "Doesn't make sense", needs_citation: "Needs a citation", wrong_source: "Wrong source cited", refuted: "False claim", unverified: "Unverified claim" };
+  const VERDICT_LABEL = { false: "Contradicted", questionable: "Needs evidence", incoherent: "Doesn't make sense", needs_citation: "Needs a citation", wrong_source: "Wrong source cited", refuted: "False claim", unverified: "Not found online" };
   /* A "Needs evidence" sentence that already cites its source is not missing
      one: what could not be confirmed is that the source says it. Owner,
      2026-10-13, on "… scored approximately 65% higher … (Johnson, 2023)":
@@ -264,7 +264,7 @@
   // A looked-up claim nothing backs is named for what it is: a statistic (a
   // number the reader would check), else a claim (LOOKUP_FIRST).
   const verdictLabel = (verdict, text) => (citedClaim(verdict, text) ? "Source not confirmed"
-    : verdict === "unverified" && typeof isStatistic === "function" && isStatistic(text) ? "Unverified statistic" : VERDICT_LABEL[verdict]);
+    : verdict === "unverified" && typeof isStatistic === "function" && isStatistic(text) ? "Statistic not found online" : VERDICT_LABEL[verdict]);
   const AUTO_SOURCE_VERDICTS = ["false", "questionable", "needs_citation"];
   // The mark vocabulary is the desktop app's (PROBLEM_COLOR in
   // src/renderer/src/components/problemCopy.ts, COLORS in server/shared/marks.js;
@@ -842,7 +842,7 @@
     // The allowance is not spent, so saying it is would contradict the meter.
     paused: "Thorough explanations are paused while this account is over its fair-use limit — this explanation is from the standard model.",
     short: "Not enough of this month's Thorough allowance was left for this one — this explanation is from the standard model.",
-    failed: "Couldn't get a deeper explanation — try again.",
+    failed: "No deeper explanation right now. Try again in a moment.",
   };
   const DEEP_VERDICT_LABEL = { ...VERDICT_LABEL, accurate: "Looks accurate", no_claim: "No claim to check" };
   // sentence hash → { state: "loading" | "done" | "locked" | "error", ... }
@@ -3342,7 +3342,26 @@
   const BILLED_FAILURE_KINDS = new Set(["refusal", "truncated", "server", "timeout", "bad_request"]);
   function holdFailed(held, sent, err, now) {
     if (!BILLED_FAILURE_KINDS.has(err?.kind)) return;
+    // Too much for one answer: the next check sends half as many at once (nextCheckSize), so only the smallest batch waits.
+    if ((err.kind === "timeout" || err.kind === "truncated") && (sent?.length ?? 0) > CHECK_SIZE.min) return;
     for (const s of sent ?? []) held.set(s.hash, now + OMITTED_HOLD_MS);
+  }
+  /* How many sentences one check sends. Owner, 2026-12-17: "many times it
+     says that text too large, cant scan". That was a check of up to 40
+     sentences the model didn't finish in time ("The model took too long to
+     answer — try a smaller portion of text.") or cut short ("…was
+     truncated…"): on a busy day the server runs a whole batch as one call
+     (factcheck.js runFactCheck), and 40 sentences can overrun it. In
+     production, 7 of about 400 checks in three days timed out, all of them
+     large batches. Now a batch that timed out or was cut short is sent again
+     at once at half the size, down to one of the server's shards (8), and
+     the size grows back by half after each check that answered. A writer
+     sees "Still checking", never the server's words (failureStatus). */
+  const CHECK_SIZE = { start: 40, min: 8 }; // start: MAX_SENTENCES_PER_CHECK, which the check still caps it to
+  function nextCheckSize(size, err) {
+    const n = Number.isFinite(size) && size > 0 ? size : CHECK_SIZE.start;
+    if (err === undefined) return Math.min(CHECK_SIZE.start, Math.max(n + 1, Math.ceil(n * 1.5)));
+    return err?.kind === "timeout" || err?.kind === "truncated" ? Math.max(CHECK_SIZE.min, Math.floor(n / 2)) : n;
   }
 
   /* A line or sentence that has nothing to do with the rest of the document.
@@ -3899,12 +3918,32 @@
     const { partial, ...rest } = src;
     return { loading: false, list: [{ ...rest, stance: "supports", quote: partial.quote, snippet: `“${partial.quote}”` }], unbacked: 0, unread: [], partial: null, copiedUrl: null };
   }
-  const UNBACKED_NOTE = (n) => `The search found ${n} source${n === 1 ? "" : "s"} on this topic, but none says what this sentence says. Reword it to match what you can cite, or search again.`;
+  /* Not found online. Owner, 2026-12-17, on "Nothing backs this as written /
+     The search found 1 source on this topic, but none says what this
+     sentence says … ▸ Couldn't read these — check them yourself (2)":
+     "people think they are errors … get rid of the couldnt read these,
+     people dont need to know that … say not found on internet, fix claim or
+     delete claim. Make it seem like tracely is right, not that tracely
+     failed searching." Every card whose search came back with nothing that
+     backs its sentence (notFoundHere) says it in these words, with Fix claim
+     and Delete claim, and never how many pages it found or couldn't open. */
+  const NOT_FOUND_COPY = {
+    head: "Not found online",
+    statHead: "Statistic not found online",
+    studyHead: "Study not found online",
+    body: "No source online says this. Fix the claim or delete it.",
+    study: "No study like this is online, so a reader can't check it. Fix the claim or delete it.",
+    field: "No source online says this. Fix the claim, or delete it from your text.",
+    fix: "Fix claim",
+    del: "Delete claim",
+  };
+  // Its search ran and came back with nothing that backs the sentence (a detail to trim is a way out of its own).
+  const notFoundHere = (st) => Boolean(st && !st.loading && !st.list?.length && !st.partial);
+  const UNBACKED_NOTE = () => NOT_FOUND_COPY.body;
   const RECEIPT_COPY = {
     says: "The source says:",
     from: { abstract: "from the abstract", page: "from the page" },
-    unread: "Couldn't read these — check them yourself",
-    unreadOnly: (n) => `The search found ${n} source${n === 1 ? "" : "s"}, but Tracely couldn't open ${n === 1 ? "it" : "them"} to check what ${n === 1 ? "it says" : "they say"}. Read ${n === 1 ? "it" : "them"} yourself before citing, or search again.`,
+    unreadOnly: () => NOT_FOUND_COPY.body,
     open: "Open ↗",
   };
   /* "Needs evidence" (questionable) is searched before the writer is asked
@@ -3922,11 +3961,9 @@
     see: (n) => `See the source${n === 1 ? "" : "s"}`,
     next: "Look for evidence to back it up, or narrow the claim.",
     // A sentence that cites its own source (citedClaim): check that source, don't find another.
-    cited: "You cited a source, but Tracely couldn't confirm it says this. Check the work you cited.",
-    // What a search that found nothing to cite says, and what to do next.
-    none: (st) => `${st?.unbacked ? `Tracely found ${st.unbacked} source${st.unbacked === 1 ? "" : "s"} on this topic, but none backs this sentence.`
-      : st?.unread?.length ? `Tracely found ${st.unread.length} source${st.unread.length === 1 ? "" : "s"} but couldn't open ${st.unread.length === 1 ? "it" : "them"} to check.`
-        : "Tracely couldn't find a source that backs this."} ${EVIDENCE_COPY.next}`,
+    cited: "Check that the work you cited says this.",
+    // What a search that found nothing to cite says (NOT_FOUND_COPY): never what it couldn't open.
+    none: () => NOT_FOUND_COPY.body,
   };
   /* Which of a check's new findings Tracely searches by itself. `optIn`: the
      verdicts the Auto-src switch adds ([] when off); `skip(f)`: already
@@ -3944,8 +3981,7 @@
     return picks;
   }
   // The note under a card whose search found nothing to cite.
-  const unbackedNote = (st, verdict) => (isEvidenceFirst(verdict) ? EVIDENCE_COPY.none(st)
-    : st?.unbacked ? UNBACKED_NOTE(st.unbacked) : RECEIPT_COPY.unreadOnly(st?.unread?.length ?? 0));
+  const unbackedNote = () => NOT_FOUND_COPY.body;
 
   /* ── look it up before flagging it ─────────────────────────────────────
      Owner, 2026-10-23: "instead of saying that stuff like this arent
@@ -3982,10 +4018,11 @@
   // A number a reader would check: citationWorthy's quantity rule.
   function isStatistic(text) { return WORTHY_QUANTITY.test(WORTHY_NOT_A_QUANTITY.reduce((s, re) => s.replace(re, " "), String(text ?? ""))); }
   const LOOKUP_COPY = {
-    unverified: "Tracely searched for this and nothing backs it. It may be made up, so we recommend deleting it, or replacing it with a claim you can source.",
-    unverifiedStudy: "Tracely searched for this and nothing backs it. It may be made up, so we recommend deleting it, or replacing it with evidence Tracely finds on the same point.",
+    // Not found online (NOT_FOUND_COPY, owner 2026-12-17): what it is, and the two ways out.
+    unverified: NOT_FOUND_COPY.body,
+    unverifiedStudy: NOT_FOUND_COPY.study,
     // A text field can't be edited from the card: the writer deletes it.
-    unverifiedField: "Tracely searched for this and nothing backs it. It may be made up, so we recommend deleting it from your text, or replacing it with a claim you can source.",
+    unverifiedField: NOT_FOUND_COPY.field,
     refuted: (src) => {
       const q = String(src?.quote ?? "").replace(/\s+/g, " ").trim();
       const who = String(src?.publisher ?? "").trim();
@@ -4101,22 +4138,28 @@
      The owner chose the quote over a reworded sentence (2026-10-15): no
      model writes it, so every word in it is the source's or names it. */
   const UNFOUND_COPY = {
-    head: "Tracely couldn't find this study",
-    body: "Tracely searched and found nothing like it, so a reader can't check it. Delete the sentence.",
-    bodyPaid: "Tracely searched and found nothing like it, so a reader can't check it. Delete the sentence, or replace it with evidence Tracely finds on the same point.",
-    delete: "Delete the sentence",
+    // Not found online (NOT_FOUND_COPY, owner 2026-12-17): Tracely says what it is, never that it couldn't find it.
+    head: NOT_FOUND_COPY.studyHead,
+    body: NOT_FOUND_COPY.study,
+    bodyPaid: NOT_FOUND_COPY.study,
+    delete: NOT_FOUND_COPY.del,
     deleting: "Deleting…",
-    replace: "Replace with evidence",
+    replace: NOT_FOUND_COPY.fix,
     finding: "Finding evidence on this point…",
     label: "Replace with",
     apply: "Replace in doc",
     applyField: "Replace in field",
     copy: "Copy replacement",
-    none: "Tracely couldn't find evidence on this point either. Delete the sentence.",
-    locked: "Student and Pro can replace it with evidence Tracely finds on the same point.",
+    none: "No source online backs a fix for this. Delete the claim.",
+    locked: "Student and Pro fix it with what a source says on the same point.",
     done: "Deleted it from the doc",
   };
   const unfindableStudy = (s) => { const t = String(s ?? ""); return STUDY_REPORTS.test(t) && !sourceNamedIn(t) && !hasCitationMark(t); };
+  // A not-found card's title: the lookup's own label, a study's, a statistic's, or "Not found online".
+  const notFoundHead = (f, text) => (f?.verdict === "unverified" ? verdictLabel(f.verdict, text)
+    : unfindableStudy(text) ? UNFOUND_COPY.head : isStatistic(text) ? NOT_FOUND_COPY.statHead : NOT_FOUND_COPY.head);
+  // …and what it says under the title.
+  const notFoundBody = (text) => (unfindableStudy(text) ? NOT_FOUND_COPY.study : NOT_FOUND_COPY.body);
   // Its search ran and came back with nothing that backs the sentence, nothing to trim, nothing it couldn't open.
   const searchedEmpty = (st) => Boolean(st && !st.loading && !st.list?.length && !st.partial && !st.unread?.length);
   const unfoundStudy = (sentence, st) => searchedEmpty(st) && unfindableStudy(sentence);
@@ -4167,11 +4210,13 @@
   /* Under a card: the head, what to do, the replacement (or the search for it), then the mode's buttons.
      An unverified claim (LOOKUP_FIRST) has said all that in its card's title and explanation
      (`bare`), and only a study can be replaced with evidence (`study`). */
-  function unfoundHtml(rep, actionsHtml, locked, { bare = false, study = true } = {}) {
-    const body = locked ? UNFOUND_COPY.body : UNFOUND_COPY.bodyPaid;
-    const head = bare ? "" : `<div class="trim-head">${esc(UNFOUND_COPY.head)}</div><div class="src-snip">${esc(body)}</div>`;
-    return `<div class="unfound">${head}${repBlockHtml(rep, UNFOUND_COPY)}<div class="row">${actionsHtml}</div>`
-      + `${locked && study ? `<div class="ev-locked"><span>${esc(UNFOUND_COPY.locked)}</span><button class="act" data-rec-plans="1">${esc(RECOMMEND_COPY.seePlans)}</button></div>` : ""}</div>`;
+  /* Since 2.21.97 it is every "Not found online" block (NOT_FOUND_COPY), in the block's own `head` and `body`.
+     Free's Fix claim is the shining upgrade button (betterBtnHtml), whose card goes under the row (`hash`),
+     so there is no locked line. */
+  function unfoundHtml(rep, actionsHtml, locked, { bare = false, head = UNFOUND_COPY.head, body = UNFOUND_COPY.body, hash = "" } = {}) {
+    const top = bare ? "" : `<div class="trim-head">${esc(head)}</div><div class="src-snip">${esc(body)}</div>`;
+    const upsell = hash && typeof betterUpsellHtml === "function" ? betterUpsellHtml(hash) : "";
+    return `<div class="unfound">${top}${repBlockHtml(rep, UNFOUND_COPY)}${actionsHtml ? `<div class="row">${actionsHtml}</div>` : ""}${upsell}</div>`;
   }
   // The replacement found, or the search for it, in a copy's own words (UNFOUND_COPY, BETTER_COPY).
   function repBlockHtml(rep, copy) {
@@ -4202,7 +4247,7 @@
     replace: "Better claim", // was "Replace with better claim": a half-width button in both grids (2.21.95)
     finding: "Finding a better claim…",
     label: "Replace with",
-    none: "Tracely couldn't find a source to build a better claim from. Delete the claim, or rewrite it to match what sources say.",
+    none: "No source online makes a better claim here. Delete the claim, or reword it to match what sources say.",
     upHead: "Upgrade your plan",
     upBody: "Student and Pro replace a wrong claim with what a source says, quoted and cited.",
     up: { pro: "Get Pro", student: "Get Student" },
@@ -4222,12 +4267,28 @@
      to make one: an incoherent sentence's premise, backed; else the check's
      own fix, backed; else the sentence as written, and a source that says
      otherwise. */
-  function betterClaimQuery(text, f) {
+  function betterClaimQuery(text, f, notFound = false) {
     const premise = f?.verdict === "incoherent" ? premiseOf(text) : null;
     if (premise) return { claim: premise, want: "supports" };
     const fix = String(f?.revision ?? "").trim();
     if (fix && plainWords(fix) !== plainWords(text)) return { claim: fix, want: "supports" };
-    return { claim: String(text ?? "").trim(), want: "refutes" };
+    const said = String(text ?? "").trim();
+    /* Not found online (Fix claim, 2.21.97): a source that backs its point,
+       without the study or the figures no source states (studyFinding,
+       withoutFigures). `same`: that is the sentence as written, which its
+       own search already asked about. */
+    if (notFound || f?.verdict === "unverified") {
+      const point = studyFinding(said) ?? withoutFigures(said);
+      return { claim: point || said, want: "supports", same: !point };
+    }
+    return { claim: said, want: "refutes" };
+  }
+  // "More than 70 percent of high school students fall short …" gives "High school students fall short …".
+  function withoutFigures(text) {
+    const s = String(text ?? "").trim().replace(/[\s.!?"”’)]+$/, "");
+    const point = s.replace(FIGURE, "").replace(/\s{2,}/g, " ").trim().replace(/^of\s+(?:the\s+)?/i, "");
+    if (point === s || point.split(/\s+/).length < 4) return null;
+    return `${point.charAt(0).toUpperCase()}${point.slice(1)}.`;
   }
   /* The first read source on that side, most citable first, that makes a
      one-sentence quote (pickReplacement). A source that refuted the sentence
@@ -4240,11 +4301,11 @@
   }
   const SPARK_PATH = "M8 1.5l1.5 4.2 4.2 1.5-4.2 1.5L8 12.9 6.5 8.7 2.3 7.2l4.2-1.5z";
   const SPARK_SVG = `<svg viewBox="0 0 16 16" aria-hidden="true"><path d="${SPARK_PATH}" fill="currentColor"/></svg>`;
-  // The button: Student and Pro search; Free's shines and opens the plans.
-  function betterBtnHtml(hash) {
+  // The button: Student and Pro search (`attr` names what it finds); Free's shines and opens the plans.
+  function betterBtnHtml(hash, label = BETTER_COPY.replace, attr = "data-better-find", primary = false) {
     return canRecommend()
-      ? `<button class="act" data-better-find="${esc(hash)}">${esc(BETTER_COPY.replace)}</button>`
-      : `<button class="act shine" data-better-upsell="${esc(hash)}">${SPARK_SVG}${esc(BETTER_COPY.replace)}</button>`;
+      ? `<button class="act${primary ? " primary" : ""}" ${attr}="${esc(hash)}">${esc(label)}</button>`
+      : `<button class="act shine" data-better-upsell="${esc(hash)}">${SPARK_SVG}${esc(label)}</button>`;
   }
   // Free pressed it: hash → whether its card has risen in yet (the panel re-renders often; only a new one animates).
   const betterUpsell = new Map();
@@ -4278,23 +4339,11 @@
     }
     return src?.snippet ? `<div class="src-snip">${esc(src.snippet)}</div>` : "";
   }
-  /* The sources the server could not read, collapsed under one toggle (the
-     panel re-renders every few seconds, so the open state lives in the
-     sources entry, `unreadOpen`). Open only — nobody is told to cite a
-     source nothing read. */
-  function unreadSourcesHtml(hash, unread, open) {
-    const list = Array.isArray(unread) ? unread.filter(Boolean) : [];
-    if (!list.length) return "";
-    const rows = open ? list.map((src) => `
-        <div class="src src-unread-row">
-          <div class="src-body">
-            <span class="src-title">${esc(src.title || src.url)}</span>
-            <div class="src-meta">${sourceMetaHtml(src)}</div>
-            <div class="src-actions"><a class="src-open" href="${esc(src.url)}" target="_blank" rel="noopener noreferrer">${esc(RECEIPT_COPY.open)}</a></div>
-          </div>
-        </div>`).join("") : "";
-    return `<div class="src-unread"><button class="src-unread-toggle" data-unread-toggle="${esc(hash)}" aria-expanded="${open ? "true" : "false"}">${open ? "▾" : "▸"} ${esc(RECEIPT_COPY.unread)} (${list.length})</button>${rows}</div>`;
-  }
+  /* The sources the server could not read were listed under "Couldn't read
+     these — check them yourself" from 2.21.25 to 2.21.96. Owner, 2026-12-17:
+     "get rid of the couldnt read these, people dont need to know that". They
+     are still never offered to cite; they are just not shown. */
+  function unreadSourcesHtml() { return ""; }
 
   /* Sentences a citation LATER in the same paragraph covers: writers state an
      idea across a sentence or two and cite once at the close. The desktop's
@@ -5019,10 +5068,11 @@
   // A lookup that answered nothing usable, in words that never call a source fake.
   function citedFailureNote(err) {
     const kind = err?.kind;
-    if (kind === "forbidden" || kind === "not_found") return "This Tracely server can't look up cited works yet, so this citation wasn't checked — that says nothing about whether the work exists.";
-    if (kind === "rate_limit" || kind === "budget") return `${String(err?.message ?? "Too many lookups just now.")} This citation wasn't checked.`;
-    if (err?.offline || kind === "no_engine") return "Couldn't reach Tracely to look up the cited work, so this citation wasn't checked.";
-    return `The lookup didn't answer${err?.message ? ` (${String(err.message).slice(0, 80)})` : ""}, so this citation wasn't checked.`;
+    // Calm, and never the server's own words (owner, 2026-12-17: "generate better error messages for everything").
+    if (kind === "forbidden" || kind === "not_found") return "Looking up cited works isn't available here yet, so this citation wasn't checked.";
+    if (kind === "rate_limit" || kind === "budget") return "Lots of lookups right now. Try again in a few minutes.";
+    if (err?.offline || kind === "no_engine") return "You're offline, so this citation wasn't checked. Try again when you're back.";
+    return "That lookup is slow right now. Try again in a moment.";
   }
   /* Why "Find a source" found nothing to show, in the card that asked
      (sourceFailures). The server's limit and plan messages are written for
@@ -5178,12 +5228,14 @@
   function searchFailureNote(err) {
     const kind = err?.kind;
     const msg = String(err?.message ?? "").trim();
-    if (offlineError(err)) return "Couldn't reach Tracely, so nothing was searched. Check your connection and try again.";
-    if ((kind === "rate_limit" || kind === "budget" || kind === "plan_limit") && msg) return msg;
-    if (kind === "no_key" || kind === "server" || (typeof err?.status === "number" && err.status >= 500)) {
-      return "Tracely's source search isn't working on our side right now, so nothing was searched. It isn't your writing. Try again later.";
-    }
-    return `The search didn't answer${msg ? ` (${msg.slice(0, 80)})` : ""}. Try again.`;
+    /* Calm, short, and never the server's or Chrome's own words, but for the
+       plan's limit, which says when searches come back (owner, 2026-12-17:
+       "generate better error messages for everything"). */
+    if (offlineError(err) || kind === "no_engine") return "You're offline. Search again when you're back.";
+    if (kind === "plan_limit" && msg) return msg;
+    if (kind === "budget") return "Searching is paused for today. Fact-checking still works.";
+    if (kind === "rate_limit") return "Lots of searches right now. Try again in a few minutes.";
+    return "Searching is slow right now. Try again in a moment.";
   }
   const CITED_COPY = {
     find: "Find the cited work",
@@ -5196,9 +5248,9 @@
     byAuthorTitle: (name) => `Works by ${name} on this subject`,
     byAuthorIntro: (name, c) => `“${c}” names a person, not a work. These are ${name}'s works on your essay's subject in Crossref and Open Library. If you read one of them, pick it to complete your citation — and check it says your sentence. If you didn't, remove the citation.`,
     offClaim: (terms) => `None of these titles mentions ${terms.length > 1 ? `${terms.slice(0, -1).map((t) => `“${t}”`).join(", ")} or “${terms[terms.length - 1]}”` : `“${terms[0]}”`} — what your sentence claims.`,
-    noAuthorWorks: (name, c) => `No work by ${name} on your essay's subject turned up in Crossref or Open Library, so a reader can't find this source from “${c}”. Name the work — its title and year — or remove the citation and cite a source you can name.`,
+    noAuthorWorks: (name, c) => `No journal article or book by ${name} is on your essay's subject, so a reader can't find this source from “${c}”. Name the work, with its title and year, or cite a source you can name.`,
     addEntry: "Add its entry", adding: "Adding…",
-    notFound: "Not found in Crossref or Open Library. These indexes hold journal articles and books, so no match does not mean the source doesn't exist. Verify it by hand instead.",
+    notFound: "No journal article or book matches this citation. If it's a web page or a report, check it by hand.",
     noEntry: "Nothing in your reference list matches this citation.",
     fallback: "Sources for the sentence instead:",
     yours: "YOUR CITATION",
@@ -6080,6 +6132,22 @@
   function offlineError(err) {
     return Boolean(err?.offline) || err instanceof TypeError || /failed to fetch/i.test(String(err?.message));
   }
+  /* What the panel's status line says when a call fails, in grey (owner,
+     2026-12-17: "get rid of red text errors here … many times it says that
+     text too large, cant scan, draft better error message for that too").
+     Never the server's or Chrome's own words: "The model took too long to
+     answer — try a smaller portion of text." was a check that timed out,
+     which the next check retries by itself (holdFailed). Only the plan's
+     limit is passed on, because it says when checks come back. */
+  function failureStatus(err, what = "check") {
+    const msg = String(err?.message ?? "");
+    if (/extension was reloaded/i.test(msg)) return "Tracely updated. Refresh this page to keep going.";
+    if (/background worker/i.test(msg)) return "Refresh this page to keep going.";
+    if (err?.kind === "no_engine" || offlineError(err)) return "Reconnecting. Checks resume on their own.";
+    if (err?.kind === "plan_limit" && msg) return msg;
+    if (err?.kind === "budget") return what === "check" ? "Paused for now. Checks resume soon." : "Searching is paused for today.";
+    return what === "check" ? "Still checking. Long passages take a moment." : "Searching is slow right now. Try again in a moment.";
+  }
 
   /* The live source search (POST /api/sources/stream, server 2026-10-08+).
      Owner, 2026-10-08: "make the search for articles faster or at least
@@ -6927,7 +6995,7 @@
     .genre-line { font-size: 12px; color: var(--w-muted); padding: 0 2px; flex-shrink: 0; }
     .head .autosrc { flex-shrink: 0; }
     .status { margin-left: auto; font-size: 12px; font-weight: 400; color: var(--w-faint); max-width: 170px; text-align: right; }
-    .status.error { color: var(--danger); }
+    .status.error { color: var(--w-faint); } /* never red: colour only means a finding (owner, 2026-12-17: "get rid of red text errors") */
     .selects { display: flex; gap: 6px; padding: 9px 16px; border-bottom: 1px solid var(--border); align-items: center; }
     .foot-left { display: flex; align-items: center; gap: 10px; }
     .foot-left:empty { display: none; }
@@ -7407,7 +7475,7 @@
      to the sentence. It looks, it changes nothing, so it never asks for a
      sign-in (SIGNED_OUT_OK). `missed` is the card whose sentence could not be
      found on the page just now: its button says so until the next press. */
-  const SHOW_COPY = { show: "Show me where", missed: "Couldn't find it on the page", title: "Scroll the page to this sentence" };
+  const SHOW_COPY = { show: "Show me where", missed: "Scroll a little, then try again", title: "Scroll the page to this sentence" };
   /* Also on "Sources you could cite" (2.21.89; owner, 2026-12-14, from a
      tester: "in the popup theres like 5 cite in docs that appear, but no
      underlines"). Those sentences check out, so nothing in the Doc marks
@@ -7718,6 +7786,7 @@
     let lastCheckEnd = Date.now();
     let lastTextChangeAt = Date.now(); // drives nextReadGap: read fast while the doc is changing
     let lastCheckFailed = false;
+    let checkSize = CHECK_SIZE.start; // sentences a check sends (nextCheckSize)
     let prevHashes = new Set();        // sentence hashes on the previous read (readyToSend's settle rule)
     const heldHashes = new Map();      // ids the server left out — see holdOmitted
     let statusMsg = "starting…";
@@ -7920,7 +7989,7 @@
         if (inheritVerdicts(before)) persistCaches();
         citedLater = coveredByLaterCitation(docText, segments);
         sourceAttr = FEATURES.quoteTips && isArgumentGenre(docGenre) ? attributionBySentence(docText, segments) : new Map();
-        const todo = uncheckedSegments().slice(0, MAX_SENTENCES_PER_CHECK);
+        const todo = uncheckedSegments().slice(0, Math.min(MAX_SENTENCES_PER_CHECK, checkSize));
         noteChurn(readAt); // Copy diagnostics: checked sentences gone again since the last read
         prevHashes = new Set(segments.map((sg) => sg.hash)); // after todo: this read is "previous" from here on
         sent = todo;
@@ -7942,6 +8011,7 @@
           }
           classifyInto(todo, cache); // what each verdict is about: the citation, the reasoning, the fact (classifyFinding)
           holdOmitted(heldHashes, todo, data.findings, Date.now());
+          checkSize = nextCheckSize(checkSize); // it answered: the next batch may be larger again
           persistCaches();
           autoFindSources(data.findings ?? []); // fire-and-forget, capped
         } else if (!lookupKicked && lookupFirstOn()) {
@@ -7958,18 +8028,16 @@
       } catch (err) {
         lastCheckFailed = true;
         holdFailed(heldHashes, sent, err, Date.now());
+        checkSize = nextCheckSize(checkSize, err); // too big for one answer: half as many next time (CHECK_SIZE)
         if (err?.kind === "rate_limited") {
           statusKind = "idle"; // not an error the writer can do anything about
-          statusMsg = `Google is pacing reads of this doc — checking again in ${Math.round(exportBackoff / 1000)}s`;
-        } else if (err?.kind === "no_engine") {
+          statusMsg = `Catching up. Checking again in ${Math.round(exportBackoff / 1000)}s.`;
+        } else if (err?.kind === "no_engine" || offlineError(err)) {
           statusKind = "offline";
-          statusMsg = err.message;
-        } else if (offlineError(err)) {
-          statusKind = "offline";
-          statusMsg = "Can't reach Tracely — checks will resume when the server is back";
+          statusMsg = failureStatus(err);
         } else {
           statusKind = "error";
-          statusMsg = err?.message ?? "check failed";
+          statusMsg = failureStatus(err);
         }
       } finally {
         inflight = false;
@@ -9244,9 +9312,12 @@
       revisionLabel: "SUGGESTED REVISION",
       noEdit: "Paste it over the sentence yourself — this document isn't editable from here.",
       appliedTitle: "Sentence fixed", appliedBody: "Undo, or ⌘Z, puts it back.",
-      couldNot: "Could not apply",
+      // Grey, never red: an edit Docs didn't take is not a finding (owner, 2026-12-17).
+      couldNot: "Not changed yet", editDefault: "Google Docs didn't take the edit, so nothing changed. Try again",
       searching: "Searching for a source", searchHint: "Usually 10–15 seconds", cancel: "Cancel", keepWriting: "Keep writing",
-      noSources: "No sources found", noBacking: "Nothing backs this as written", couldntRead: "Couldn't read the sources", searchFailed: "Search failed", searchAgain: "Search again",
+      // Nothing that backs it is "Not found online" (NOT_FOUND_COPY): Tracely says what it is, never that it failed.
+      noSources: NOT_FOUND_COPY.head, noBacking: NOT_FOUND_COPY.head, couldntRead: NOT_FOUND_COPY.head, searchFailed: "Not searched yet", searchAgain: "Search again",
+      searchSlow: "Searching is slow right now. Try again in a moment.",
       insert: "Cite in doc", inserting: "Citing…", name: "Name it in your sentence", copyCite: "Copy citation", openArticle: "Open article ↗", style: "Style",
       preview: "Preview", hidePreview: "Hide preview",
       copyEntry: "Copy entry",
@@ -9521,31 +9592,11 @@
       return row;
     }
     /* The sources the server could not read (backingSources' `unread`),
-       behind one toggle, closed until asked: Open only, never Cite. */
-    function dmUnread(unread, open, onToggle) {
-      if (!Array.isArray(unread) || !unread.length) return null;
-      const w = el("div", { display: "flex", flexDirection: "column", gap: "4px", flex: "0 0 auto" });
-      const t = dmLink(`${open ? "▾" : "▸"} ${RECEIPT_COPY.unread} (${unread.length})`);
-      Object.assign(t.style, { marginLeft: "0", alignSelf: "flex-start" });
-      t.setAttribute("aria-expanded", open ? "true" : "false");
-      t.setAttribute("data-pop-unread", "");
-      t.addEventListener("click", onToggle);
-      w.appendChild(t);
-      if (open) {
-        for (const src of unread) {
-          const row = el("div", { display: "flex", alignItems: "center", gap: "10px", padding: "4px 8px" });
-          row.appendChild(dmSourceIcon(src));
-          const meta = el("span", { minWidth: "0", flex: "1", display: "flex", flexDirection: "column", gap: "2px", overflow: "hidden" });
-          meta.appendChild(el("span", { fontSize: "13px", fontWeight: "500", color: DM.ink, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }, src.title || src.url));
-          meta.appendChild(el("span", { fontSize: "12px", color: DM.hint, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }, src.publisher || ""));
-          row.appendChild(meta);
-          const go = dmBtn(RECEIPT_COPY.open, false, { title: src.url });
-          go.addEventListener("click", () => window.open(src.url, "_blank", "noopener,noreferrer"));
-          row.appendChild(go);
-          w.appendChild(row);
-        }
-      }
-      return w;
+       behind one toggle, closed until asked: Open only, never Cite. Not shown
+       since 2.21.97 (owner, 2026-12-17: "get rid of the couldnt read these,
+       people dont need to know that"), as unreadSourcesHtml in the panel. */
+    function dmUnread() {
+      return null;
     }
     function dmStyles(current, onSet) {
       const w = el("div", { display: "flex", alignItems: "center", gap: "6px", flex: "0 0 auto" });
@@ -9974,7 +10025,7 @@
       const key = pst.editKey ?? "";
       const st = docEditState.get(key);
       if (st?.state === "failed") {
-        put(dmHead(DM.red, POP_COPY.couldNot), dmBody(`${st.copied ? "Copied instead — " : ""}${st.note || "the editor couldn't make that edit"}.`));
+        put(dmHead(DM.hint, POP_COPY.couldNot), dmBody(`${st.copied ? "Copied instead — " : ""}${st.note || POP_COPY.editDefault}.`));
         const b = dmBtn(POP_COPY.back, true);
         b.addEventListener("click", () => { setEditState(key, null); popSteps.delete(tipId); hideDocsPopover(); });
         put(dmActions(b));
@@ -10036,7 +10087,7 @@
         return;
       }
       if (done?.state === "failed") {
-        put(dmHead(DM.red, POP_COPY.couldNot), dmBody(`${done.copied ? "Copied instead — " : ""}${done.note || "the editor couldn't make that edit"}.`));
+        put(dmHead(DM.hint, POP_COPY.couldNot), dmBody(`${done.copied ? "Copied instead — " : ""}${done.note || POP_COPY.editDefault}.`));
         const b = dmBtn(POP_COPY.back, true);
         b.addEventListener("click", () => { setEditState(doneKey, null); paintPop(); });
         put(dmActions(b));
@@ -10176,7 +10227,7 @@
       }
       if (fixState === "failed") {
         const s = docEditState.get(fixKey);
-        put(dmHead(DM.red, POP_COPY.couldNot), dmBody(`${s?.copied ? "Copied instead — " : ""}${s?.note || "the editor couldn't make that edit"}.`));
+        put(dmHead(DM.hint, POP_COPY.couldNot), dmBody(`${s?.copied ? "Copied instead — " : ""}${s?.note || POP_COPY.editDefault}.`));
         const back = dmBtn(POP_COPY.back, true);
         back.addEventListener("click", () => { setEditState(fixKey, null); setStep(hash, { step: "fix" }); });
         put(dmActions(back));
@@ -10226,9 +10277,11 @@
 
       // A study nothing like it could be found (owner, 2026-10-15): flagged to be deleted, or replaced with evidence.
       // A looked-up claim nothing backs ("unverified", owner 2026-10-23) is the same card, in its own words.
-      if (f.verdict === "unverified" || unfoundStudy(seg.text, sourcesMap.get(hash))) {
-        put(dmHead(color, f.verdict === "unverified" ? verdictLabel(f.verdict, seg.text) : UNFOUND_COPY.head));
-        paintUnfound(hash, put);
+      // Since 2.21.97 so is any sentence whose search found nothing that backs it: "Not found online" (NOT_FOUND_COPY).
+      if (f.verdict === "unverified" || notFoundHere(sourcesMap.get(hash))) {
+        put(dmHead(color, notFoundHead(f, seg.text)));
+        const row = [];
+        const after = paintUnfound(hash, put, row);
         const dis = dmBtn(POP_COPY.dismiss, false);
         dis.addEventListener("click", () => {
           dismissed.add(hash);
@@ -10238,7 +10291,8 @@
           requestDocsMarks();
           render();
         });
-        put(dmActions(dis));
+        row.push(dis);
+        put(dmGrid(row), ...after);
         requestPlace(); return;
       }
       // The problem card — exactly the app's: dot, title; body; [action][Dismiss].
@@ -10391,61 +10445,57 @@
        this is; onBack — where Cancel goes; note — what the lookup before it
        found, said first. A cited source takes the place of the sentence's
        faulty citation when a card found one (replaceFor). */
-    /* A study Tracely can't find (unfoundStudy), in the hover card: what to
-       do, the evidence that can take its place when there is some, and its
-       buttons — Replace in doc or Delete the sentence first, the other
-       beside it; then the caller's way out. Free: one line on what Student
-       and Pro add, and See plans. */
-    function paintUnfound(hash, put) {
+    /* Not found online (NOT_FOUND_COPY; owner, 2026-12-17: "say not found on
+       internet, fix claim or delete claim"), in the hover card: what it is,
+       the fix once found, and its buttons into the caller's grid (`row`) —
+       Fix claim, then Delete claim. Fix claim is the card's own fix when it
+       has one (the fix step), else a search for what a source says on the
+       point (a study's findReplacement, else findBetterClaim), the shining
+       upgrade on Free. It returns what goes under the grid: Free's upgrade
+       card, a detail to remove, and why Docs can't be edited. A study Tracely
+       can't find (owner, 2026-10-15) and a looked-up claim nothing backs
+       (2026-10-23) are this card too. */
+    function paintUnfound(hash, put, row) {
       const rep = replaceMap.get(hash);
-      const paid = canRecommend();
-      /* A looked-up claim nothing backs ("unverified", LOOKUP_FIRST) says so
-         in its own words and recommends deleting it. "Replace with evidence"
-         rebuilds a study's point (studyFinding), so only a study offers it. */
       const f = cache.get(hash);
       const text = segments.find((s) => s.hash === hash)?.text ?? "";
-      const unverified = f?.verdict === "unverified";
-      const study = !unverified || unfindableStudy(text);
-      put(dmBody(unverified ? (study && paid ? LOOKUP_COPY.unverifiedStudy : LOOKUP_COPY.unverified) : paid ? UNFOUND_COPY.bodyPaid : UNFOUND_COPY.body));
+      const study = unfindableStudy(text);
+      put(dmBody(notFoundBody(text)));
       if (rep?.text) put(dmBlock(UNFOUND_COPY.label, dmQuote(rep.text)), dmHint(rep.src.title || rep.src.url));
       else if (rep?.loading) put(dmHint(UNFOUND_COPY.finding));
       else if (rep?.none) put(dmHint(UNFOUND_COPY.none));
       else if (rep?.failed) put(dmHint(rep.failed));
-      const btns = [];
       if (rep?.text && canEditDoc()) {
         const v = editView(`rep:${hash}`, UNFOUND_COPY.apply);
         const b = dmBtn(v.label, true, { disabled: v.disabled });
         b.addEventListener("click", () => { popPinned = true; docReplaceWithEvidence(hash); });
-        btns.push(b);
+        row.push(b);
       } else if (rep?.text) {
         const b = dmBtn(UNFOUND_COPY.copy, true);
         b.addEventListener("click", () => { copyText(rep.text); b.textContent = POP_COPY.copied; });
-        btns.push(b);
+        row.push(b);
+      } else if (f?.revision) {
+        const b = dmBtn(NOT_FOUND_COPY.fix, true);
+        b.addEventListener("click", () => setStep(hash, { step: "fix" }));
+        row.push(b);
+      } else if (!rep?.loading && !rep?.none) {
+        row.push(betterBtn(hash, () => {}, NOT_FOUND_COPY.fix, study ? findReplacement : findBetterClaim, true));
       }
       if (canEditDoc()) {
-        const v = editView(`del:${hash}`, UNFOUND_COPY.delete);
-        const b = dmBtn(v.label, !btns.length, { disabled: v.disabled });
+        const v = editView(`del:${hash}`, NOT_FOUND_COPY.del);
+        const b = dmBtn(v.label, !row.length, { disabled: v.disabled });
         b.addEventListener("click", () => { popPinned = true; docDeleteSentence(hash); });
-        btns.push(b);
+        row.push(b);
       }
-      if (paid && !rep && study) {
-        const b = dmBtn(UNFOUND_COPY.replace, !btns.length);
-        b.addEventListener("click", () => findReplacement(hash));
-        btns.push(b);
-      }
-      if (btns.length) put(dmActions(...btns.slice(0, 2)));
+      const after = [betterUpsell.has(hash) ? dmUpsell(hash) : null];
       // A source backed all of it but one detail: removing that detail is the other way out.
-      if (unverified && sourcesMap.get(hash)?.partial) {
+      if (f?.verdict === "unverified" && sourcesMap.get(hash)?.partial) {
         const trim = dmBtn(TRIM_COPY.remove, false, { wide: true });
         trim.addEventListener("click", () => setStep(hash, { step: "sources", searched: true }));
-        put(trim);
+        after.push(trim);
       }
-      if (!paid && study) {
-        const plans = dmBtn(RECOMMEND_COPY.seePlans, false);
-        plans.addEventListener("click", () => openOrderPage());
-        put(dmHint(UNFOUND_COPY.locked), dmActions(plans));
-      }
-      if (!canEditDoc()) put(dmHint(editBlockReason()));
+      if (!canEditDoc()) after.push(dmHint(editBlockReason()));
+      return after;
     }
     /* A wrong claim's way out in the hover card (BETTER_COPY): the better
        claim once found, above the card's buttons; its own buttons go into
@@ -10479,10 +10529,11 @@
       row.push(...btns);
       return betterUpsell.has(hash) ? dmUpsell(hash) : null;
     }
-    function betterBtn(hash, onPress = () => {}, label = BETTER_COPY.replace) {
+    // Student and Pro search for it (`find`: findBetterClaim, or a study's findReplacement); Free's shines and opens the plans.
+    function betterBtn(hash, onPress = () => {}, label = BETTER_COPY.replace, find = findBetterClaim, primary = false) {
       if (canRecommend()) {
-        const b = dmBtn(label, false);
-        b.addEventListener("click", () => { onPress(); findBetterClaim(hash); });
+        const b = dmBtn(label, primary);
+        b.addEventListener("click", () => { onPress(); find(hash); });
         return b;
       }
       const b = dmShine(label);
@@ -10538,7 +10589,7 @@
       const failedKey = [...docEditState.keys()].find((k) => k.startsWith(`cite:${hash}:`) && docEditState.get(k)?.state === "failed");
       if (failedKey) {
         const fs = docEditState.get(failedKey);
-        put(dmHead(DM.red, POP_COPY.couldNot), dmBody(`${fs?.copied ? "Copied instead — " : ""}${fs?.note || "the editor couldn't make that edit"}.`));
+        put(dmHead(DM.hint, POP_COPY.couldNot), dmBody(`${fs?.copied ? "Copied instead — " : ""}${fs?.note || POP_COPY.editDefault}.`));
         const back = dmBtn(POP_COPY.back, true);
         back.addEventListener("click", () => { setEditState(failedKey, null); paintPop(); });
         put(dmActions(back));
@@ -10569,7 +10620,7 @@
           return;
         }
         if (failed || (!s && !sourcesInflight && st.searched)) {
-          put(dmHead(DM.red, POP_COPY.searchFailed), dmBody(failed?.note || "The search did not answer — try again."), noteEl());
+          put(dmHead(DM.hint, POP_COPY.searchFailed), dmBody(failed?.note || POP_COPY.searchSlow), noteEl());
           const again = dmBtn(POP_COPY.searchAgain, true);
           again.addEventListener("click", () => { const p = fetchSources(hash); setStep(stepKey, { searched: true }); p.catch(() => {}); });
           const cancel = dmBtn(POP_COPY.cancel, false);
@@ -10612,32 +10663,19 @@
         put(dmActions(rm, keep));
         return;
       }
-      if (f?.verdict === "unverified" || unfoundStudy(seg.text, s)) {
-        put(dmHead(MARK_COLORS[f?.verdict === "unverified" ? "unverified" : "questionable"], f?.verdict === "unverified" ? verdictLabel(f.verdict, seg.text) : UNFOUND_COPY.head), noteEl());
-        paintUnfound(hash, put);
+      /* Not found online (NOT_FOUND_COPY): a looked-up claim nothing backs,
+         or a search that came back with nothing that backs the sentence.
+         Owner, 2026-12-17: "say not found on internet, fix claim or delete
+         claim. Make it seem like tracely is right, not that tracely failed
+         searching." No "Search again", no count of pages, no unread list. */
+      if (f?.verdict === "unverified" || list.length === 0) {
+        put(dmHead(MARK_COLORS[f?.verdict] ?? MARK_COLORS.questionable, notFoundHead(f, seg.text)), noteEl());
+        const row = [];
+        const after = paintUnfound(hash, put, row);
         const out = dmBtn(POP_COPY.back, false);
         out.addEventListener("click", back);
-        put(dmActions(out));
-        return;
-      }
-      if (list.length === 0) {
-        if (isEvidenceFirst(f?.verdict)) put(dmHead(DM.amber, POP_COPY.noBacking), dmBody(EVIDENCE_COPY.none(s)));
-        else if (s.unbacked) put(dmHead(DM.amber, POP_COPY.noBacking), dmBody(UNBACKED_NOTE(s.unbacked)));
-        else if (unread.length) put(dmHead(DM.amber, POP_COPY.couldntRead), dmBody(RECEIPT_COPY.unreadOnly(unread.length)));
-        else put(dmHead(DM.amber, POP_COPY.noSources), dmBody(`Nothing came back for “${truncateClaim(seg.text)}.” That does not make the claim wrong — it means there is nothing here to cite for it yet.`));
-        put(noteEl());
-        // Opened, the unread list scrolls; the buttons below never move.
-        const unreadBlock = unreadEl();
-        if (unreadBlock) {
-          const box = el("div", { flex: "1 1 auto", minHeight: "0", overflowY: "auto", display: "flex", flexDirection: "column" });
-          box.appendChild(unreadBlock);
-          put(box);
-        }
-        const again = dmBtn(POP_COPY.searchAgain, true);
-        again.addEventListener("click", searchAgain);
-        const dis = dmBtn(POP_COPY.dismiss, false);
-        dis.addEventListener("click", back);
-        put(dmActions(again, dis));
+        row.push(out);
+        put(dmGrid(row), ...after);
         return;
       }
       // Results.
@@ -10740,7 +10778,7 @@
       }
       if (state === "failed") {
         const s = docEditState.get(key);
-        put(dmHead(DM.red, POP_COPY.couldNot), dmBody(`${s?.copied ? "Copied instead — " : ""}${s?.note || "the editor couldn't make that edit"}.`));
+        put(dmHead(DM.hint, POP_COPY.couldNot), dmBody(`${s?.copied ? "Copied instead — " : ""}${s?.note || POP_COPY.editDefault}.`));
         const back = dmBtn(POP_COPY.back, true);
         back.addEventListener("click", () => { setEditState(key, null); paintPop(); });
         put(dmActions(back));
@@ -11213,7 +11251,7 @@
         searchesOut = err?.kind === "plan_limit";
         if (!batch) sourceFailures.set(hash, { note: searchFailureNote(err), auto, kind: err?.kind });
         if (!auto && !searchesOut) statusKind = "error";
-        if (!batch && !auto && !searchesOut) statusMsg = err?.message ?? "source search failed";
+        if (!batch && !auto && !searchesOut) statusMsg = failureStatus(err, "search");
       } finally {
         if (mine) sourcesInflight = Math.max(0, sourcesInflight - 1);
         render();
@@ -11287,7 +11325,7 @@
       if (!live?.found?.length) return `Looking for a source that backs “${truncateClaim(seg.text)}.”`;
       return "Reading what each one actually says. Only a source whose own words back your sentence is offered.";
     }
-    const LIVE_STATUS = { found: "", reading: "Reading…", abstract: "✓ Read the abstract", page: "✓ Read the page", unread: "Couldn't read", dead: "Link is dead" };
+    const LIVE_STATUS = { found: "", reading: "Reading…", abstract: "✓ Read the abstract", page: "✓ Read the page", unread: "Skipped", dead: "Skipped" }; // what it couldn't open is not the writer's concern (owner, 2026-12-17)
     const liveState = (live, url) => (live.kept && !live.kept.has(url) ? "dead" : live.read[url] ?? (live.kept ? "reading" : "found"));
     const hostName = (url) => { try { return new URL(url).hostname.replace(/^www\./, ""); } catch { return ""; } };
     function dmLive(live) {
@@ -11442,7 +11480,7 @@
         }
       } catch (e) {
         statusKind = "error";
-        statusMsg = e?.message ?? "couldn't cite that URL";
+        statusMsg = e?.kind === "no_engine" || offlineError(e) ? failureStatus(e, "search") : "That link didn't open. Check it, or paste another.";
       }
       render();
     }
@@ -11521,7 +11559,7 @@
     }
     async function findCitedWork(key) {
       const target = citedTargetFor(key);
-      if (!target) { statusKind = "idle"; statusMsg = "Couldn't look it up (that citation changed since it was checked)"; render(); return false; }
+      if (!target) { statusKind = "idle"; statusMsg = "That citation changed since it was checked"; render(); return false; }
       const cur = citedMap.get(key);
       if (cur?.loading) return true;
       if (cur?.resolved) { setStep(key, { step: "cited" }); render(); return true; } // answered this session
@@ -11540,7 +11578,7 @@
     function findClaimSource(tipId) {
       const tip = tipById(tipId);
       const i = tip ? claimSentenceIndex(tip.kind, tip.quote, segments) : -1;
-      if (i < 0) { statusKind = "idle"; statusMsg = "Couldn't search (that sentence changed since it was checked)"; render(); return; }
+      if (i < 0) { statusKind = "idle"; statusMsg = "That sentence changed since it was checked"; render(); return; }
       const claim = segments[i];
       // An excuse is about the citation in its claim: a source cited from here replaces it.
       const c = tip.kind === "excuse" ? lookupableCitation(claim.text) : null;
@@ -12011,7 +12049,7 @@
         statusKind = "error";
         statusMsg = u.newest
           ? "An edit landed late — ⌘Z / Ctrl+Z in the doc undoes it"
-          : "An edit landed late and couldn't be taken back — check the doc";
+          : "An edit landed late. Check the doc and undo it there if you need to";
         render();
       });
     }
@@ -12127,17 +12165,17 @@
         case "ambiguous": return "that sentence appears more than once";
         case "view-only":
         case "not-applied": return "this doc isn't editable right now";
-        case "mismatch": return "the edit didn't land as expected, so it was taken back";
-        case "timeout": return "the editor didn't answer";
-        case "bridge": return String(r.detail || "the Docs bridge refused the edit").slice(0, 120);
+        // Calm, and what to do next (owner, 2026-12-17). The reason code goes to Copy diagnostics (noteDiag), not here.
+        case "mismatch": return "Docs placed it differently, so Tracely took it back. Try again";
+        case "timeout": return "Google Docs was busy. Try again in a moment";
+        case "bridge": return String(r.detail || "Google Docs didn't take the edit, so nothing changed. Try again").slice(0, 120); // the local dev bridge only
         case "no-api": return "Docs isn't sharing this document's text with Tracely, so it can't add to it here";
-        case "no-editor": return "Docs' editor isn't ready — try again in a moment";
+        case "no-editor": return "Google Docs is still loading. Try again in a moment";
         case "selection-failed":
         case "selection-mismatch":
-        case "selection-unverifiable": return "Tracely couldn't select that sentence safely, so nothing was changed";
+        case "selection-unverifiable": return "Docs moved while Tracely was selecting, so nothing changed. Try again";
         case "edits-disabled": return "editing is switched off on this page";
-        // The reason code, so the next report names the cause instead of this sentence.
-        default: return `the editor couldn't make that edit (${r?.reason || "unknown"})`;
+        default: return "Google Docs didn't take the edit, so nothing changed. Try again";
       }
     }
 
@@ -12179,7 +12217,7 @@
         case "applying": return { label: "Applying…", disabled: true, note: "" };
         case "undoing": return { label: "Undoing…", disabled: true, note: "" };
         case "applied": return { label: "Applied ✓", disabled: true, undo: lastDocEdit?.key === key, note: s.note || "" };
-        case "failed": return { label: s.copied ? "Couldn't apply — copied instead" : "Couldn't apply", disabled: docBusy, note: s.note || "" };
+        case "failed": return { label: s.copied ? "Copied instead" : "Try again", disabled: docBusy, note: s.note || "" }; // calm: what to do, not what failed (owner, 2026-12-17)
         default: return { label: idle, disabled: docBusy, note: "" };
       }
     }
@@ -12252,7 +12290,7 @@
           docBusy = false;
           setEditState(key, null);
           // null: the preview couldn't be shown (showTypePreview's catch), which the writer must hear.
-          if (accepted === null && typeof pressRefused === "function") return pressRefused(key, "apply it", "Tracely couldn't show you the change first, so nothing was changed");
+          if (accepted === null && typeof pressRefused === "function") return pressRefused(key, "apply it", "the preview didn't open, so nothing was changed. Try again");
           return false;
         }
       }
@@ -12279,7 +12317,7 @@
         if (docEditState.get(key)?.state !== "failed") return;
         const note = job.notes?.[reason.reason] ?? editReasonText(reason);
         statusKind = "idle";
-        statusMsg = `${shown.copied ? "Couldn't apply — copied instead" : "Couldn't apply"} (${note})`;
+        statusMsg = `${shown.copied ? "Copied instead — " : ""}${note}`;
         setEditState(key, { state: "failed", copied: shown.copied, note });
         setTimeout(() => { if (docEditState.get(key)?.state === "failed" && !docBusy) setEditState(key, null); }, 4000);
       };
@@ -12351,7 +12389,7 @@
         ? `Part of it landed and couldn't be undone automatically — ${fail.stuck}`
         : job.notes?.[fail.reason] ?? editReasonText(fail);
       statusKind = fail.stuck ? "error" : "idle";
-      statusMsg = `${copied ? "Couldn't apply — copied instead" : "Couldn't apply"} (${note})`;
+      statusMsg = `${copied ? "Copied instead — " : ""}${note}`;
       setEditState(key, { state: "failed", copied, note });
       shown = { copied };
       if (lateBack) settleTakenBack();
@@ -12394,7 +12432,7 @@
         undone(r);
       } else {
         statusKind = "error";
-        statusMsg = `Couldn't undo automatically — ${undoAdvice(r)}`;
+        statusMsg = `To undo it, ${undoAdvice(r)}`;
         setEditState(e.key, { state: "applied", note: statusMsg, at: Date.now(), base: docText });
       }
       lastCheckEnd = lastTextChangeAt = Date.now(); // the text just changed: read again in READ_INTERVAL_MS (the export lags slightly)
@@ -12502,6 +12540,8 @@
     // (owner, 2026-12-16: "when we click delete this copy, nothing happens"). Review all's
     // planning (editGate.collect) only records, so it says nothing there.
     const BUSY_NOTE = "another edit is still going in, so try again in a moment";
+    // A refusal's note as the status line's sentence: its first letter capitalised.
+    const calmLine = (note) => { const t = String(note ?? "").trim(); return t ? t[0].toUpperCase() + t.slice(1) : "Nothing was changed. Try again in a moment"; };
     function pressRefused(key, verb, note) {
       if (editGate.collect) return false;
       // A second press on a button whose own change is going in: its button already says so.
@@ -12510,7 +12550,7 @@
       setEditState(key, { state: "failed", note });
       setTimeout(() => { if (docEditState.get(key)?.state === "failed" && !docBusy) setEditState(key, null); }, 4000);
       statusKind = "idle";
-      statusMsg = `Couldn't ${verb} (${note})`;
+      statusMsg = calmLine(note); // what happened, never "Couldn't …" (owner, 2026-12-17)
       render();
       return false;
     }
@@ -12535,7 +12575,7 @@
     async function docDeleteSentence(hash) {
       const seg = segments.find((s) => s.hash === hash);
       const plan = seg ? deleteEditFor(docText, seg.text) : null;
-      if (!plan || docBusy) return pressRefused(`del:${hash}`, "delete it", docBusy ? BUSY_NOTE : seg ? "Tracely couldn't delete that sentence safely — delete it in the doc yourself" : "that sentence changed since it was checked, so nothing was changed");
+      if (!plan || docBusy) return pressRefused(`del:${hash}`, "delete it", docBusy ? BUSY_NOTE : seg ? "delete that sentence in the doc yourself, so nothing beside it goes too" : "that sentence changed since it was checked, so nothing was changed");
       return runDocEdit(`del:${hash}`, {
         steps: [{ action: "replace", find: plan.find, replacement: plan.replacement, hint: { occurrence: plan.occurrence, occurrences: plan.occurrences } }],
         copy: null,
@@ -12573,7 +12613,7 @@
       if (!seg || !rep?.text || docBusy) return typeof pressRefused === "function" ? pressRefused(`rep:${hash}`, "replace it", docBusy ? BUSY_NOTE : "that sentence changed since it was checked, so nothing was changed") : false;
       const styled = formatCitation(rep.src, settings.citationStyle || "mla");
       const { steps, retry, hint, pasteEntry, handOver, listName } = await citePlan(seg, styled, rep.src, { swapped: rep.text });
-      if (!steps.length) return typeof pressRefused === "function" ? pressRefused(`rep:${hash}`, "replace it", docBusy ? BUSY_NOTE : "Tracely couldn't find that sentence in the doc to replace, so nothing was changed") : false;
+      if (!steps.length) return typeof pressRefused === "function" ? pressRefused(`rep:${hash}`, "replace it", docBusy ? BUSY_NOTE : "that sentence changed since it was checked, so nothing was changed") : false;
       return runDocEdit(`rep:${hash}`, {
         steps,
         retry,
@@ -12592,20 +12632,21 @@
         },
       });
     }
-    // Under a card (panel): Delete, or the evidence that can take the sentence's place (a study's only).
+    /* Under a not-found card (panel; NOT_FOUND_COPY): Fix claim, then Delete claim. Fix claim applies the
+       card's own fix when it has one, else finds what a source says on the point (a study's findReplacement,
+       else findBetterClaim), and is Free's shining upgrade; once found it is Replace in doc. */
     function unfoundActionsHtml(hash, study = true) {
       const rep = replaceMap.get(hash);
-      const paid = canRecommend() && study;
+      const rev = cache.get(hash)?.revision;
+      const find = rep?.text || rep?.loading || rep?.none ? "" : betterBtnHtml(hash, NOT_FOUND_COPY.fix, study ? "data-unfound-find" : "data-better-find", true);
       if (!canEditDoc()) {
-        // Docs can't be edited from here: the replacement can still be copied; deleting is the writer's.
-        const copy = rep?.text ? `<button class="act primary" data-unfound-copy="${hash}">${esc(UNFOUND_COPY.copy)}</button>` : "";
-        const find = paid && !rep ? `<button class="act" data-unfound-find="${hash}">${esc(UNFOUND_COPY.replace)}</button>` : "";
-        return copy + find;
+        // Docs can't be edited from here: the fix can still be copied; deleting is the writer's.
+        if (rep?.text) return `<button class="act primary" data-unfound-copy="${hash}">${esc(UNFOUND_COPY.copy)}</button>`;
+        return rev ? `<button class="act primary" data-copy-fix="${hash}">${copiedFixHash === hash ? "Copied ✓" : "Copy fix"}</button>` : find;
       }
-      const del = editBtnHtml(`del:${hash}`, UNFOUND_COPY.delete, `data-unfound-del="${hash}"`);
-      if (rep?.text) return editBtnHtml(`rep:${hash}`, UNFOUND_COPY.apply, `data-unfound-apply="${hash}"`) + `<button class="act" data-unfound-del="${hash}"${docBusy ? " disabled" : ""}>${esc(UNFOUND_COPY.delete)}</button>`;
-      const find = paid && !rep ? `<button class="act" data-unfound-find="${hash}">${esc(UNFOUND_COPY.replace)}</button>` : "";
-      return del + find;
+      if (rep?.text) return editBtnHtml(`rep:${hash}`, UNFOUND_COPY.apply, `data-unfound-apply="${hash}"`) + `<button class="act" data-unfound-del="${hash}"${docBusy ? " disabled" : ""}>${esc(NOT_FOUND_COPY.del)}</button>`;
+      const fix = rev ? editBtnHtml(`fix:${hash}`, NOT_FOUND_COPY.fix, `data-doc-fix="${hash}"`) : find;
+      return fix + editBtnHtml(`del:${hash}`, NOT_FOUND_COPY.del, `data-unfound-del="${hash}"`, !fix);
     }
     /* A wrong claim's better claim (BETTER_COPY), Student and Pro: what a
        refuting source the sentence already has says, with no search; else
@@ -12614,13 +12655,15 @@
     async function findBetterClaim(hash) {
       const seg = segments.find((s) => s.hash === hash);
       const f = cache.get(hash);
-      if (!seg || !claimIsWrong(f?.verdict) || !canRecommend() || replaceMap.get(hash)?.loading) return false;
-      const style = settings.citationStyle || "mla";
       const st = sourcesMap.get(hash);
-      const q = betterClaimQuery(seg.text, f);
+      // Since 2.21.97 a claim not found online is fixed the same way (Fix claim, NOT_FOUND_COPY).
+      const notFound = f?.verdict === "unverified" || notFoundHere(st);
+      if (!seg || !(claimIsWrong(f?.verdict) || notFound) || !canRecommend() || replaceMap.get(hash)?.loading) return false;
+      const style = settings.citationStyle || "mla";
+      const q = betterClaimQuery(seg.text, f, notFound);
       const have = betterPick(st?.list, "refutes", style);
       // The sentence's own search already asked about it as written: asking again would pay for the same answer.
-      if (have || (q.want === "refutes" && st && !st.loading)) {
+      if (have || ((q.want === "refutes" || q.same) && st && !st.loading)) {
         replaceMap.set(hash, have ?? { none: true });
         render();
         renderPopSources(hash);
@@ -12707,7 +12750,7 @@
             setTimeout(() => { if (docEditState.get(k)?.state === "failed" && !docBusy) setEditState(k, null); }, 4000);
           }
           statusKind = "idle";
-          statusMsg = `Couldn't cite (${note})`;
+          statusMsg = typeof calmLine === "function" ? calmLine(note) : note;
           render();
         }
         return false;
@@ -13537,9 +13580,31 @@
       const box = node.getBoundingClientRect();
       if (!(size > 0) || !raw.trim() || !(box.width > 0)) return null;
       const m = tpMeasurer();
+      /* The font's size on screen: each run's drawn width over its measured
+         width. In a justified paragraph Docs stretches the spaces of every
+         line but the last, so a stretched run gave a font too big and the
+         preview's words a size the line never had (owner, 2026-12-17:
+         "the justified alignment issue that streches spaces"). There, the
+         narrowest run is the true size, since stretching only ever widens;
+         anywhere else the run's own measure stands, as before. */
+      const ratioOf = (n) => {
+        const t = n.getAttribute("aria-label") || "";
+        const w = n.getBoundingClientRect().width;
+        m.font = n.getAttribute("data-font-css") || css;
+        const nat = t.trim() ? m.measureText(t).width : 0;
+        return nat > 0 && w > 0 ? w / nat : Infinity;
+      };
+      const ratios = [...new Set(whole.pieces.map((p) => p.node))].map(ratioOf).filter(Number.isFinite);
       m.font = css;
       const natural = m.measureText(raw).width;
-      const scale = natural > 0 ? box.width / natural : 1;
+      /* Justified: two or more lines, every line but the last flush with the
+         same right edge, and a run drawn wider than another. The preview's
+         lines are then stretched the same way (drawFlow), so nothing jumps
+         when Docs draws the change. Tracely never sets a paragraph's
+         alignment: it pastes plain text, which takes the paragraph's own. */
+      const flush = lines.length > 1 && lines.slice(0, -1).every((l) => Math.abs(l.right - lines[0].right) <= 2);
+      const justify = flush && ratios.length > 1 && Math.max(...ratios) > Math.min(...ratios) * 1.02;
+      const scale = justify ? Math.min(...ratios) : natural > 0 ? box.width / natural : 1;
       const font = css.replace(/(\d+(?:\.\d+)?)px/, `${(size * scale).toFixed(3)}px`);
       m.font = font;
       const met = m.measureText(raw);
@@ -13573,7 +13638,7 @@
       if (!fits(tight)) return { overflow: true };
       return {
         rest: P.slice(at), pieces: whole.pieces, mask: rest.pieces, end: end.at, font, base: (h - (asc + desc)) / 2 + asc, h, pitch,
-        leftOff: left - lines[0].left, rightOff: right - lines[0].left, gap, tight, spaceW,
+        leftOff: left - lines[0].left, rightOff: right - lines[0].left, gap, tight, spaceW, justify,
       };
     }
     // A text's width with each plain space at `k` of its width (tpParagraph's `tight`); the letters as they are.
@@ -13856,6 +13921,18 @@
       };
       // A tightened paragraph (tpParagraph) is laid out with its spaces that much narrower.
       const measure = (s) => tpTightWidth(tpMeasurer(), s, para?.tight ?? 1, para?.spaceW ?? 0);
+      const spacesIn = (t) => (String(t).match(/ /g) ?? []).length;
+      /* What each space of a re-flowed line gains in a justified paragraph
+         (tpParagraph's `justify`): the room left to the right edge, shared
+         out. Never the paragraph's last line, which Docs leaves as it is, and
+         never more than three spaces' worth, so a line with one long word is
+         not pulled apart. */
+      const lineStretch = (flow, i, g) => {
+        if (!para?.justify || !g || i >= flow.length - 1) return 0;
+        const l = flow[i];
+        const n = spacesIn(l.text.replace(/\s+$/, ""));
+        return n > 0 ? Math.min(3 * (para.spaceW || 4), Math.max(0, (g.right - l.end) / n)) : 0;
+      };
       let drawnSig = null; // what the canvas shows: drawn again only when it would differ
       const drawFlow = (t, c) => {
         if (!cv) { flowNow = null; return; }
@@ -13897,14 +13974,20 @@
         ctx.textBaseline = "alphabetic";
         // Tightened: the canvas closes up the spaces as the layout did (canvas word-spacing); the letters keep their width.
         const tightPx = para.tight < 1 ? -(1 - para.tight) * para.spaceW : 0;
-        if (tightPx) ctx.wordSpacing = `${tightPx.toFixed(3)}px`;
-        for (const l of lines) {
+        lines.forEach((l, li) => {
+          // A justified paragraph's line, but its last, reaches the right edge as Docs will draw it (lineStretch).
+          const extra = lineStretch(flow, li, g);
+          ctx.wordSpacing = `${(tightPx + extra).toFixed(3)}px`;
+          let sp = 0;
           for (const s of l.spans) {
-            if (s.ins) { ctx.fillStyle = TP_INSERT; ctx.fillRect(s.x, l.top, measure(s.text.replace(/\s+$/, "")), para.h); }
+            const x = s.x + extra * sp;
+            const body = s.text.replace(/\s+$/, "");
+            if (s.ins) { ctx.fillStyle = TP_INSERT; ctx.fillRect(x, l.top, measure(body) + extra * spacesIn(body), para.h); }
             ctx.fillStyle = s.ins ? DOC_INK : "#000";
-            ctx.fillText(s.text, s.x, l.top + para.base);
+            ctx.fillText(s.text, x, l.top + para.base);
+            sp += spacesIn(s.text);
           }
-        }
+        });
         ctx.restore();
         // The layout once every letter is in: where the parked cursor must not go, from the start.
         const final = typed.textContent.length === diff.inserted.length ? flow
@@ -13915,10 +13998,14 @@
       // Where the typed words end (the text caret), and the line it is on.
       const typedEnd = () => {
         if (mode === "inline" && flowNow) {
-          const { flow } = flowNow;
+          const { flow, g } = flowNow;
           for (let i = flow.length - 1; i >= 0; i--) {
-            const s = [...flow[i].spans].reverse().find((x) => x.ins);
-            if (s) return { x: s.x + measure(s.text), y: flow[i].top };
+            const k = flow[i].spans.map((x) => x.ins).lastIndexOf(true);
+            if (k < 0) continue;
+            const s = flow[i].spans[k];
+            const extra = lineStretch(flow, i, g);
+            const sp = flow[i].spans.slice(0, k + 1).reduce((n, x) => n + spacesIn(x.text), 0);
+            return { x: s.x + measure(s.text) + extra * sp, y: flow[i].top };
           }
           return { x: flow[0].x, y: flow[0].top };
         }
@@ -14332,7 +14419,7 @@
       nothing: "Nothing left to choose",
       searching: "Finding a source that backs it…", working: "Working it out…", waiting: "Waiting its turn…",
       applying: "Putting it in…", applied: "In your doc", skipped: "Skipped",
-      couldNot: (n, why) => `${n} couldn't be prepared (${why}) — ${n === 1 ? "its card is" : "their cards are"} still there`,
+      couldNot: (n, why) => `${n} ${n === 1 ? "needs" : "need"} a look in the panel (${why})`,
       left: (n) => `${n} more ${n === 1 ? "needs" : "need"} you — open ${n === 1 ? "its card" : "their cards"}`,
       // The bar above the launcher while the panel is closed (fixPingHtml).
       barPreparing: (ready, n) => `Preparing fixes · ${ready} of ${n} ready`,
@@ -14447,7 +14534,7 @@
     }
     function prepareFixes() {
       // Review all pressed while an edit is going in: say so (a run already going needs no word: its bar is up).
-      if (docBusy && !fixBatch?.preparing && !fixBatch?.applying) { statusKind = "idle"; statusMsg = "Couldn't start Review all (another edit is still going in, so try again in a moment)"; render(); return; }
+      if (docBusy && !fixBatch?.preparing && !fixBatch?.applying) { statusKind = "idle"; statusMsg = "Another edit is still going in. Try Review all again in a moment"; render(); return; }
       if (fixBatch?.preparing || fixBatch?.applying || docBusy || !walkOffered()) return;
       const plan = walkInputs();
       const b = { items: plan.items.map((it) => ({ ...it, status: "waiting", why: "", dropped: false })), left: plan.left, preparing: true, stopped: false, applying: false };
@@ -15182,17 +15269,14 @@
               : `<button class="act primary" data-trim-copy="${seg.hash}">${copiedTrimHash === seg.hash ? "Copied ✓" : esc(TRIM_COPY.copy)}</button>`) +
               `<button class="act" data-trim-keep="${seg.hash}">${esc(TRIM_COPY.keep)}</button>`;
             sourcesHtml = `<div class="sources">${partialSourceHtml(seg.text, st.partial, trimActs)}${editNoteHtml(`trim:${seg.hash}`)}${unreadSourcesHtml(seg.hash, st.unread, st.unreadOpen)}</div>`;
-          } else if (cache.get(seg.hash)?.verdict === "unverified" || unfoundStudy(seg.text, st)) {
-            /* A study nothing like it could be found, or a looked-up claim nothing backs: delete it,
-               or (Student, Pro) put evidence in a study's place. */
-            const unverified = cache.get(seg.hash)?.verdict === "unverified";
-            const study = !unverified || unfindableStudy(seg.text);
-            sourcesHtml = `<div class="sources">${unfoundHtml(replaceMap.get(seg.hash), unfoundActionsHtml(seg.hash, study), !canRecommend(), { bare: unverified, study })}${editNoteHtml(`del:${seg.hash}`)}${editNoteHtml(`rep:${seg.hash}`)}</div>`;
-          } else if ((st?.unbacked || st?.unread?.length) && !st.list?.length) {
-            sourcesHtml = `<div class="sources"><div class="loading">${esc(unbackedNote(st, cache.get(seg.hash)?.verdict))}</div>${unreadSourcesHtml(seg.hash, st.unread, st.unreadOpen)}</div>`;
-          } else if (st && !st.list?.length && isEvidenceFirst(cache.get(seg.hash)?.verdict)) {
-            // "Needs evidence" searched and nothing came back: say what to do next.
-            sourcesHtml = `<div class="sources"><div class="loading">${esc(EVIDENCE_COPY.none(st))}</div></div>`;
+          } else if (cache.get(seg.hash)?.verdict === "unverified" || notFoundHere(st)) {
+            /* Not found online (NOT_FOUND_COPY; owner, 2026-12-17): a looked-up claim nothing backs, a study
+               nothing like it, or any search that came back with nothing that backs the sentence.
+               Fix claim or Delete claim (unfoundActionsHtml). */
+            const f = cache.get(seg.hash);
+            const unverified = f?.verdict === "unverified";
+            const study = unfindableStudy(seg.text);
+            sourcesHtml = `<div class="sources">${unfoundHtml(replaceMap.get(seg.hash), unfoundActionsHtml(seg.hash, study), !canRecommend(), { bare: unverified, head: notFoundHead(f, seg.text), body: notFoundBody(seg.text), hash: seg.hash })}${editNoteHtml(`del:${seg.hash}`)}${editNoteHtml(`rep:${seg.hash}`)}</div>`;
           } else if (st?.list?.length) {
             // A wrong sentence's refuting sources: shown, never cited for it (claimIsWrong).
             const f = cache.get(seg.hash);
@@ -15225,7 +15309,7 @@
         const cards = issues.map(({ seg, f }) => {
           const sourcesHtml = sourcesFor(seg);
           // A study nothing like it could be found, or an unverified claim: its block (sourcesFor) is the card's one set of buttons.
-          const unfound = (f.verdict === "unverified" && !sourcesMap.get(seg.hash)?.partial) || unfoundStudy(seg.text, sourcesMap.get(seg.hash));
+          const unfound = (f.verdict === "unverified" && !sourcesMap.get(seg.hash)?.partial) || notFoundHere(sourcesMap.get(seg.hash));
           const copied = copiedFixHash === seg.hash;
           const lead = !f.revision ? ""
             : canEditDoc() ? editBtnHtml(`fix:${seg.hash}`, "Apply fix", `data-doc-fix="${seg.hash}"`)
@@ -15239,9 +15323,9 @@
               ${neverBtnHtml("data-never", seg.hash)}<button class="x" data-dismiss="${seg.hash}" title="Dismiss" aria-label="Dismiss">${CLOSE_SVG}</button>
             </div>
             <div class="quote">“${esc(seg.text.length > 140 ? seg.text.slice(0, 139) + "…" : seg.text)}”</div>
-            ${f.explanation ? `<div class="expl">${esc(f.explanation)}</div>` : ""}
+            ${f.explanation ? `<div class="expl">${esc(f.verdict === "unverified" ? LOOKUP_COPY.unverified : f.explanation)}</div>` : ""}
             ${deepHtml(seg.hash, f.verdict, (h) => (canEditDoc() ? editBtnHtml(`deepfix:${h}`, "Apply fix", `data-deep-fix="${h}"`) + editNoteHtml(`deepfix:${h}`) : ""))}
-            ${f.revision && !unfound ? `
+            ${f.revision ? `
             <div class="fix">
               <div class="fix-label">Suggested fix</div>
               <div class="fix-text">${esc(f.revision)}</div>
@@ -15288,7 +15372,7 @@
         <div class="panel${panelOpening ? " opening" : ""}">
           ${panelHeadHtml(tally, statusMsg, statusKind === "error" || statusKind === "offline", kindTitle(docShown, docText), { note: genreNote(docGenre, docText, settings.citationStyle, docShown), power })}
           <div class="list">
-            ${typeof justStripHtml === "function" ? justStripHtml() : "" /* (absent from server/test's slices of render) */}${undoStrip}${typeof walkStripHtml === "function" ? walkStripHtml() : "" /* (absent from server/test's slices of render) */}${GENRE_QUIET.has(docGenre) ? genreHtml : ""}${claimsHtml}${tipsHtml}${flowCards}${claimsHtml || flowCards || tipsHtml || GENRE_QUIET.has(docGenre) ? "" : `<div class="empty">${statusKind === "offline" ? "Start the Tracely server, then reopen this doc." : "Nothing flagged. Sentences are checked as you finish them."}</div>`}${couldCiteHtml}${evidenceHtml}
+            ${typeof justStripHtml === "function" ? justStripHtml() : "" /* (absent from server/test's slices of render) */}${undoStrip}${typeof walkStripHtml === "function" ? walkStripHtml() : "" /* (absent from server/test's slices of render) */}${GENRE_QUIET.has(docGenre) ? genreHtml : ""}${claimsHtml}${tipsHtml}${flowCards}${claimsHtml || flowCards || tipsHtml || GENRE_QUIET.has(docGenre) ? "" : `<div class="empty">${statusKind === "offline" ? "Reconnecting to Tracely. Checks resume on their own." : "Nothing flagged. Sentences are checked as you finish them."}</div>`}${couldCiteHtml}${evidenceHtml}
           </div>
           <div class="foot${offer || FEATURES.citeHintsToggle || FEATURES.autoSources ? "" : " empty"}">
             <span class="foot-left">
@@ -15390,7 +15474,7 @@
         wireBetter(shadow, findBetterClaim, render);
         for (const btn of shadow.querySelectorAll("[data-tip-list]")) btn.addEventListener("click", () => docAddWorksCited(btn.dataset.tipList));
         for (const btn of shadow.querySelectorAll("[data-tip-rewrite]")) btn.addEventListener("click", () => docRewriteTip(btn.dataset.tipRewrite));
-        for (const btn of shadow.querySelectorAll("[data-tip-addentry]")) btn.addEventListener("click", () => { const a = unlistedCite(anyTipById(btn.dataset.tipAddentry)); if (a) docCite(a.hash, a.i); else { statusKind = "idle"; statusMsg = "Couldn't add its entry (that sentence changed since it was checked, so nothing was changed)"; render(); } });
+        for (const btn of shadow.querySelectorAll("[data-tip-addentry]")) btn.addEventListener("click", () => { const a = unlistedCite(anyTipById(btn.dataset.tipAddentry)); if (a) docCite(a.hash, a.i); else { statusKind = "idle"; statusMsg = "That sentence changed since it was checked, so nothing was changed"; render(); } });
         for (const input of shadow.querySelectorAll("[data-page-input]")) {
           input.addEventListener("input", () => pageDrafts.set(input.dataset.pageInput, input.value));
           // Typed into the box, never into the Doc behind it.
@@ -15424,7 +15508,7 @@
         for (const btn of shadow.querySelectorAll("[data-flow-go]")) {
           btn.addEventListener("click", async () => {
             const fi = activeFlowIssues().find((x) => flowHashOf(x) === btn.dataset.flowGo);
-            if (!fi) { statusKind = "idle"; statusMsg = "Couldn't add it (that sentence changed since it was checked, so nothing was changed)"; render(); }
+            if (!fi) { statusKind = "idle"; statusMsg = "That sentence changed since it was checked, so nothing was changed"; render(); }
             if (!fi) return;
             if (!canEditDoc()) {
               try { await navigator.clipboard.writeText(fi.transition); } catch { /* denied */ }
@@ -15460,7 +15544,7 @@
           btn.addEventListener("click", () => docFix(btn.dataset.docFix));
         }
         for (const btn of shadow.querySelectorAll("[data-doc-trim]")) {
-          btn.addEventListener("click", () => { const plan = trimPlan(btn.dataset.docTrim); if (plan) docFix(btn.dataset.docTrim, null, plan.trimmed, plan.opts); else { statusKind = "idle"; statusMsg = "Couldn't remove the detail (that sentence changed since it was checked, so nothing was changed)"; render(); } });
+          btn.addEventListener("click", () => { const plan = trimPlan(btn.dataset.docTrim); if (plan) docFix(btn.dataset.docTrim, null, plan.trimmed, plan.opts); else { statusKind = "idle"; statusMsg = "That sentence changed since it was checked, so nothing was changed"; render(); } });
         }
         for (const btn of shadow.querySelectorAll("[data-trim-keep]")) {
           btn.addEventListener("click", () => keepDetail(btn.dataset.trimKeep));
@@ -15672,6 +15756,7 @@
     let lastCheckEnd = Date.now();
     let lastTextChangeAt = Date.now(); // see nextReadGap
     let lastCheckFailed = false;
+    let checkSize = CHECK_SIZE.start; // sentences a check sends (nextCheckSize)
     let prevHashes = new Set();        // readyToSend's settle rule
     const heldHashes = new Map();      // see holdOmitted
     let statusMsg = siteEnabled() ? "waiting for a text field…" : "auto-check off — click to check";
@@ -16250,7 +16335,7 @@
         if (inheritVerdicts(before)) persistFieldCache();
         citedLater = coveredByLaterCitation(fieldText, segments);
         sourceAttr = FEATURES.quoteTips && isArgumentGenre(docGenre) ? attributionBySentence(fieldText, segments) : new Map();
-        const todo = uncheckedSegments().slice(0, MAX_SENTENCES_PER_CHECK);
+        const todo = uncheckedSegments().slice(0, Math.min(MAX_SENTENCES_PER_CHECK, checkSize));
         prevHashes = new Set(segments.map((sg) => sg.hash));
         sent = todo;
         if (todo.length > 0) {
@@ -16270,6 +16355,7 @@
           }
           classifyInto(todo, cache); // what each verdict is about: the citation, the reasoning, the fact (classifyFinding)
           holdOmitted(heldHashes, todo, data.findings, Date.now());
+          checkSize = nextCheckSize(checkSize); // it answered: the next batch may be larger again
           persistFieldCache();
           autoFindSources(data.findings ?? []); // fire-and-forget, capped
         } else if (!lookupKicked && lookupFirstOn()) {
@@ -16283,15 +16369,13 @@
       } catch (err) {
         lastCheckFailed = true;
         holdFailed(heldHashes, sent, err, Date.now());
-        if (err?.kind === "no_engine") {
+        checkSize = nextCheckSize(checkSize, err); // too big for one answer: half as many next time (CHECK_SIZE)
+        if (err?.kind === "no_engine" || offlineError(err)) {
           statusKind = "offline";
-          statusMsg = err.message;
-        } else if (offlineError(err)) {
-          statusKind = "offline";
-          statusMsg = "Tracely offline — checks will resume when the server is back";
+          statusMsg = failureStatus(err);
         } else {
           statusKind = "error";
-          statusMsg = err?.message ?? "check failed";
+          statusMsg = failureStatus(err);
         }
       } finally {
         inflight = false;
@@ -16330,12 +16414,13 @@
     async function findBetterClaim(hash) {
       const seg = segments.find((s) => s.hash === hash);
       const f = cache.get(hash);
-      if (!seg || !claimIsWrong(f?.verdict) || !canRecommend() || replaceMap.get(hash)?.loading) return false;
-      const style = settings.citationStyle || "mla";
       const st = sourcesMap.get(hash);
-      const q = betterClaimQuery(seg.text, f);
+      const notFound = f?.verdict === "unverified" || notFoundHere(st); // Fix claim, as in Docs mode
+      if (!seg || !(claimIsWrong(f?.verdict) || notFound) || !canRecommend() || replaceMap.get(hash)?.loading) return false;
+      const style = settings.citationStyle || "mla";
+      const q = betterClaimQuery(seg.text, f, notFound);
       const have = betterPick(st?.list, "refutes", style);
-      if (have || (q.want === "refutes" && st && !st.loading)) { replaceMap.set(hash, have ?? { none: true }); render(); return true; }
+      if (have || ((q.want === "refutes" || q.same) && st && !st.loading)) { replaceMap.set(hash, have ?? { none: true }); render(); return true; }
       replaceMap.set(hash, { loading: true });
       render();
       try {
@@ -16411,7 +16496,7 @@
         searchesOut = err?.kind === "plan_limit";
         sourceFailures.set(hash, { note: searchFailureNote(err), auto, kind: err?.kind });
         if (!auto && !searchesOut) statusKind = "error";
-        if (!auto && !searchesOut) statusMsg = err?.message ?? "source search failed";
+        if (!auto && !searchesOut) statusMsg = failureStatus(err, "search");
       } finally {
         if (!auto) sourcesInflight = Math.max(0, sourcesInflight - 1);
         render();
@@ -16506,7 +16591,7 @@
         statusMsg = "source added — use Copy cite";
       } catch (e) {
         statusKind = "error";
-        statusMsg = e?.message ?? "couldn't cite that URL";
+        statusMsg = e?.kind === "no_engine" || offlineError(e) ? failureStatus(e, "search") : "That link didn't open. Check it, or paste another.";
       }
       render();
     }
@@ -16543,7 +16628,7 @@
     }
     async function findCitedWork(key) {
       const target = citedTargetFor(key);
-      if (!target) { statusKind = "idle"; statusMsg = "Couldn't look it up (that citation changed since it was checked)"; render(); return; }
+      if (!target) { statusKind = "idle"; statusMsg = "That citation changed since it was checked"; render(); return; }
       const cur = citedMap.get(key);
       if (cur?.loading || cur?.resolved) return;
       const plan = citedLookupPlan(target, fieldText);
@@ -16558,7 +16643,7 @@
     function findClaimSource(tipId) {
       const tip = tipById(tipId);
       const i = tip ? claimSentenceIndex(tip.kind, tip.quote, segments) : -1;
-      if (i < 0) { statusKind = "idle"; statusMsg = "Couldn't search (that sentence changed since it was checked)"; render(); return; }
+      if (i < 0) { statusKind = "idle"; statusMsg = "That sentence changed since it was checked"; render(); return; }
       const claim = segments[i];
       const c = tip.kind === "excuse" ? lookupableCitation(claim.text) : null;
       if (c) citedFallback.set(claim.hash, c.raw);
@@ -16665,7 +16750,7 @@
       if (!swapped || !replaceInField(seg.text, swapped)) {
         if (swapped) navigator.clipboard?.writeText(swapped).catch(() => {});
         statusKind = "idle";
-        statusMsg = swapped ? "couldn't edit in place — copied the sentence instead" : "that citation is no longer in the sentence exactly once — nothing was changed";
+        statusMsg = swapped ? "Copied the sentence, ready to paste" : "That citation changed since it was checked, so nothing was changed";
         render();
         return;
       }
@@ -16687,7 +16772,7 @@
       if (!replaceInField(t.entry, entry)) {
         navigator.clipboard?.writeText(entry).catch(() => {});
         statusKind = "idle";
-        statusMsg = "couldn't edit in place — copied the entry instead";
+        statusMsg = "Copied the entry, ready to paste";
         render();
         return;
       }
@@ -16709,7 +16794,7 @@
       if (!swapped || !replaceInField(seg.text, swapped)) {
         copyText(styled.ref, hash, src.url);
         statusKind = "idle";
-        statusMsg = "couldn't edit in place — copied the citation instead";
+        statusMsg = "Copied the citation, ready to paste";
         render();
         return;
       }
@@ -16741,7 +16826,7 @@
         copiedFixHash = hash;
         navigator.clipboard?.writeText(known ? withMarkers(known.text, rev) : rev).catch(() => {});
         statusKind = "idle";
-        statusMsg = "couldn't edit in place — copied instead";
+        statusMsg = "Copied, ready to paste";
       };
 
       const el = tracked;
@@ -16872,21 +16957,18 @@
             // Backs all but one small detail (TRIM_COPY): remove it here, or keep it.
             const trimActs = `<button class="act primary" data-field-trim="${seg.hash}">${esc(TRIM_COPY.remove)}</button><button class="act" data-trim-keep="${seg.hash}">${esc(TRIM_COPY.keep)}</button>`;
             sourcesHtml = `<div class="sources">${partialSourceHtml(seg.text, st.partial, trimActs)}${unreadSourcesHtml(seg.hash, st.unread, st.unreadOpen)}</div>`;
-          } else if (cache.get(seg.hash)?.verdict === "unverified" || unfoundStudy(seg.text, st)) {
-            /* A study nothing like it could be found, or a looked-up claim nothing backs: as in Docs,
-               but a field cannot delete a sentence, so it says to. */
-            const unverified = cache.get(seg.hash)?.verdict === "unverified";
-            const study = !unverified || unfindableStudy(seg.text);
+          } else if (cache.get(seg.hash)?.verdict === "unverified" || notFoundHere(st)) {
+            /* Not found online (NOT_FOUND_COPY), as in Docs: Fix claim (the card's own fix, else what a
+               source says on the point, Free's upgrade), but a field cannot delete a sentence, so it says to. */
+            const f = cache.get(seg.hash);
+            const unverified = f?.verdict === "unverified";
+            const study = unfindableStudy(seg.text);
             const rep = replaceMap.get(seg.hash);
             const acts = rep?.text
               ? `<button class="act primary" data-unfound-apply="${seg.hash}">${fieldFixed.has(seg.hash) ? "Replaced ✓" : esc(UNFOUND_COPY.applyField)}</button><button class="act" data-unfound-copy="${seg.hash}">${esc(UNFOUND_COPY.copy)}</button>`
-              : canRecommend() && study && !rep ? `<button class="act" data-unfound-find="${seg.hash}">${esc(UNFOUND_COPY.replace)}</button>` : "";
-            sourcesHtml = acts || !unverified ? `<div class="sources">${unfoundHtml(rep, acts, !canRecommend(), { bare: unverified, study })}</div>` : "";
-          } else if ((st?.unbacked || st?.unread?.length) && !st.list?.length) {
-            sourcesHtml = `<div class="sources"><div class="loading">${esc(unbackedNote(st, cache.get(seg.hash)?.verdict))}</div>${unreadSourcesHtml(seg.hash, st.unread, st.unreadOpen)}</div>`;
-          } else if (st && !st.list?.length && isEvidenceFirst(cache.get(seg.hash)?.verdict)) {
-            // "Needs evidence" searched and nothing came back: say what to do next.
-            sourcesHtml = `<div class="sources"><div class="loading">${esc(EVIDENCE_COPY.none(st))}</div></div>`;
+              : f?.revision ? `<button class="act primary" data-field-fix="${seg.hash}">${fieldFixed.has(seg.hash) ? "Fixed ✓" : esc(NOT_FOUND_COPY.fix)}</button>`
+                : rep?.loading || rep?.none ? "" : betterBtnHtml(seg.hash, NOT_FOUND_COPY.fix, study ? "data-unfound-find" : "data-better-find", true);
+            sourcesHtml = `<div class="sources">${unfoundHtml(rep, acts, !canRecommend(), { bare: unverified, head: notFoundHead(f, seg.text), body: unfindableStudy(seg.text) ? NOT_FOUND_COPY.study : NOT_FOUND_COPY.field, hash: seg.hash })}</div>`;
           } else if (st?.list?.length) {
             // A wrong sentence's refuting sources: shown, never cited for it (claimIsWrong).
             const f = cache.get(seg.hash);
@@ -16915,7 +16997,7 @@
         const cards = issues.map(({ seg, f }) => {
           const sourcesHtml = sourcesFor(seg);
           // A study nothing like it could be found, or an unverified claim: its block (sourcesFor) is the card's one set of buttons.
-          const unfound = (f.verdict === "unverified" && !sourcesMap.get(seg.hash)?.partial) || unfoundStudy(seg.text, sourcesMap.get(seg.hash));
+          const unfound = (f.verdict === "unverified" && !sourcesMap.get(seg.hash)?.partial) || notFoundHere(sourcesMap.get(seg.hash));
           // A field can't be edited from the card: an unverified claim is the writer's to delete.
           const expl = f.verdict === "unverified" ? LOOKUP_COPY.unverifiedField : f.explanation;
           const copied = copiedFixHash === seg.hash;
@@ -16930,7 +17012,7 @@
             <div class="quote">“${esc(seg.text.length > 140 ? seg.text.slice(0, 139) + "…" : seg.text)}”</div>
             ${expl ? `<div class="expl">${esc(expl)}</div>` : ""}
             ${deepHtml(seg.hash, f.verdict, (h) => `<button class="act primary" data-deep-fix="${h}">${fieldFixed.has(h) ? "Fixed ✓" : "Apply fix"}</button>`)}
-            ${f.revision && !unfound ? `
+            ${f.revision ? `
             <div class="fix">
               <div class="fix-label">Suggested fix</div>
               <div class="fix-text">${esc(f.revision)}</div>
@@ -16962,7 +17044,7 @@
           : "";
 
         const emptyMsg = statusKind === "offline"
-          ? "Tracely could not reach its server. Try again in a moment."
+          ? "Reconnecting to Tracely. Checks resume on their own."
           : enabled
             ? "Nothing flagged. Sentences are checked as you finish them, while this field is focused."
             : "Tracely is off on this site, and nothing is sent. Turn it on to check what you write here.";
@@ -17051,7 +17133,7 @@
           btn.addEventListener("click", () => {
             const hash = btn.dataset.fieldTrim;
             const src = sourcesMap.get(hash)?.partial;
-            if (!src?.partial?.trimmed) { statusKind = "idle"; statusMsg = "Couldn't remove the detail (that sentence changed since it was checked, so nothing was changed)"; render(); return; }
+            if (!src?.partial?.trimmed) { statusKind = "idle"; statusMsg = "That sentence changed since it was checked, so nothing was changed"; render(); return; }
             sourcesMap.set(hashText(src.partial.trimmed), trimmedSourceEntry(src));
             fixInField(hash, src.partial.trimmed);
           });

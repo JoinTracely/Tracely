@@ -742,6 +742,7 @@ $("clearChecks").addEventListener("click", () => {
 /* ── Help ──────────────────────────────────────────────────────────────── */
 // What changed lately, in the words the testers' notes used (newest first).
 const WHATS_NEW = [
+  ["2.21.97", "A claim no source supports now says \"Not found online\", with Fix claim and Delete claim. Status messages are calmer and never red, a long document is checked in smaller pieces instead of failing, a slow connection no longer reads as offline, and the typing preview matches justified paragraphs."],
   ["2.21.96", "\"Sentence fixed\" stays up after a fix instead of turning into an empty box, a card with nothing to say closes, and a source's Cite in doc and Copy cite are the same width."],
   ["2.21.95", "The cards that open from an underline, and the panel, are tidier: buttons sit in an even grid, messages say less, and a contradicted claim just says \"Contradicted\"."],
   ["2.21.94", "When your Works Cited lists a source in another style, or without its link, Cite in doc no longer adds it a second time, and a source listed twice that way is flagged so you can delete the extra copy. The entries Tracely adds now match the style your list is already written in."],

@@ -469,15 +469,16 @@ function loadPreview({ reduced = true, lines = [], harness = null, docText = "",
   doc.body = doc.documentElement.appendChild(new FakeEl(doc, "body"));
   doc.activeElement = doc.body;
   const svg = [];
-  const addLine = (text, left, top, font = "16px Georgia") => {
+  // `width`: a run Docs drew wider than its words, as it does each line of a justified paragraph but the last.
+  const addLine = (text, left, top, font = "16px Georgia", width = text.length * CHAR_W) => {
     const n = doc.body.appendChild(new FakeEl(doc, "rect"));
     n.setAttribute("aria-label", text);
     n.setAttribute("data-font-css", font);
-    n.rect = { left, top, width: text.length * CHAR_W * zoom, height: 18 * zoom };
+    n.rect = { left, top, width: width * zoom, height: 18 * zoom };
     svg.push(n);
     return n;
   };
-  for (const l of lines) addLine(l.text, l.left ?? 100, l.top);
+  for (const l of lines) addLine(l.text, l.left ?? 100, l.top, undefined, l.width);
   const winListeners = [];
   const win = {
     addEventListener: (type, fn) => winListeners.push({ type, fn }),
@@ -682,6 +683,40 @@ test("inline: the new words are typed IN the line, in the document's font, and t
   t.fire("keydown", { key: "Enter" });
   assert.equal(await p, true);
   assert.equal(t.layer(), null);
+});
+
+test("inline, justified: the font is the line's true size, and each re-flowed line but the last reaches the right edge (2026-12-17)", async () => {
+  // Owner, 2026-12-17: "the justified alignment issue that streches spaces". The run the flow continues in
+  // ("famously short, …", 40 characters) is stretched to the 336px of its neighbours; measured alone it gave
+  // a 16.8px font, so the preview's words were a size the line never had.
+  const JUST = PARA_LINES.map((l, i) => (i < 3 ? { ...l, width: 336 } : l));
+  const t = loadPreview({ lines: JUST, docText: PARA_DOC });
+  const p = t.w.showTypePreview("fix:a", fixJob());
+  assert.equal(t.layer().getAttribute("data-tracely-type-mode"), "inline");
+  const texts = t.drawn().filter((x) => x.op === "text");
+  assert.ok(texts.length > 0);
+  assert.ok(texts.every((x) => x.font === "16.000px Georgia"), "the unstretched size, never 16.8px");
+  // Each drawn line's right end: its last span, its letters, and its spaces at the line's own word spacing.
+  const ends = new Map();
+  for (const x of texts) {
+    const body = x.text.trimEnd();
+    const end = x.x + body.length * CHAR_W + (body.match(/ /g)?.length ?? 0) * parseFloat(x.wordSpacing ?? "0");
+    ends.set(x.y, Math.max(ends.get(x.y) ?? 0, end));
+  }
+  const rows = [...ends.entries()].sort((a, b) => a[0] - b[0]);
+  for (const [y, end] of rows.slice(0, -1)) assert.ok(Math.abs(end - 436) < 0.6, `the line at ${y} reaches the edge (${end})`);
+  assert.ok(rows.at(-1)[1] < 436 - CHAR_W, "the paragraph's last line is left as it is");
+  t.fire("keydown", { key: "Escape" });
+  assert.equal(await p, false);
+});
+
+test("inline, ragged: nothing is stretched, and the run's own measure stands", async () => {
+  const t = loadPreview({ lines: PARA_LINES, docText: PARA_DOC });
+  const p = t.w.showTypePreview("fix:a", fixJob());
+  const texts = t.drawn().filter((x) => x.op === "text");
+  assert.ok(texts.every((x) => x.wordSpacing === "-3.600px"), "only the tightened spaces, as before");
+  t.fire("keydown", { key: "Escape" });
+  await p;
 });
 
 test("inline: at another zoom the font is scaled by the run's drawn width over its measured width", async () => {

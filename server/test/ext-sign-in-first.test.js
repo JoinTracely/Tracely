@@ -225,6 +225,7 @@ function popWorld(label) {
   btn.closest = (sel) => (sel === "[data-dm-act]" ? btn : null);
   btn.textContent = label;
   const X = vm.runInContext(`
+    ${sliceBetween(SRC, "  const NOT_FOUND_COPY = {", "  // Its search ran and came back")}
     ${sliceBetween(SRC, "    const POP_COPY = {", "    const CITE_STYLE_LABEL")}
     ${sliceBetween(SRC, "  const TRIM_COPY = {", "  // The sentence with the detail struck through")}
     ${sliceBetween(SRC, "  const BETTER_COPY = {", "  // An argument's premise")}
@@ -241,7 +242,7 @@ function popWorld(label) {
 }
 
 test("the hover card asks on what it does, never on leaving or taking back", () => {
-  for (const label of ["Suggest fix", "Find a source", "Delete claim", "Better claim", "Apply revision", "Cite in doc", "Copy citation", "Remove the detail", "See the sources"]) {
+  for (const label of ["Suggest fix", "Find a source", "Delete claim", "Fix claim", "Better claim", "Apply revision", "Cite in doc", "Copy citation", "Remove the detail", "See the sources"]) {
     assert.deepEqual(popWorld(label), { stopped: true, asked: true }, label);
   }
   for (const label of ["Dismiss", "Back", "Done", "Undo", "Cancel", "Keep writing", "Not now", "Keep as is", "Get Pro", "See plans", "Open article ↗", "Open ↗"]) {

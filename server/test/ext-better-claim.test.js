@@ -100,7 +100,7 @@ test("the block under the card: the better claim, the search for it, or why ther
   const X = load();
   assert.equal(X.betterHtml("h1", undefined, "<b>ACTS</b>"), `<div class="better"><div class="row"><b>ACTS</b></div></div>`);
   assert.match(X.betterHtml("h1", { loading: true }, ""), /Finding a better claim…/);
-  assert.match(X.betterHtml("h1", { none: true }, ""), /couldn't find a source to build a better claim from\. Delete the claim, or rewrite it/);
+  assert.match(X.betterHtml("h1", { none: true }, ""), /No source online makes a better claim here\. Delete the claim, or reword it to match what sources say\./);
   const found = X.betterHtml("h1", X.betterPick([RAND], "refutes", "apa"), "");
   assert.match(found, /<div class="fix-label">Replace with<\/div><div class="fix-text">According to RAND Corporation \(2024\), “AI tools cannot replace the relationships teachers build with students\.”<\/div>/);
   assert.match(found, /AI in K-12 classrooms · /, "and which source it is");
