@@ -5254,9 +5254,9 @@
   const CITE_SWITCH_COPY = {
     title: "Ask for citations",
     on: "On: facts and figures need a source, like (NASA, 2023)",
-    off: "Off: Tracely only checks that your facts are right",
+    off: "Off: Tracely checks facts only",
     where: () => (String(citeDocKey ?? "").startsWith("site:") ? "on this site" : "in this document"),
-    hint: (where) => `Ask for citations ${where}. On: Tracely underlines facts and figures that need a source, like (NASA, 2023), and helps you cite them. Off: it only checks that your facts are right, for writing that needs no sources.`,
+    hint: (where) => `Ask for citations ${where}. On: Tracely underlines facts and figures that need a source, like (NASA, 2023), and helps you cite them. Off: it checks facts only, for writing that needs no sources.`,
     offLine: (where) => `Citations are off ${where}. Tracely checks facts only.`,
   };
   const citeSwitchShown = () => typeof FEATURES === "object" && FEATURES.citationsSwitch === true && Boolean(citeDocKey) && typeof citationsOn === "function";
@@ -9316,7 +9316,10 @@
     function dmBtn(label, primary, { disabled = false, wide = false, title } = {}) {
       const b = el("button", {
         padding: "8px 14px", borderRadius: "8px", fontSize: "13px", whiteSpace: "nowrap", cursor: disabled ? "default" : "pointer",
-        fontFamily: "inherit", lineHeight: "normal", opacity: disabled ? ".6" : "1",
+        // A fixed line: "Applied ✓" and "Copied ✓" take the tick from a
+        // fallback font, and the button, its row and the card grew a pixel
+        // as the label changed (2.21.96).
+        fontFamily: "inherit", lineHeight: "16px", opacity: disabled ? ".6" : "1",
         background: primary ? DM.ink : DM.surface, border: `1px solid ${primary ? DM.ink : DM.ctl}`,
         color: primary ? DM.onInk : DM.ink, fontWeight: primary ? "600" : "400", width: wide ? "100%" : "",
       }, label);
@@ -9973,7 +9976,7 @@
         return;
       }
       const title = key.startsWith("del:") ? "Deleted" : key.startsWith("page:") ? "Page added" : "Rewritten";
-      put(dmHead(DM.green, title), dmBody(`${title === "Deleted" ? "It's out of your document" : "Your document has the change"}. Undo — or ⌘Z — puts it back exactly as it was.`));
+      put(dmHead(DM.green, title), dmBody(POP_COPY.appliedBody)); // "Undo, or ⌘Z, puts it back.", as on "Sentence fixed" (owner's Figma, 2026-12-17)
       const ok = dmBtn(POP_COPY.done, true);
       ok.addEventListener("click", () => { popSteps.delete(tipId); hideDocsPopover(); });
       const undo = dmBtn(st?.state === "undoing" ? POP_COPY.undoing : POP_COPY.undo, false, { disabled: st?.state === "undoing" || lastDocEdit?.key !== key });
@@ -10147,11 +10150,20 @@
          done until the pointer leaves. */
       const gone = !seg && editedHashes.has(hash);
       if (gone && pst.step === "sources" && sourcesMap.get(hash)?.citedUrl) { paintSources(hash, { hash, text: "" }, f, pst, put, { note: citedNote(hash) }); requestPlace(); return; }
-      if (fixState === "applied" || fixState === "undoing" || (gone && !f)) {
+      /* And it holds after the doc is read again. That read settles the
+         edit's state and forgets the old sentence (`editedHashes`), and the
+         card went blank under the pointer, an empty white box, a second or
+         two after "Sentence fixed" (2.21.96). The card's step keeps the fix
+         until the pointer leaves (forgetPopStep) or Undo starts. */
+      const liveFix = fixState === "applied" || fixState === "undoing";
+      const doneKey = liveFix ? fixKey : (pst.fixed ?? fixKey);
+      if (liveFix || (gone && !f) || (pst.fixed && !seg)) {
+        if (fixState === "applied" && pst.fixed !== fixKey) popSteps.set(hash, { ...pst, fixed: fixKey });
+        else if (fixState === "undoing" && pst.fixed) popSteps.set(hash, { ...pst, fixed: null }); // undone: the old sentence's own card comes back
         put(dmHead(DM.green, POP_COPY.appliedTitle), dmBody(POP_COPY.appliedBody));
         const done = dmBtn(POP_COPY.done, true);
-        done.addEventListener("click", () => { setEditState(fixKey, null); popSteps.delete(hash); hideDocsPopover(); });
-        const undoKey = [fixKey, `trim:${hash}`].find((k) => lastDocEdit?.key === k) ?? fixKey;
+        done.addEventListener("click", () => { setEditState(doneKey, null); popSteps.delete(hash); hideDocsPopover(); });
+        const undoKey = [doneKey, `trim:${hash}`].find((k) => lastDocEdit?.key === k) ?? doneKey;
         const undo = dmBtn(fixState === "undoing" ? POP_COPY.undoing : POP_COPY.undo, false, { disabled: fixState === "undoing" || lastDocEdit?.key !== undoKey });
         undo.addEventListener("click", () => { popPinned = true; undoLastDocEdit(); });
         put(dmActions(done, undo));
@@ -10165,7 +10177,15 @@
         put(dmActions(back));
         requestPlace(); return;
       }
-      if (!f || !seg) return;
+      if (!f || !seg) {
+        // Nothing left to say about this sentence (its verdict or its text is
+        // gone): close the card rather than leave an empty box under the
+        // pointer. After this paint, never from inside openPop; the step is
+        // forgotten as when the pointer leaves, so the next hover opens the
+        // first card.
+        if (!fixState) Promise.resolve().then(() => { if (popEl && popHash === hash && popCard && !popCard.childElementCount) { forgetPopStep(); hideDocsPopover(); } });
+        return;
+      }
       const st = stepOf(hash);
       const color = MARK_COLORS[f.verdict] ?? "#9a9ba1";
       const hasRevision = Boolean(f.revision) && f.verdict !== "needs_citation";

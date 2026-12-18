@@ -170,7 +170,7 @@ test("the header: Citations and its switch beside the name, what it does on hove
   assert.equal(X.citeHeadHtml(), "", "no document, no switch");
   X.setKey("doc");
   const on = X.citeHeadHtml();
-  assert.match(on, /^<button class="head-cite" data-cite-switch="1" role="switch" aria-checked="true" aria-label="Ask for citations in this document" title="Ask for citations in this document\. On: Tracely underlines facts and figures that need a source, like \(NASA, 2023\), and helps you cite them\. Off: it only checks that your facts are right, for writing that needs no sources\."><span>Citations<\/span><span class="cswitch on"/);
+  assert.match(on, /^<button class="head-cite" data-cite-switch="1" role="switch" aria-checked="true" aria-label="Ask for citations in this document" title="Ask for citations in this document\. On: Tracely underlines facts and figures that need a source, like \(NASA, 2023\), and helps you cite them\. Off: it checks facts only, for writing that needs no sources\."><span>Citations<\/span><span class="cswitch on"/);
   assert.equal(X.citeOffStripHtml(), "", "on: no line");
   const head = X.panelHeadHtml({}, "", false);
   assert.ok(head.indexOf('<span class="name">Tracely</span>') < head.indexOf('class="head-cite"'), "beside the name");
@@ -194,7 +194,7 @@ test("the launcher's shelf: the switch and what it does, in words; the whole she
   assert.match(h, /<button class="cp-btn" data-cite-switch="1" role="switch" aria-checked="true" aria-label="Ask for citations in this document"/);
   assert.match(h, /<span class="cp-title">Ask for citations<\/span><span class="cp-sub">On: facts and figures need a source, like \(NASA, 2023\)<\/span>/);
   X.setCitationsOn(false);
-  assert.match(X.citePeekHtml(), /aria-checked="false"[\s\S]*<span class="cp-sub">Off: Tracely only checks that your facts are right<\/span>/);
+  assert.match(X.citePeekHtml(), /aria-checked="false"[\s\S]*<span class="cp-sub">Off: Tracely checks facts only<\/span>/);
   // Sentence case, no capitals for emphasis (the owner's design rule).
   for (const s of [X.CITE_SWITCH_COPY.title, X.CITE_SWITCH_COPY.on, X.CITE_SWITCH_COPY.off]) assert.doesNotMatch(s.replace("NASA", ""), /\b[A-Z]{2,}\b/, s);
 });
