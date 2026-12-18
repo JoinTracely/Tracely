@@ -842,7 +842,7 @@
     // The allowance is not spent, so saying it is would contradict the meter.
     paused: "Thorough explanations are paused while this account is over its fair-use limit — this explanation is from the standard model.",
     short: "Not enough of this month's Thorough allowance was left for this one — this explanation is from the standard model.",
-    failed: "Couldn't get a deeper explanation — try again.",
+    failed: "No deeper explanation right now. Try again in a moment.",
   };
   const DEEP_VERDICT_LABEL = { ...VERDICT_LABEL, accurate: "Looks accurate", no_claim: "No claim to check" };
   // sentence hash → { state: "loading" | "done" | "locked" | "error", ... }
@@ -11559,7 +11559,7 @@
     }
     async function findCitedWork(key) {
       const target = citedTargetFor(key);
-      if (!target) { statusKind = "idle"; statusMsg = "Couldn't look it up (that citation changed since it was checked)"; render(); return false; }
+      if (!target) { statusKind = "idle"; statusMsg = "That citation changed since it was checked"; render(); return false; }
       const cur = citedMap.get(key);
       if (cur?.loading) return true;
       if (cur?.resolved) { setStep(key, { step: "cited" }); render(); return true; } // answered this session
@@ -11578,7 +11578,7 @@
     function findClaimSource(tipId) {
       const tip = tipById(tipId);
       const i = tip ? claimSentenceIndex(tip.kind, tip.quote, segments) : -1;
-      if (i < 0) { statusKind = "idle"; statusMsg = "Couldn't search (that sentence changed since it was checked)"; render(); return; }
+      if (i < 0) { statusKind = "idle"; statusMsg = "That sentence changed since it was checked"; render(); return; }
       const claim = segments[i];
       // An excuse is about the citation in its claim: a source cited from here replaces it.
       const c = tip.kind === "excuse" ? lookupableCitation(claim.text) : null;
@@ -12049,7 +12049,7 @@
         statusKind = "error";
         statusMsg = u.newest
           ? "An edit landed late — ⌘Z / Ctrl+Z in the doc undoes it"
-          : "An edit landed late and couldn't be taken back — check the doc";
+          : "An edit landed late. Check the doc and undo it there if you need to";
         render();
       });
     }
@@ -12217,7 +12217,7 @@
         case "applying": return { label: "Applying…", disabled: true, note: "" };
         case "undoing": return { label: "Undoing…", disabled: true, note: "" };
         case "applied": return { label: "Applied ✓", disabled: true, undo: lastDocEdit?.key === key, note: s.note || "" };
-        case "failed": return { label: s.copied ? "Couldn't apply — copied instead" : "Couldn't apply", disabled: docBusy, note: s.note || "" };
+        case "failed": return { label: s.copied ? "Copied instead" : "Try again", disabled: docBusy, note: s.note || "" }; // calm: what to do, not what failed (owner, 2026-12-17)
         default: return { label: idle, disabled: docBusy, note: "" };
       }
     }
@@ -12290,7 +12290,7 @@
           docBusy = false;
           setEditState(key, null);
           // null: the preview couldn't be shown (showTypePreview's catch), which the writer must hear.
-          if (accepted === null && typeof pressRefused === "function") return pressRefused(key, "apply it", "Tracely couldn't show you the change first, so nothing was changed");
+          if (accepted === null && typeof pressRefused === "function") return pressRefused(key, "apply it", "the preview didn't open, so nothing was changed. Try again");
           return false;
         }
       }
@@ -12317,7 +12317,7 @@
         if (docEditState.get(key)?.state !== "failed") return;
         const note = job.notes?.[reason.reason] ?? editReasonText(reason);
         statusKind = "idle";
-        statusMsg = `${shown.copied ? "Couldn't apply — copied instead" : "Couldn't apply"} (${note})`;
+        statusMsg = `${shown.copied ? "Copied instead — " : ""}${note}`;
         setEditState(key, { state: "failed", copied: shown.copied, note });
         setTimeout(() => { if (docEditState.get(key)?.state === "failed" && !docBusy) setEditState(key, null); }, 4000);
       };
@@ -12389,7 +12389,7 @@
         ? `Part of it landed and couldn't be undone automatically — ${fail.stuck}`
         : job.notes?.[fail.reason] ?? editReasonText(fail);
       statusKind = fail.stuck ? "error" : "idle";
-      statusMsg = `${copied ? "Couldn't apply — copied instead" : "Couldn't apply"} (${note})`;
+      statusMsg = `${copied ? "Copied instead — " : ""}${note}`;
       setEditState(key, { state: "failed", copied, note });
       shown = { copied };
       if (lateBack) settleTakenBack();
@@ -12432,7 +12432,7 @@
         undone(r);
       } else {
         statusKind = "error";
-        statusMsg = `Couldn't undo automatically — ${undoAdvice(r)}`;
+        statusMsg = `To undo it, ${undoAdvice(r)}`;
         setEditState(e.key, { state: "applied", note: statusMsg, at: Date.now(), base: docText });
       }
       lastCheckEnd = lastTextChangeAt = Date.now(); // the text just changed: read again in READ_INTERVAL_MS (the export lags slightly)
@@ -12540,6 +12540,8 @@
     // (owner, 2026-12-16: "when we click delete this copy, nothing happens"). Review all's
     // planning (editGate.collect) only records, so it says nothing there.
     const BUSY_NOTE = "another edit is still going in, so try again in a moment";
+    // A refusal's note as the status line's sentence: its first letter capitalised.
+    const calmLine = (note) => { const t = String(note ?? "").trim(); return t ? t[0].toUpperCase() + t.slice(1) : "Nothing was changed. Try again in a moment"; };
     function pressRefused(key, verb, note) {
       if (editGate.collect) return false;
       // A second press on a button whose own change is going in: its button already says so.
@@ -12548,7 +12550,7 @@
       setEditState(key, { state: "failed", note });
       setTimeout(() => { if (docEditState.get(key)?.state === "failed" && !docBusy) setEditState(key, null); }, 4000);
       statusKind = "idle";
-      statusMsg = `Couldn't ${verb} (${note})`;
+      statusMsg = calmLine(note); // what happened, never "Couldn't …" (owner, 2026-12-17)
       render();
       return false;
     }
@@ -12573,7 +12575,7 @@
     async function docDeleteSentence(hash) {
       const seg = segments.find((s) => s.hash === hash);
       const plan = seg ? deleteEditFor(docText, seg.text) : null;
-      if (!plan || docBusy) return pressRefused(`del:${hash}`, "delete it", docBusy ? BUSY_NOTE : seg ? "Tracely couldn't delete that sentence safely — delete it in the doc yourself" : "that sentence changed since it was checked, so nothing was changed");
+      if (!plan || docBusy) return pressRefused(`del:${hash}`, "delete it", docBusy ? BUSY_NOTE : seg ? "delete that sentence in the doc yourself, so nothing beside it goes too" : "that sentence changed since it was checked, so nothing was changed");
       return runDocEdit(`del:${hash}`, {
         steps: [{ action: "replace", find: plan.find, replacement: plan.replacement, hint: { occurrence: plan.occurrence, occurrences: plan.occurrences } }],
         copy: null,
@@ -12611,7 +12613,7 @@
       if (!seg || !rep?.text || docBusy) return typeof pressRefused === "function" ? pressRefused(`rep:${hash}`, "replace it", docBusy ? BUSY_NOTE : "that sentence changed since it was checked, so nothing was changed") : false;
       const styled = formatCitation(rep.src, settings.citationStyle || "mla");
       const { steps, retry, hint, pasteEntry, handOver, listName } = await citePlan(seg, styled, rep.src, { swapped: rep.text });
-      if (!steps.length) return typeof pressRefused === "function" ? pressRefused(`rep:${hash}`, "replace it", docBusy ? BUSY_NOTE : "Tracely couldn't find that sentence in the doc to replace, so nothing was changed") : false;
+      if (!steps.length) return typeof pressRefused === "function" ? pressRefused(`rep:${hash}`, "replace it", docBusy ? BUSY_NOTE : "that sentence changed since it was checked, so nothing was changed") : false;
       return runDocEdit(`rep:${hash}`, {
         steps,
         retry,
@@ -12748,7 +12750,7 @@
             setTimeout(() => { if (docEditState.get(k)?.state === "failed" && !docBusy) setEditState(k, null); }, 4000);
           }
           statusKind = "idle";
-          statusMsg = `Couldn't cite (${note})`;
+          statusMsg = typeof calmLine === "function" ? calmLine(note) : note;
           render();
         }
         return false;
@@ -14417,7 +14419,7 @@
       nothing: "Nothing left to choose",
       searching: "Finding a source that backs it…", working: "Working it out…", waiting: "Waiting its turn…",
       applying: "Putting it in…", applied: "In your doc", skipped: "Skipped",
-      couldNot: (n, why) => `${n} couldn't be prepared (${why}) — ${n === 1 ? "its card is" : "their cards are"} still there`,
+      couldNot: (n, why) => `${n} ${n === 1 ? "needs" : "need"} a look in the panel (${why})`,
       left: (n) => `${n} more ${n === 1 ? "needs" : "need"} you — open ${n === 1 ? "its card" : "their cards"}`,
       // The bar above the launcher while the panel is closed (fixPingHtml).
       barPreparing: (ready, n) => `Preparing fixes · ${ready} of ${n} ready`,
@@ -14532,7 +14534,7 @@
     }
     function prepareFixes() {
       // Review all pressed while an edit is going in: say so (a run already going needs no word: its bar is up).
-      if (docBusy && !fixBatch?.preparing && !fixBatch?.applying) { statusKind = "idle"; statusMsg = "Couldn't start Review all (another edit is still going in, so try again in a moment)"; render(); return; }
+      if (docBusy && !fixBatch?.preparing && !fixBatch?.applying) { statusKind = "idle"; statusMsg = "Another edit is still going in. Try Review all again in a moment"; render(); return; }
       if (fixBatch?.preparing || fixBatch?.applying || docBusy || !walkOffered()) return;
       const plan = walkInputs();
       const b = { items: plan.items.map((it) => ({ ...it, status: "waiting", why: "", dropped: false })), left: plan.left, preparing: true, stopped: false, applying: false };
@@ -15472,7 +15474,7 @@
         wireBetter(shadow, findBetterClaim, render);
         for (const btn of shadow.querySelectorAll("[data-tip-list]")) btn.addEventListener("click", () => docAddWorksCited(btn.dataset.tipList));
         for (const btn of shadow.querySelectorAll("[data-tip-rewrite]")) btn.addEventListener("click", () => docRewriteTip(btn.dataset.tipRewrite));
-        for (const btn of shadow.querySelectorAll("[data-tip-addentry]")) btn.addEventListener("click", () => { const a = unlistedCite(anyTipById(btn.dataset.tipAddentry)); if (a) docCite(a.hash, a.i); else { statusKind = "idle"; statusMsg = "Couldn't add its entry (that sentence changed since it was checked, so nothing was changed)"; render(); } });
+        for (const btn of shadow.querySelectorAll("[data-tip-addentry]")) btn.addEventListener("click", () => { const a = unlistedCite(anyTipById(btn.dataset.tipAddentry)); if (a) docCite(a.hash, a.i); else { statusKind = "idle"; statusMsg = "That sentence changed since it was checked, so nothing was changed"; render(); } });
         for (const input of shadow.querySelectorAll("[data-page-input]")) {
           input.addEventListener("input", () => pageDrafts.set(input.dataset.pageInput, input.value));
           // Typed into the box, never into the Doc behind it.
@@ -15506,7 +15508,7 @@
         for (const btn of shadow.querySelectorAll("[data-flow-go]")) {
           btn.addEventListener("click", async () => {
             const fi = activeFlowIssues().find((x) => flowHashOf(x) === btn.dataset.flowGo);
-            if (!fi) { statusKind = "idle"; statusMsg = "Couldn't add it (that sentence changed since it was checked, so nothing was changed)"; render(); }
+            if (!fi) { statusKind = "idle"; statusMsg = "That sentence changed since it was checked, so nothing was changed"; render(); }
             if (!fi) return;
             if (!canEditDoc()) {
               try { await navigator.clipboard.writeText(fi.transition); } catch { /* denied */ }
@@ -15542,7 +15544,7 @@
           btn.addEventListener("click", () => docFix(btn.dataset.docFix));
         }
         for (const btn of shadow.querySelectorAll("[data-doc-trim]")) {
-          btn.addEventListener("click", () => { const plan = trimPlan(btn.dataset.docTrim); if (plan) docFix(btn.dataset.docTrim, null, plan.trimmed, plan.opts); else { statusKind = "idle"; statusMsg = "Couldn't remove the detail (that sentence changed since it was checked, so nothing was changed)"; render(); } });
+          btn.addEventListener("click", () => { const plan = trimPlan(btn.dataset.docTrim); if (plan) docFix(btn.dataset.docTrim, null, plan.trimmed, plan.opts); else { statusKind = "idle"; statusMsg = "That sentence changed since it was checked, so nothing was changed"; render(); } });
         }
         for (const btn of shadow.querySelectorAll("[data-trim-keep]")) {
           btn.addEventListener("click", () => keepDetail(btn.dataset.trimKeep));
@@ -16626,7 +16628,7 @@
     }
     async function findCitedWork(key) {
       const target = citedTargetFor(key);
-      if (!target) { statusKind = "idle"; statusMsg = "Couldn't look it up (that citation changed since it was checked)"; render(); return; }
+      if (!target) { statusKind = "idle"; statusMsg = "That citation changed since it was checked"; render(); return; }
       const cur = citedMap.get(key);
       if (cur?.loading || cur?.resolved) return;
       const plan = citedLookupPlan(target, fieldText);
@@ -16641,7 +16643,7 @@
     function findClaimSource(tipId) {
       const tip = tipById(tipId);
       const i = tip ? claimSentenceIndex(tip.kind, tip.quote, segments) : -1;
-      if (i < 0) { statusKind = "idle"; statusMsg = "Couldn't search (that sentence changed since it was checked)"; render(); return; }
+      if (i < 0) { statusKind = "idle"; statusMsg = "That sentence changed since it was checked"; render(); return; }
       const claim = segments[i];
       const c = tip.kind === "excuse" ? lookupableCitation(claim.text) : null;
       if (c) citedFallback.set(claim.hash, c.raw);
@@ -16748,7 +16750,7 @@
       if (!swapped || !replaceInField(seg.text, swapped)) {
         if (swapped) navigator.clipboard?.writeText(swapped).catch(() => {});
         statusKind = "idle";
-        statusMsg = swapped ? "couldn't edit in place — copied the sentence instead" : "that citation is no longer in the sentence exactly once — nothing was changed";
+        statusMsg = swapped ? "Copied the sentence, ready to paste" : "That citation changed since it was checked, so nothing was changed";
         render();
         return;
       }
@@ -16770,7 +16772,7 @@
       if (!replaceInField(t.entry, entry)) {
         navigator.clipboard?.writeText(entry).catch(() => {});
         statusKind = "idle";
-        statusMsg = "couldn't edit in place — copied the entry instead";
+        statusMsg = "Copied the entry, ready to paste";
         render();
         return;
       }
@@ -16792,7 +16794,7 @@
       if (!swapped || !replaceInField(seg.text, swapped)) {
         copyText(styled.ref, hash, src.url);
         statusKind = "idle";
-        statusMsg = "couldn't edit in place — copied the citation instead";
+        statusMsg = "Copied the citation, ready to paste";
         render();
         return;
       }
@@ -16824,7 +16826,7 @@
         copiedFixHash = hash;
         navigator.clipboard?.writeText(known ? withMarkers(known.text, rev) : rev).catch(() => {});
         statusKind = "idle";
-        statusMsg = "couldn't edit in place — copied instead";
+        statusMsg = "Copied, ready to paste";
       };
 
       const el = tracked;
@@ -17131,7 +17133,7 @@
           btn.addEventListener("click", () => {
             const hash = btn.dataset.fieldTrim;
             const src = sourcesMap.get(hash)?.partial;
-            if (!src?.partial?.trimmed) { statusKind = "idle"; statusMsg = "Couldn't remove the detail (that sentence changed since it was checked, so nothing was changed)"; render(); return; }
+            if (!src?.partial?.trimmed) { statusKind = "idle"; statusMsg = "That sentence changed since it was checked, so nothing was changed"; render(); return; }
             sourcesMap.set(hashText(src.partial.trimmed), trimmedSourceEntry(src));
             fixInField(hash, src.partial.trimmed);
           });

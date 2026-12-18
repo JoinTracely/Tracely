@@ -1208,7 +1208,7 @@ test("content.js: Cite in doc on a sentence that is gone says why, in the card t
   const st = w.docEditState.get(`cite:${h}:https://example.com/ai`);
   assert.equal(st?.state, "failed");
   assert.match(st.note, /sentence changed since it was checked/);
-  assert.match(w.state().statusMsg, /^Couldn't cite/);
+  assert.match(w.state().statusMsg, /^[A-Z]/); assert.doesNotMatch(w.state().statusMsg, /Couldn't/);
 });
 
 /* Owner, 2026-12-14: "in the same sentence (the sentence has a citation on the
@@ -1297,16 +1297,16 @@ test("content.js: a refused edit copies the fix instead, with a short reason", a
     assert.equal(await w.docFix(h), false);
     assert.deepEqual(copied, ["Einstein was a physicist."], reason);
     const v = w.editView(`fix:${h}`, "Fix in doc");
-    assert.equal(v.label, "Couldn't apply — copied instead");
+    assert.equal(v.label, "Copied instead");
     assert.equal(v.note, text, reason);
-    assert.match(w.state().statusMsg, /^Couldn't apply — copied instead \(/);
+    assert.match(w.state().statusMsg, /^Copied instead — /);
     assert.ok(w.cache.has(h), "nothing changed, so the verdict stays");
     assert.equal(ops().filter((o) => o.op === "undo").length, 0, "nothing landed, nothing to take back");
     assert.equal(w.state().lastDocEdit, null);
   }
 });
 
-test("content.js: clipboard denied → 'Couldn't apply', and Copy fix stays the way out", async () => {
+test("content.js: clipboard denied → 'Try again', and Copy fix stays the way out", async () => {
   const S = "Einstein was a basketball player.";
   const { w } = loadWiring({ clipboard: "denied", respond: (m) => (m.op === "ping" ? okPing(m) : m.op === "replace" ? { ok: false, reason: "not-found" } : undefined), body: S });
   await w.probeInDoc();
@@ -1314,7 +1314,7 @@ test("content.js: clipboard denied → 'Couldn't apply', and Copy fix stays the 
   w.setDoc(S, [{ ...seg(S), hash: h }]);
   w.cache.set(h, { verdict: "false", revision: "Einstein was a physicist." });
   await w.docFix(h);
-  assert.equal(w.editView(`fix:${h}`, "Fix in doc").label, "Couldn't apply");
+  assert.equal(w.editView(`fix:${h}`, "Fix in doc").label, "Try again");
 });
 
 test("content.js: an edit that landed wrong is taken back before copying", async () => {
@@ -1376,7 +1376,7 @@ test("content.js: late answers — a late wrong edit is taken back, a late take-
   const finding = c.w.cache.get(c.h);
   await c.w.docFix(c.h);
   assert.equal(await c.w.undoLastDocEdit(), false);
-  assert.match(c.w.state().statusMsg, /^Couldn't undo automatically/);
+  assert.match(c.w.state().statusMsg, /^To undo it, /);
   late(c, "undo", { ok: true, steps: [] });
   await tick(5);
   assert.equal(c.w.state().statusMsg, "undone");
@@ -1493,7 +1493,7 @@ test("content.js: Cite in doc is ONE group — marker, heading, entry — and a 
   assert.equal(copied.length, 1, "then the citation is copied instead");
   assert.equal(w.sourcesMap.get(h).citedUrl, null, "not marked cited");
   assert.equal(w.state().lastDocEdit, null, "nothing to undo — it is already undone");
-  assert.equal(w.editView(`cite:${h}:https://example.com/wall`, "Cite in doc").label, "Couldn't apply — copied instead");
+  assert.equal(w.editView(`cite:${h}:https://example.com/wall`, "Cite in doc").label, "Copied instead");
 });
 
 test("content.js: a group whose rollback also fails says so — and points at ⌘Z only while ⌘Z would undo OUR edit", async () => {
@@ -1518,9 +1518,9 @@ test("content.js: Undo after the user already undid it says so; a failed Undo su
   const S = "Einstein was a basketball player.";
   for (const [reply, msg] of [
     [{ ok: true, already: true }, "already undone in the doc"],
-    [{ ok: false, reason: "not-found", newest: false }, "Couldn't undo automatically — check the doc"],
-    [{ ok: false, reason: "not-applied", newest: true }, "Couldn't undo automatically — press ⌘Z / Ctrl+Z"],
-    [undefined, "Couldn't undo automatically — check the doc"], // no answer at all
+    [{ ok: false, reason: "not-found", newest: false }, "To undo it, check the doc"],
+    [{ ok: false, reason: "not-applied", newest: true }, "To undo it, press ⌘Z / Ctrl+Z"],
+    [undefined, "To undo it, check the doc"], // no answer at all
   ]) {
     const { w } = loadWiring({ respond: (m) => (m.op === "ping" ? okPing(m) : m.op === "replace" ? { ok: true, undoToken: "u1" } : m.op === "undo" ? reply : undefined), body: S });
     await w.probeInDoc();
@@ -1738,7 +1738,7 @@ test("content.js: Add its entry on a Doc without the text API: only the entry, a
   const no = noApiSetup(() => ({ ok: false, reason: "offscreen" }), { S, citedUrl: "https://example.com/wall" });
   await no.w.probeInDoc();
   assert.equal(await no.w.docCite(no.h, 0), false, "nothing landed, so it is a failure, not a hand-over");
-  assert.equal(no.w.editView(`cite:${no.h}:https://example.com/wall`, "Cite in doc").label, "Couldn't apply — copied instead");
+  assert.equal(no.w.editView(`cite:${no.h}:https://example.com/wall`, "Cite in doc").label, "Copied instead");
 });
 
 /* "Find the cited work" (2.21.24). Owner, 2026-10-06: citing a found source

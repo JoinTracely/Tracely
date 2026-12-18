@@ -264,7 +264,9 @@ test("a refused Delete says why and copies nothing", async () => {
   const [, state, note] = w.state().docEditState.find(([k]) => k === "del:tip:off");
   assert.equal(state, "failed");
   assert.match(note, /changed since the last read/);
-  assert.match(w.state().statusMsg, /^Couldn't apply \(/, "not 'copied instead': there is nothing to copy");
+  assert.match(w.state().statusMsg, /changed since the last read/, "it says why");
+  assert.doesNotMatch(w.state().statusMsg, /^Copied instead/, "not 'copied instead': there is nothing to copy");
+  assert.doesNotMatch(w.state().statusMsg, /Couldn't/, "calm words (owner, 2026-12-17)");
 });
 
 test("Add page: the citation in the sentence takes the page; a bad page sends nothing", async () => {
@@ -317,7 +319,7 @@ test("a Delete that can't start says why, in its card and the status line", asyn
   const [, state, note] = w.state().docEditState.find(([k]) => k === "del:tip:gone");
   assert.equal(state, "failed");
   assert.match(note, /changed since the last read/);
-  assert.match(w.state().statusMsg, /^Couldn't delete it \(/);
+  assert.match(w.state().statusMsg, /^[A-Z]/); assert.doesNotMatch(w.state().statusMsg, /Couldn't/);
 });
 
 // 2.21.93, the audit after "when we click delete this copy, nothing happens":
@@ -333,11 +335,11 @@ test("Add page and Rewrite in doc that can't start say why; nothing is sent", as
   const noteOf = (k) => [...(w.state().docEditState.find(([key]) => key === k)?.slice(1) ?? [])];
   assert.equal(await w.docAddPage(page.id, "page five"), false);
   assert.deepEqual(noteOf("page:tip:page"), ["failed", "that isn't a page number: type one like 45 or 45–46"]);
-  assert.match(w.state().statusMsg, /^Couldn't add the page \(that isn't a page number/);
+  assert.match(w.state().statusMsg, /^That isn't a page number/);
   assert.equal(await w.docAddPage(gonePage.id, "45"), false);
   assert.deepEqual(noteOf("page:tip:page2"), ["failed", "the quote changed since it was checked, so nothing was changed"]);
   assert.equal(await w.docRewriteTip(rw.id), false);
-  assert.match(w.state().statusMsg, /^Couldn't rewrite it \(/);
+  assert.match(w.state().statusMsg, /^[A-Z]/); assert.doesNotMatch(w.state().statusMsg, /Couldn't/);
   assert.equal(edits().length, 0, "nothing was sent");
 });
 
@@ -353,7 +355,7 @@ test("a press while another change goes in says so; a second press on the same b
   assert.equal(await w.docDeleteTip(OFF.id), false, "another card's press");
   const del = w.state().docEditState.find(([k]) => k === "del:tip:off");
   assert.deepEqual([...del.slice(1)], ["failed", "another edit is still going in, so try again in a moment"]);
-  assert.match(w.state().statusMsg, /^Couldn't delete it \(another edit is still going in/);
+  assert.match(w.state().statusMsg, /^Another edit is still going in/);
   assert.equal(await first, true);
   assert.equal(edits().length, 1, "only the first change was sent");
 });
