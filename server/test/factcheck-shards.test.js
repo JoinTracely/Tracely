@@ -234,9 +234,22 @@ test("a one-shard check is bounded by the deadline too, and fails with the same 
   assert.ok(Date.now() - t0 < 2_000);
 });
 
-test("a non-timeout failure still fails the whole check, deadline or not", async () => {
+test("any shard's failure leaves the rest's answer, with a deadline (2026-12-17)", async () => {
+  // Owner, 2026-12-17: "many times it says that text too large, cant scan". A
+  // truncated or refused shard failed the whole check, whose other shards had
+  // answered (and were billed). Now its ids are simply absent, as a hung one's.
   stubFetch({ fail: (ids) => ids.includes("s4") });
+  const logged = [];
+  const r = await runFactCheck({ text: "doc", sentences: [1, 2, 3, 4, 5, 6, 7].map(sentence), shardTimeoutMs: 5_000, onShardFailure: (e) => logged.push(e.kind) });
+  assert.deepEqual(r.findings.map((f) => f.id), ["s1", "s2", "s3", "s7"], "the failed shard's ids are omitted, for the client to re-send");
+  assert.deepEqual(logged, ["server"], "still reported for the failure log");
+});
+
+test("every shard failing still fails the check; without a deadline one failure does", async () => {
+  stubFetch({ fail: () => true });
   await assert.rejects(runFactCheck({ text: "doc", sentences: [1, 2, 3, 4, 5, 6, 7].map(sentence), shardTimeoutMs: 5_000 }), (e) => e.kind === "server");
+  stubFetch({ fail: (ids) => ids.includes("s4") });
+  await assert.rejects(runFactCheck({ text: "doc", sentences: [1, 2, 3, 4, 5, 6, 7].map(sentence) }), (e) => e.kind === "server", "the eval harness and Explain in depth: as before");
 });
 
 test("without a deadline (eval harness, Explain in depth) a timeout fails the check as before", async () => {

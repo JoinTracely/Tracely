@@ -137,7 +137,8 @@ test("10. a new factual assertion added while revising is checked like the origi
 
 test("11. an unsuccessful source search is 'unverified', never 'fabricated'", () => {
   assert.ok(!/fabricat|fake|invented/i.test(X.UNBACKED_NOTE(3)));
-  assert.match(SRC, /That does not make the claim wrong — it means there is nothing here to cite for it yet\./);
+  // Since 2026-12-17 it says so plainly (owner: "say not found on internet, fix claim or delete claim"), still never "made up".
+  assert.match(SRC, /body: "No source online says this\. Fix the claim or delete it\.",/);
   assert.match(FACTCHECK, /A source or quotation you cannot confirm is "questionable", never "false", unless impossible on its face/);
   assert.match(FACTCHECK, /a source you merely cannot place is "unverified", never "fabricated"/);
 });

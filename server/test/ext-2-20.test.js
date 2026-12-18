@@ -331,6 +331,8 @@ function widgetContext(tier) {
       GENRE_QUIET: new Set(), // a kind Tracely stays quiet on says so in the list (ext-off-switch.test.js)
       turnDocsOff: () => {}, // the Turn off button's handler (ext-off-switch.test.js)
       unfoundStudy: () => false, // a study Tracely can't find (ext-unfound-study.test.js)
+      notFoundHere: () => false, notFoundHead: () => "", notFoundBody: () => "", // "Not found online" (ext-unfound-study.test.js)
+      NOT_FOUND_COPY: { fix: "Fix claim", del: "Delete claim", body: "", field: "", study: "" },
       // A wrong sentence's refuting sources, shown and never cited (ext-backing-sources.test.js).
       claimIsWrong: (v) => v === "false" || v === "incoherent",
       citableHere: (s) => s?.stance !== "refutes",

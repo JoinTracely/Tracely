@@ -63,9 +63,11 @@ test("a source the writer pasted is theirs (no stance, or /api/cite-url's 'manua
   assert.equal(X.backingSources([null, ORD], "false").unbacked, 2);
 });
 
-test("nothing backs it: the card says so honestly, not 'no sources found'", () => {
-  assert.match(X.UNBACKED_NOTE(1), /found 1 source on this topic, but none says what this sentence says/);
-  assert.match(X.UNBACKED_NOTE(3), /found 3 sources/);
+test("nothing backs it: 'No source online says this', never how the search went (2026-12-17)", () => {
+  // Owner, 2026-12-17: "instead of saying nothing backs this as written, say not found on internet, fix claim or delete claim. Make it seem like tracely is right, not that tracely failed searching", and of "Couldn't read these": "people dont need to know that".
+  assert.equal(X.UNBACKED_NOTE(1), "No source online says this. Fix the claim or delete it.");
+  assert.equal(X.UNBACKED_NOTE(3), X.UNBACKED_NOTE(1), "no count of pages");
+  assert.doesNotMatch(X.UNBACKED_NOTE(2), /couldn't|found \d|search|fabricat|fake|invented/i);
 });
 
 // ── a server with receipts ────────────────────────────────────────────────
@@ -108,17 +110,12 @@ test("the receipt: 'The source says: “…”' and where it was read; an older 
   assert.doesNotMatch(X.sourceSaysHtml({ quote: "<img src=x onerror=alert(1)> rose", readFrom: "page" }), /<img/, "escaped");
 });
 
-test("the unread sources: collapsed by default, Open only — no Cite in doc, no Copy cite", () => {
-  const closed = X.unreadSourcesHtml("h1", [UNREAD], false);
-  assert.match(closed, /data-unread-toggle="h1" aria-expanded="false">▸ Couldn't read these — check them yourself \(1\)<\/button>/);
-  assert.doesNotMatch(closed, /Walled journal/, "collapsed");
-  const open = X.unreadSourcesHtml("h1", [UNREAD], true);
-  assert.match(open, /aria-expanded="true">▾/);
-  assert.match(open, /Walled journal/);
-  assert.match(open, /<a class="src-open" href="https:\/\/example\.org\/w" target="_blank" rel="noopener noreferrer">Open ↗<\/a>/);
-  assert.doesNotMatch(open, /data-copy-src|data-doc-cite|data-src-replace|Cite|Copy/, "nothing offers to cite what nothing read");
-  assert.equal(X.unreadSourcesHtml("h1", [], true), "");
-  assert.match(X.RECEIPT_COPY.unreadOnly(2), /found 2 sources, but Tracely couldn't open them to check what they say/);
+test("the unread sources are not listed, and none is ever offered to cite (2026-12-17)", () => {
+  // Until 2.21.97 they sat under "Couldn't read these — check them yourself", which read as an error.
+  assert.equal(X.unreadSourcesHtml("h1", [UNREAD], false), "");
+  assert.equal(X.unreadSourcesHtml("h1", [UNREAD], true), "");
+  assert.equal(X.RECEIPT_COPY.unreadOnly(2), "No source online says this. Fix the claim or delete it.", "only unread pages: not found online, like nothing at all");
+  assert.equal(X.backingSources([UNREAD], "needs_citation").list.length, 0, "still never backing");
 });
 
 // ── wiring ────────────────────────────────────────────────────────────────
@@ -129,8 +126,8 @@ test("wired: every search result and every saved list goes through it, in both m
   assert.equal((SRC.match(/let verdict = f\?\.verdict;\n\s+if \(lookup && cache\.has\(hash\)\) \{\n\s+const next = lookedUp\(cache\.get\(hash\), lookupOutcome\(data\.sources\), data\.sources\);/g) || []).length, 2, "both modes");
   assert.match(SRC, /list: backingSources\(st\.list, cache\.get\(h\)\?\.verdict\)\.list, unread: backingSources\(st\.unread, cache\.get\(h\)\?\.verdict\)\.unread/, "lists saved by an older build are filtered too");
   assert.match(SRC, /\.map\(\(\[h, st\]\) => \[h, \{ list: \(st\.list \?\? \[\]\)\.slice\(0, 5\), unread: \(st\.unread \?\? \[\]\)\.slice\(0, 5\), partial: st\.partial \?\? null, citedUrl/, "and the unread ones are saved beside them, and a partial source");
-  assert.equal((SRC.match(/\} else if \(\(st\?\.unbacked \|\| st\?\.unread\?\.length\) && !st\.list\?\.length\) \{/g) || []).length, 2, "both panels");
-  assert.match(SRC, /if \(s\.unbacked\) put\(dmHead\(DM\.amber, POP_COPY\.noBacking\), dmBody\(UNBACKED_NOTE\(s\.unbacked\)\)\);\n\s+else if \(unread\.length\) put\(dmHead\(DM\.amber, POP_COPY\.couldntRead\), dmBody\(RECEIPT_COPY\.unreadOnly\(unread\.length\)\)\);/, "the Docs card");
+  assert.equal((SRC.match(/\} else if \(cache\.get\(seg\.hash\)\?\.verdict === "unverified" \|\| notFoundHere\(st\)\) \{/g) || []).length, 2, "both panels: not found online");
+  assert.match(SRC, /if \(f\?\.verdict === "unverified" \|\| list\.length === 0\) \{\n\s+put\(dmHead\(MARK_COLORS\[f\?\.verdict\] \?\? MARK_COLORS\.questionable, notFoundHead\(f, seg\.text\)\), noteEl\(\)\);/, "the Docs card");
 });
 
 test("wired: both panels show the receipt on every listed source and the unread ones apart; the cite buttons are only on the list", () => {
@@ -142,16 +139,16 @@ test("wired: both panels show the receipt on every listed source and the unread 
   assert.doesNotMatch(SRC, /st\.unread\?*\.\[/, "nothing indexes into the unread list to cite it");
 });
 
-test("wired: the Docs hover card puts the receipt in each source row and the unread ones behind a toggle with Open only", () => {
+test("wired: the Docs hover card puts the receipt in each source row, and lists no unread ones (2026-12-17)", () => {
   const row = sliceBetween(SRC, "    function dmRow(src, selected, onSelect) {", "    function dmUnread(");
   assert.match(row, /if \(src\.quote\) \{/);
   assert.match(row, /`\$\{RECEIPT_COPY\.says\} “\$\{src\.quote\}”`/);
   assert.match(row, /RECEIPT_COPY\.from\[src\.readFrom\]/);
   const unread = sliceBetween(SRC, "    function dmUnread(", "    function dmStyles(");
-  assert.match(unread, /dmBtn\(RECEIPT_COPY\.open, false/);
-  assert.doesNotMatch(unread, /docCite|copyCite|formatCitation|clipboard/, "Open only");
+  assert.doesNotMatch(unread, /docCite|copyCite|formatCitation|clipboard|dmBtn/, "nothing at all");
   assert.match(SRC, /const unreadBlock = unreadEl\(\);\n\s+if \(unreadBlock\) scroll\.appendChild\(unreadBlock\);/, "under the results");
-  assert.equal((SRC.match(/const unreadBlock = unreadEl\(\);/g) || []).length, 2, "and when nothing backs it, in a box that scrolls");
+  assert.equal((SRC.match(/const unreadBlock = unreadEl\(\);/g) || []).length, 1, "nothing found: not found online, with no unread list (2026-12-17)");
+  assert.match(SRC, /function dmUnread\([^)]*\) \{\s*return null;/, "and the list itself is gone");
 });
 
 test("the search is told what 'supports' means", () => {

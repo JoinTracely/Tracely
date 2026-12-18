@@ -217,7 +217,7 @@ test("a sentence that could not be found says so on its own card only", () => {
   const a = fakeCard("h1"), b = fakeCard("h2");
   X.showWhereButtons(fakeShadow([a, b]), () => {}, "h2");
   assert.match(a.added[0], />Show me where</);
-  assert.match(b.added[0], />Couldn&#39;t find it on the page<|>Couldn't find it on the page</);
+  assert.match(b.added[0], />Scroll a little, then try again</, "what to do, not that it failed (owner, 2026-12-17)");
 });
 
 test("wired: both modes hold their render for a press, add the button, and it never asks for a sign-in", () => {

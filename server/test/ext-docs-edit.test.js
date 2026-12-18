@@ -1281,10 +1281,13 @@ test("content.js: a refused edit copies the fix instead, with a short reason", a
     ["ambiguous", "that sentence appears more than once"],
     ["not-applied", "this doc isn't editable right now"],
     ["view-only", "this doc isn't editable right now"],
-    ["selection-mismatch", "Tracely couldn't select that sentence safely, so nothing was changed"],
+    // Calm, and what to do next (owner, 2026-12-17). The code itself goes to Copy diagnostics (noteDiag's reason).
+    ["selection-mismatch", "Docs moved while Tracely was selecting, so nothing changed. Try again"],
+    ["mismatch", "Docs placed it differently, so Tracely took it back. Try again"],
+    ["timeout", "Google Docs was busy. Try again in a moment"],
+    ["no-editor", "Google Docs is still loading. Try again in a moment"],
     ["no-api", "Docs isn't sharing this document's text with Tracely, so it can't add to it here"],
-    // An unrecognised reason names its code, so a report says what happened.
-    ["something-new", "the editor couldn't make that edit (something-new)"],
+    ["something-new", "Google Docs didn't take the edit, so nothing changed. Try again"],
   ]) {
     const { w, ops, copied } = loadWiring({ respond: (m) => (m.op === "ping" ? okPing(m) : m.op === "replace" ? { ok: false, reason } : undefined), body: S });
     await w.probeInDoc();
@@ -1345,7 +1348,7 @@ test("content.js: late answers — a late wrong edit is taken back, a late take-
   const a = setup((m) => (m.op === "ping" ? okPing(m) : m.op === "undo" ? { ok: true } : undefined));
   await a.w.probeInDoc();
   assert.equal(await a.w.docFix(a.h), false);
-  assert.match(a.w.state().statusMsg, /the editor didn't answer/);
+  assert.match(a.w.state().statusMsg, /Google Docs was busy/);
   late(a, "replace", { ok: false, reason: "mismatch", changed: true, undoToken: "late1" });
   await tick(5);
   assert.deepEqual(a.ops().filter((o) => o.op === "undo").map((o) => o.undoToken), ["late1"]);

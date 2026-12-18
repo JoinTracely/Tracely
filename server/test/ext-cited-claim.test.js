@@ -32,7 +32,7 @@ test("the owner's sentence: 'Source not confirmed', not 'Needs evidence'", () =>
   assert.equal(LABELS.verdictLabel("false", CITED), LABELS.VERDICT_LABEL.false, "a contradicted fact is still that");
   assert.equal(LABELS.citedClaim("questionable", CITED), true);
   assert.equal(LABELS.citedClaim("questionable", undefined), false);
-  assert.match(X.EVIDENCE_COPY.cited, /^You cited a source, but Tracely couldn't confirm it says this\./);
+  assert.equal(X.EVIDENCE_COPY.cited, "Check that the work you cited says this.", "what to do, not what Tracely couldn't (2026-12-17)");
 });
 
 test("a writing note asking for a source on a sentence that cites one is dropped; the rest stay", () => {

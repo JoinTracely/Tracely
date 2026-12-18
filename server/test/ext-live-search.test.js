@@ -262,8 +262,8 @@ test("card: the stage says what is happening, and the icons are the real sites'"
   const html = X.liveSourcesHtml(live);
   assert.match(html, /domain=nature\.com/);
   assert.match(html, /class="read"[^>]*title="nature\.com — ✓ Read the abstract"/);
-  assert.match(html, /class="faded"[^>]*title="cdc\.gov — Couldn't read"/);
-  assert.match(html, /class="faded"[^>]*title="dead\.example — Link is dead"/);
+  assert.match(html, /class="faded"[^>]*title="cdc\.gov — Skipped"/, "a page it didn't open is skipped, not a failure (2026-12-17)");
+  assert.match(html, /class="faded"[^>]*title="dead\.example — Skipped"/);
   live.stage = "judging";
   assert.equal(X.liveTitle(live), "Checking which back your sentence");
 });

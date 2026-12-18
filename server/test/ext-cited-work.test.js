@@ -277,9 +277,9 @@ test("lookup: no confident match is said in the server's own words; a refusal or
   // A server from before 2.21.24 refuses the route by origin.
   const old = await loadLookup(async () => { throw Object.assign(new Error("Origin not allowed for this endpoint"), { kind: "forbidden" }); }).lookupCitedWork({ citedRef: "x y", thin: false });
   assert.equal(old.resolved, false);
-  assert.match(old.note, /can't look up cited works yet, so this citation wasn't checked/);
+  assert.match(old.note, /Looking up cited works isn't available here yet, so this citation wasn't checked/);
   const down = await loadLookup(async () => { throw Object.assign(new Error("offline"), { kind: "no_engine", offline: true }); }).lookupCitedWork({ citedRef: "x y", thin: false });
-  assert.match(down.note, /Couldn't reach Tracely/);
+  assert.match(down.note, /You're offline, so this citation wasn't checked/);
 });
 
 test("lookup: a citation too thin to name a work is never sent", async () => {

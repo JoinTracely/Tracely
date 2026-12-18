@@ -196,15 +196,22 @@ export function shardSentences(sentences, size = CHECK_SHARD_SENTENCES) {
  * bound. Absent, the ceiling is unchanged. */
 /* `shardTimeoutMs` (server.js passes CHECK_SHARD_TIMEOUT_MS for every check
  * but "Explain in depth") is the deadline for each call of at most one
- * shard's size; absent, every call keeps 120 s. When a sharded check's only
- * failures are TIMEOUTS and another shard answered, the check answers with
- * what it has: the timed-out sentences are simply absent from `findings`,
- * which the extension already reads as "not checked yet" and re-sends after
- * its 30 s hold (content.js holdOmitted). A server-side retry would be that
- * same call, sooner — so it would raise the bill on every hang, where this
- * raises nothing. `onShardFailure(err)` is told of each shard so dropped,
- * so the failure log still counts it. Any other failure, or every shard
- * timing out, fails the check exactly as before. */
+ * shard's size; absent, every call keeps 120 s. When a sharded check's shard
+ * fails and another shard answered, the check answers with what it has: the
+ * failed shard's sentences are simply absent from `findings`, which the
+ * extension already reads as "not checked yet" and re-sends after its 30 s
+ * hold (content.js holdOmitted). A server-side retry would be that same call,
+ * sooner — so it would raise the bill on every hang, where this raises
+ * nothing. `onShardFailure(err)` is told of each shard so dropped, so the
+ * failure log still counts it. Every shard failing fails the check as before.
+ *
+ * Until 2026-12-17 only timeouts were dropped this way; a shard that was
+ * truncated or refused failed the whole check, and the extension showed the
+ * error's words ("The fact check response was truncated — try a smaller
+ * portion of text.") over a check whose other shards had answered (owner:
+ * "many times it says that text too large, cant scan"). The answered shards
+ * were billed either way, so keeping them costs nothing more, and the failed
+ * shard alone is re-sent, where the whole batch was. */
 export async function runFactCheck({ text, sentences, model, effort, mock = false, admitSplit = null, admitCalls = null, maxTokens = undefined, shardTimeoutMs = undefined, onShardFailure = null, cacheKey = undefined }) {
   const chosenModel = chooseModel(model);
   if (mock) return mockFindings(sentences, chosenModel);
@@ -219,7 +226,7 @@ export async function runFactCheck({ text, sentences, model, effort, mock = fals
   const settled = await Promise.allSettled(shards.map((s) => checkBatch({ text: context, sentences: s, model: chosenModel, effort, admitSplit, admitCalls, maxTokens, shardTimeoutMs, cacheKey })));
   const done = settled.filter((r) => r.status === "fulfilled").map((r) => r.value);
   const rejected = settled.filter((r) => r.status === "rejected").map((r) => r.reason);
-  const partial = rejected.length > 0 && done.length > 0 && shardTimeoutMs !== undefined && rejected.every((e) => e?.kind === "timeout");
+  const partial = rejected.length > 0 && done.length > 0 && shardTimeoutMs !== undefined;
   if (rejected.length && !partial) {
     // Every shard that answered was billed, and so was whatever each failing
     // one managed — the route records only what the error it catches carries,

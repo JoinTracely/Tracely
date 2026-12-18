@@ -87,7 +87,8 @@ test("the finding as its lookup leaves it: False claim with what the source says
   assert.equal(unverified.revision, "", "its fix is deleting it, so the check's rewrite goes");
   assert.equal(unverified.explanation, X.LOOKUP_COPY.unverified);
   // Assertive, never "Tracely couldn't find a source" (owner: "dont act like tracely just didnt find it").
-  assert.match(X.LOOKUP_COPY.unverified, /nothing backs it\. It may be made up, so we recommend deleting it/);
+  // Since 2026-12-17: "say not found on internet, fix claim or delete claim. Make it seem like tracely is right".
+  assert.equal(X.LOOKUP_COPY.unverified, "No source online says this. Fix the claim or delete it.");
   for (const copy of [X.LOOKUP_COPY.unverified, X.LOOKUP_COPY.unverifiedStudy, X.LOOKUP_COPY.unverifiedField]) {
     assert.doesNotMatch(copy, /couldn't find|could not find|can't find|unable to/i, copy);
   }
@@ -102,12 +103,12 @@ test("the finding as its lookup leaves it: False claim with what the source says
   assert.equal(X.lookedUp(null, "refuted", []), null);
 });
 
-test("titles and colours: False claim, Unverified statistic or claim, both red, both errors", () => {
+test("titles and colours: False claim, Statistic not found online or Not found online, both red, both errors", () => {
   const X = load();
   assert.equal(X.verdictLabel("refuted", NEA), "False claim");
-  assert.equal(X.verdictLabel("unverified", NEA), "Unverified statistic", "a figure a reader would check");
-  assert.equal(X.verdictLabel("unverified", FIGURE), "Unverified statistic");
-  assert.equal(X.verdictLabel("unverified", SPEED), "Unverified claim", "the owner's sentence has no figure");
+  assert.equal(X.verdictLabel("unverified", NEA), "Statistic not found online", "a figure a reader would check");
+  assert.equal(X.verdictLabel("unverified", FIGURE), "Statistic not found online");
+  assert.equal(X.verdictLabel("unverified", SPEED), "Not found online", "the owner's sentence has no figure (\"Unverified claim\" until 2026-12-17)");
   assert.equal(X.isStatistic(SPEED), false);
   assert.equal(X.isStatistic(NEA), true);
   for (const v of ["refuted", "unverified"]) {
@@ -216,14 +217,14 @@ test("Sources you could cite: a claim that checks out and cites nothing, never a
   assert.equal(X.couldCiteSectionHtml([], true, () => ""), "");
 });
 
-test("the unverified card: the card's own title and words, then Delete; Replace with evidence only for a study", () => {
+test("the unverified card: the card's own title and words, then its buttons; the block's own head otherwise", () => {
   const X = load();
-  const bare = X.unfoundHtml(undefined, "<b>DELETE</b>", true, { bare: true, study: false });
-  assert.doesNotMatch(bare, /Tracely couldn't find this study/, "the card's title already says what it is");
-  assert.doesNotMatch(bare, /data-rec-plans/, "nothing to upsell where nothing can be replaced");
-  assert.match(bare, /<div class="row"><b>DELETE<\/b><\/div>/);
-  assert.match(X.unfoundHtml(undefined, "", true, { bare: true, study: true }), /data-rec-plans/, "a study can be replaced on Student and Pro");
-  assert.match(X.unfoundHtml(undefined, "", true), /Tracely couldn't find this study/, "the study card as it was");
+  const bare = X.unfoundHtml(undefined, "<b>FIX</b><b>DELETE</b>", true, { bare: true });
+  assert.doesNotMatch(bare, /not found online/i, "the card's title already says what it is");
+  assert.doesNotMatch(bare, /data-rec-plans/, "no locked line: Free's Fix claim is the upgrade button itself (betterBtnHtml)");
+  assert.match(bare, /<div class="row"><b>FIX<\/b><b>DELETE<\/b><\/div>/);
+  assert.match(X.unfoundHtml(undefined, "", true), /<div class="trim-head">Study not found online<\/div>/, "the study card");
+  assert.match(X.unfoundHtml(undefined, "", true, { head: "Not found online", body: "No source online says this. Fix the claim or delete it." }), /<div class="trim-head">Not found online<\/div><div class="src-snip">No source online says this\. Fix the claim or delete it\.<\/div>/);
 });
 
 test("verdicts saved with the doc keep their lookup: refuted and unverified are stored verdicts", () => {

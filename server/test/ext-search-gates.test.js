@@ -90,7 +90,7 @@ test("Sign in with Google runs the worker's sign-in; anything but a cancel finis
 
 // fetchSources in both modes, with the search held open (as ext-find-source.test.js does).
 const fn = (from) => `${sliceBetween(SRC, from, "\n  }\n")}\n  }\n`;
-const HELPERS = `${fn("  function offlineError(err) {")}${fn("  function searchFailureNote(err) {")}`;
+const HELPERS = `${fn("  function offlineError(err) {")}${fn("  function searchFailureNote(err) {")}${fn('  function failureStatus(err, what = "check") {')}`;
 const stubs = (signedOut) => `
   const sourceFailures = new Map(), sourcesMap = new Map(), cache = new Map();
   let sourcesInflight = 0, statusKind = "idle", statusMsg = "", searchesOut = false;

@@ -76,9 +76,8 @@ test("the words: 'N need evidence', and what to do when nothing backs it", () =>
   assert.equal(chip(6), "6 need evidence");
   assert.match(SRC, /questionable: "Needs evidence"/);
   assert.doesNotMatch(SRC, /to double-check/);
-  assert.equal(X.EVIDENCE_COPY.none({ unbacked: 2 }), "Tracely found 2 sources on this topic, but none backs this sentence. Look for evidence to back it up, or narrow the claim.");
-  assert.equal(X.EVIDENCE_COPY.none({ unread: [{}] }), "Tracely found 1 source but couldn't open it to check. Look for evidence to back it up, or narrow the claim.");
-  assert.equal(X.EVIDENCE_COPY.none({ list: [] }), "Tracely couldn't find a source that backs this. Look for evidence to back it up, or narrow the claim.");
+  // Since 2026-12-17 one answer, whatever the search saw (owner: "say not found on internet, fix claim or delete claim").
+  for (const st of [{ unbacked: 2 }, { unread: [{}] }, { list: [] }]) assert.equal(X.EVIDENCE_COPY.none(st), "No source online says this. Fix the claim or delete it.");
   assert.equal(X.EVIDENCE_COPY.found(1), "Tracely found 1 source that backs this.");
   assert.equal(X.EVIDENCE_COPY.found(3), "Tracely found 3 sources that back this.");
   assert.equal(X.unbackedNote({ unbacked: 2 }, "questionable"), X.EVIDENCE_COPY.none({ unbacked: 2 }));
@@ -93,11 +92,11 @@ test("wired in both modes: the picker, the allowance, a quiet failure", () => {
   assert.equal((SRC.match(/autoSinceUsage\+\+;/g) || []).length, 2);
   assert.equal((SRC.match(/if \(!sourcesMap\.has\(f\.id\)\) break; \/\/ failed/g) || []).length, 2, "a failed search stops the rest");
   // (Out of searches is the card's own block, searchGateHtml: no error line for it either.)
-  assert.match(SRC, /if \(!batch && !auto && !searchesOut\) statusMsg = err\?\.message \?\? "source search failed";/, "Docs: nobody asked, so no error line");
-  assert.match(SRC, /if \(!auto && !searchesOut\) statusMsg = err\?\.message \?\? "source search failed";/, "field");
+  assert.match(SRC, /if \(!batch && !auto && !searchesOut\) statusMsg = failureStatus\(err, "search"\);/, "Docs: nobody asked, so no status line");
+  assert.match(SRC, /if \(!auto && !searchesOut\) statusMsg = failureStatus\(err, "search"\);/, "field");
   assert.match(SRC, /if \(!r\?\.ok\) return;\n\s+noteSearchUsage\(r\);/, "every entitlement answer, before the no-change return");
-  assert.equal((SRC.match(/\$\{esc\(unbackedNote\(st, cache\.get\(seg\.hash\)\?\.verdict\)\)\}/g) || []).length, 2, "both panels");
-  assert.equal((SRC.match(/\} else if \(st && !st\.list\?\.length && isEvidenceFirst\(cache\.get\(seg\.hash\)\?\.verdict\)\) \{/g) || []).length, 2, "a search that found nothing at all says so too");
+  // A search that found nothing that backs it, in both panels: "Not found online" (ext-backing-sources.test.js).
+  assert.equal((SRC.match(/\} else if \(cache\.get\(seg\.hash\)\?\.verdict === "unverified" \|\| notFoundHere\(st\)\) \{/g) || []).length, 2);
 });
 
 test("the Docs card: what the search found, the way to it, and a second search only when it found nothing", () => {
@@ -108,5 +107,5 @@ test("the Docs card: what the search found, the way to it, and a second search o
   assert.match(card, /if \(ev && !evEmpty\) \{ setStep\(hash, \{ step: "sources", searched: true \}\); return; \}/);
   assert.match(card, /if \(!hasRevision && !citedHere && !ev\) action\.addEventListener\("pointerdown"/);
   assert.match(SRC, /if \(hasRevision && evOpen\) \{\n\s+const see = dmBtn\(EVIDENCE_COPY\.see\(evFound \|\| 1\), false, \{ wide: true \}\);/);
-  assert.match(SRC, /if \(isEvidenceFirst\(f\?\.verdict\)\) put\(dmHead\(DM\.amber, POP_COPY\.noBacking\), dmBody\(EVIDENCE_COPY\.none\(s\)\)\);\n\s+else if \(s\.unbacked\)/, "the sources step");
+  assert.match(SRC, /if \(f\?\.verdict === "unverified" \|\| list\.length === 0\) \{\n\s+put\(dmHead\(MARK_COLORS\[f\?\.verdict\] \?\? MARK_COLORS\.questionable, notFoundHead\(f, seg\.text\)\)/, "the sources step: not found online, with Fix claim and Delete claim");
 });

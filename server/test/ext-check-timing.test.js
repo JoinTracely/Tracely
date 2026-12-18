@@ -27,7 +27,7 @@ function load() {
     const CHECK_INTERVAL_MS = 10000;
     function hashText(s) { const norm = s.toLowerCase().replace(/\\s+/g, " ").trim(); let h = 5381; for (let i = 0; i < norm.length; i++) h = ((h << 5) + h + norm.charCodeAt(i)) >>> 0; return "s" + h.toString(36); }
     ${src.slice(a, b)}
-    ({ segmentText, readyToSend, nextReadGap, holdOmitted, holdFailed, isHeld, READ_INTERVAL_MS, ACTIVE_WINDOW_MS, OMITTED_HOLD_MS })`;
+    ({ segmentText, readyToSend, nextReadGap, holdOmitted, holdFailed, isHeld, READ_INTERVAL_MS, ACTIVE_WINDOW_MS, OMITTED_HOLD_MS, nextCheckSize, CHECK_SIZE })`;
   return vm.runInContext(code, vm.createContext({}));
 }
 const X = load();
@@ -86,6 +86,44 @@ test("a check the model failed on is held like an omitted id; an outage or a quo
     X.holdFailed(held, sent, err, 0);
     assert.equal(held.size, 0, `no hold for ${err?.kind ?? String(err)}`);
   }
+});
+
+test("a batch too big for one answer is sent again at once at half the size, never held; the size grows back (2026-12-17)", () => {
+  // Owner, 2026-12-17: "many times it says that text too large, cant scan". A 40-sentence check
+  // that timed out or was cut short showed the server's words and waited 30 s to fail the same way.
+  const big = Array.from({ length: 40 }, (_, i) => ({ hash: "h" + i }));
+  for (const kind of ["timeout", "truncated"]) {
+    const held = new Map();
+    X.holdFailed(held, big, { kind }, 0);
+    assert.equal(held.size, 0, `${kind}: 40 sentences go again at once, in a smaller batch`);
+    const small = new Map();
+    X.holdFailed(small, big.slice(0, X.CHECK_SIZE.min), { kind }, 0);
+    assert.equal(small.size, X.CHECK_SIZE.min, `${kind}: the smallest batch is held as before`);
+  }
+  const held = new Map();
+  X.holdFailed(held, big, { kind: "refusal" }, 0);
+  assert.equal(held.size, 40, "a refusal repeats whatever the size: held as before");
+
+  assert.equal(X.CHECK_SIZE.start, 40);
+  assert.equal(X.nextCheckSize(40, { kind: "timeout" }), 20);
+  assert.equal(X.nextCheckSize(20, { kind: "truncated" }), 10);
+  assert.equal(X.nextCheckSize(10, { kind: "timeout" }), 8, "never below one of the server's shards");
+  assert.equal(X.nextCheckSize(8, { kind: "timeout" }), 8);
+  assert.equal(X.nextCheckSize(20, { kind: "rate_limited" }), 20, "an outage or a pacing changes nothing");
+  assert.equal(X.nextCheckSize(20, new TypeError("Failed to fetch")), 20);
+  assert.equal(X.nextCheckSize(8), 12, "an answer grows it back by half");
+  assert.equal(X.nextCheckSize(30), 40);
+  assert.equal(X.nextCheckSize(40), 40, "never past the check's cap");
+  assert.equal(X.nextCheckSize(undefined, { kind: "timeout" }), 20, "an unset size starts from the cap");
+});
+
+test("wired: both modes send at most checkSize, shrink it on a failure and grow it on an answer", () => {
+  const src = read("content.js");
+  assert.equal(src.split("const todo = uncheckedSegments().slice(0, Math.min(MAX_SENTENCES_PER_CHECK, checkSize));").length - 1, 2);
+  assert.equal(src.split("checkSize = nextCheckSize(checkSize, err); // too big for one answer").length - 1, 2);
+  assert.equal(src.split("checkSize = nextCheckSize(checkSize); // it answered").length - 1, 2);
+  assert.equal(src.split("let checkSize = CHECK_SIZE.start;").length - 1, 2);
+  assert.match(src, /holdFailed\(heldHashes, sent, err, Date\.now\(\)\);\n\s+checkSize = nextCheckSize\(checkSize, err\);/, "after the hold, which reads the batch that failed");
 });
 
 /* ── simulation: the old timer against the new one ─────────────────────────
