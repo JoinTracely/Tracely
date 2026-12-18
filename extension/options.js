@@ -742,6 +742,7 @@ $("clearChecks").addEventListener("click", () => {
 /* ── Help ──────────────────────────────────────────────────────────────── */
 // What changed lately, in the words the testers' notes used (newest first).
 const WHATS_NEW = [
+  ["2.21.96", "\"Sentence fixed\" stays up after a fix instead of turning into an empty box, a card with nothing to say closes, and a source's Cite in doc and Copy cite are the same width."],
   ["2.21.95", "The cards that open from an underline, and the panel, are tidier: buttons sit in an even grid, messages say less, and a contradicted claim just says \"Contradicted\"."],
   ["2.21.94", "When your Works Cited lists a source in another style, or without its link, Cite in doc no longer adds it a second time, and a source listed twice that way is flagged so you can delete the extra copy. The entries Tracely adds now match the style your list is already written in."],
   ["2.21.93", "A list headed Work Cited, Sources, Citations or any other common way now counts as your Works Cited, so Cite in doc adds its entry there instead of starting a second list. The Added note shows with the panel open. Delete this copy, and every other button that changes your document, now opens its Accept card beside the panel instead of under it, and any button that can't do what it says now tells you why."],

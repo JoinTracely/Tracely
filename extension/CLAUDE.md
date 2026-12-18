@@ -1154,6 +1154,20 @@ Since 2.21.95 (owner, 2026-12-17: the hover cards are "a little too clogged
   `problemCopy.ts`).
 - The mock's explanations (`factcheck.js` `MOCK_RULES`) are one short
   sentence each.
+
+Since 2.21.96 (owner, 2026-12-17: "make sure nothing glitches"):
+- **"Sentence fixed" holds until the pointer leaves.** The doc read after a
+  fix settles the edit's state (`settleEditStates`) and forgets the old
+  sentence (`editedHashes`), and `paintPop` then had nothing to paint: an
+  empty white box under the pointer. The card's step keeps `fixed: <edit
+  key>` while the edit is applied, and drops it when Undo starts.
+- **A card with nothing to say closes** (`paintPop`'s `!f || !seg` exit), a
+  microtask after the paint and only when no edit is in flight. It forgets
+  the step first, so the next hover opens the first card (owner, 2026-10-25).
+- `dmBtn` has a fixed 16 px line: "Applied ✓" took the tick from a fallback
+  font and the row grew a pixel.
+- A source's Cite in doc / Copy cite (`.src-actions`) are equal halves, as
+  the panel's `.row` grid makes its own.
 - **Every other card the same way** (owner, the same day: "the same for all
   other overlays"). `dmActions` hands a row of only buttons to `dmGrid`, so
   every step's buttons are the same even grid (a row with a hint or link in

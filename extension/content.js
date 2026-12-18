@@ -7197,6 +7197,11 @@
     .trim-cut { color: var(--label); }
     .src-snip { font-size: 12px; line-height: 16.8px; color: var(--body); }
     .src-actions { display: flex; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
+    /* A source's Cite in doc / Copy cite: two equal halves, like the card's
+       other button rows (owner's Figma, 2026-12-17: "Panel, Evidence tab"). */
+    .src-actions:has(> button.act + button.act):not(:has(> :not(button.act))) { display: grid; grid-template-columns: 1fr 1fr; }
+    .src-actions:has(> button.act + button.act):not(:has(> :not(button.act))) > button.act { min-width: 0; overflow: hidden; text-overflow: ellipsis; justify-content: center; }
+    .src-actions:has(> button.act + button.act):not(:has(> :not(button.act))) > button.act:first-child:nth-last-child(2n+1) { grid-column: 1 / -1; }
     /* The receipt: the source's own words, and where they were read. */
     .src-says { font-size: 12px; line-height: 16.8px; color: var(--ink); margin-top: 2px; user-select: text; }
     .src-from { font-size: 10.5px; color: var(--label); margin-top: 2px; }
