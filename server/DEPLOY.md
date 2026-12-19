@@ -515,6 +515,46 @@ After a deploy, `healthcheck.sh` checks `/try` (200, frame rule) and
 `/ext-content.js` (200) whenever `demoBudget` is present; pass `--demo` to
 insist on it.
 
+## Onboarding emails and the free month (2026-12-19)
+
+The website's phone page (jointracely.com/start) leaves an address and gets a
+code; the server sends two emails to it and the code claims a free month of
+Pro (lib/onboard.js says when and why; PRIVACY.md, "Getting Tracely onto your
+laptop"). It runs with no setup: signups are kept and codes work, but **no
+email sends until all three of these are set in Railway** (lib/mail.js):
+
+```
+RESEND_API_KEY=        # from resend.com, a key that may only send
+MAIL_FROM=             # e.g. Tracely <hello@jointracely.com>, on the verified domain
+MAIL_POSTAL_ADDRESS=   # a PO box or business mailbox, never a home address (CAN-SPAM)
+# Optional:
+# MAIL_REPLY_TO=info@jointracely.com
+# ONBOARD_SITE_URL=https://jointracely.com      (where /get lives)
+# ONBOARD_API_URL=https://api.jointracely.com   (the unsubscribe link's host)
+# ONBOARD_DAILY_GRANTS=300                      (new free months a day, at most)
+```
+
+Before the key, verify the sending domain in Resend: it gives DNS records
+(SPF and DKIM on a `send.` subdomain, an MX for bounces) to add where
+jointracely.com's DNS lives (Vercel). Add a DMARC record too
+(`_dmarc.jointracely.com`, `v=DMARC1; p=none; rua=mailto:info@jointracely.com`),
+or Gmail and Yahoo may put the mail in spam. Then set the three values and
+Deploy; `/api/status` says `"onboardMail": true`.
+
+- **Timing:** a timer in the server (`onboardTick`, once a minute) sends what
+  is due. The welcome goes within a minute, or not at all after 6 hours; the
+  reminder at 8 to 9 pm in the person's time zone, Sunday to Thursday. Signups
+  that arrived while mail was off get no late welcome, only the reminder.
+- **Limits:** 6 signups an hour and 20 a day per address, 20 claims an hour,
+  `ONBOARD_DAILY_GRANTS` new months a day. A refused claim says so; Free keeps
+  working.
+- **Watching it:** the log line `[tracely] onboarding mail sent= skipped=
+  failed= moved=`, and `GET /api/admin/onboarding?days=14` with the admin
+  token (step counts by source, email outcomes, months granted; never an
+  address).
+- **Turning it off:** empty `RESEND_API_KEY` and Deploy. Codes and the free
+  month keep working; `ONBOARD_DAILY_GRANTS=0` stops new months.
+
 ## The test extension (beta build)
 
 Everyone on the test extension is served as **Pro** on the extension's routes,
@@ -737,8 +777,13 @@ What the privacy policy (PRIVACY.md) promises, and where it is enforced:
 - **Billing events**: the Stripe payload is stored WITHOUT the payer's name,
   address or phone (lib/billing.js `redactStripeEvent`); the email stays —
   it is how a purchase finds its account.
+- **Onboarding** (lib/onboard.js `purgeOnboarding`, at boot and hourly): a
+  signup row (address, time zone, code) 60 days; step counts 400 days;
+  unsubscribed addresses as a sha256 hash, for good; a free month while its
+  account exists.
 - **Account deletion**: `DELETE /api/account` with the user's token purges
-  their counters, customer links and unclaimed purchases, blanks their
+  their counters, customer links, unclaimed purchases, free month and
+  onboarding signups, blanks their
   billing payloads, and deletes the Supabase user (lib/db.js `accountPurge`,
   lib/billing.js `deleteSupabaseUser`). Refused (409) while a paid plan is
   active — the subscription is Stripe's to end. The options page offers it.

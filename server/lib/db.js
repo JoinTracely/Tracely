@@ -146,6 +146,34 @@ CREATE INDEX IF NOT EXISTS cost_actions_at ON cost_actions (at);
   () => {
     db.exec("ALTER TABLE cost_actions ADD COLUMN via TEXT;");
   },
+  // v7 — onboarding (2026-12-19, lib/onboard.js): the address a phone visitor
+  // left on jointracely.com/start and its two emails (kept 60 days), the
+  // unsubscribed addresses as hashes (kept for good: "never again"), the free
+  // month of Pro an account claimed (kept while the account exists), and the
+  // onboarding pages' step counts (per day, step and source; nobody in them).
+  () => {
+    db.exec(`
+CREATE TABLE IF NOT EXISTS onboard_signups (
+  code TEXT PRIMARY KEY, email TEXT NOT NULL DEFAULT '', tz TEXT NOT NULL,
+  unsub TEXT NOT NULL UNIQUE, src TEXT NOT NULL DEFAULT '', style TEXT,
+  created_at INTEGER NOT NULL,
+  welcome_at INTEGER, welcome_state TEXT NOT NULL DEFAULT 'none',
+  reminder_at INTEGER, reminder_state TEXT NOT NULL DEFAULT 'none',
+  tries INTEGER NOT NULL DEFAULT 0, next_try INTEGER NOT NULL DEFAULT 0,
+  claimed_by TEXT, claimed_at INTEGER
+);
+CREATE INDEX IF NOT EXISTS onboard_signups_email ON onboard_signups (email);
+CREATE INDEX IF NOT EXISTS onboard_signups_created ON onboard_signups (created_at);
+CREATE TABLE IF NOT EXISTS onboard_unsubscribed (email_hash TEXT PRIMARY KEY, at INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS pro_grants (
+  user_id TEXT PRIMARY KEY, until INTEGER NOT NULL, source TEXT NOT NULL, code TEXT, granted_at INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS onboard_steps (
+  day TEXT NOT NULL, step TEXT NOT NULL, src TEXT NOT NULL DEFAULT '', n INTEGER NOT NULL DEFAULT 0,
+  PRIMARY KEY (day, step, src)
+);
+`);
+  },
 ];
 
 export function migrate() {
@@ -345,7 +373,9 @@ export function billingPendingDelete(customerId) {
  * under user:<id>, the customer links, any unclaimed purchase under the
  * email, and the Stripe payloads of that account's billing events (the rows
  * themselves stay as the bare payment record — id, type, plan, outcome — with
- * no payer details in them). Returns what was removed, for the reply. */
+ * no payer details in them). The onboarding records go too: the account's
+ * free month (pro_grants) and any address it or its email left on /start.
+ * Returns what was removed, for the reply. */
 export function accountPurge({ userId, email }) {
   if (!userId) return { usage: 0, customers: 0, pending: 0, events: 0 };
   const out = {};
@@ -355,6 +385,8 @@ export function accountPurge({ userId, email }) {
     out.customers = db.prepare("DELETE FROM billing_customers WHERE user_id = ?").run(userId).changes;
     out.pending = email ? db.prepare("DELETE FROM billing_pending WHERE email = ?").run(String(email).trim().toLowerCase()).changes : 0;
     out.events = db.prepare("UPDATE billing_events SET payload_json = NULL WHERE user_id = ?").run(userId).changes;
+    out.grants = db.prepare("DELETE FROM pro_grants WHERE user_id = ?").run(userId).changes;
+    out.signups = db.prepare("DELETE FROM onboard_signups WHERE claimed_by = ? OR (? != '' AND email = ?)").run(userId, String(email ?? "").trim().toLowerCase(), String(email ?? "").trim().toLowerCase()).changes;
     db.exec("COMMIT");
   } catch (e) {
     db.exec("ROLLBACK");

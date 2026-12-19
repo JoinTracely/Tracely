@@ -1,6 +1,11 @@
 # Tracely Privacy Policy
 
-*Effective: 18 November 2026. This update says that the website counts its
+*Effective: 19 December 2026. This update covers getting Tracely onto your
+laptop from your phone: the email address and time zone you can leave on
+jointracely.com/start, the two emails we send to it (sent by Resend), how
+long we keep them, the free month of Pro its link starts, and the steps the
+onboarding pages count (see "Getting Tracely onto your laptop"). The 18
+November 2026 version said that the website counts its
 visits with Vercel Web Analytics, with no cookie (see "The website"). The 30
 October 2026 version said that the extension asks you to
 sign in with Google before it fixes a flag, cites or finds a source; what we
@@ -57,6 +62,9 @@ the product it describes.
 - We keep usage counts against your account (or an anonymous install id) for
   13 months, and payment records (which plan, when) for as long as you have
   an account.
+- If you ask for your Tracely link by email on jointracely.com/start, we keep
+  that address and your time zone for 60 days, send you two emails at most,
+  and never use it for anything else.
 - You can delete your account and everything we keep with it from the
   extension's options page, at any time.
 - We do not sell data, show ads, or use your text for anything but checking
@@ -153,6 +161,28 @@ sources" describes, and more if you ask, without the labels. The extension's
 sets no advertising or
 analytics cookies.
 
+**Getting Tracely onto your laptop.** Tracely runs in Chrome on a computer, so
+the website's phone page (jointracely.com/start) lets you try it on a sample
+essay and then send yourself a link for later. The sample runs in your browser:
+the essay and your answers are not sent to us, apart from the step counts at
+the end of this paragraph. If you give an email address, our server keeps it
+with your device's time zone (for example "America/Chicago"), the citation
+style you picked, the label of the link you came from (such as "instagram"),
+a random code for your link, and when you asked. It sends at most two emails,
+through Resend: your link right away, and one reminder at about 8 pm in your
+time zone if you haven't added Tracely by then. Then nothing else, ever, and
+both emails have a one-click unsubscribe. An address that unsubscribes is kept
+only as a one-way hash, so we can tell it not to be emailed again without
+keeping the address. The link opens jointracely.com/get, which adds Tracely to
+Chrome and, once you sign in with Google, starts a free month of Pro on that
+account: no card, nothing to cancel, once per account. If the account's email
+is the one you gave, it starts when you first sign in, link or not. Instead
+of an email you can share the link to yourself from your phone, and then we
+keep only its code. The onboarding pages count how many visitors reach each
+step (opened, tried the sample, how they heard of Tracely, asked for the
+link, added Tracely), per day and per source label such as "instagram", with
+nothing about who.
+
 The website counts its visits with Vercel Web Analytics. For each page view,
 Vercel records the page, the site that linked to it, and the country, device,
 browser and operating system. It sets no cookie. It tells visitors apart with
@@ -179,6 +209,10 @@ On our server:
 | Account link: Stripe customer id, plan, the email used to pay | account id | while the account exists |
 | Payment events from Stripe: event id, type, plan, outcome | account id | while the account exists; the payer's name, address and phone are removed before the event is stored |
 | An unclaimed purchase (plan and payer email) awaiting its account | payer email | until claimed, or until the subscription ends |
+| The email address you gave on jointracely.com/start, with your time zone, the citation style you picked, the link's source label, your link's code, and whether each of the two emails went | a random code | 60 days, then deleted automatically, whether or not you used it |
+| An address that unsubscribed, as a one-way hash only | the hash | for good, so it is never emailed again |
+| A free month of Pro from that link: the account id, when it ends, and which link started it | account id | while the account exists, so the month is given once per account |
+| How many visitors reached each step of the onboarding pages, per day and source label, with nothing about who | — | 400 days |
 | The desktop app's results (the claims found in a draft, its structure, critiques, suggested rewrites, grades and source lists), which can include sentences from the draft, so that the same request is not paid for twice | a hash of the request | 1 day (claims found, structure) or 7 days (the rest), then deleted automatically within the hour |
 | Request logs kept by our host, Railway (IP address, time, path) | — | deleted by Railway at the end of its log-retention period |
 
@@ -242,6 +276,10 @@ removes the rest.
 - **Supabase** — sign-in and account records (email, account id, plan).
 - **Stripe** — payments; we receive plan, customer id and payer email, never
   card details.
+- **Resend** (resend.com) — sends the two emails you can ask for on
+  jointracely.com/start. It receives your email address and the email itself
+  (your link and the reminder), and keeps its own delivery records for a
+  limited time.
 - **Google** — Google Docs is read through your own session; Google sign-in
   through Supabase; Google's own diagnostics may note the extension's presence.
   When sources are shown, your browser loads each source's small site icon
@@ -280,10 +318,12 @@ tell you as the law requires.
 - **Turn it off:** per site in the widget, for Google Docs on the options
   page. Off means nothing is read.
 - **Sign out:** options page. The session token is deleted from your device.
+- **Stop the emails:** the unsubscribe link at the bottom of either email.
+  We never email that address again.
 - **Delete your account and data:** options page → "Delete my account and
   data". This removes your usage counts, account links and unclaimed
-  purchases, strips the payer details from your payment record, and deletes
-  the sign-in account. Cancel a paid plan first (Manage subscription), so the
+  purchases, a free month and the address you gave for it, strips the payer
+  details from your payment record, and deletes the sign-in account. Cancel a paid plan first (Manage subscription), so the
   card is not charged for an account that no longer exists.
 - **Uninstall:** Chrome removes the extension's storage. Anything cached in a
   page's own storage is cleared with that site's data.

@@ -441,6 +441,21 @@ is the whole toolchain, and it also runs the extension's tests (`test/ext-*`).
   enforced; never call `withBetaGrant` for it. `test/demo.test.js` pins all of
   this. `/ext-content.js` (the engine `/try` runs) must be copied on every
   deploy.
+- **Onboarding is a fourth fence** (2026-12-19, `lib/onboard.js`,
+  `lib/mail.js`, `lib/onboardEmails.js`; DEPLOY.md "Onboarding emails").
+  The website's /start and /get pages may call `ONBOARD_ROUTES`
+  (`/api/onboard/signup|claim|event`), which spend no model call. The
+  unsubscribe link (`/api/onboard/unsubscribe`) takes any origin: it needs
+  the secret in its link, answers no data, and a GET only asks. The emails are
+  the owner's rules: one welcome, one reminder at 8 to 9 pm in the person's
+  zone (never Friday or Saturday), skipped once claimed or signed in, then
+  nothing, ever. The free month is `pro_grants`, applied per request by
+  `withProGrant` outside the 60 s plan cache, so a claim takes effect at
+  once. `ent.basePlan` is the account's own plan, and anything about
+  billing (account deletion) must read it, never `ent.plan`. A confirmed
+  email that signed up claims its month on sign-in (`claimByEmail`, beside
+  `claimPendingForUser`). Tests: `test/onboard.test.js`,
+  `test/onboard-http.test.js`.
 
 ## Accounts and billing
 
