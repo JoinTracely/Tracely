@@ -39,6 +39,8 @@ import { isModelFailure, modelFailureLine, noteUpstreamFailure, upstreamStatus }
 import { fetchUrlMetadata } from "./lib/citeMeta.js";
 import { DEMO_MESSAGES, demoSecret, demoPublicOrigin, demoSiteOrigins, DEMO_COOKIE, demoOff, visitorOf, mintVisitor, visitorCookie, demoCallerId, demoAddressKey,
          demoAdmit, demoRecord, demoStatus, demoPoolAdmission, demoOffReason, DEMO_SECRET_MIN_CHARS } from "./lib/demo.js";
+import { createSignup, claimCode, countStep, unsubscribe, sendDueEmails, purgeOnboarding, onboardingReport } from "./lib/onboard.js";
+import { mailConfig, sendMail } from "./lib/mail.js";
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
 // What is deployed, as the runbook stamped it (lib/release.js); null on a laptop.
@@ -313,6 +315,13 @@ const callerSearchRate = keyedRateLimiter(SPEND.appCallerSearchesPerHour, 3_600_
 // The extension's own lookups (verify: true): windows of their own, so they
 // never take the hour a writer's "Find a source" needs (shared/guards.js verifySearchesPerHour).
 const callerVerifyRate = keyedRateLimiter(SPEND.callerVerifySearchesPerHour, 3_600_000);
+// Onboarding (lib/onboard.js), per address: /start must not become a way to
+// mail strangers or mint codes in bulk, and a real person retrying never
+// reaches these.
+const onboardSignupHour = keyedRateLimiter(6, 3_600_000);
+const onboardSignupDay = keyedRateLimiter(20, 86_400_000);
+const onboardClaimRate = keyedRateLimiter(20, 3_600_000);
+const onboardEventRate = keyedRateLimiter(300, 3_600_000);
 // /api/sources/stream is /api/sources with its progress sent as it happens:
 // one search, one count, one window — every set below names both.
 const SOURCE_ROUTES = new Set(["/api/sources", "/api/sources/stream"]);
@@ -346,6 +355,11 @@ const SITE_API = new Set(["/api/entitlement"]);
  * verified account is a 401, never the anonymous free plan, whose only
  * bound is an address's rate limit (callerId). */
 const SITE_SIGNED_IN = new Set(["/api/check", "/api/sources"]);
+/* ...and the onboarding pages' own routes (lib/onboard.js, 2026-12-19):
+ * /start leaves an address and gets a code, /get claims the free month with
+ * the visitor's own token, and both count their steps. Nothing that spends a
+ * model call. The unsubscribe link is opened from an email, with no origin. */
+const ONBOARD_ROUTES = new Set(["/api/onboard/signup", "/api/onboard/claim", "/api/onboard/event"]);
 const DEMO_KIND = { "/api/check": "check", "/api/sources": "sources", "/api/review": "review" };
 function routeAllowedForOrigin(origin, pathname) {
   // TRACELY_PUBLIC_ORIGIN reaches the demo routes and static files ONLY —
@@ -355,7 +369,7 @@ function routeAllowedForOrigin(origin, pathname) {
   // served from that host.
   if (origin && origin === demoPublicOrigin()) return !pathname.startsWith("/api/") || DEMO_ROUTES.has(pathname);
   // The website's pages (lib/demo.js demoSiteOrigins): the same fence.
-  if (isSiteOrigin(origin)) return !pathname.startsWith("/api/") || DEMO_ROUTES.has(pathname) || SITE_API.has(pathname) || SITE_SIGNED_IN.has(pathname);
+  if (isSiteOrigin(origin)) return !pathname.startsWith("/api/") || DEMO_ROUTES.has(pathname) || SITE_API.has(pathname) || SITE_SIGNED_IN.has(pathname) || ONBOARD_ROUTES.has(pathname);
   if (!origin || SELF_ORIGINS.has(origin)) return true;
   if (!pathname.startsWith("/api/")) return true; // static files are harmless
   return EXTENSION_API.has(pathname);
@@ -1420,11 +1434,16 @@ const server = http.createServer(async (req, res) => {
       json(res, 403, { error: { kind: "forbidden", message: "Bad Host header" } });
       return;
     }
-    if (!originAllowed(req.headers.origin)) {
+    // The emails' unsubscribe link is opened from a mail app and its page's
+    // button posts back to it (Origin: this server, or "null"). It needs the
+    // secret in its link, reads nothing back and only ever stops mail, so it
+    // takes any origin; the Host check above still applies.
+    const anyOrigin = url.pathname === "/api/onboard/unsubscribe";
+    if (!anyOrigin && !originAllowed(req.headers.origin)) {
       json(res, 403, { error: { kind: "forbidden", message: "Origin not allowed" } });
       return;
     }
-    if (!routeAllowedForOrigin(req.headers.origin, url.pathname)) {
+    if (!anyOrigin && !routeAllowedForOrigin(req.headers.origin, url.pathname)) {
       // No ACAO header on purpose — the browser must not see this response.
       json(res, 403, { error: { kind: "forbidden", message: "Origin not allowed for this endpoint" } });
       return;
@@ -1526,6 +1545,9 @@ const server = http.createServer(async (req, res) => {
         budget: spendSummary({ enforced: entitlementConfigured() }),
         ...(betaOn ? { betaBudget: spendSummary({ enforced: entitlementConfigured(), pool: "beta" }) } : {}),
         paidBudget: spendSummary({ enforced: entitlementConfigured(), pool: "paid" }),
+        // `onboardMail` (2026-12-19): whether the onboarding emails can send
+        // (lib/mail.js: key, sender and postal address all set). Never a value.
+        onboardMail: mailConfig().ok,
         // `demoBudget` (optional): the try-out's pool, only while the try-out
         // is configured (TRACELY_DEMO_SECRET) — always enforced, even with no
         // Supabase, since the try-out meters every visitor. {enforced:false}
@@ -1576,6 +1598,9 @@ const server = http.createServer(async (req, res) => {
       // presented that user's own token, and the id is inside it.
       json(res, 200, {
         plan: ent.plan, email: ent.email, userId: ent.userId, enforced: ent.enforced, checkedAt: Date.now(), ...(ent.beta ? { beta: true } : {}),
+        // `grantUntil` (optional, ms; 2026-12-19): the free month of Pro from
+        // onboarding (lib/onboard.js), while it runs. `plan` already says pro.
+        ...(ent.grantUntil ? { grantUntil: ent.grantUntil } : {}),
         ...(ent.enforced ? entitlementDetails(ent, callerId(req, ent)) : {}),
       }, cors);
       return;
@@ -1595,7 +1620,9 @@ const server = http.createServer(async (req, res) => {
       if (!ent.enforced || !ent.userId) {
         throw new CheckError("unauthorized", "Sign in to delete an account.", { status: 401 });
       }
-      if (planRank(ent.plan) > planRank("free")) {
+      // The account's own plan: a free month from onboarding is not a
+      // subscription, and goes with the account (accountPurge).
+      if (planRank(ent.basePlan ?? ent.plan) > planRank("free")) {
         throw new CheckError("plan_active", "Cancel your subscription first (Manage subscription), then delete the account.", { status: 409 });
       }
       const purged = accountPurge({ userId: ent.userId, email: ent.email });
@@ -2500,6 +2527,97 @@ const server = http.createServer(async (req, res) => {
       return;
     }
 
+    /* Onboarding (lib/onboard.js, 2026-12-19): the phone page /start leaves an
+     * address and gets a code, the laptop page /get claims the free month
+     * with it, the emails' unsubscribe link lands here, and both pages count
+     * their steps. No model call anywhere: nothing here spends. */
+    if (req.method === "POST" && url.pathname === "/api/onboard/signup") {
+      const addr = clientAddress(req) || "unknown";
+      if (!onboardSignupHour.ok(addr) || !onboardSignupDay.ok(addr)) {
+        json(res, 429, { error: { kind: "rate_limited", message: "Too many tries from here. Try again in a little while." } }, cors);
+        return;
+      }
+      const body = (await parseJsonBody(req)) ?? {};
+      const out = createSignup({ email: body.email, tz: body.tz, src: body.src, style: body.style });
+      if (out.error) {
+        json(res, 400, { error: { kind: "bad_email", message: "That email doesn't look right. Check it and try again." } }, cors);
+        return;
+      }
+      onboardSignupHour.stamp(addr);
+      onboardSignupDay.stamp(addr);
+      const site = (process.env.ONBOARD_SITE_URL || "https://jointracely.com").replace(/\/+$/, "");
+      json(res, 200, { ok: true, code: out.code, link: `${site}/get/?c=${encodeURIComponent(out.code)}`, mail: mailConfig().ok }, cors);
+      return;
+    }
+    if (req.method === "POST" && url.pathname === "/api/onboard/claim") {
+      const addr = clientAddress(req) || "unknown";
+      if (!onboardClaimRate.ok(addr)) {
+        json(res, 429, { error: { kind: "rate_limited", message: "Too many tries from here. Try again in a little while." } }, cors);
+        return;
+      }
+      onboardClaimRate.stamp(addr);
+      const { code } = (await parseJsonBody(req)) ?? {};
+      const ent = await planForRequest(req);
+      if (!ent.enforced || !ent.userId || !ent.email) {
+        json(res, 401, { error: { kind: "sign_in", message: "Sign in with Google to start your free month." } }, cors);
+        return;
+      }
+      const out = claimCode({ code, userId: ent.userId });
+      if (out.error) {
+        const MESSAGES = {
+          unknown_code: [404, "That link has expired. Your free month is still yours: sign in on the laptop with the email you gave us."],
+          code_used: [409, "That link was already used by another account."],
+          busy: [503, "So many people joined today that free months are paused until tomorrow. Tracely's free plan works meanwhile."],
+        };
+        const [status, message] = MESSAGES[out.error] ?? [400, "That link didn't work."];
+        json(res, status, { error: { kind: out.error, message } }, cors);
+        return;
+      }
+      forgetCachedPlans();
+      json(res, 200, { ok: true, plan: "pro", until: out.until, ...(out.already ? { already: true } : {}) }, cors);
+      return;
+    }
+    if (req.method === "POST" && url.pathname === "/api/onboard/event") {
+      const addr = clientAddress(req) || "unknown";
+      if (onboardEventRate.ok(addr)) {
+        onboardEventRate.stamp(addr);
+        const { step, src } = (await parseJsonBody(req)) ?? {};
+        countStep(step, src);
+      }
+      json(res, 200, { ok: true }, cors);
+      return;
+    }
+    /* The unsubscribe link: GET shows one button (a school's mail scanner
+     * opens every link, so a GET alone must not unsubscribe); POST does it,
+     * the button's and the mail apps' one-click request (RFC 8058) alike. */
+    if (url.pathname === "/api/onboard/unsubscribe" && (req.method === "GET" || req.method === "POST")) {
+      const t = url.searchParams.get("t") ?? "";
+      const page = (title, body) => `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title}</title>` +
+        `<style>body{margin:0;font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:#1c1c1c;display:grid;place-items:center;min-height:100vh;padding:24px;box-sizing:border-box}main{max-width:380px}h1{font-size:22px;margin:0 0 8px}p{margin:0 0 20px;color:#555}button{font:inherit;font-weight:600;padding:12px 20px;border:0;border-radius:10px;background:#1c1c1c;color:#fff;cursor:pointer}</style></head><body><main>${body}</main></body></html>`;
+      const headers = { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff", "Referrer-Policy": "no-referrer", "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'" };
+      if (req.method === "GET") {
+        res.writeHead(200, headers);
+        res.end(page("Unsubscribe from Tracely", `<h1>Stop Tracely emails?</h1><p>You won't get any more emails from us.</p><form method="post" action="/api/onboard/unsubscribe?t=${encodeURIComponent(t)}"><button type="submit">Unsubscribe</button></form>`));
+        return;
+      }
+      await readBody(req, 4096).catch(() => null);
+      unsubscribe(t);
+      res.writeHead(200, headers);
+      res.end(page("Unsubscribed", "<h1>You're unsubscribed</h1><p>We won't email you again. Tracely still works the same.</p>"));
+      return;
+    }
+    /* What onboarding did, for the operator (same token and rules as
+     * /api/admin/costs): step counts and email outcomes, never an address. */
+    if (req.method === "GET" && url.pathname === "/api/admin/onboarding") {
+      loadEnvFile();
+      const want = adminToken();
+      if (!want) { json(res, 404, { error: { kind: "not_found", message: "Not found" } }); return; }
+      if (!adminAuthorized(req, want)) { json(res, 401, { error: { kind: "unauthorized", message: "The admin token is missing or wrong." } }); return; }
+      const days = Math.min(400, Math.max(1, Math.round(Number(url.searchParams.get("days")) || 14)));
+      json(res, 200, onboardingReport({ days }));
+      return;
+    }
+
     json(res, 404, { error: { kind: "not_found", message: "Not found" } }, cors);
   } catch (err) {
     if (gate) gate.failed = true; // the cost ledger's `ok` (lib/costLedger.js)
@@ -2565,6 +2683,34 @@ server.listen(PORT, BIND, () => {
   };
   sweepCache();
   setInterval(sweepCache, 3600 * 1000).unref?.();
+  /* Onboarding (lib/onboard.js): send the emails that are due, once a
+   * minute, and drop rows past their age, hourly. Nothing sends until mail
+   * is configured (lib/mail.js); the rows wait. One tick at a time. */
+  let onboardBusy = false;
+  const onboardTick = async () => {
+    if (onboardBusy) return;
+    onboardBusy = true;
+    try {
+      const config = mailConfig();
+      if (!config.ok) return;
+      const links = {
+        siteUrl: (process.env.ONBOARD_SITE_URL || "https://jointracely.com").replace(/\/+$/, ""),
+        apiUrl: (process.env.ONBOARD_API_URL || "https://api.jointracely.com").replace(/\/+$/, ""),
+      };
+      const out = await sendDueEmails({ send: (m) => sendMail(m, config), config, accountExists: findUserIdByEmail, links });
+      if (out.sent || out.failed || out.skipped || out.moved) console.log(`[tracely] onboarding mail sent=${out.sent} skipped=${out.skipped} failed=${out.failed} moved=${out.moved}`);
+    } catch (e) {
+      console.error("[tracely] onboarding mail tick failed:", e?.message ?? e);
+    } finally {
+      onboardBusy = false;
+    }
+  };
+  setInterval(onboardTick, 60_000).unref?.();
+  const sweepOnboarding = () => {
+    try { const n = purgeOnboarding(); if (n) console.log(`[tracely] retention: dropped ${n} onboarding rows past their age`); } catch (e) { console.error("[tracely] onboarding retention sweep failed:", e?.message ?? e); }
+  };
+  sweepOnboarding();
+  setInterval(sweepOnboarding, 3600 * 1000).unref?.();
   console.log(`Tracely running at http://localhost:${PORT}${MOCK ? "  (MOCK MODE — no API calls)" : ""}`);
   // A try-out the operator configured but that is OFF says why (never the secret).
   const demoWhy = demoSecret() ? demoOffReason() : null;

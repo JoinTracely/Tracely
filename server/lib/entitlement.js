@@ -21,6 +21,7 @@
 import { createHash, timingSafeEqual } from "node:crypto";
 import { usageCount, usageBump, usageAdd, billingPendingByEmail, billingPendingDelete, billingCustomerLink } from "./db.js";
 import { claimPendingForUser, writePlanToSupabase } from "./billing.js";
+import { activeGrant, claimByEmail } from "./onboard.js";
 import { MICRO_CENTS_PER_USD, reserveAccount, reservedAccountMicroCents } from "./spend.js";
 import {
   DEFAULT_PLAN,
@@ -116,6 +117,13 @@ async function resolveToken(token) {
       });
       if (claimed) value.plan = claimed;
     }
+    // The free month from onboarding (lib/onboard.js claimByEmail): an
+    // account whose confirmed email left an address on jointracely.com/start
+    // gets it the first time it is seen, with no code. Same trust as the
+    // unclaimed purchase above; once per account; never throws.
+    if (planRank(value.plan) < planRank("pro") && value.email && Boolean(user.email_confirmed_at) && user.is_anonymous !== true) {
+      claimByEmail({ userId: value.userId, email: value.email });
+    }
     return value;
   } catch {
     return anonymous();
@@ -135,7 +143,7 @@ export async function planForRequest(req) {
 
   const key = cacheKey(token);
   const hit = cache.get(key);
-  if (hit && Date.now() - hit.at < CACHE_TTL_MS) return hit.value;
+  if (hit && Date.now() - hit.at < CACHE_TTL_MS) return withProGrant(hit.value);
 
   const value = await resolveToken(token);
   if (cache.size >= CACHE_MAX) {
@@ -146,7 +154,23 @@ export async function planForRequest(req) {
     }
   }
   cache.set(key, { at: Date.now(), value });
-  return value;
+  return withProGrant(value);
+}
+
+/**
+ * The free month from onboarding (lib/onboard.js), applied per request and
+ * outside the 60 s cache, so it starts the moment it is claimed and ends the
+ * moment it runs out. It raises the plan to Pro for everything the plan
+ * decides (limits, pools, models) and leaves the account's own plan in
+ * `basePlan`: what is billed, what a checkout or an account deletion must look
+ * at. `grantUntil` (ms) says when it ends. An account at Pro or above keeps
+ * its plan; the month adds nothing.
+ */
+export function withProGrant(ent) {
+  const until = activeGrant(ent?.userId);
+  if (!until) return ent;
+  if (planRank(ent.plan) >= planRank("pro")) return { ...ent, basePlan: ent.plan, grantUntil: until };
+  return { ...ent, plan: "pro", basePlan: ent.plan, grantUntil: until };
 }
 
 /** Testing/reload seam — a plan changed by a webhook should not wait 60s. */

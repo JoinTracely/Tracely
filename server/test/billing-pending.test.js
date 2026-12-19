@@ -161,7 +161,7 @@ test("db: accountPurge removes the account's counters, links and unclaimed purch
   db.billingEventRecord({ id: "evt_p1", type: "checkout.session.completed", userId: "U1", customerId: "cus_p1", plan: "pro", outcome: "applied", payload: { secret: "x" } });
   db.billingEventRecord({ id: "evt_p2", type: "checkout.session.completed", userId: "U2", customerId: "cus_p2", plan: "pro", outcome: "applied", payload: { keep: "y" } });
   const out = db.accountPurge({ userId: "U1", email: "u1@example.com" });
-  assert.deepEqual(out, { usage: 1, customers: 1, pending: 1, events: 1 });
+  assert.deepEqual(out, { usage: 1, customers: 1, pending: 1, events: 1, grants: 0, signups: 0 });
   assert.equal(db.usageCount("user:U1", "2026-09-24", "check"), 0);
   assert.equal(db.usageCount("user:U2", "2026-09-24", "check"), 1, "another account is untouched");
   assert.equal(db.billingCustomerLookup("cus_p1"), null);
