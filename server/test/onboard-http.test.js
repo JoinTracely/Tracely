@@ -20,16 +20,29 @@ const SERVER = path.join(HERE, "..", "server.js");
 const TMP = mkdtempSync(path.join(tmpdir(), "tracely-onboard-http-"));
 const SITE = "https://jointracely.com";
 const TOKEN = "token-for-kid";
+// A password sign-up for an address someone else gave on /start (security
+// review, 2026-12-20): no Tracely client signs in that way, and an account
+// like this must never claim anything by email.
+const PASSWORD_TOKEN = "token-for-password-signup";
 
 const SCRUB = ["TRACELY_BETA_TOKENS", "SUPABASE_URL", "SUPABASE_ANON_KEY", "SUPABASE_SERVICE_ROLE_KEY", "OPENAI_API_KEY", "TRACELY_MOCK", "TRACELY_EXTENSION_ID",
   "TRACELY_TRUSTED_PROXY_HOPS", "TRACELY_DEMO_SECRET", "TRACELY_PUBLIC_ORIGIN", "TRACELY_SITE_ORIGINS", "RESEND_API_KEY", "MAIL_FROM", "MAIL_POSTAL_ADDRESS",
-  "TRACELY_ADMIN_TOKEN", "ONBOARD_DAILY_GRANTS", "ONBOARD_SITE_URL", "ONBOARD_API_URL"];
+  "TRACELY_ADMIN_TOKEN", "ONBOARD_DAILY_GRANTS", "ONBOARD_SITE_URL", "ONBOARD_API_URL",
+  "ONBOARD_DAILY_EMAILS", "TRACELY_ADMIN_PATH", "TRACELY_CLIENT_IP_HEADER", "RAILWAY_PROJECT_ID", "RAILWAY_ENVIRONMENT_ID"];
 const baseEnv = Object.fromEntries(Object.entries(process.env).filter(([k]) => !SCRUB.includes(k)));
 
+const USERS = {
+  [`Bearer ${TOKEN}`]: { id: "u-kid", email: "kid@example.com", email_confirmed_at: "2026-12-01T00:00:00Z",
+    app_metadata: { provider: "google", providers: ["google"] },
+    identities: [{ provider: "google", identity_data: { email: "kid@example.com", email_verified: true } }] },
+  [`Bearer ${PASSWORD_TOKEN}`]: { id: "u-squatter", email: "victim@example.com", email_confirmed_at: "2026-12-01T00:00:00Z",
+    app_metadata: { provider: "email", providers: ["email"] },
+    identities: [{ provider: "email", identity_data: { email: "victim@example.com", email_verified: true } }] },
+};
 const supabase = http.createServer((req, res) => {
-  const ok = req.url === "/auth/v1/user" && req.headers.authorization === `Bearer ${TOKEN}`;
-  res.writeHead(ok ? 200 : 401, { "Content-Type": "application/json" });
-  res.end(JSON.stringify(ok ? { id: "u-kid", email: "kid@example.com", email_confirmed_at: "2026-12-01T00:00:00Z", app_metadata: {} } : { msg: "invalid token" }));
+  const user = req.url === "/auth/v1/user" ? USERS[req.headers.authorization] : null;
+  res.writeHead(user ? 200 : 401, { "Content-Type": "application/json" });
+  res.end(JSON.stringify(user ?? { msg: "invalid token" }));
 });
 const freePort = () => new Promise((resolve, reject) => {
   const probe = net.createServer();
@@ -106,13 +119,13 @@ test("a bad address is a 400 the page can show; no address is a code to share", 
   assert.equal(notJson.status, 415);
 });
 
-test("one address: six signups an hour, then a 429", async () => {
+test("one address: twenty signups an hour, then a 429", async () => {
   const addr = "198.51.100.7";
-  for (let i = 0; i < 6; i++) {
+  for (let i = 0; i < 20; i++) {
     const r = await call("POST", "/api/onboard/signup", { addr, body: { email: `n${i}@example.com` } });
     assert.equal(r.status, 200, `signup ${i}`);
   }
-  const r = await call("POST", "/api/onboard/signup", { addr, body: { email: "n7@example.com" } });
+  const r = await call("POST", "/api/onboard/signup", { addr, body: { email: "n21@example.com" } });
   assert.equal(r.status, 429);
   assert.equal(r.body.error.kind, "rate_limited");
   // A bad address does not use up the hour.
@@ -142,6 +155,18 @@ test("the free month: signed out is a 401; signed in it is Student on /api/entit
   assert.equal(ent.body.grantUntil, claimed.body.until);
   // Deleting the account is not refused for a free month (it is not a subscription).
   // (Not run here: it would call Supabase's admin API.)
+});
+
+test("a password sign-up for someone else's address claims nothing by email (2026-12-20)", async () => {
+  const { body } = await call("POST", "/api/onboard/signup", { addr: "198.51.100.77", body: { email: "victim@example.com", tz: "America/Chicago" } });
+  assert.ok(body.code);
+  const ent = await call("GET", "/api/entitlement", { headers: { Authorization: `Bearer ${PASSWORD_TOKEN}` } });
+  assert.equal(ent.status, 200);
+  assert.equal(ent.body.plan, "free", "the squatter did not get the victim's month");
+  assert.equal(ent.body.grantUntil ?? null, null);
+  // The victim's own link still works for the victim (the squatter never saw it).
+  const again = await call("POST", "/api/onboard/signup", { addr: "198.51.100.78", body: { email: "victim@example.com" } });
+  assert.notEqual(again.body.code, body.code, "a second signup for the address never hands back the first code");
 });
 
 test("step counts: 200 for anything, counted only when known", async () => {
