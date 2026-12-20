@@ -19,6 +19,8 @@ function world(answers) {
   const asked = [];
   const ctx = vm.createContext({
     Date,
+    // An unpacked build: only it asks the local server first (security review, 2026-12-20; extension-beta.test.js).
+    chrome: { management: { getSelf: async () => ({ installType: "development" }) } },
     AbortSignal: { timeout: (ms) => ({ ms }) },
     fetch: async (url, { signal }) => {
       asked.push({ url, ms: signal.ms });

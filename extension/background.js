@@ -38,7 +38,7 @@
    which is what an unused permission would be. */
 const LOCAL_SERVER = "http://localhost:4477";
 const HOSTED_SERVER = "https://api.jointracely.com";
-let SERVER = LOCAL_SERVER;
+let SERVER = HOSTED_SERVER; // the probe below decides; a store install never uses LOCAL_SERVER
 // Mirrors the server's EXTENSION_API set. Docs mode relays through here too,
 // so the Docs bridge endpoint is included (server mode only).
 // The toolbar button opens the options page, where sites are switched on and
@@ -81,11 +81,31 @@ let serverUp = null; // null = never probed
 let lastProbeAt = 0;
 let probePromise = null;
 
+/* The local server is a developer's (security review, 2026-12-20). A store
+   install asked http://localhost:4477 first too, and whatever answered there
+   became its server: any program on the computer (another account's, on a
+   shared school machine) could listen on that port and be sent every
+   document and the writer's sign-in token. Only an unpacked build
+   (installType "development", the beta.json rule) tries it. getSelf needs no
+   "management" permission. */
+let localAllowed = null;
+async function localServerAllowed() {
+  if (localAllowed !== null) return localAllowed;
+  try {
+    const self = typeof chrome !== "undefined" ? await chrome.management?.getSelf?.() : null;
+    localAllowed = self?.installType === "development";
+  } catch {
+    localAllowed = false;
+  }
+  return localAllowed;
+}
+
 function probeServer() {
   if (probePromise) return probePromise;
   probePromise = (async () => {
     serverUp = false;
-    for (const base of [LOCAL_SERVER, HOSTED_SERVER]) {
+    const bases = (await localServerAllowed()) ? [LOCAL_SERVER, HOSTED_SERVER] : [HOSTED_SERVER];
+    for (const base of bases) {
       try {
         const res = await fetch(`${base}/api/status`, { signal: AbortSignal.timeout(base === LOCAL_SERVER ? PROBE_TIMEOUT_MS : HOSTED_PROBE_TIMEOUT_MS) });
         if (res.ok) { SERVER = base; serverUp = true; break; }
@@ -703,7 +723,9 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
           configured: authConfigured(),
           signedIn: Boolean(authToken),
           plan: normalizePlan(ent?.plan),
-          email: ent?.email ?? null,
+          // Extension pages only, like the account id below (security review,
+          // 2026-12-20): content.js never shows it.
+          email: fromExtensionPage(sender) ? ent?.email ?? null : null,
           // Carried so the options page's upgrade link can attach
           // client_reference_id — the only thing that lets the Stripe webhook
           // map a payment to THIS account rather than guessing from the
@@ -790,6 +812,14 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
       }
     })();
     return true; // async sendResponse
+  }
+
+  // Deleting the account and signing out are Settings' (security review,
+  // 2026-12-20): a content script runs inside somebody else's page and never
+  // asks for either.
+  if ((msg?.type === "tracely-deleteAccount" || msg?.type === "tracely-signOut") && !fromExtensionPage(sender)) {
+    sendResponse({ ok: false, message: "Open Tracely's Settings to do that." });
+    return false;
   }
 
   if (msg?.type === "tracely-deleteAccount") {

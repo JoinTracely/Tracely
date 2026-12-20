@@ -120,7 +120,8 @@ function loadWorker({
   return { run, calls, data, ask, net, opened };
 }
 
-const entitlementCalls = (w) => w.calls.filter((c) => c.url === `${LOCAL}/api/entitlement`);
+// Either server: a store build talks to the hosted one only (security review, 2026-12-20).
+const entitlementCalls = (w) => w.calls.filter((c) => new URL(c.url).pathname === "/api/entitlement" && !c.url.startsWith("chrome-extension://"));
 const betaHeader = (init) => init?.headers?.["X-Tracely-Beta"];
 
 test("betaToken: beta.json + Load unpacked sends the token", async () => {
@@ -268,6 +269,39 @@ test("the account id reaches the options page, never a content script on a host 
   assert.equal(options.userId, "user-42");
   const spoof = await w.ask({ type: "tracely-entitlement" }, { id: EXT_ID, url: `https://evil.test/chrome-extension://${EXT_ID}/` });
   assert.equal(spoof.userId, null, "a prefix match only");
+  // The email too (security review, 2026-12-20): content.js never shows it.
+  assert.equal(page.email, null, "a content script was handed the account's email");
+  assert.equal(options.email, "t@example.com", "Settings still shows it");
+});
+
+test("deleting the account and signing out are Settings' alone (security review, 2026-12-20)", async () => {
+  const host = { id: EXT_ID, url: "https://example.test/", tab: { id: 3 } };
+  for (const type of ["tracely-deleteAccount", "tracely-signOut"]) {
+    const w = loadWorker({ store: { authToken: "jwt-abc" } });
+    const r = await w.ask({ type }, host);
+    assert.equal(r.ok, false, `${type} from a content script was obeyed`);
+    assert.equal(w.data.authToken, "jwt-abc", `${type} from a content script touched the session`);
+    assert.ok(!w.calls.some((c) => c.init?.method === "DELETE"), "no DELETE went out");
+  }
+  const w = loadWorker({ store: { authToken: "jwt-abc" } });
+  const r = await w.ask({ type: "tracely-signOut" });
+  assert.equal(r.ok, true, "Settings can still sign out");
+});
+
+test("only an unpacked build asks localhost; a store build never does (security review, 2026-12-20)", async () => {
+  const servers = (w) => [...new Set(w.calls.filter((c) => c.url.endsWith("/api/status")).map((c) => new URL(c.url).origin))];
+  const store = loadWorker({ installType: "normal" });
+  await store.run("probeServer()");
+  assert.deepEqual(servers(store), ["https://api.jointracely.com"]);
+  assert.equal(store.run("SERVER"), "https://api.jointracely.com");
+  for (const opts of [{ getSelfThrows: true }, { noManagement: true }]) {
+    const w = loadWorker({ installType: "development", ...opts });
+    await w.run("probeServer()");
+    assert.deepEqual(servers(w), ["https://api.jointracely.com"], "no management answer: no localhost");
+  }
+  const dev = loadWorker({ installType: "development" });
+  await dev.run("probeServer()");
+  assert.equal(servers(dev)[0], LOCAL, "an unpacked build tries the local server first");
 });
 
 test("the widgets' PRO link opens the order page with the id, from the worker", async () => {
@@ -305,11 +339,12 @@ test("relay carries X-Tracely-Beta on POSTs and GETs; a store build's requests a
   const store = loadWorker({ installType: "normal" });
   await store.run("relay('/api/check', { sentences: [] }, { token: '' })");
   await store.run("relay('/api/status', undefined, { token: '' })");
-  const check = store.calls.find((c) => c.url === `${LOCAL}/api/check`);
+  const check = store.calls.find((c) => c.url.endsWith("/api/check"));
+  assert.ok(!check.url.startsWith(LOCAL), "a store build never sends to localhost");
   assert.equal(betaHeader(check.init), undefined);
   assert.ok(check.init.headers["X-Tracely-Install"], "the install id still rides along");
   // An anonymous GET still goes out with no init at all, exactly as before.
-  const gets = store.calls.filter((c) => c.url === `${LOCAL}/api/status`);
+  const gets = store.calls.filter((c) => c.url.endsWith("/api/status"));
   assert.equal(gets.at(-1).init, undefined);
 });
 
