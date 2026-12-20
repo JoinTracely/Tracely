@@ -519,7 +519,8 @@ insist on it.
 
 The website's phone page (jointracely.com/start) leaves an address and gets a
 code; the server sends two emails to it and the code claims a free month of
-Pro (lib/onboard.js says when and why; PRIVACY.md, "Getting Tracely onto your
+the Student plan (`GRANT_PLAN`; it was Pro until 2026-12-19, and months
+claimed before then keep Pro) (lib/onboard.js says when and why; PRIVACY.md, "Getting Tracely onto your
 laptop"). It runs with no setup: signups are kept and codes work, but **no
 email sends until all three of these are set in Railway** (lib/mail.js):
 

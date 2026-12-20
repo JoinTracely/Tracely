@@ -174,6 +174,12 @@ CREATE TABLE IF NOT EXISTS onboard_steps (
 );
 `);
   },
+  // v8 — which plan a free month gives (2026-12-19, owner: "give them student
+  // for free not pro"). Months already claimed keep the Pro they were
+  // promised; new ones are lib/onboard.js GRANT_PLAN.
+  () => {
+    db.exec("ALTER TABLE pro_grants ADD COLUMN plan TEXT NOT NULL DEFAULT 'pro';");
+  },
 ];
 
 export function migrate() {

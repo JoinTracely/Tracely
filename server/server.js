@@ -1598,8 +1598,9 @@ const server = http.createServer(async (req, res) => {
       // presented that user's own token, and the id is inside it.
       json(res, 200, {
         plan: ent.plan, email: ent.email, userId: ent.userId, enforced: ent.enforced, checkedAt: Date.now(), ...(ent.beta ? { beta: true } : {}),
-        // `grantUntil` (optional, ms; 2026-12-19): the free month of Pro from
-        // onboarding (lib/onboard.js), while it runs. `plan` already says pro.
+        // `grantUntil` (optional, ms; 2026-12-19): the free month from
+        // onboarding (lib/onboard.js), while it runs. `plan` already says the
+        // month's plan (student; pro for a month claimed before that changed).
         ...(ent.grantUntil ? { grantUntil: ent.grantUntil } : {}),
         ...(ent.enforced ? entitlementDetails(ent, callerId(req, ent)) : {}),
       }, cors);
@@ -2574,7 +2575,7 @@ const server = http.createServer(async (req, res) => {
         return;
       }
       forgetCachedPlans();
-      json(res, 200, { ok: true, plan: "pro", until: out.until, ...(out.already ? { already: true } : {}) }, cors);
+      json(res, 200, { ok: true, plan: out.plan, until: out.until, ...(out.already ? { already: true } : {}) }, cors);
       return;
     }
     if (req.method === "POST" && url.pathname === "/api/onboard/event") {

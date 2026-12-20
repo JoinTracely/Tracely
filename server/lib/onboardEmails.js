@@ -12,7 +12,7 @@
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 
 export const SUBJECTS = {
-  welcome: "Your free month of Tracely Pro is ready",
+  welcome: "Your free month of Tracely Student is ready",
   reminder: "Doing homework tonight? Add Tracely in 30 seconds",
 };
 const STYLE_NAME = { mla: "MLA", apa: "APA", chicago: "Chicago" };
@@ -32,16 +32,16 @@ export function renderOnboardEmail(kind, row, { siteUrl = "https://jointracely.c
         preheader: "Open it on your laptop. It takes about 30 seconds.",
         lead: "Here's your Tracely link. Tracely lives in Chrome on your laptop, so open this there when you sit down to write:",
         after: [
-          "Sign in with your personal Google account and your free month of Pro starts by itself. No card, nothing to cancel.",
+          "Sign in with your personal Google account and your free month of the Student plan starts by itself. No card, nothing to cancel.",
           `Then open any essay in Google Docs. Tracely underlines the claims that need a source, finds one, and cites it for you${style}.`,
         ],
         why: `You asked for this link at jointracely.com. We'll send one reminder ${when}, then nothing else.`,
       }
     : {
-        preheader: "Your free month of Pro is still waiting.",
+        preheader: "Your free month of Student is still waiting.",
         lead: "On your laptop? This is the moment.",
         after: [
-          "It takes about 30 seconds. Sign in with your personal Google account and your free month of Pro starts by itself.",
+          "It takes about 30 seconds. Sign in with your personal Google account and your free month of the Student plan starts by itself.",
           "This is the only reminder we'll send.",
         ],
         why: "You asked for your Tracely link at jointracely.com.",

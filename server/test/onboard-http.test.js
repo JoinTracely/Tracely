@@ -2,7 +2,7 @@
  * "Onboarding"), against a real server with a fake Supabase. What must hold:
  * the website may call them and other sites may not; a bad address is a 400;
  * an address is rate limited; the free month needs a signed-in account and
- * then reads as Pro on /api/entitlement; the unsubscribe link asks before it
+ * then reads as Student on /api/entitlement; the unsubscribe link asks before it
  * acts and its button works from the page itself; nothing here needs mail to
  * be configured. lib/onboard.js's own rules are in onboard.test.js. */
 import test from "node:test";
@@ -120,7 +120,7 @@ test("one address: six signups an hour, then a 429", async () => {
   assert.equal((await call("POST", "/api/onboard/signup", { addr: addr2, body: { email: "ok@example.com" } })).status, 200);
 });
 
-test("the free month: signed out is a 401; signed in it is Pro on /api/entitlement, with its end", async () => {
+test("the free month: signed out is a 401; signed in it is Student on /api/entitlement, with its end", async () => {
   const { body } = await call("POST", "/api/onboard/signup", { body: { email: "someone-else@example.com", tz: "America/Chicago" } });
   const out = await call("POST", "/api/onboard/claim", { body: { code: body.code } });
   assert.equal(out.status, 401);
@@ -131,13 +131,13 @@ test("the free month: signed out is a 401; signed in it is Pro on /api/entitleme
   assert.equal(unknown.status, 404);
   const claimed = await call("POST", "/api/onboard/claim", { body: { code: body.code }, headers: { Authorization: `Bearer ${TOKEN}` } });
   assert.equal(claimed.status, 200);
-  assert.equal(claimed.body.plan, "pro");
+  assert.equal(claimed.body.plan, "student");
   assert.equal(claimed.body.already, true, "one month per account: the email had claimed it");
   const DAY = 86_400_000;
   assert.ok(claimed.body.until > Date.now() + 29 * DAY && claimed.body.until <= Date.now() + 30 * DAY);
   const ent = await call("GET", "/api/entitlement", { headers: { Authorization: `Bearer ${TOKEN}` } });
   assert.equal(ent.status, 200);
-  assert.equal(ent.body.plan, "pro");
+  assert.equal(ent.body.plan, "student");
   assert.equal(ent.body.grantUntil, claimed.body.until);
   // Deleting the account is not refused for a free month (it is not a subscription).
   // (Not run here: it would call Supabase's admin API.)

@@ -837,7 +837,7 @@ Tests: `server/test/ext-find-source.test.js`.
 A first install, and only that (not an update, not a Chrome update), opens
 https://www.jointracely.com/welcome/ (`background.js` `onInstalled`). That
 page is the website repo's, the same as /get: it signs in with Google,
-claims the free month of Pro that jointracely.com/start's link carries (the
+claims the free month (the Student plan since 2026-12-19, owner) that jointracely.com/start's link carries (the
 code is kept in the site's own storage, server route `/api/onboard/claim`),
 and walks the person to a first citation in a new Google Doc. It needs no
 permission. The website must serve /welcome before this ships, or a new

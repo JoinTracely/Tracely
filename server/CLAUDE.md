@@ -450,8 +450,10 @@ is the whole toolchain, and it also runs the extension's tests (`test/ext-*`).
   the owner's rules: one welcome, one reminder at 8 to 9 pm in the person's
   zone (never Friday or Saturday), skipped once claimed or signed in, then
   nothing, ever. The free month is `pro_grants`, applied per request by
-  `withProGrant` outside the 60 s plan cache, so a claim takes effect at
-  once. `ent.basePlan` is the account's own plan, and anything about
+  `withFreeMonth` outside the 60 s plan cache, so a claim takes effect at
+  once. It gives the Student plan (`GRANT_PLAN`, owner 2026-12-19: "give
+  them student for free not pro"); the row's `plan` column keeps Pro for a
+  month claimed before that. `ent.basePlan` is the account's own plan, and anything about
   billing (account deletion) must read it, never `ent.plan`. A confirmed
   email that signed up claims its month on sign-in (`claimByEmail`, beside
   `claimPendingForUser`). Tests: `test/onboard.test.js`,

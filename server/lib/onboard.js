@@ -1,6 +1,6 @@
 /**
  * Onboarding: the address a phone visitor leaves on jointracely.com/start, the
- * two emails it gets, and the free month of Pro its code claims.
+ * two emails it gets, and the free month of Student its code claims.
  *
  * Who it is for: someone who arrives from Instagram on a phone, tries Tracely
  * on a sample essay, and cannot install a Chrome extension there. The page
@@ -23,8 +23,10 @@
  *   Nothing else, ever. An unsubscribe is kept as a hash of the address, so
  *   "never again" holds without keeping the address itself.
  *
- * The free month: 30 days of Pro over the account's own plan, once per
- * account, no card and nothing to cancel (pro_grants). Claimed with the code
+ * The free month: 30 days of the Student plan (GRANT_PLAN; it was Pro until
+ * the owner changed it the same day) over the account's own plan, once per
+ * account, no card and nothing to cancel (pro_grants, whose `plan` column says
+ * which plan each month gives). Claimed with the code
  * (POST /api/onboard/claim, signed in), or, as an unclaimed purchase is
  * (lib/billing.js claimPendingForUser), when an account whose confirmed email
  * left an address here signs in. lib/entitlement.js applies it per request.
@@ -40,6 +42,8 @@ import { renderOnboardEmail } from "./onboardEmails.js";
 
 const DAY_MS = 86_400_000;
 export const GRANT_DAYS = 30;
+/* The plan a free month gives (owner, 2026-12-19: Student, not Pro). */
+export const GRANT_PLAN = "student";
 export const SIGNUP_KEEP_DAYS = 60;
 export const STEP_KEEP_DAYS = 400;
 export const WELCOME_STALE_MS = 6 * 3_600_000;
@@ -50,7 +54,7 @@ export const REMINDER_LATE_MS = 75 * 60_000;
 export const FALLBACK_TZ = "America/New_York";
 export const MAX_TRIES = 5;
 /* A ceiling on new free months a day, whatever the rate limits let through:
- * each is a month of Pro spend. ONBOARD_DAILY_GRANTS overrides it. */
+ * each is a month of Student spend. ONBOARD_DAILY_GRANTS overrides it. */
 export const DEFAULT_DAILY_GRANTS = 300;
 
 /* What the onboarding pages may count (POST /api/onboard/event). Anything
@@ -186,10 +190,15 @@ export function signupByCode(code) {
 
 /** The account's grant, if one is running: its end, ms. */
 export function activeGrant(userId, at = Date.now()) {
+  return grantOf(userId, at)?.until ?? null;
+}
+
+/** The account's grant, if one is running: `{ until, plan }`. */
+export function grantOf(userId, at = Date.now()) {
   if (!userId) return null;
   try {
-    const row = q("SELECT until FROM pro_grants WHERE user_id = ?").get(String(userId));
-    return row && row.until > at ? row.until : null;
+    const row = q("SELECT until, plan FROM pro_grants WHERE user_id = ?").get(String(userId));
+    return row && row.until > at ? { until: row.until, plan: row.plan || "pro" } : null;
   } catch {
     return null; // never let a grant lookup break a plan resolution
   }
@@ -203,8 +212,8 @@ const dailyGrantCap = (env = process.env) => {
 
 /**
  * The free month, claimed with a code by a signed-in account.
- *   { until }                  granted now, or this account already holds this code's month
- *   { until, already: true }   the account had its month already (another code, or by email)
+ *   { until, plan }                  granted now, or this account already holds this code's month
+ *   { until, plan, already: true }   the account had its month already (another code, or by email)
  *   { error }                  sign_in | unknown_code | code_used | busy
  */
 export function claimCode({ code, userId, at = Date.now(), cap = dailyGrantCap() } = {}) {
@@ -212,16 +221,17 @@ export function claimCode({ code, userId, at = Date.now(), cap = dailyGrantCap()
   const row = signupByCode(code);
   if (!row) return { error: "unknown_code" };
   if (row.claimed_by && row.claimed_by !== userId) return { error: "code_used" };
-  const prev = q("SELECT until, code FROM pro_grants WHERE user_id = ?").get(String(userId));
+  const prev = q("SELECT until, code, plan FROM pro_grants WHERE user_id = ?").get(String(userId));
   if (prev) {
     if (!row.claimed_by && prev.code !== row.code) markClaimed(row.code, userId, at);
-    return prev.code === row.code ? { until: prev.until } : { until: prev.until, already: true };
+    const plan = prev.plan || "pro";
+    return prev.code === row.code ? { until: prev.until, plan } : { until: prev.until, plan, already: true };
   }
   if (grantsSince(at) >= cap) return { error: "busy" };
   const until = at + GRANT_DAYS * DAY_MS;
-  q("INSERT INTO pro_grants (user_id, until, source, code, granted_at) VALUES (?, ?, 'onboarding', ?, ?)").run(String(userId), until, row.code, at);
+  q("INSERT INTO pro_grants (user_id, until, source, code, granted_at, plan) VALUES (?, ?, 'onboarding', ?, ?, ?)").run(String(userId), until, row.code, at, GRANT_PLAN);
   markClaimed(row.code, userId, at);
-  return { until };
+  return { until, plan: GRANT_PLAN };
 }
 
 function markClaimed(code, userId, at) {
