@@ -461,6 +461,43 @@ is the whole toolchain, and it also runs the extension's tests (`test/ext-*`).
   `claimPendingForUser`). Tests: `test/onboard.test.js`,
   `test/onboard-http.test.js`.
 
+## The security review (2026-12-20)
+
+Owner: "make sure everything is secure". What changed, each with a test in
+`test/security-review.test.js` (and `test/onboard*.test.js`):
+
+- **Addresses:** `clientAddress` reads `X-Real-IP` on Railway (it read a
+  header that gave every request a fresh key, so no per-address limit ever
+  tripped), and keys IPv6 by its /64 (`lib/ipaddr.js`).
+- **No real account, per address:** a signed-out caller or an anonymous
+  session (both free to mint) gets `SPEND.anonAddressCallsPerHour` (600) model
+  calls an hour per address and pool, with the per-caller window's own 429.
+- **`/api/cite-url`:** 300 an hour per address, 120 a minute for everyone, on
+  a deployed server. The page fetcher checks the address it CONNECTS to
+  (node:http with a guarded lookup, not fetch), so DNS rebinding can't reach
+  a private address; `isPrivateIp` also refuses NAT64, 6to4 and IPv4-compatible
+  wrappers, Teredo, benchmark, documentation and multicast ranges.
+- **Claims by email** trust Google's word only (`googleVouchedEmail`): no
+  client signs in with a password or an email link, and such a sign-up proves
+  nothing about who holds the address.
+- **Onboarding:** a repeat signup never hands back the first code; a code is
+  not used up by an account that already has its month; welcomes are capped
+  per day (`ONBOARD_DAILY_EMAILS`).
+- **A deployed server:** no local web app, `/shared/` or harness (404); no
+  Docs bridge (503 `no_bridge`, the shape installed extensions know); nosniff
+  and HSTS on every answer; the admin page only with its token, optionally at
+  `/admin/<TRACELY_ADMIN_PATH>`; ten wrong admin tokens an hour per address.
+- **Tokens:** against the real Supabase, a bearer that cannot be a live JWT is
+  "no account" without a lookup (`plausibleSessionToken`).
+- **Source links are http(s) or nothing**: `/api/sources` always kept only
+  those (`mergeSources`); the free lookups (`compareSource`, `authorWorks`,
+  `gatherEvidence`) now do too, in `dedupeSources`, because Crossref's URL and
+  the World Bank's pdfurl are passed on as the index gives them.
+- **Left as is, on purpose:** `/api/status` still reports the pools' spend
+  (the extension and `healthcheck.sh` read it, and the route is frozen); the
+  container still runs as root (Railway mounts `/data` as root, and a
+  non-root user could not write the database).
+
 ## Accounts and billing
 
 - One Supabase project, `sxifbtelrtbsgnnwnmdf`, for every surface. Stripe

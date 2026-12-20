@@ -67,6 +67,19 @@ test("a titleless or null entry is dropped, not crashed on", () => {
 
 const CLAIM = "Coffee consumption reduces the risk of type 2 diabetes";
 
+test("a record's link is http(s) or nothing: every client opens it (security review, 2026-12-20)", () => {
+  const out = dedupeSources([
+    { title: "A", url: "javascript:alert(1)", oaUrl: "file:///C:/x.exe" },
+    { title: "B", url: "HTTPS://example.org/b", oaUrl: "http://example.org/b.pdf" },
+    { title: "C", url: "data:text/html,x", oaUrl: null },
+  ]);
+  assert.deepEqual(out.map((s) => [s.title, s.url, s.oaUrl]), [
+    ["A", null, null],
+    ["B", "HTTPS://example.org/b", "http://example.org/b.pdf"],
+    ["C", null, null],
+  ]);
+});
+
 test("relevance orders a full match above a partial match above junk", () => {
   const full = lexicalRelevance(CLAIM, "Coffee consumption and risk of type 2 diabetes: a systematic review");
   const partial = lexicalRelevance(CLAIM, "Tea consumption and cardiovascular risk in adults");

@@ -90,6 +90,19 @@ export const SPEND = {
   // well under both services' limits and far above what launch traffic clicks.
   globalLookupsPerMinute: 60,
 
+  // A caller with no real account (no session, or an anonymous one, which is
+  // free to mint) on a model route, per ADDRESS, per pool, in a rolling hour
+  // (security review, 2026-12-20). The install id rotates freely, so without
+  // it one machine could spend a pool's whole day. Wide: a school shares an
+  // address, and a signed-in account never counts against it.
+  anonAddressCallsPerHour: 600,
+  // /api/cite-url fetches any public page somebody names. Per address, and
+  // for every caller together, so it cannot be used as a free fetch proxy.
+  citeUrlAddressPerHour: 300,
+  citeUrlGlobalPerMinute: 120,
+  // Wrong admin tokens, per address, in an hour.
+  adminFailuresPerHour: 10,
+
   // Bounds the rate-limiter map so a rotating-identity attacker cannot grow it
   // without limit. Oldest keys are dropped; a dropped key just gets a fresh
   // allowance, which the daily quota and the global budget still bound.

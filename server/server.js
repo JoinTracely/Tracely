@@ -77,18 +77,42 @@ const STATIC_FILES = {
   "/try/": { file: "public/try.html", type: "text/html; charset=utf-8" },
   "/try.js": { file: "public/try.js", type: "text/javascript; charset=utf-8" },
   "/try.css": { file: "public/try.css", type: "text/css; charset=utf-8" },
-  // The operator's cost page (lib/costLedger.js). It holds nothing: it asks
-  // for TRACELY_ADMIN_TOKEN and reads /api/admin/costs with it.
-  "/admin/costs": { file: "public/admin-costs.html", type: "text/html; charset=utf-8" },
 };
-/* The cost page: never framed, never indexed, no referrer, and its script
- * and styles inline with the one connection it needs, to this server. */
-const ADMIN_PAGES = new Set(["/admin/costs"]);
+/* The operator's cost page (lib/costLedger.js). It holds nothing: it asks for
+ * TRACELY_ADMIN_TOKEN and reads /api/admin/costs with it. Since 2026-12-20
+ * (security review) it exists only while that token is set, and
+ * TRACELY_ADMIN_PATH (12 to 64 letters, digits, - or _) moves it to
+ * /admin/<that>, so nobody stumbles on it; /admin/costs is then a 404. Never
+ * framed, never indexed, no referrer, and its script and styles inline with
+ * the one connection it needs, to this server. */
+function adminPagePath(env = process.env) {
+  const p = String(env.TRACELY_ADMIN_PATH ?? "").trim();
+  return /^[A-Za-z0-9_-]{12,64}$/.test(p) ? `/admin/${p}` : "/admin/costs";
+}
+function adminPage(pathname) {
+  return adminToken() && pathname === adminPagePath() ? { file: "public/admin-costs.html", type: "text/html; charset=utf-8" } : null;
+}
 const ADMIN_PAGE_HEADERS = {
   "Content-Security-Policy": "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
   "X-Robots-Tag": "noindex, nofollow",
   "Referrer-Policy": "no-referrer",
 };
+/* Wrong admin tokens per address (SPEND.adminFailuresPerHour): a guess
+ * costs a slot, and a full window is a 429 before any comparison. */
+const adminFailRate = keyedRateLimiter(SPEND.adminFailuresPerHour, 3_600_000);
+function adminRefused(req, res, want) {
+  const addr = clientAddress(req) || "unknown";
+  if (!adminFailRate.ok(addr)) {
+    json(res, 429, { error: { kind: "rate_limited", message: "Too many wrong tokens from here. Try again in an hour." } });
+    return true;
+  }
+  if (!adminAuthorized(req, want)) {
+    adminFailRate.stamp(addr);
+    json(res, 401, { error: { kind: "unauthorized", message: "The admin token is missing or wrong." } });
+    return true;
+  }
+  return false;
+}
 /* TRACELY_ADMIN_TOKEN guards /api/admin/costs. Unset, or shorter than 24
  * characters, there is no such route (404). The owner sets it in Railway;
  * no agent ever reads it. Compared as digests, in constant time. */
@@ -151,6 +175,18 @@ const STATIC_TYPES = {
   ".woff": "font/woff",
   ".map": "application/json; charset=utf-8",
 };
+/* A deployed server serves only what a visitor needs (security review,
+ * 2026-12-20): the try-out (/try and its files, and /ext-content.js, the
+ * engine it runs) and the admin page. The local web app (/, /classic, /app/*),
+ * the renderer build (/assets/*, its source maps), /shared/* (the server's
+ * own decision code) and the test harness are the local install's. */
+const HOSTED_STATIC = new Set(["/try", "/try/", "/try.js", "/try.css", "/ext-content.js"]);
+function staticFor(pathname) {
+  const admin = adminPage(pathname);
+  if (admin) return admin;
+  if (HOSTED) return HOSTED_STATIC.has(pathname) ? STATIC_FILES[pathname] : null;
+  return resolveUiPage(pathname) ?? STATIC_FILES[pathname] ?? resolveStatic(pathname);
+}
 function resolveStatic(pathname) {
   for (const [prefix, dir] of Object.entries(STATIC_DIRS)) {
     if (!pathname.startsWith(prefix)) continue;
@@ -318,9 +354,15 @@ const callerVerifyRate = keyedRateLimiter(SPEND.callerVerifySearchesPerHour, 3_6
 // Onboarding (lib/onboard.js), per address: /start must not become a way to
 // mail strangers or mint codes in bulk, and a real person retrying never
 // reaches these.
-const onboardSignupHour = keyedRateLimiter(6, 3_600_000);
-const onboardSignupDay = keyedRateLimiter(20, 86_400_000);
-const onboardClaimRate = keyedRateLimiter(20, 3_600_000);
+/* Per address. Wider since 2026-12-20, when the address became real
+ * (X-Real-IP): a phone on mobile data shares its address with many strangers,
+ * and a class claims on one school network. ONBOARD_DAILY_EMAILS bounds the
+ * mail one address can send to strangers. */
+const onboardSignupHour = keyedRateLimiter(20, 3_600_000);
+const onboardSignupDay = keyedRateLimiter(60, 86_400_000);
+const onboardClaimRate = keyedRateLimiter(60, 3_600_000);
+const citeUrlAddressRate = keyedRateLimiter(SPEND.citeUrlAddressPerHour, 3_600_000);
+const citeUrlGlobalRate = keyedRateLimiter(SPEND.citeUrlGlobalPerMinute);
 const onboardEventRate = keyedRateLimiter(300, 3_600_000);
 // /api/sources/stream is /api/sources with its progress sent as it happens:
 // one search, one count, one window — every set below names both.
@@ -487,7 +529,10 @@ const HIGHLIGHT_COLORS = {
 const BRIDGE_ACTIONS = new Set(["ping", "highlight", "clearHighlights", "replace", "appendLine"]);
 
 function bridgeConfigured() {
-  return Boolean(process.env.GOOGLE_DOCS_BRIDGE_URL && process.env.TRACELY_BRIDGE_TOKEN);
+  // Never on a deployed server (security review, 2026-12-20): /api/docs/apply
+  // asks no one who is calling and would edit any Doc the bridge's account can
+  // with the server's own token. It is the local install's feature.
+  return !HOSTED && Boolean(process.env.GOOGLE_DOCS_BRIDGE_URL && process.env.TRACELY_BRIDGE_TOKEN);
 }
 
 async function applyToDoc(body) {
@@ -759,6 +804,23 @@ const reviewRate = keyedRateLimiter(1, REVIEW_MIN_INTERVAL_MS);
 // One /api/kind call per caller per KIND_MIN_INTERVAL_MS, on a hosted server.
 const kindRate = keyedRateLimiter(1, KIND_MIN_INTERVAL_MS);
 
+/* A caller with no real account, per address and pool (SPEND.
+ * anonAddressCallsPerHour, security review 2026-12-20): a signed-out install
+ * or an anonymous session can both be minted at will, so only the address
+ * bounds them. The same refusal as the per-caller window, so every shipped
+ * client already shows it. */
+const anonAddressRate = keyedRateLimiter(SPEND.anonAddressCallsPerHour, 3_600_000);
+function stampAnonAddress(ent, req, pool) {
+  if (!ent.enforced || (ent.userId && !ent.anonymous)) return;
+  const addr = clientAddress(req);
+  if (!addr) return;
+  const key = `${pool}:${addr}`;
+  if (!anonAddressRate.ok(key)) {
+    throw new CheckError("rate_limit", "Slow down a moment — too many requests in the last minute.", { status: 429, retryAfter: 60 });
+  }
+  anonAddressRate.stamp(key);
+}
+
 function stampCallerRate(ent, id, kind) {
   if (!ent.enforced || !id) return;
   const rate = kind === "sources" ? sourceRate : kind === "lookup" ? lookupRate : checkRate;
@@ -951,6 +1013,7 @@ async function spendGate(req, { kind = "check", extension = false, route = null 
     pick = { ent, pool: "extension", budget };
   }
 
+  stampAnonAddress(ent, req, pick.pool);
   stampCallerRate(pick.ent, id, kind);
 
   /* The FAST model's worst case, whatever the plan and whatever the pool:
@@ -1110,6 +1173,7 @@ async function appGate(req, route = null) {
   if (!room) {
     throw new CheckError("budget", "Tracely's writing checks have hit their daily usage limit. They reset at midnight.", { status: 503 });
   }
+  stampAnonAddress(ent, req, "app");
   if (ent.enforced && id) {
     if (!appRate.ok(id)) {
       throw new CheckError("rate_limit", "Slow down a moment — too many requests in the last minute.", { status: 429, retryAfter: 60 });
@@ -1411,6 +1475,11 @@ const server = http.createServer(async (req, res) => {
     res.end(JSON.stringify({ error: { kind: "server", message: "Tracely is restarting. Try again in a few seconds." } }));
     return;
   }
+  // Every answer (security review, 2026-12-20): no MIME sniffing, and on a
+  // deployed server HTTPS only from here on. res.setHeader merges with each
+  // route's own writeHead.
+  res.setHeader("X-Content-Type-Options", "nosniff");
+  if (HOSTED) res.setHeader("Strict-Transport-Security", "max-age=31536000");
   const cors = corsHeaders(req);
   // For the failure log only: the route, and the model/effort an extension
   // route resolved before its call. Never the request body.
@@ -1491,7 +1560,7 @@ const server = http.createServer(async (req, res) => {
       }
     }
 
-    const staticHit = (req.method === "GET" && (resolveUiPage(url.pathname) ?? STATIC_FILES[url.pathname] ?? resolveStatic(url.pathname))) || null;
+    const staticHit = (req.method === "GET" && staticFor(url.pathname)) || null;
     if (staticHit) {
       const { file, type } = staticHit;
       let data;
@@ -1501,7 +1570,7 @@ const server = http.createServer(async (req, res) => {
         json(res, 404, { error: { kind: "not_found", message: `${file} is missing on disk` } }, cors);
         return;
       }
-      res.writeHead(200, { "Content-Type": type, "Cache-Control": "no-store", ...(TRY_PAGES.has(url.pathname) ? tryPageHeaders(req) : {}), ...(ADMIN_PAGES.has(url.pathname) ? ADMIN_PAGE_HEADERS : {}) });
+      res.writeHead(200, { "Content-Type": type, "Cache-Control": "no-store", ...(TRY_PAGES.has(url.pathname) ? tryPageHeaders(req) : {}), ...(adminPage(url.pathname) ? ADMIN_PAGE_HEADERS : {}) });
       res.end(data);
       return;
     }
@@ -1517,7 +1586,7 @@ const server = http.createServer(async (req, res) => {
       loadEnvFile();
       const want = adminToken();
       if (!want) { json(res, 404, { error: { kind: "not_found", message: "Not found" } }); return; }
-      if (!adminAuthorized(req, want)) { json(res, 401, { error: { kind: "unauthorized", message: "The admin token is missing or wrong." } }); return; }
+      if (adminRefused(req, res, want)) return;
       const clamp = (v, lo, hi, d) => (Number.isFinite(Number(v)) && Number(v) > 0 ? Math.min(hi, Math.max(lo, Math.round(Number(v)))) : d);
       const days = clamp(url.searchParams.get("days"), 1, KEEP_DAYS, 7);
       const recent = clamp(url.searchParams.get("recent"), 1, 500, 50);
@@ -2526,6 +2595,16 @@ const server = http.createServer(async (req, res) => {
       if (typeof pageUrl !== "string" || pageUrl.length > 2000) {
         throw new CheckError("bad_request", "url must be a string of at most 2000 characters");
       }
+      // A deployed server fetches pages for others within two windows
+      // (security review, 2026-12-20): per address, and all callers together.
+      if (HOSTED) {
+        const addr = clientAddress(req) || "unknown";
+        if (!citeUrlGlobalRate.ok("all") || !citeUrlAddressRate.ok(addr)) {
+          throw new CheckError("rate_limit", "Slow down a moment — too many requests in the last minute.", { status: 429, retryAfter: 60 });
+        }
+        citeUrlGlobalRate.stamp("all");
+        citeUrlAddressRate.stamp(addr);
+      }
       const source = await fetchUrlMetadata(pageUrl);
       json(res, 200, { source }, cors);
       return;
@@ -2550,7 +2629,7 @@ const server = http.createServer(async (req, res) => {
       onboardSignupHour.stamp(addr);
       onboardSignupDay.stamp(addr);
       const site = (process.env.ONBOARD_SITE_URL || "https://jointracely.com").replace(/\/+$/, "");
-      json(res, 200, { ok: true, code: out.code, link: `${site}/get/?c=${encodeURIComponent(out.code)}`, mail: mailConfig().ok }, cors);
+      json(res, 200, { ok: true, code: out.code, link: `${site}/get/?c=${encodeURIComponent(out.code)}`, mail: mailConfig().ok && out.mailed !== false }, cors);
       return;
     }
     if (req.method === "POST" && url.pathname === "/api/onboard/claim") {
@@ -2616,7 +2695,7 @@ const server = http.createServer(async (req, res) => {
       loadEnvFile();
       const want = adminToken();
       if (!want) { json(res, 404, { error: { kind: "not_found", message: "Not found" } }); return; }
-      if (!adminAuthorized(req, want)) { json(res, 401, { error: { kind: "unauthorized", message: "The admin token is missing or wrong." } }); return; }
+      if (adminRefused(req, res, want)) return;
       const days = Math.min(400, Math.max(1, Math.round(Number(url.searchParams.get("days")) || 14)));
       json(res, 200, onboardingReport({ days }));
       return;

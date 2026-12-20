@@ -110,7 +110,12 @@ downtime, because a volume cannot be attached to two copies at once.
 - **What each action cost:** https://api.jointracely.com/admin/costs. It asks
   for `TRACELY_ADMIN_TOKEN`, a random value of 24 characters or more that only
   the owner holds. Set it in Railway → Variables. Without it, or with a
-  shorter one, `/api/admin/costs` answers 404 (`lib/costLedger.js`).
+  shorter one, `/api/admin/costs` answers 404 (`lib/costLedger.js`), and
+  since 2026-12-20 so does the page. To hide the page's address too, set
+  `TRACELY_ADMIN_PATH` to 12 to 64 random letters, digits, `-` or `_`: the
+  page moves to `/admin/<that>` and `/admin/costs` is a 404. Ten wrong tokens
+  from one address in an hour lock that address out of both admin routes for
+  the rest of the hour.
 - **The cheaper source search** (`lib/searchApi.js`): cheaper searches first,
   OpenAI's web search only when nothing they found backs the sentence.
   `TRACELY_SEARCH_PROVIDER` picks the mode:
@@ -131,13 +136,27 @@ downtime, because a volume cannot be attached to two copies at once.
 - **Roll back:** Deployments → an earlier one → Redeploy. The model-tier rule
   under "The model tiers" applies just as it does to an `app.bak-*`.
 
-**Not yet verified (2026-10):** how Railway's edge fills `X-Forwarded-For`.
-Railway staff describe it either as overwriting the header with the client's
-address or as appending it. `TRACELY_TRUSTED_PROXY_HOPS=1` reads the right entry
-either way. If an extra CDN hop is ever appended after it, address-based limits
-would key on the CDN's address. That shares a limit between callers, so it
-over-throttles; it never over-spends. Most callers are keyed by account or
-install id anyway (`lib/entitlement.js` `clientAddress`).
+**The caller's address is `X-Real-IP` (2026-12-20).** Read through
+`TRACELY_TRUSTED_PROXY_HOPS`, every production request got a fresh address:
+22 tokenless claims in a row from one machine, with and without a forged
+`X-Forwarded-For`, were never refused, so no per-address limit (signups,
+claims, the try-out) ever tripped. Railway's docs (Public Networking →
+Specs & Limits) name `X-Real-IP` as the client's address, set by the edge,
+which replaces a copy the caller sends. The server reads it whenever
+`RAILWAY_PROJECT_ID` is set (Railway sets it), falling back to the hop count
+and the socket when the header is missing or not an address
+(`lib/entitlement.js` `clientIpHeader`). `TRACELY_CLIENT_IP_HEADER` names
+another header, or `none` to switch it off. An IPv6 caller is keyed by its
+/64. **Check after each deploy that touches it:** 21 tokenless POSTs to
+`/api/onboard/claim` from one machine end in a 429; and a forged
+`X-Real-IP` on each does not stop it.
+
+**What a deployed server serves (2026-12-20):** the try-out (`/try` and its
+files, `/ext-content.js`), the admin page, and the API. The local web app
+(`/`, `/classic`, `/app/*`), `/shared/*`, the renderer build and the test
+harness are 404. `/api/docs/apply` answers 503 `no_bridge` even if the bridge
+variables are set: it asks no one who is calling. Every answer carries
+`X-Content-Type-Options: nosniff` and `Strict-Transport-Security`.
 
 ## Where it runs (the Linode, until the switch)
 
@@ -537,6 +556,7 @@ MAIL_POSTAL_ADDRESS=   # a PO box or business mailbox, never a home address (CAN
 # ONBOARD_SITE_URL=https://jointracely.com      (where /get lives)
 # ONBOARD_API_URL=https://api.jointracely.com   (the unsubscribe link's host)
 # ONBOARD_DAILY_GRANTS=300                      (new free months a day, at most)
+# ONBOARD_DAILY_EMAILS=90                       (welcome emails a day; Resend's free plan sends 100)
 ```
 
 Before the key, verify the sending domain in Resend: it gives DNS records
@@ -550,9 +570,17 @@ Deploy; `/api/status` says `"onboardMail": true`.
   is due. The welcome goes within a minute, or not at all after 6 hours; the
   reminder at 8 to 9 pm in the person's time zone, Sunday to Thursday. Signups
   that arrived while mail was off get no late welcome, only the reminder.
-- **Limits:** 6 signups an hour and 20 a day per address, 20 claims an hour,
-  `ONBOARD_DAILY_GRANTS` new months a day. A refused claim says so; Free keeps
-  working.
+- **Limits:** 20 signups an hour and 60 a day per address, 60 claims an hour,
+  `ONBOARD_DAILY_GRANTS` new months a day, `ONBOARD_DAILY_EMAILS` welcomes a
+  day (past it the page shows the link instead of emailing it). A refused
+  claim says so; Free keeps working.
+- **What an address can't do (2026-12-20):** a second signup for the same
+  address within a day gets a new code with no email, never the first one's,
+  so typing a stranger's address hands out nothing of theirs. A code is not
+  used up by an account that already has its month. A month or an unclaimed
+  purchase is claimed by email only from a Google sign-in for that address
+  (`googleVouchedEmail`), never from a password or email-link sign-up, which
+  no Tracely client offers.
 - **Watching it:** the log line `[tracely] onboarding mail sent= skipped=
   failed= moved=`, and `GET /api/admin/onboarding?days=14` with the admin
   token (step counts by source, email outcomes, months granted; never an

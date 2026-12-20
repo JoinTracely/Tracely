@@ -22,6 +22,8 @@ import { createHash, timingSafeEqual } from "node:crypto";
 import { usageCount, usageBump, usageAdd, billingPendingByEmail, billingPendingDelete, billingCustomerLink } from "./db.js";
 import { claimPendingForUser, writePlanToSupabase } from "./billing.js";
 import { grantOf, claimByEmail, GRANT_PLAN } from "./onboard.js";
+import { addressKey } from "./ipaddr.js";
+import net from "node:net";
 import { MICRO_CENTS_PER_USD, reserveAccount, reservedAccountMicroCents } from "./spend.js";
 import {
   DEFAULT_PLAN,
@@ -102,7 +104,15 @@ async function resolveToken(token) {
       email: typeof user.email === "string" ? user.email : null,
       userId: user.id,
       enforced: true,
+      // An anonymous account (the desktop's) is free to mint, so the spend
+      // gates treat it like a signed-out caller for the per-address window.
+      ...(user.is_anonymous === true ? { anonymous: true } : {}),
     };
+    // What an email-based claim trusts (security review, 2026-12-20): Google's
+    // word for the address, never a password or email-link sign-up's, which
+    // no Tracely client offers and which proves nothing about who holds the
+    // address. Otherwise a buyer's address could be claimed by someone else.
+    const vouched = googleVouchedEmail(user);
     // A purchase made with this email before the account could be named —
     // from the website while signed out, or before the first sign-in — is
     // claimed here, the first time the account is seen without a plan
@@ -111,7 +121,7 @@ async function resolveToken(token) {
     if (value.plan === DEFAULT_PLAN && value.email) {
       // Confirmed and not anonymous: Google sign-ins arrive with
       // email_confirmed_at set (billing.js claimPendingForUser says why).
-      const emailConfirmed = Boolean(user.email_confirmed_at) && user.is_anonymous !== true;
+      const emailConfirmed = Boolean(vouched);
       const claimed = await claimPendingForUser({ ...value, emailConfirmed }, {
         pendingByEmail: billingPendingByEmail, writePlan: writePlanToSupabase, link: billingCustomerLink, pendingDelete: billingPendingDelete, forget: forgetCachedPlans,
       });
@@ -121,7 +131,7 @@ async function resolveToken(token) {
     // account whose confirmed email left an address on jointracely.com/start
     // gets it the first time it is seen, with no code. Same trust as the
     // unclaimed purchase above; once per account; never throws.
-    if (planRank(value.plan) < planRank(GRANT_PLAN) && value.email && Boolean(user.email_confirmed_at) && user.is_anonymous !== true) {
+    if (planRank(value.plan) < planRank(GRANT_PLAN) && value.email && vouched) {
       claimByEmail({ userId: value.userId, email: value.email });
     }
     return value;
@@ -140,6 +150,13 @@ export async function planForRequest(req) {
   if (!entitlementConfigured()) return anonymous();
   const token = bearerToken(req);
   if (!token) return anonymous();
+  // A token that cannot be a live session never reaches Supabase (security
+  // review, 2026-12-20): random strings in a loop would otherwise cost one
+  // /auth/v1/user call each and push real sessions out of the cache. The
+  // answer is what Supabase would have given: no account.
+  // Only against Supabase itself, which only ever issues these; a test's
+  // stand-in Supabase takes any string.
+  if (hostedSupabase() && !plausibleSessionToken(token)) return anonymous();
 
   const key = cacheKey(token);
   const hit = cache.get(key);
@@ -314,6 +331,29 @@ function headerOf(req, name) {
  * which is worse than having no key at all.
  */
 export function clientAddress(req) {
+  return addressKey(rawClientAddress(req));
+}
+
+/* The header the platform in front of us puts the caller's address in, or ""
+ * (security review, 2026-12-20). Railway's edge sets X-Real-IP and replaces
+ * any copy the caller sent (docs.railway.com, Public Networking, "Specs &
+ * Limits"); it does not promise X-Forwarded-For, and on production every
+ * request read through TRACELY_TRUSTED_PROXY_HOPS got a fresh key, so no
+ * per-address limit ever tripped (22 claims in a row from one machine, none
+ * refused). TRACELY_CLIENT_IP_HEADER names another header, or "none" to fall
+ * back to the hop count and the socket. */
+export function clientIpHeader(env = process.env) {
+  const named = String(env.TRACELY_CLIENT_IP_HEADER ?? "").trim().toLowerCase();
+  if (named) return named === "none" ? "" : named;
+  return env.RAILWAY_PROJECT_ID || env.RAILWAY_ENVIRONMENT_ID ? "x-real-ip" : "";
+}
+
+function rawClientAddress(req) {
+  const named = clientIpHeader();
+  if (named) {
+    const v = headerOf(req, named).split(",")[0].trim().replace(/^\[|\]$/g, "");
+    if (net.isIP(v)) return v;
+  }
   const hops = Number(process.env.TRACELY_TRUSTED_PROXY_HOPS);
   if (Number.isInteger(hops) && hops > 0) {
     const chain = headerOf(req, "x-forwarded-for").split(",").map((p) => p.trim()).filter(Boolean);
@@ -342,6 +382,47 @@ export function clientAddress(req) {
 
 function shortHash(v) {
   return createHash("sha256").update(String(v)).digest("hex").slice(0, 32);
+}
+
+/**
+ * The email a Google sign-in vouches for, lowercased, or null (security review,
+ * 2026-12-20). Claims made by email (an unclaimed purchase, the onboarding
+ * month) trust only this. An account with a password or email-link identity
+ * gets null even when Google is linked too: if the email identity came first, whoever
+ * registered the address first holds that account.
+ */
+export function googleVouchedEmail(user) {
+  if (!user || typeof user !== "object" || user.is_anonymous === true) return null;
+  if (typeof user.email !== "string" || !user.email.trim() || !user.email_confirmed_at) return null;
+  const email = user.email.trim().toLowerCase();
+  const providers = Array.isArray(user.app_metadata?.providers) ? user.app_metadata.providers.map(String) : [];
+  if (providers.includes("email") || user.app_metadata?.provider === "email") return null;
+  const ids = Array.isArray(user.identities) ? user.identities : null;
+  if (ids) {
+    if (ids.some((i) => i?.provider === "email")) return null;
+    const google = ids.find((i) => i?.provider === "google" && String(i?.identity_data?.email ?? "").trim().toLowerCase() === email);
+    return google && google.identity_data?.email_verified !== false ? email : null;
+  }
+  // No identities in the answer: the provider list is all there is to go on.
+  return user.app_metadata?.provider === "google" || providers.includes("google") ? email : null;
+}
+
+function hostedSupabase() {
+  try { return /\.supabase\.co$/i.test(new URL(process.env.SUPABASE_URL ?? "").hostname); } catch { return false; }
+}
+
+/** Whether a bearer token could be a live Supabase session: three base64url parts, a JSON payload with a subject and an expiry not long past. */
+export function plausibleSessionToken(token, now = Date.now()) {
+  const parts = String(token ?? "").split(".");
+  if (parts.length !== 3 || parts.some((p) => !/^[A-Za-z0-9_-]+$/.test(p)) || token.length > 8192) return false;
+  try {
+    const payload = JSON.parse(Buffer.from(parts[1], "base64url").toString("utf8"));
+    if (!payload || typeof payload !== "object" || typeof payload.sub !== "string" || !payload.sub) return false;
+    if (typeof payload.exp !== "number" || payload.exp * 1000 < now - 60_000) return false;
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 /** Whether this caller is metered at all: an enforced server and a key that can carry a quota. */

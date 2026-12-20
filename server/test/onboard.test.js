@@ -66,7 +66,7 @@ test("the reminder: 8 pm their time, the first homework evening at least 45 minu
   assert.equal(wall(ob.reminderAt(Date.UTC(2026, 2, 8, 14, 0), ET, 0), ET), "Sun 20:00");
 });
 
-test("a signup: a code, both emails due, an unsubscribe token; the same address within a day gets its code back", () => {
+test("a signup: a code, both emails due, an unsubscribe token; the same address within a day gets a NEW code with no email", () => {
   clean();
   const at = Date.UTC(2026, 11, 15, 23, 0);
   const a = ob.createSignup({ email: "Kid@Example.com", tz: "America/Los_Angeles", src: "Instagram!", style: "mla", at, minute: 12 });
@@ -80,9 +80,16 @@ test("a signup: a code, both emails due, an unsubscribe token; the same address 
   assert.equal(r.reminder_state, "due");
   assert.equal(wall(r.reminder_at, "America/Los_Angeles"), "Tue 20:12");
   assert.ok(r.unsub.length >= 20);
+  assert.equal(a.mailed, true);
+  // Security review, 2026-12-20: anyone can type an address, so the second
+  // signup never hands back the first one's code.
   const again = ob.createSignup({ email: "kid@example.com", tz: "Europe/London", at: at + HOUR });
-  assert.equal(again.code, a.code);
-  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM onboard_signups").get().n, 1);
+  assert.notEqual(again.code, a.code);
+  assert.equal(again.mailed, true, "the first email went: the page may say check your inbox");
+  assert.equal(row(again.code).email, "", "the copy carries no address");
+  assert.equal(row(again.code).welcome_state, "none");
+  assert.equal(row(again.code).reminder_state, "none");
+  assert.equal(row(a.code).welcome_state, "due", "the first signup is untouched");
   // A day later it is a new signup.
   assert.notEqual(ob.createSignup({ email: "kid@example.com", tz: "America/Los_Angeles", at: at + DAY + MIN }).code, a.code);
   assert.deepEqual(ob.createSignup({ email: "nope", at }), { error: "bad_email" });
@@ -238,8 +245,9 @@ test("the free month: 30 days of Student, once per account, a code works for one
   assert.deepEqual(ob.claimCode({ code: a.code, userId: "u1", at: at + DAY }), { until: first.until, plan: "student" }, "the same account again: the same month");
   assert.deepEqual(ob.claimCode({ code: a.code, userId: "u2", at }), { error: "code_used" });
   assert.deepEqual(ob.claimCode({ code: b.code, userId: "u1", at }), { until: first.until, plan: "student", already: true }, "one month per account");
-  assert.equal(row(b.code).claimed_by, "u1");
+  assert.equal(row(b.code).claimed_by, null, "not used up: it may be someone else's forwarded link (2026-12-20)");
   assert.equal(row(b.code).reminder_state, "claimed");
+  assert.ok(ob.claimCode({ code: b.code, userId: "u5", at }).until, "its owner can still claim it");
   assert.equal(ob.activeGrant("u1", at + 29 * DAY), first.until);
   assert.equal(ob.activeGrant("u1", at + 31 * DAY), null);
   assert.equal(ob.activeGrant("u2", at), null);

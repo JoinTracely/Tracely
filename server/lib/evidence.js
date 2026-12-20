@@ -90,6 +90,9 @@ export function dedupeSources(sources) {
   const byKey = new Map();
   for (const s of sources) {
     if (!s || !s.title) continue;
+    // A link every client opens: http(s) only (security review, 2026-12-20). Crossref's URL and the World Bank's
+    // pdfurl are the index's own words, and a javascript: or file: address there would reach a card's Open.
+    for (const k of ["url", "oaUrl"]) if (s[k] != null && !/^https?:\/\/[^\s]/i.test(String(s[k]))) s[k] = null;
     const doiKey = s.doi ? `doi:${normalizeDoi(s.doi)}` : null;
     const titleKey = `t:${normTitle(s.title)}|${s.year ?? ""}`;
     const existing = (doiKey && byKey.get(doiKey)) || byKey.get(titleKey);

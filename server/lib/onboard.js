@@ -173,19 +173,44 @@ export function createSignup({ email, tz, src, style, at = Date.now(), minute = 
     e = normalizeEmail(email);
     if (!e) return { error: "bad_email" };
   }
+  /* The same address again within a day (security review, 2026-12-20): a
+   * new code with no address on it and no email, never the first signup's
+   * code. Handing that back gave anyone who typed a stranger's address the
+   * stranger's link: they could claim the month with it and cancel the
+   * stranger's reminder. The first email still carries the first link, and
+   * the address still claims on sign-in (claimByEmail reads the first row). */
   if (e) {
-    const prev = q("SELECT code FROM onboard_signups WHERE email = ? AND created_at > ? ORDER BY created_at DESC LIMIT 1").get(e, at - DAY_MS);
-    if (prev) return { code: prev.code };
+    const prev = q("SELECT code, welcome_state FROM onboard_signups WHERE email = ? AND created_at > ? ORDER BY created_at DESC LIMIT 1").get(e, at - DAY_MS);
+    if (prev) {
+      const code = token(9);
+      q(`INSERT INTO onboard_signups (code, email, tz, unsub, src, style, created_at, welcome_at, welcome_state, reminder_at, reminder_state)
+         VALUES (?, '', ?, ?, ?, ?, ?, NULL, 'none', NULL, 'none')`).run(
+        code, zone, token(18), cleanSrc(src), Object.hasOwn(STYLES, style) ? style : null, at,
+      );
+      return { code, mailed: prev.welcome_state !== "none" };
+    }
   }
   const code = token(9);
-  const mail = Boolean(e) && !isUnsubscribed(e);
+  // A day's emails are capped (ONBOARD_DAILY_EMAILS): every address typed on
+  // /start gets mail, so without one a script could send Tracely's welcome
+  // to thousands of strangers, past Resend's quota and into spam folders.
+  // Over the cap the person still gets their code, on the page.
+  const mail = Boolean(e) && !isUnsubscribed(e) && mailsSince(at) < dailyMailCap();
   q(`INSERT INTO onboard_signups (code, email, tz, unsub, src, style, created_at, welcome_at, welcome_state, reminder_at, reminder_state)
      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).run(
     code, e ?? "", zone, token(18), cleanSrc(src), Object.hasOwn(STYLES, style) ? style : null, at,
     e ? at : null, mail ? "due" : "none",
     e ? reminderAt(at, zone, minute) : null, mail ? "due" : "none",
   );
-  return { code };
+  return { code, mailed: mail };
+}
+
+const mailsSince = (at) => q("SELECT COUNT(*) AS n FROM onboard_signups WHERE welcome_at > ? AND welcome_state <> 'none'").get(at - DAY_MS).n;
+/** ONBOARD_DAILY_EMAILS: welcomes a day, under Resend's free 100. Junk or empty is 90. */
+export function dailyMailCap(env = process.env) {
+  const raw = String(env.ONBOARD_DAILY_EMAILS ?? "").trim();
+  const n = Number(raw);
+  return raw !== "" && Number.isInteger(n) && n >= 0 ? n : 90;
 }
 
 export function signupByCode(code) {
@@ -228,7 +253,12 @@ export function claimCode({ code, userId, at = Date.now(), cap = dailyGrantCap()
   if (row.claimed_by && row.claimed_by !== userId) return { error: "code_used" };
   const prev = q("SELECT until, code, plan FROM pro_grants WHERE user_id = ?").get(String(userId));
   if (prev) {
-    if (!row.claimed_by && prev.code !== row.code) markClaimed(row.code, userId, at);
+    // Another code, for an account that already has its month: its reminder
+    // stops, but the code is NOT used up (security review, 2026-12-20). It may
+    // be someone else's forwarded link, and it is still theirs to claim.
+    if (!row.claimed_by && prev.code !== row.code) {
+      q("UPDATE onboard_signups SET reminder_state = CASE WHEN reminder_state = 'due' THEN 'claimed' ELSE reminder_state END WHERE code = ?").run(row.code);
+    }
     const plan = prev.plan || "pro";
     return prev.code === row.code ? { until: prev.until, plan } : { until: prev.until, plan, already: true };
   }

@@ -28,7 +28,13 @@
  */
 import { CheckError } from "./errors.js";
 import { lookup as dnsLookup } from "node:dns/promises";
+import { lookup as dnsLookupCallback } from "node:dns";
 import net from "node:net";
+import http from "node:http";
+import https from "node:https";
+import zlib from "node:zlib";
+import { Readable, pipeline } from "node:stream";
+import { isPrivateAddress } from "./ipaddr.js";
 
 const MONTHS = ["january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november", "december"];
 /* HTML's Latin-1 entities (U+00A0..U+00FF, in code-point order), then the
@@ -542,17 +548,10 @@ const PRIVATE_HOST = /^(localhost$|.*\.local$|127\.|10\.|192\.168\.|169\.254\.|0
  * the regex, plus carrier-grade NAT (100.64/10), the IPv6 loopback, unique-
  * local (fc00::/7) and link-local (fe80::/10) blocks, and v4-mapped v6. */
 export function isPrivateIp(ip) {
-  const s = String(ip ?? "").trim().toLowerCase();
-  if (net.isIPv4(s)) {
-    const [a, b] = s.split(".").map(Number);
-    return a === 0 || a === 10 || a === 127 || (a === 169 && b === 254) || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168) || (a === 100 && b >= 64 && b <= 127);
-  }
-  if (net.isIPv6(s)) {
-    if (s === "::1" || s === "::") return true;
-    if (s.startsWith("::ffff:")) return isPrivateIp(s.slice(7));
-    return /^f[cd]/.test(s) || s.startsWith("fe8") || s.startsWith("fe9") || s.startsWith("fea") || s.startsWith("feb");
-  }
-  return true; // not an address at all: refuse
+  // lib/ipaddr.js since 2026-12-20: also IPv4-compatible and NAT64 or 6to4
+  // wrappers of a private address, Teredo, benchmark, documentation and
+  // multicast ranges. Not an address at all: refuse.
+  return isPrivateAddress(ip);
 }
 
 let resolveHost = (host) => dnsLookup(host, { all: true });
@@ -565,6 +564,67 @@ export function setHostResolver(fn) {
 
 const REDIRECT = new Set([301, 302, 303, 307, 308]);
 export const MAX_REDIRECTS = 3;
+
+/* DNS rebinding (security review, 2026-12-20). safeFetch resolves a host and
+ * checks every address before it fetches, but fetch() resolved the name AGAIN
+ * on its own: a name that answers a public address to the check and a private
+ * one a moment later reached the private one. The real fetch therefore goes
+ * through node:http(s) with a lookup that refuses a private address at the
+ * moment of connecting, so what is checked is what is connected to. Tests
+ * that replace globalThis.fetch keep their stub (NATIVE_FETCH is the one this
+ * module saw at load). */
+const NATIVE_FETCH = globalThis.fetch;
+function guardedLookup(hostname, options, callback) {
+  const opts = typeof options === "object" && options ? options : { family: options };
+  dnsLookupCallback(hostname, { ...opts, all: true }, (err, addrs) => {
+    if (err) return callback(err);
+    const list = Array.isArray(addrs) ? addrs : [];
+    if (list.length === 0 || list.some((a) => isPrivateIp(a?.address))) {
+      const e = new Error("Local and private addresses can't be cited");
+      e.code = "EPRIVATEADDR";
+      return callback(e);
+    }
+    if (opts.all) return callback(null, list);
+    return callback(null, list[0].address, list[0].family);
+  });
+}
+const NULL_BODY = new Set([204, 205, 304]);
+function pinnedFetch(target, init = {}) {
+  return new Promise((resolve, reject) => {
+    const u = target instanceof URL ? target : new URL(String(target));
+    const mod = u.protocol === "https:" ? https : http;
+    // The headers Node's own fetch sends, so a site that let fetch() read
+    // it lets this read it too (a CDN in front of cdc.gov refused a request
+    // without Accept-Language).
+    const headers = { accept: "*/*", "accept-language": "*", "sec-fetch-mode": "cors", "accept-encoding": "gzip, deflate" };
+    for (const [k, v] of new Headers(init.headers ?? {})) headers[k] = v;
+    let req;
+    try {
+      req = mod.request(u, { method: "GET", headers, lookup: guardedLookup, signal: init.signal ?? undefined }, (res) => {
+        const status = res.statusCode ?? 0;
+        if (status < 200 || status > 599) { res.resume(); reject(new Error(`HTTP ${status}`)); return; }
+        const h = new Headers();
+        for (const [k, v] of Object.entries(res.headers)) {
+          if (v == null || k === "content-length" || k === "content-encoding") continue;
+          try { for (const one of Array.isArray(v) ? v : [v]) h.append(k, String(one)); } catch { /* a header fetch would refuse too */ }
+        }
+        if (NULL_BODY.has(status) || REDIRECT.has(status)) { res.resume(); resolve(new Response(null, { status, headers: h })); return; }
+        const enc = String(res.headers["content-encoding"] ?? "").trim().toLowerCase();
+        const unzip = enc === "gzip" || enc === "x-gzip" ? zlib.createGunzip()
+          : enc === "br" ? zlib.createBrotliDecompress()
+          : enc === "deflate" ? zlib.createUnzip()
+          : null;
+        const body = unzip ? pipeline(res, unzip, () => {}) : res;
+        resolve(new Response(Readable.toWeb(body), { status, statusText: res.statusMessage ?? "", headers: h }));
+      });
+    } catch (err) {
+      reject(err);
+      return;
+    }
+    req.on("error", reject);
+    req.end();
+  });
+}
 
 /**
  * fetch() for a page somebody else named: http(s) only, no credentials in the
@@ -586,7 +646,12 @@ export async function safeFetch(url, init = {}, { fetchImpl = globalThis.fetch, 
     }
     if (!Array.isArray(addrs) || addrs.length === 0) throw new CheckError("server", `Couldn't fetch that URL: ${host} does not resolve`, { status: 502 });
     if (addrs.some((a) => isPrivateIp(a?.address ?? a))) throw new CheckError("bad_request", "Local and private addresses can't be cited");
-    const res = await fetchImpl(u, { ...init, redirect: "manual" });
+    const res = fetchImpl === NATIVE_FETCH
+      ? await pinnedFetch(u, init).catch((err) => {
+        if (err?.code === "EPRIVATEADDR") throw new CheckError("bad_request", "Local and private addresses can't be cited");
+        throw err;
+      })
+      : await fetchImpl(u, { ...init, redirect: "manual" });
     if (!REDIRECT.has(res.status)) return res;
     const loc = res.headers?.get?.("location");
     if (!loc || hop >= maxRedirects) throw new CheckError("server", `Couldn't fetch that URL: too many redirects`, { status: 502 });
