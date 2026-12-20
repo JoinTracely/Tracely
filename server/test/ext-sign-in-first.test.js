@@ -55,6 +55,7 @@ function world({ signedIn = false, feature = true, reply = { ok: true } } = {}) 
     const openSettings = (s) => log.push("settings:" + s), refreshTier = () => log.push("refreshTier"), tierChanged = () => log.push("tierChanged");
     const saved = new Map();
     const lsGet = (k) => saved.get(k) ?? null, lsSet = (k, v) => { saved.set(k, v); return true; };
+    const selfPress = (el) => el?.click?.(); // the widget chrome's own press (trustedOnly), not in this slice
     ${sliceBetween(SRC, "  const SIGNIN_COPY = {", "  function searchFailureNote(err) {")}
     ({ signInGate, signInStripHtml, signInNoteHtml, signInOpen, signInNow, SIGNED_OUT_OK, SIGNIN_FIRST, SIGNIN_HOLD_MS,
        setSignedIn: (fn) => { signedInNow = fn; }, tier: () => tier })`,

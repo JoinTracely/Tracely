@@ -55,7 +55,14 @@
   const MAX_INPUT_CHARS = 30_000; // GUARDS.maxInputChars — clamp before anything reaches a model
   const MIN_FIELD_CHARS = 80;     // GUARDS.detect.minChars — fields shorter than this are ignored
 
-  const harness = window.__tracelyHarness ?? null; // test harness page stands in for Docs
+  // The real extension (security review, 2026-12-20): Chrome gives its content script an id of 32 letters a to p, in a world
+  // of its own that no page can reach. The try-out page (/try) and the test pages run this file as a page script, with a
+  // stand-in chrome.runtime or none.
+  const REAL_EXTENSION = /^[a-p]{32}$/.test(globalThis.chrome?.runtime?.id ?? "");
+  // A test page stands in for Docs with an object of its own. Never in the real extension: there the page's scripts can't
+  // set this world's globals, so window.__tracelyHarness could only be an element with that id or name (DOM clobbering),
+  // and any site could switch Tracely into harness mode.
+  const harness = REAL_EXTENSION ? null : window.__tracelyHarness ?? null;
   const IS_DOCS = !harness && location.hostname === "docs.google.com" && location.pathname.startsWith("/document/");
   if (document.getElementById("tracely-host")) return;
 
@@ -3902,7 +3909,7 @@
       <span class="src-ico">${faviconUrl(src.url) ? `<img src="${esc(faviconUrl(src.url))}" alt="" referrerpolicy="no-referrer" />` : ""}</span>
       <div class="src-body">
         <div class="trim-head">${esc(TRIM_COPY.head)}</div>
-        <a href="${esc(src.url)}" target="_blank" rel="noopener noreferrer">${esc(src.title || src.url)}</a>
+        <a href="${esc(/^https?:\/\//i.test(src.url ?? "") ? src.url : "#")}" target="_blank" rel="noopener noreferrer">${esc(src.title || src.url)}</a>
         <div class="src-meta">${sourceMetaHtml(src)}</div>
         ${p.quote ? `<div class="src-says">${esc(RECEIPT_COPY.says)} “${esc(p.quote)}”</div>` : ""}
         <div class="trim-note">${esc(TRIM_COPY.body(p.missing))}</div>
@@ -5185,7 +5192,7 @@
       if (!ok) { closed(); return; }
       signInHoldUntil = Date.now() + SIGNIN_HOLD_MS;
       setTimeout(closed, SIGNIN_HOLD_MS);
-      pressAgain()?.click();
+      selfPress(pressAgain());
     });
     el.querySelector("[data-signin-later]").addEventListener("click", later);
     el.addEventListener("click", (e) => { if (e.target === el) later(); }); // the page around the card
@@ -5940,7 +5947,7 @@
       return `
         <div class="src" data-cited-row="${i}">
           <div class="src-body">
-            ${src.url ? `<a href="${esc(src.url)}" target="_blank" rel="noopener noreferrer">${esc(src.title)}</a>` : `<span class="src-title">${esc(src.title)}</span>`}
+            ${src.url ? `<a href="${esc(/^https?:\/\//i.test(src.url ?? "") ? src.url : "#")}" target="_blank" rel="noopener noreferrer">${esc(src.title)}</a>` : `<span class="src-title">${esc(src.title)}</span>`}
             ${meta ? `<div class="src-meta">${esc(meta)}</div>` : ""}
             ${yn ? `<div class="src-snip">${esc(yn)}</div>` : ""}
             <div class="src-actions">${actionsFor(i, src)}</div>
@@ -6010,7 +6017,7 @@
     const mark = shadow.querySelector(".launch-mark");
     mark?.addEventListener("error", () => { mark.outerHTML = `<span class="launch-plane">${PLANE_SVG}</span>`; }, { once: true });
     const pill = shadow.getElementById("pill");
-    pill?.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); pill.click(); } });
+    pill?.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); selfPress(pill); } });
     if (typeof motionAfter === "function") motionAfter(shadow); /* (absent from server/test's slices) */
   }
 
@@ -7414,9 +7421,30 @@
     shadow.addEventListener("error", (e) => {
       if (e.target?.classList?.contains("pill-mark")) e.target.outerHTML = `<span class="plane">${PLANE_SVG}</span>`;
     }, true);
+    trustedOnly(shadow); // a page's own synthetic presses stop here, ahead of everything below
     shadow.addEventListener("click", (e) => signInGate(e, shadow), true); // Sign in first: ahead of every button's own handler
     shadow.__press = pressGuard(shadow);
     return { host, shadow, root };
+  }
+
+  /* Only a person presses Tracely's buttons (security review, 2026-12-20). The widget's shadow root is open (the try-out page
+     and the tests reach into it), so a site's script could press Find a source, Cite in doc or Turn on for this site with
+     a script and spend the writer's searches on its own text. A click, key, pointer or form event the page made itself
+     (isTrusted false) is stopped in the capture phase, before any handler. Tracely's own presses go through selfPress. In the
+     real extension only (REAL_EXTENSION): the tests and the try-out page press the widget from script. */
+  const TRUSTED_ONLY_EVENTS = ["click", "dblclick", "auxclick", "pointerdown", "pointerup", "mousedown", "mouseup", "keydown", "keyup", "keypress", "submit", "input", "change"];
+  function trustedOnly(target) {
+    if (!REAL_EXTENSION || !target?.addEventListener) return;
+    const stop = (e) => {
+      if (e.isTrusted || trustedOnly.self > 0) return;
+      e.stopImmediatePropagation();
+      e.preventDefault();
+    };
+    for (const type of TRUSTED_ONLY_EVENTS) target.addEventListener(type, stop, true);
+  }
+  function selfPress(el) {
+    trustedOnly.self = (trustedOnly.self || 0) + 1;
+    try { el?.click?.(); } finally { trustedOnly.self -= 1; }
   }
 
   /* A press is never lost to a redraw (2.21.84). Owner, 2026-12-11: "the
@@ -9837,6 +9865,7 @@
       popEl.addEventListener("pointerenter", () => { popHeld = true; });
       // Leaving the card is a move the hover hears even if the page swallows the ones after it.
       popEl.addEventListener("pointerleave", (e) => { popHeld = false; hoverPt = { x: e.clientX, y: e.clientY }; hoverHit(); });
+      trustedOnly(popEl);
       popEl.addEventListener("click", popSignInGate, true);
       popEditSyncs.add(paintPop); // every edit-state change repaints the card
       paintPop();
@@ -10717,7 +10746,7 @@
         const open = dmLink(POP_COPY.openArticle);
         Object.assign(open.style, { marginLeft: "0", alignSelf: "flex-start" });
         open.title = src.url;
-        open.addEventListener("click", () => window.open(src.url, "_blank", "noopener,noreferrer"));
+        open.addEventListener("click", () => { if (/^https?:\/\//i.test(src.url ?? "")) window.open(src.url, "_blank", "noopener,noreferrer"); }); // http(s) only (security review, 2026-12-20)
         const swapped = replace ? swapCitation(seg.text, replace, c.marker, style) : named;
         scroll.appendChild(swapped
           ? dmBlock("YOUR SENTENCE WILL READ", dmBlockBody(swapped), dmBlockBody(c.ref), open)
@@ -10732,7 +10761,7 @@
         // It contradicts the sentence: the fix is the way forward, never a citation on what it refutes.
         primary = dmBtn(f?.revision ? POP_COPY.suggestFix : POP_COPY.openArticle, true);
         primary.addEventListener("click", () => {
-          if (!f?.revision) { window.open(src.url, "_blank", "noopener,noreferrer"); return; }
+          if (!f?.revision) { if (/^https?:\/\//i.test(src.url ?? "")) window.open(src.url, "_blank", "noopener,noreferrer"); return; }
           /* A note's search (the card open is the note's, stepKey): the fix is the
              sentence's, so the card becomes the sentence's, at its fix. Setting the
              sentence's step alone changed nothing on screen (owner, 2026-10-25: "when
@@ -15288,7 +15317,7 @@
                   <span class="src-ico">${faviconUrl(src.url) ? `<img src="${esc(faviconUrl(src.url))}" alt="" referrerpolicy="no-referrer" />` : ""}</span>
                   <span class="stance st-${esc(src.stance)}">${esc(src.stance)}</span>
                   <div class="src-body">
-                    <a href="${esc(src.url)}" target="_blank" rel="noopener noreferrer">${esc(src.title)}</a>
+                    <a href="${esc(/^https?:\/\//i.test(src.url ?? "") ? src.url : "#")}" target="_blank" rel="noopener noreferrer">${esc(src.title)}</a>
                     <div class="src-meta">${sourceMetaHtml(src)}</div>
                     ${sourceSaysHtml(src)}
                     ${citableHere(src) ? `<div class="src-actions">
@@ -15679,18 +15708,18 @@
     const STORED_VERDICTS = new Set(["accurate", "false", "questionable", "incoherent", "needs_citation", "wrong_source", "no_claim", "refuted", "unverified"]);
 
     // Per-site enable lives in chrome.storage.local ("enabledSites": [origin])
-    // so the options page can list and manage it. The old per-site localStorage
-    // flag is kept in sync (and migrated in) for back-compat and for plain
-    // test pages without extension APIs.
+    // so the options page can list and manage it. The page's localStorage flag
+    // is written to follow it, and read only on a plain test page without
+    // extension APIs. Since 2026-12-20 (security review) it is never read in
+    // the extension and never migrated in: the page owns its localStorage, so
+    // any site could set the flag and turn automatic checking on for itself.
     const extStorage = useRelay && typeof chrome !== "undefined" && Boolean(chrome.storage?.local);
-    let siteOn = lsGet(SITE_KEY) === "1"; // seed from the legacy flag, then sync below
+    let siteOn = extStorage ? false : lsGet(SITE_KEY) === "1"; // the extension waits for chrome.storage below
     const siteEnabled = () => siteOn;
     if (extStorage) {
       storageGet({ enabledSites: [] }, (st) => {
         const list = Array.isArray(st.enabledSites) ? st.enabledSites : [];
-        if (siteOn && !list.includes(location.origin)) {
-          storageSet({ enabledSites: [...list, location.origin] }); // migrate legacy opt-in
-        } else if (siteOn !== list.includes(location.origin)) {
+        if (siteOn !== list.includes(location.origin)) {
           siteOn = list.includes(location.origin);
           lsSet(SITE_KEY, siteOn ? "1" : "0");
           if (widget) render();
@@ -16980,7 +17009,7 @@
                   <span class="src-ico">${faviconUrl(src.url) ? `<img src="${esc(faviconUrl(src.url))}" alt="" referrerpolicy="no-referrer" />` : ""}</span>
                   <span class="stance st-${esc(src.stance)}">${esc(src.stance)}</span>
                   <div class="src-body">
-                    <a href="${esc(src.url)}" target="_blank" rel="noopener noreferrer">${esc(src.title)}</a>
+                    <a href="${esc(/^https?:\/\//i.test(src.url ?? "") ? src.url : "#")}" target="_blank" rel="noopener noreferrer">${esc(src.title)}</a>
                     <div class="src-meta">${sourceMetaHtml(src)}</div>
                     ${sourceSaysHtml(src)}
                     ${citableHere(src) ? `<div class="src-actions">

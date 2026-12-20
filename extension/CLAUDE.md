@@ -2286,6 +2286,42 @@ real Docs, a field page, dark mode in the page, and reduced motion in a
 browser (the tests cover it). Tests: `server/test/ext-motion.test.js`,
 `ext-type-preview.test.js`, `ext-hover-card.test.js`.
 
+## The security review (2026-12-20)
+
+Owner, 2026-12-20: "audit everything … Make sure everything is secure …
+Nothing can be hacked." A site can't reach the content script's own world,
+but it shares the DOM with it. Since 2.21.100:
+- **A page can't press the widget's buttons.** The shadow root stays open
+  (the try-out page and the tests reach into it), so `trustedOnly` (widget
+  chrome, beside `pressGuard`) stops every click, key, pointer and form event
+  the page made itself (`isTrusted` false) in the capture phase, on the
+  widget and on the Docs hover card. Tracely's own presses (the sign-in
+  replay, Enter on the launcher) go through `selfPress`; never call
+  `.click()` on Tracely's own UI directly (`ext-security-review.test.js`
+  fails on one).
+- **Only in the real extension** (`REAL_EXTENSION`, top of content.js): a
+  content script's `chrome.runtime.id` is 32 letters a to p, which no page
+  can set. The try-out page's stand-in id is "tracely-demo", so /try keeps
+  pressing the widget from script.
+- **No harness mode in the extension.** `window.__tracelyHarness` is read
+  only outside it: in the extension's world it could only be an element named
+  that (DOM clobbering).
+- **A site's own localStorage can't turn automatic checking on.** The
+  `tracely.site.enabled` flag is written to follow `enabledSites`, read only
+  on a page without extension storage, and never migrated in.
+- **Source links are http(s) only**, in both panels and the hover card.
+- **The worker:** only an unpacked build (`installType` "development") asks
+  `localhost:4477`; a store build talks to the hosted server alone, so a
+  program listening on that port can't receive the writer's documents and
+  token. Sign-out and account deletion answer extension pages only, and a
+  content script's `tracely-entitlement` answer has no email
+  (`fromExtensionPage`).
+
+Not changed: the sign-in tokens stay in `chrome.storage.local` (reaching
+them needs the extension itself compromised). Tests:
+`server/test/ext-security-review.test.js`, `extension-beta.test.js`,
+`ext-reconnect.test.js`.
+
 ## Measuring
 
 Prompt and model changes go through `eval/models/harness` and get a dated

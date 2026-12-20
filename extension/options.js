@@ -742,6 +742,7 @@ $("clearChecks").addEventListener("click", () => {
 /* ── Help ──────────────────────────────────────────────────────────────── */
 // What changed lately, in the words the testers' notes used (newest first).
 const WHATS_NEW = [
+  ["2.21.100", "Safer on every site: a page can no longer press Tracely's buttons or switch it on for itself, and source links open only web pages."],
   ["2.21.99", "The free month a jointracely.com link brings is the Student plan."],
   ["2.21.98", "When you first add Tracely, a welcome page opens: sign in there, start a free month of the Student plan if your link came with one, and cite your first source in a new Google Doc."],
   ["2.21.97", "A claim no source supports now says \"Not found online\", with Fix claim and Delete claim. Status messages are calmer and never red, a long document is checked in smaller pieces instead of failing, a slow connection no longer reads as offline, and the typing preview matches justified paragraphs."],
