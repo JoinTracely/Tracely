@@ -1,8 +1,9 @@
 import { join } from 'path'
-import { BrowserWindow, screen, shell } from 'electron'
+import { BrowserWindow, screen } from 'electron'
 import { is } from '@electron-toolkit/utils'
 import type { FontSize } from '@shared/types'
 import type { ResizeHandle } from '@shared/ipc-contract'
+import { guardNavigation } from './navigationGuard'
 import {
   clampWindowBounds,
   LAYOUT_HEIGHT,
@@ -263,10 +264,7 @@ export function createMainWindow(): BrowserWindow {
     }
   })
 
-  win.webContents.setWindowOpenHandler((details) => {
-    shell.openExternal(details.url)
-    return { action: 'deny' }
-  })
+  guardNavigation(win) // web and email links open outside, nothing navigates this window (security review, 2026-12-20)
 
   if (is.dev && process.env['ELECTRON_RENDERER_URL']) {
     win.loadURL(process.env['ELECTRON_RENDERER_URL'])

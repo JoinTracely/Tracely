@@ -166,6 +166,19 @@ the only one); harmless, and left there because
 removing an allowlist entry is the kind of change that is only noticed when
 something needs it back.
 
+## Links open outside, and only web or email (2026-12-20)
+
+Security review. `shell.openExternal` hands any address to Windows, where a
+`file:`, `ms-msdt:` or `search-ms:` address can start a program, and source
+links come from web searches. Every address goes through `safeExternalUrl`
+(`shared/externalUrl.ts`: http, https and mailto, else nothing), in the
+`shell:openExternal` handler and in `guardNavigation`
+(`main/windows/navigationGuard.ts`), which every window calls. That guard
+also stops any navigation away from the window's own page, because each
+window has the preload bridge and a web page loaded into one would get the
+app's controls. Tests: `src/shared/externalUrl.test.ts`. Not checked in the
+running app.
+
 ## Windows packaging gotcha
 
 `npm run dist:win` can fail the first time with `Cannot create symbolic link : A required privilege is not held by the client` while electron-builder extracts `winCodeSign` (irrelevant macOS `.dylib` symlinks, but the whole archive extraction is treated as failed). Fix: enable Settings → Privacy & Security → For developers → Developer Mode, then re-run.

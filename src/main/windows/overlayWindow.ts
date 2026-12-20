@@ -2,6 +2,7 @@ import { join } from 'path'
 import { BrowserWindow, type Rectangle } from 'electron'
 import { is } from '@electron-toolkit/utils'
 import { logScreenWatch } from '../services/screenWatch/debugLog'
+import { guardNavigation } from './navigationGuard'
 
 let overlayWindow: BrowserWindow | null = null
 let currentBoundsKey: string | null = null
@@ -40,6 +41,7 @@ function createOverlayWindow(): BrowserWindow {
     logScreenWatch(`[overlay console L${level}] ${message}`)
   })
 
+  guardNavigation(win) // nothing navigates this window (security review, 2026-12-20)
   if (is.dev && process.env['ELECTRON_RENDERER_URL']) {
     win.loadURL(`${process.env['ELECTRON_RENDERER_URL']}/overlay.html`)
   } else {
