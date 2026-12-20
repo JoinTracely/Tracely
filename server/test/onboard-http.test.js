@@ -92,6 +92,7 @@ test("the website may sign up; another site and the extension may not", async ()
   }
   const status = await call("GET", "/api/status", { origin: null });
   assert.equal(status.body.onboardMail, false);
+  assert.equal(status.body.onboardReminder, false);
 });
 
 test("a bad address is a 400 the page can show; no address is a code to share", async () => {

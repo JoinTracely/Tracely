@@ -312,6 +312,47 @@ test("step counts: only known steps, per day, step and source", () => {
   assert.ok(!JSON.stringify(report).includes("@"), "never an address");
 });
 
+test("without a postal address the welcome is a plain note, the only email; no reminder ever follows", async () => {
+  clean();
+  const NO_POSTAL = { ok: true, postal: "" };
+  const at = Date.UTC(2026, 11, 15, 23, 0); // Tue 3 pm in LA
+  const { code } = ob.createSignup({ email: "kid@example.com", tz: "America/Los_Angeles", style: "apa", at, minute: 0 });
+  const { sent, send } = sink();
+  let out = await ob.sendDueEmails({ send, config: NO_POSTAL, at: at + 30_000 });
+  assert.deepEqual(out, { sent: 1, skipped: 0, failed: 0, moved: 0 });
+  assert.equal(sent[0].to, "kid@example.com");
+  assert.equal(sent[0].subject, "Your Tracely link");
+  assert.match(sent[0].html, /<title>Your Tracely link<\/title>/);
+  assert.match(sent[0].text, /Here's the Tracely link you asked for\./);
+  assert.match(sent[0].text, /Best regards,\nTracely team$/);
+  assert.match(sent[0].html, /Best regards,<br>Tracely team/);
+  assert.equal((sent[0].text.match(/asked/gi) ?? []).length, 1, "says \"you asked\" once");
+  assert.doesNotMatch(sent[0].text, /remind/i);
+  assert.doesNotMatch(sent[0].text, /cites it for you/);
+  assert.doesNotMatch(sent[0].text, /PO Box/);
+  assert.match(sent[0].html, new RegExp(`/get/\\?c=${code}&amp;from=welcome`));
+  assert.doesNotMatch(sent[0].text, /Unsubscribe/);
+  assert.match(sent[0].headers["List-Unsubscribe"], new RegExp(`/api/onboard/unsubscribe\\?t=${row(code).unsub}>$`));
+  assert.equal(row(code).welcome_state, "sent");
+  assert.equal(row(code).reminder_state, "no_postal");
+  // Its evening, and days later once the address is set: nothing.
+  out = await ob.sendDueEmails({ send, config: NO_POSTAL, at: at + 5 * HOUR + 30_000 });
+  assert.equal(out.sent, 0);
+  out = await ob.sendDueEmails({ send, config: CONFIG, at: at + 3 * DAY });
+  assert.equal(out.sent, 0);
+  assert.equal(sent.length, 1);
+  // A signup from while mail was off: its welcome is stale, and its reminder
+  // is dropped at its evening, not kept for when the address arrives.
+  const late = ob.createSignup({ email: "late@example.com", tz: "America/Los_Angeles", at, minute: 0 });
+  out = await ob.sendDueEmails({ send, config: NO_POSTAL, at: at + 7 * HOUR });
+  assert.deepEqual(out, { sent: 0, skipped: 2, failed: 0, moved: 0 });
+  assert.equal(row(late.code).welcome_state, "stale");
+  assert.equal(row(late.code).reminder_state, "no_postal");
+  out = await ob.sendDueEmails({ send, config: CONFIG, at: at + 2 * DAY });
+  assert.equal(out.sent, 0);
+  assert.equal(sent.length, 1);
+});
+
 test("the emails escape what they print, and read the same without HTML", () => {
   const r = { code: "abc<def", unsub: "tok\"en", style: "chicago" };
   const m = renderOnboardEmail("welcome", r, { siteUrl: "https://jointracely.com", apiUrl: "https://api.jointracely.com", postal: "PO Box <1>", when: "tomorrow evening" });
@@ -321,19 +362,26 @@ test("the emails escape what they print, and read the same without HTML", () => 
   assert.match(m.text, /Add Tracely to Chrome: https:\/\/jointracely\.com\/get\/\?c=abc%3Cdef&from=welcome/);
   assert.match(m.text, /in Chicago\./);
   assert.match(m.text, /one reminder tomorrow evening/);
-  for (const kind of ["welcome", "reminder"]) {
-    const e = renderOnboardEmail(kind, { code: "c", unsub: "u" }, {});
-    assert.ok(!/[A-Z]{4,}/.test(e.text.replace(/https?:\S+/g, "")), `${kind}: no capitals for emphasis`);
-    assert.match(e.text, /Unsubscribe: /);
-    assert.equal((e.html.match(/<a href=/g) ?? []).length, 2, `${kind}: one button and the unsubscribe link`);
+  for (const [kind, postal] of [["welcome", "PO Box 1"], ["reminder", "PO Box 1"], ["welcome", ""]]) {
+    const e = renderOnboardEmail(kind, { code: "c", unsub: "u" }, { postal });
+    const name = `${kind}${postal ? "" : " (plain)"}`;
+    assert.ok(!/[A-Z]{4,}/.test(e.text.replace(/https?:\S+/g, "")), `${name}: no capitals for emphasis`);
+    assert.match(e.text, /Best regards,\nTracely team/, `${name}: signed`);
+    assert.equal(/Unsubscribe: /.test(e.text), Boolean(postal), `${name}: a visible unsubscribe only in the marketing emails`);
+    assert.equal((e.html.match(/<a href=/g) ?? []).length, postal ? 2 : 1, `${name}: one button, plus the unsubscribe link when marketing`);
+    assert.match(e.headers["List-Unsubscribe"], /unsubscribe\?t=u>$/, `${name}: one-click unsubscribe headers always`);
   }
 });
 
-test("mail: off until key, sender and postal address are all set; never throws", async () => {
+test("mail: the welcome sends with the key and sender; the reminder also needs the postal address; never throws", async () => {
   assert.equal(mailConfig({}).ok, false);
-  assert.equal(mailConfig({ RESEND_API_KEY: "k", MAIL_FROM: "Tracely <hello@jointracely.com>" }).ok, false);
+  assert.equal(mailConfig({ MAIL_FROM: "Tracely <hello@jointracely.com>", MAIL_POSTAL_ADDRESS: "PO Box 1" }).ok, false);
+  const linkOnly = mailConfig({ RESEND_API_KEY: "k", MAIL_FROM: "Tracely <hello@jointracely.com>" });
+  assert.equal(linkOnly.ok, true);
+  assert.equal(linkOnly.reminders, false);
   const cfg = mailConfig({ RESEND_API_KEY: "k", MAIL_FROM: "Tracely <hello@jointracely.com>", MAIL_POSTAL_ADDRESS: "PO Box 1" });
   assert.equal(cfg.ok, true);
+  assert.equal(cfg.reminders, true);
   assert.deepEqual(await sendMail({ to: "a@b.co", subject: "s", html: "h", text: "t" }, { ok: false }), { ok: false, why: "not_configured" });
   let seen;
   const fake = async (url, init) => { seen = { url, init }; return { ok: true, status: 200 }; };

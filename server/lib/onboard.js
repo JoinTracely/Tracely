@@ -22,6 +22,11 @@
  *             It is the only reminder, and it says so.
  *   Nothing else, ever. An unsubscribe is kept as a hash of the address, so
  *   "never again" holds without keeping the address itself.
+ *   No postal address yet (MAIL_POSTAL_ADDRESS; owner, 2026-12-20: no PO box
+ *   yet): the welcome goes as a plain note with only the link, and its
+ *   reminder is dropped (`no_postal`). So is any
+ *   reminder whose evening comes while the address is missing: nobody gets a
+ *   late reminder when it arrives.
  *
  * The free month: 30 days of the Student plan (GRANT_PLAN; it was Pro until
  * the owner changed it the same day) over the account's own plan, once per
@@ -323,6 +328,8 @@ export async function sendDueEmails({ send, config, accountExists = async () => 
       if (kind === "welcome" && at - row.welcome_at > WELCOME_STALE_MS) { setState("stale"); out.skipped++; continue; }
       if (kind === "reminder") {
         if (row.welcome_state === "due") continue; // the welcome is still being retried: it goes first
+        // The reminder is the marketing email: never without a postal address.
+        if (!config.postal) { setState("no_postal"); out.skipped++; continue; }
         if (row.claimed_at) { setState("claimed"); out.skipped++; continue; }
         // Its evening passed long ago (the server was down, or mail was not
         // configured yet), or the welcome only just went: the next evening.
@@ -342,7 +349,12 @@ export async function sendDueEmails({ send, config, accountExists = async () => 
       if (result?.ok) {
         setState("sent");
         // A welcome's time becomes when it went, so the reminder keeps its distance.
-        if (kind === "welcome") q("UPDATE onboard_signups SET welcome_at = ? WHERE code = ?").run(at, code);
+        if (kind === "welcome") {
+          q("UPDATE onboard_signups SET welcome_at = ? WHERE code = ?").run(at, code);
+          // A welcome sent without a postal address is the only email: no
+          // reminder follows it, now or once the address is set.
+          if (!config.postal) q("UPDATE onboard_signups SET reminder_state = 'no_postal' WHERE code = ? AND reminder_state = 'due'").run(code);
+        }
         out.sent++;
         continue;
       }
