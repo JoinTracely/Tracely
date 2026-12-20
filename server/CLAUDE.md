@@ -489,6 +489,10 @@ Owner: "make sure everything is secure". What changed, each with a test in
   `/admin/<TRACELY_ADMIN_PATH>`; ten wrong admin tokens an hour per address.
 - **Tokens:** against the real Supabase, a bearer that cannot be a live JWT is
   "no account" without a lookup (`plausibleSessionToken`).
+- **Source links are http(s) or nothing**: `/api/sources` always kept only
+  those (`mergeSources`); the free lookups (`compareSource`, `authorWorks`,
+  `gatherEvidence`) now do too, in `dedupeSources`, because Crossref's URL and
+  the World Bank's pdfurl are passed on as the index gives them.
 - **Left as is, on purpose:** `/api/status` still reports the pools' spend
   (the extension and `healthcheck.sh` read it, and the route is frozen); the
   container still runs as root (Railway mounts `/data` as root, and a
