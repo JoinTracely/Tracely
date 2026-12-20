@@ -3,7 +3,7 @@
 *Effective: 19 December 2026. This update covers getting Tracely onto your
 laptop from your phone: the email address and time zone you can leave on
 jointracely.com/start, the two emails we send to it (sent by Resend), how
-long we keep them, the free month of Pro its link starts, and the steps the
+long we keep them, the free month of the Student plan its link starts, and the steps the
 onboarding pages count (see "Getting Tracely onto your laptop"). The 18
 November 2026 version said that the website counts its
 visits with Vercel Web Analytics, with no cookie (see "The website"). The 30
@@ -174,7 +174,7 @@ time zone if you haven't added Tracely by then. Then nothing else, ever, and
 both emails have a one-click unsubscribe. An address that unsubscribes is kept
 only as a one-way hash, so we can tell it not to be emailed again without
 keeping the address. The link opens jointracely.com/get, which adds Tracely to
-Chrome and, once you sign in with Google, starts a free month of Pro on that
+Chrome and, once you sign in with Google, starts a free month of the Student plan on that
 account: no card, nothing to cancel, once per account. If the account's email
 is the one you gave, it starts when you first sign in, link or not. Instead
 of an email you can share the link to yourself from your phone, and then we
@@ -211,7 +211,7 @@ On our server:
 | An unclaimed purchase (plan and payer email) awaiting its account | payer email | until claimed, or until the subscription ends |
 | The email address you gave on jointracely.com/start, with your time zone, the citation style you picked, the link's source label, your link's code, and whether each of the two emails went | a random code | 60 days, then deleted automatically, whether or not you used it |
 | An address that unsubscribed, as a one-way hash only | the hash | for good, so it is never emailed again |
-| A free month of Pro from that link: the account id, when it ends, and which link started it | account id | while the account exists, so the month is given once per account |
+| A free month from that link: the account id, which plan it gives (Student; Pro for a month started before 20 December 2026), when it ends, and which link started it | account id | while the account exists, so the month is given once per account |
 | How many visitors reached each step of the onboarding pages, per day and source label, with nothing about who | — | 400 days |
 | The desktop app's results (the claims found in a draft, its structure, critiques, suggested rewrites, grades and source lists), which can include sentences from the draft, so that the same request is not paid for twice | a hash of the request | 1 day (claims found, structure) or 7 days (the rest), then deleted automatically within the hour |
 | Request logs kept by our host, Railway (IP address, time, path) | — | deleted by Railway at the end of its log-retention period |

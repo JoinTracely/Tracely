@@ -1,6 +1,6 @@
 /* Onboarding (lib/onboard.js, lib/onboardEmails.js, lib/mail.js): the
  * address a phone visitor leaves on jointracely.com/start, its two emails, and
- * the free month of Pro its code claims. The rules under test are the owner's
+ * the free month of Student its code claims. The rules under test are the owner's
  * (2026-12-19): the welcome right away; one reminder at 8 to 9 pm in the
  * person's own time zone, never Friday or Saturday, skipped once installed;
  * unsubscribed means never again; the free month actually works. */
@@ -15,7 +15,7 @@ const ob = await import("../lib/onboard.js");
 const { db, accountPurge } = await import("../lib/db.js");
 const { renderOnboardEmail } = await import("../lib/onboardEmails.js");
 const { mailConfig, sendMail } = await import("../lib/mail.js");
-const { withProGrant } = await import("../lib/entitlement.js");
+const { withFreeMonth } = await import("../lib/entitlement.js");
 
 const MIN = 60_000, HOUR = 60 * MIN, DAY = 24 * HOUR;
 const CONFIG = { ok: true, postal: "PO Box 1, Springfield, IL 62701" };
@@ -101,7 +101,7 @@ test("the welcome goes at once; the reminder at its evening, once", async () => 
   let out = await ob.sendDueEmails({ send, config: CONFIG, at: at + 30_000 });
   assert.deepEqual(out, { sent: 1, skipped: 0, failed: 0, moved: 0 });
   assert.equal(sent[0].to, "kid@example.com");
-  assert.equal(sent[0].subject, "Your free month of Tracely Pro is ready");
+  assert.equal(sent[0].subject, "Your free month of Tracely Student is ready");
   assert.match(sent[0].text, /We'll send one reminder tonight, then nothing else\./);
   assert.match(sent[0].text, /cites it for you in APA/);
   assert.match(sent[0].html, new RegExp(`/get/\\?c=${code}&amp;from=welcome`));
@@ -225,7 +225,7 @@ test("a failed send is retried with backoff, then given up after five tries", as
   assert.match(wall(row(code).reminder_at, "America/Los_Angeles"), /^Wed 20:/);
 });
 
-test("the free month: 30 days of Pro, once per account, a code works for one account only", () => {
+test("the free month: 30 days of Student, once per account, a code works for one account only", () => {
   clean();
   const at = Date.UTC(2026, 11, 15, 23, 0);
   const a = ob.createSignup({ email: "kid@example.com", tz: "America/Los_Angeles", at });
@@ -234,9 +234,10 @@ test("the free month: 30 days of Pro, once per account, a code works for one acc
   assert.deepEqual(ob.claimCode({ code: "nope", userId: "u1", at }), { error: "unknown_code" });
   const first = ob.claimCode({ code: a.code, userId: "u1", at });
   assert.equal(first.until, at + 30 * DAY);
-  assert.deepEqual(ob.claimCode({ code: a.code, userId: "u1", at: at + DAY }), { until: first.until }, "the same account again: the same month");
+  assert.equal(first.plan, "student", "owner, 2026-12-19: Student, not Pro");
+  assert.deepEqual(ob.claimCode({ code: a.code, userId: "u1", at: at + DAY }), { until: first.until, plan: "student" }, "the same account again: the same month");
   assert.deepEqual(ob.claimCode({ code: a.code, userId: "u2", at }), { error: "code_used" });
-  assert.deepEqual(ob.claimCode({ code: b.code, userId: "u1", at }), { until: first.until, already: true }, "one month per account");
+  assert.deepEqual(ob.claimCode({ code: b.code, userId: "u1", at }), { until: first.until, plan: "student", already: true }, "one month per account");
   assert.equal(row(b.code).claimed_by, "u1");
   assert.equal(row(b.code).reminder_state, "claimed");
   assert.equal(ob.activeGrant("u1", at + 29 * DAY), first.until);
@@ -258,24 +259,29 @@ test("the free month by email: a confirmed account whose address signed up gets 
   assert.equal(ob.claimByEmail({ userId: "u9", email: "kid@example.com", at }), null, "already holds one");
 });
 
-test("the plan: a running free month reads as Pro and keeps the account's own plan beside it", () => {
+test("the plan: a running free month reads as Student and keeps the account's own plan beside it", () => {
   clean();
   const at = Date.now();
   const { code } = ob.createSignup({ email: "kid@example.com", at });
   ob.claimCode({ code, userId: "u5", at });
   const free = { plan: "free", userId: "u5", email: "kid@example.com", enforced: true };
-  const out = withProGrant(free);
-  assert.equal(out.plan, "pro");
+  const out = withFreeMonth(free);
+  assert.equal(out.plan, "student");
   assert.equal(out.basePlan, "free");
   assert.equal(out.grantUntil, at + 30 * DAY);
-  const student = withProGrant({ ...free, plan: "student" });
-  assert.equal(student.plan, "pro");
+  const student = withFreeMonth({ ...free, plan: "student" });
+  assert.equal(student.plan, "student", "a paying Student account: the month adds nothing");
   assert.equal(student.basePlan, "student");
-  const pro = withProGrant({ ...free, plan: "pro" });
-  assert.equal(pro.plan, "pro");
+  const pro = withFreeMonth({ ...free, plan: "pro" });
+  assert.equal(pro.plan, "pro", "a Pro account is never lowered");
   assert.equal(pro.basePlan, "pro");
-  assert.deepEqual(withProGrant({ plan: "free", userId: "nobody", enforced: true }), { plan: "free", userId: "nobody", enforced: true });
-  assert.deepEqual(withProGrant({ plan: "free", userId: null, enforced: false }), { plan: "free", userId: null, enforced: false });
+  assert.deepEqual(withFreeMonth({ plan: "free", userId: "nobody", enforced: true }), { plan: "free", userId: "nobody", enforced: true });
+  assert.deepEqual(withFreeMonth({ plan: "free", userId: null, enforced: false }), { plan: "free", userId: null, enforced: false });
+  // A month claimed before the change (the migration gave old rows plan 'pro')
+  // keeps the Pro it promised.
+  db.prepare("UPDATE pro_grants SET plan = 'pro' WHERE user_id = ?").run("u5");
+  assert.equal(withFreeMonth(free).plan, "pro");
+  assert.equal(ob.claimCode({ code, userId: "u5", at }).plan, "pro");
 });
 
 test("deleting an account removes its free month and its signups", () => {
