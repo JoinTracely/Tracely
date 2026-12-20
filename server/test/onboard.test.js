@@ -324,12 +324,15 @@ test("without a postal address the welcome is a plain note, the only email; no r
   assert.equal(sent[0].subject, "Your Tracely link");
   assert.match(sent[0].html, /<title>Your Tracely link<\/title>/);
   assert.match(sent[0].text, /Here's the Tracely link you asked for\./);
-  assert.match(sent[0].text, /This is the only email we'll send\./);
+  assert.match(sent[0].text, /Best regards,\nTracely team$/);
+  assert.match(sent[0].html, /Best regards,<br>Tracely team/);
+  assert.equal((sent[0].text.match(/asked/gi) ?? []).length, 1, "says \"you asked\" once");
   assert.doesNotMatch(sent[0].text, /remind/i);
   assert.doesNotMatch(sent[0].text, /cites it for you/);
   assert.doesNotMatch(sent[0].text, /PO Box/);
   assert.match(sent[0].html, new RegExp(`/get/\\?c=${code}&amp;from=welcome`));
-  assert.match(sent[0].text, /Unsubscribe: /);
+  assert.doesNotMatch(sent[0].text, /Unsubscribe/);
+  assert.match(sent[0].headers["List-Unsubscribe"], new RegExp(`/api/onboard/unsubscribe\\?t=${row(code).unsub}>$`));
   assert.equal(row(code).welcome_state, "sent");
   assert.equal(row(code).reminder_state, "no_postal");
   // Its evening, and days later once the address is set: nothing.
@@ -359,11 +362,14 @@ test("the emails escape what they print, and read the same without HTML", () => 
   assert.match(m.text, /Add Tracely to Chrome: https:\/\/jointracely\.com\/get\/\?c=abc%3Cdef&from=welcome/);
   assert.match(m.text, /in Chicago\./);
   assert.match(m.text, /one reminder tomorrow evening/);
-  for (const kind of ["welcome", "reminder"]) {
-    const e = renderOnboardEmail(kind, { code: "c", unsub: "u" }, {});
-    assert.ok(!/[A-Z]{4,}/.test(e.text.replace(/https?:\S+/g, "")), `${kind}: no capitals for emphasis`);
-    assert.match(e.text, /Unsubscribe: /);
-    assert.equal((e.html.match(/<a href=/g) ?? []).length, 2, `${kind}: one button and the unsubscribe link`);
+  for (const [kind, postal] of [["welcome", "PO Box 1"], ["reminder", "PO Box 1"], ["welcome", ""]]) {
+    const e = renderOnboardEmail(kind, { code: "c", unsub: "u" }, { postal });
+    const name = `${kind}${postal ? "" : " (plain)"}`;
+    assert.ok(!/[A-Z]{4,}/.test(e.text.replace(/https?:\S+/g, "")), `${name}: no capitals for emphasis`);
+    assert.match(e.text, /Best regards,\nTracely team/, `${name}: signed`);
+    assert.equal(/Unsubscribe: /.test(e.text), Boolean(postal), `${name}: a visible unsubscribe only in the marketing emails`);
+    assert.equal((e.html.match(/<a href=/g) ?? []).length, postal ? 2 : 1, `${name}: one button, plus the unsubscribe link when marketing`);
+    assert.match(e.headers["List-Unsubscribe"], /unsubscribe\?t=u>$/, `${name}: one-click unsubscribe headers always`);
   }
 });
 

@@ -23,8 +23,8 @@
  *   Nothing else, ever. An unsubscribe is kept as a hash of the address, so
  *   "never again" holds without keeping the address itself.
  *   No postal address yet (MAIL_POSTAL_ADDRESS; owner, 2026-12-20: no PO box
- *   yet): the welcome goes as a plain note with only the link, which says it
- *   is the only email, and its reminder is dropped (`no_postal`). So is any
+ *   yet): the welcome goes as a plain note with only the link, and its
+ *   reminder is dropped (`no_postal`). So is any
  *   reminder whose evening comes while the address is missing: nobody gets a
  *   late reminder when it arrives.
  *
@@ -351,7 +351,8 @@ export async function sendDueEmails({ send, config, accountExists = async () => 
         // A welcome's time becomes when it went, so the reminder keeps its distance.
         if (kind === "welcome") {
           q("UPDATE onboard_signups SET welcome_at = ? WHERE code = ?").run(at, code);
-          // A welcome sent without a postal address said it was the only email.
+          // A welcome sent without a postal address is the only email: no
+          // reminder follows it, now or once the address is set.
           if (!config.postal) q("UPDATE onboard_signups SET reminder_state = 'no_postal' WHERE code = ? AND reminder_state = 'due'").run(code);
         }
         out.sent++;

@@ -5,14 +5,17 @@
  * plain enough to read like a note, no images; the link opens /get on the
  * laptop with the person's code; "personal Google account" because a school
  * one is often blocked from signing in to apps; the reminder says it is the
- * only one. Every email carries a one-click unsubscribe (RFC 8058 headers and
- * a link) and the sender's postal address, which US law requires in a
- * commercial email. Sentence case, no capitals for emphasis.
+ * only one. Every email is signed "Best regards, Tracely team" (owner,
+ * 2026-12-20) and carries a one-click unsubscribe (RFC 8058 headers); the
+ * marketing ones also show an unsubscribe link and the sender's postal
+ * address, which US law requires in a commercial email. Sentence case, no
+ * capitals for emphasis.
  *
  * Without a postal address (owner, 2026-12-20: no PO box yet) the welcome is
  * a plain note that only delivers the link the person asked for: no product
- * pitch, its own subject, and it says it is the only email (lib/onboard.js
- * then drops its reminder). The reminder never renders without one.
+ * pitch, its own subject, and no footer line, so it says "you asked" once
+ * (owner, 2026-12-20). lib/onboard.js drops its reminder. The reminder never
+ * renders without one.
  */
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 
@@ -43,7 +46,6 @@ export function renderOnboardEmail(kind, row, { siteUrl = "https://jointracely.c
           "Sign in with your personal Google account and your free month of the Student plan starts by itself. No card, nothing to cancel.",
           "Then open any essay in Google Docs and Tracely starts checking it.",
         ],
-        why: "You asked for this link at jointracely.com. This is the only email we'll send.",
       }
     : kind === "welcome"
     ? {
@@ -66,8 +68,8 @@ export function renderOnboardEmail(kind, row, { siteUrl = "https://jointracely.c
       };
   const button = "Add Tracely to Chrome";
   const text = [
-    paras.lead, "", `${button}: ${getUrl}`, "", ...paras.after.flatMap((p) => [p, ""]), "Tracely", "", "--",
-    paras.why, `Unsubscribe: ${unsubUrl}`, postal ? `Tracely, ${postal}` : "Tracely",
+    paras.lead, "", `${button}: ${getUrl}`, "", ...paras.after.flatMap((p) => [p, ""]), "Best regards,", "Tracely team",
+    ...(plain ? [] : ["", "--", paras.why, `Unsubscribe: ${unsubUrl}`, postal ? `Tracely, ${postal}` : "Tracely"]),
   ].join("\n");
   const P = (s, extra = "") => `<p style="margin:0 0 16px;font-size:16px;line-height:1.5;color:#1c1c1c;${extra}">${esc(s)}</p>`;
   const html = `<!doctype html>
@@ -82,8 +84,8 @@ ${P(paras.lead)}
 <a href="${esc(getUrl)}" style="display:inline-block;padding:14px 22px;font-size:16px;font-weight:600;line-height:20px;color:#ffffff;text-decoration:none;border-radius:10px;">${esc(button)}</a>
 </td></tr></table>
 ${paras.after.map((p) => P(p)).join("\n")}
-${P("Tracely", "margin-top:24px;")}
-<p style="margin:32px 0 0;padding-top:16px;border-top:1px solid #ededed;font-size:12px;line-height:1.5;color:#737373;">${esc(paras.why)} <a href="${esc(unsubUrl)}" style="color:#737373;">Unsubscribe</a><br>${esc(postal ? `Tracely, ${postal}` : "Tracely")}</p>
+<p style="margin:24px 0 16px;font-size:16px;line-height:1.5;color:#1c1c1c;">Best regards,<br>Tracely team</p>
+${plain ? "" : `<p style="margin:32px 0 0;padding-top:16px;border-top:1px solid #ededed;font-size:12px;line-height:1.5;color:#737373;">${esc(paras.why)} <a href="${esc(unsubUrl)}" style="color:#737373;">Unsubscribe</a><br>${esc(postal ? `Tracely, ${postal}` : "Tracely")}</p>`}
 </td></tr></table>
 </td></tr></table>
 </body></html>`;

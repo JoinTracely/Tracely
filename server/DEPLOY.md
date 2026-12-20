@@ -524,7 +524,7 @@ claimed before then keep Pro) (lib/onboard.js says when and why; PRIVACY.md, "Ge
 laptop"). It runs with no setup: signups are kept and codes work, but **no
 email sends until the first two of these are set in Railway** (lib/mail.js).
 With those two, the welcome goes: a plain note with only the link the person
-asked for, which says it is the only email. The reminder, the marketing one,
+asked for, signed "Best regards, Tracely team". The reminder, the marketing one,
 also needs the postal address (owner, 2026-12-20: no PO box yet); until then
 each reminder is dropped (`no_postal`), and none goes late once it is set:
 

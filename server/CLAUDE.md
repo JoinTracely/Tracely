@@ -450,8 +450,8 @@ is the whole toolchain, and it also runs the extension's tests (`test/ext-*`).
   the owner's rules: one welcome, one reminder at 8 to 9 pm in the person's
   zone (never Friday or Saturday), skipped once claimed or signed in, then
   nothing, ever. Without `MAIL_POSTAL_ADDRESS` (owner, 2026-12-20: no PO
-  box yet) the welcome is a plain note with only the link, which says it is
-  the only email, and no reminder goes (`no_postal`). The free month is `pro_grants`, applied per request by
+  box yet) the welcome is a plain note with only the link, and no reminder
+  goes (`no_postal`). The free month is `pro_grants`, applied per request by
   `withFreeMonth` outside the 60 s plan cache, so a claim takes effect at
   once. It gives the Student plan (`GRANT_PLAN`, owner 2026-12-19: "give
   them student for free not pro"); the row's `plan` column keeps Pro for a
