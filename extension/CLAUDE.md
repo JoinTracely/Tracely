@@ -832,6 +832,17 @@ Three things made it look dead, and each is fixed:
 Field mode also no longer re-searches a sentence that already has sources.
 Tests: `server/test/ext-find-source.test.js`.
 
+## The welcome page on first install (2.21.98)
+
+A first install, and only that (not an update, not a Chrome update), opens
+https://www.jointracely.com/welcome/ (`background.js` `onInstalled`). That
+page is the website repo's, the same as /get: it signs in with Google,
+claims the free month of Pro that jointracely.com/start's link carries (the
+code is kept in the site's own storage, server route `/api/onboard/claim`),
+and walks the person to a first citation in a new Google Doc. It needs no
+permission. The website must serve /welcome before this ships, or a new
+install opens a 404. Test: `server/test/ext-welcome-tab.test.js`.
+
 ## Sign in first
 
 Since 2.21.82. Owner, 2026-10-30: "please make sign in more prominent, for

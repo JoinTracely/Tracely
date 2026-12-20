@@ -387,8 +387,16 @@ async function withBeta(headers = {}) {
 // A build switch (store copy -> test build, or back) happens through an
 // install or reload, and must not wait out a cached entitlement from the other
 // build: the widgets clamp their stored stop to whatever plan they are shown.
-chrome.runtime.onInstalled.addListener(() => {
+/* A first install (never an update or a Chrome update) opens the website's
+   welcome page (onboarding, 2026-12-19): it signs in, starts the free month
+   of Pro that jointracely.com/start's link carries, and shows a first
+   citation in a new Google Doc. Opening a tab needs no permission. */
+const WELCOME_URL = "https://www.jointracely.com/welcome/";
+chrome.runtime.onInstalled.addListener((details) => {
   chrome.storage.local.set({ entitlement: null }).catch(() => {});
+  if (details?.reason === "install") {
+    try { Promise.resolve(chrome.tabs.create({ url: WELCOME_URL })).catch(() => {}); } catch { /* no tab: nothing lost */ }
+  }
 });
 
 /* The keyboard shortcut (manifest "commands"; Settings → General shows it):
