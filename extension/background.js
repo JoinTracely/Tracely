@@ -389,7 +389,7 @@ async function withBeta(headers = {}) {
 // build: the widgets clamp their stored stop to whatever plan they are shown.
 /* A first install (never an update or a Chrome update) opens the website's
    welcome page (onboarding, 2026-12-19): it signs in, starts the free month
-   of Pro that jointracely.com/start's link carries, and shows a first
+   (the Student plan) that jointracely.com/start's link carries, and shows a first
    citation in a new Google Doc. Opening a tab needs no permission. */
 const WELCOME_URL = "https://www.jointracely.com/welcome/";
 chrome.runtime.onInstalled.addListener((details) => {
