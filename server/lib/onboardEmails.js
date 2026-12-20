@@ -8,10 +8,16 @@
  * only one. Every email carries a one-click unsubscribe (RFC 8058 headers and
  * a link) and the sender's postal address, which US law requires in a
  * commercial email. Sentence case, no capitals for emphasis.
+ *
+ * Without a postal address (owner, 2026-12-20: no PO box yet) the welcome is
+ * a plain note that only delivers the link the person asked for: no product
+ * pitch, its own subject, and it says it is the only email (lib/onboard.js
+ * then drops its reminder). The reminder never renders without one.
  */
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 
 export const SUBJECTS = {
+  link: "Your Tracely link",
   welcome: "Your free month of Tracely Student is ready",
   reminder: "Doing homework tonight? Add Tracely in 30 seconds",
 };
@@ -27,7 +33,19 @@ export function renderOnboardEmail(kind, row, { siteUrl = "https://jointracely.c
   const getUrl = `${siteUrl}/get/?c=${encodeURIComponent(row.code)}&from=${kind}`;
   const unsubUrl = `${apiUrl}/api/onboard/unsubscribe?t=${encodeURIComponent(row.unsub)}`;
   const style = STYLE_NAME[row.style] ? ` in ${STYLE_NAME[row.style]}` : "";
-  const paras = kind === "welcome"
+  const plain = kind === "welcome" && !postal;
+  const subject = plain ? SUBJECTS.link : SUBJECTS[kind];
+  const paras = plain
+    ? {
+        preheader: "Open it on your laptop. It takes about 30 seconds.",
+        lead: "Here's the Tracely link you asked for. Open it on your laptop in Chrome:",
+        after: [
+          "Sign in with your personal Google account and your free month of the Student plan starts by itself. No card, nothing to cancel.",
+          "Then open any essay in Google Docs and Tracely starts checking it.",
+        ],
+        why: "You asked for this link at jointracely.com. This is the only email we'll send.",
+      }
+    : kind === "welcome"
     ? {
         preheader: "Open it on your laptop. It takes about 30 seconds.",
         lead: "Here's your Tracely link. Tracely lives in Chrome on your laptop, so open this there when you sit down to write:",
@@ -53,7 +71,7 @@ export function renderOnboardEmail(kind, row, { siteUrl = "https://jointracely.c
   ].join("\n");
   const P = (s, extra = "") => `<p style="margin:0 0 16px;font-size:16px;line-height:1.5;color:#1c1c1c;${extra}">${esc(s)}</p>`;
   const html = `<!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(SUBJECTS[kind])}</title></head>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(subject)}</title></head>
 <body style="margin:0;padding:0;background:#ffffff;">
 <span style="display:none!important;visibility:hidden;opacity:0;color:transparent;height:0;width:0;overflow:hidden;">${esc(paras.preheader)}</span>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#ffffff;"><tr><td align="center" style="padding:32px 16px;">
@@ -70,7 +88,7 @@ ${P("Tracely", "margin-top:24px;")}
 </td></tr></table>
 </body></html>`;
   return {
-    subject: SUBJECTS[kind],
+    subject,
     html,
     text,
     headers: { "List-Unsubscribe": `<${unsubUrl}>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" },

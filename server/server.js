@@ -1545,9 +1545,12 @@ const server = http.createServer(async (req, res) => {
         budget: spendSummary({ enforced: entitlementConfigured() }),
         ...(betaOn ? { betaBudget: spendSummary({ enforced: entitlementConfigured(), pool: "beta" }) } : {}),
         paidBudget: spendSummary({ enforced: entitlementConfigured(), pool: "paid" }),
-        // `onboardMail` (2026-12-19): whether the onboarding emails can send
-        // (lib/mail.js: key, sender and postal address all set). Never a value.
+        // `onboardMail` (2026-12-19): whether the onboarding welcome can send
+        // (lib/mail.js: the key and sender set). `onboardReminder`
+        // (2026-12-20): whether the reminder can too (the postal address as
+        // well). Never a value.
         onboardMail: mailConfig().ok,
+        onboardReminder: mailConfig().reminders,
         // `demoBudget` (optional): the try-out's pool, only while the try-out
         // is configured (TRACELY_DEMO_SECRET) — always enforced, even with no
         // Supabase, since the try-out meters every visitor. {enforced:false}

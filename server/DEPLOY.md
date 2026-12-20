@@ -522,12 +522,16 @@ code; the server sends two emails to it and the code claims a free month of
 the Student plan (`GRANT_PLAN`; it was Pro until 2026-12-19, and months
 claimed before then keep Pro) (lib/onboard.js says when and why; PRIVACY.md, "Getting Tracely onto your
 laptop"). It runs with no setup: signups are kept and codes work, but **no
-email sends until all three of these are set in Railway** (lib/mail.js):
+email sends until the first two of these are set in Railway** (lib/mail.js).
+With those two, the welcome goes: a plain note with only the link the person
+asked for, which says it is the only email. The reminder, the marketing one,
+also needs the postal address (owner, 2026-12-20: no PO box yet); until then
+each reminder is dropped (`no_postal`), and none goes late once it is set:
 
 ```
 RESEND_API_KEY=        # from resend.com, a key that may only send
-MAIL_FROM=             # e.g. Tracely <hello@jointracely.com>, on the verified domain
-MAIL_POSTAL_ADDRESS=   # a PO box or business mailbox, never a home address (CAN-SPAM)
+MAIL_FROM=             # e.g. Tracely <info@jointracely.com>, on the verified domain
+MAIL_POSTAL_ADDRESS=   # a PO box or business mailbox, never a home address (CAN-SPAM); the reminder needs it
 # Optional:
 # MAIL_REPLY_TO=info@jointracely.com
 # ONBOARD_SITE_URL=https://jointracely.com      (where /get lives)
