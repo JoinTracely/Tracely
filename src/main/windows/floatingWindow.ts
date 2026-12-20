@@ -3,6 +3,7 @@ import { BrowserWindow, screen } from 'electron'
 import { is } from '@electron-toolkit/utils'
 import { getAppIconPath } from '../icon'
 import { hideOverlay } from './overlayWindow'
+import { guardNavigation } from './navigationGuard'
 
 let floatingWindow: BrowserWindow | null = null
 
@@ -29,6 +30,7 @@ export function createFloatingWindow(): BrowserWindow {
     }
   })
 
+  guardNavigation(win) // nothing navigates this window (security review, 2026-12-20)
   if (is.dev && process.env['ELECTRON_RENDERER_URL']) {
     win.loadURL(`${process.env['ELECTRON_RENDERER_URL']}/floating.html`)
   } else {

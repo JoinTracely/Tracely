@@ -1,6 +1,7 @@
 import { app, ipcMain, shell } from 'electron'
 import { z } from 'zod'
 import { IPC } from '@shared/ipc-channels'
+import { safeExternalUrl } from '@shared/externalUrl'
 import type {
   AppGetBuildInfoResponse,
   ShellOpenExternalResponse,
@@ -82,7 +83,9 @@ export function registerWindowHandlers(): void {
 
   ipcMain.handle(IPC.SHELL_OPEN_EXTERNAL, (_event, raw): ShellOpenExternalResponse => {
     const { url } = urlSchema.parse(raw)
-    shell.openExternal(url)
+    // Web pages and email only: a source link comes from the web (security review, 2026-12-20).
+    const safe = safeExternalUrl(url)
+    if (safe) void shell.openExternal(safe)
     return { ok: true }
   })
 
