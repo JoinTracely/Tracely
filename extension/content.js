@@ -218,7 +218,41 @@
      not one: it names no source a reader could find. */
   const CITATION_MARK = /\([^()]*(?:\b(?:1[5-9]|20)\d\d[a-z]?\b|\bn\.\s?d\.|["“][^"”]{3,}["”])[^()]*\)|\([\p{Lu}][\p{L}'’-]+(?:\s+(?:and|&)\s+[\p{Lu}][\p{L}'’-]+|\s+et al\.)?\s+\d{1,4}(?:[-–]\d{1,4})?\)|\[\d+(?:[,–-]\s?\d+)*\]|[.!?]["”’]?[¹²³⁴⁵⁶⁷⁸⁹⁰]+|\(Doc(?:ument)?\.?\s*\d{1,2}\)|\bDoc(?:ument)?\.?\s*\d{1,2}\s+(?:explains|says|shows|states|describes|argues|reveals|suggests|notes|reports|depicts|illustrates)\b/u;
   // A citation by name alone counts too: namedCitations, with the reference list's helpers.
-  const hasCitationMark = (text) => typeof text === "string" && (CITATION_MARK.test(text) || namedCitations(text).length > 0);
+  /* A citation the writer spelled out in prose instead of in brackets.
+     Merrick’s brother, 2026-12-21: “The article titled, “Don’t fall for a
+     conspiracy theory…” by the Washington Post states, “…”” was told to add a
+     citation, and offered an ABC News article to do it with — which would
+     have put another outlet’s name beside the Post’s words. Naming a work,
+     or quoting a named publication, IS the citation in prose styles.
+     Deliberately narrower than orgCredited’s rule, which stays: “The CDC
+     recommends 150 minutes” names a body but no work, and an answer key
+     (owner, 2026-10-15) marks that “missing citation”. So each pattern here
+     needs a TITLE in quotes, a DIRECT QUOTATION, or a page locator — none of
+     which a bare credit has. Every pattern only ever SUPPRESSES a flag, so a
+     wrong one costs a missed prompt, never a false accusation. */
+  const ATTRIB_NAME = "[\\p{Lu}][\\p{L}'\u2019-]+";
+  // Capitalised words that open a clause or count a group rather than name anyone (NAME_STOP’s job, inline).
+  const ATTRIB_STOP = "A|An|The|This|That|These|Those|Many|Most|Some|Few|Several|Both|All|Each|Every|Other|Others|One|However|Although|Though|When|While|Since|After|Before|Also|Then|Thus|Here|There|Today|Now|Recently|Later|Finally|First|Second|Third|Next|Instead|Still|Yet|But|And|So|Because|If|As|In|On|At|By|For|From|With|He|She|They|It|We|I|You|His|Her|Their|Our|My|Your|Its";
+  // Structural pointers that carry a number without citing anybody ("Chapter 3 begins on page 40").
+  const ATTRIB_NOT_NAME = "Chapter|Page|Pages|Figure|Table|Appendix|Volume|Section|Part|Act|Scene|Line|Verse|Unit|Lesson|Exercise|Question|Step";
+  const ATTRIB_DET = "the|this|that|these|those|an|a|one|his|her|their|its|our|my|your";
+  const ATTRIB_WORK = "articles?|essays?|books?|reports?|stud(?:y|ies)|papers?|novels?|poems?|plays?|films?|movies?|documentar(?:y|ies)|columns?|editorials?|op-?eds?|chapters?|speech(?:es)?|interviews?|letters?|memoirs?|biograph(?:y|ies)|blog posts?|webpages?|websites?";
+  // Verbs used OF A WORK OR PUBLICATION. "said"/"says" is left out on purpose: naming a SPEAKER is not naming a source ("Lincoln said, “four score…”" still owes one).
+  const ATTRIB_VERB = "states?|stated|reports?|reported|writes?|wrote|notes?|noted|observes?|observed|explains?|explained|argues?|argued|continues?|continued|concludes?|concluded|adds?|added|adds";
+  const ATTRIBUTED_IN_PROSE = [
+    // 1. A work the writer names outright: the article titled "…", in her essay "…".
+    new RegExp(`\\b(?:${ATTRIB_DET})\\s+(?:[\\p{L}'\u2019-]+\\s+){0,2}(?:${ATTRIB_WORK})\\b[,:]?\\s*(?:(?:titled|called|entitled|named)\\b[,:]?\\s*)?["\u201c][^"\u201d]{6,}["\u201d]`, "iu"),
+    // 2. A named publication or author quoting itself: the Washington Post states, "…".
+    //    Nothing capitalised may precede the run, so a match cannot start half-way
+    //    through one: in ‘Many Americans said, "…"’ the try at "Americans" is blocked
+    //    by what sits in front of it, and "Many" by ATTRIB_STOP. An article is eaten
+    //    first, so "The Washington Post states" still reads as the Post stating.
+    new RegExp(`(?<!\\p{Lu}[\\p{L}'\u2019-]*\\s)\\b(?:[Tt]he\\s+)?(?!(?:${ATTRIB_STOP})\\b)${ATTRIB_NAME}(?:\\s+${ATTRIB_NAME}){0,3}\\s+(?:${ATTRIB_VERB})\\b[,:]?\\s*["\u201c]`, "u"),
+    // 3. A named author with the page the words are on: Carter continues on page 25, "…".
+    new RegExp(`\\b(?!(?:${ATTRIB_STOP}|${ATTRIB_NOT_NAME})\\b)${ATTRIB_NAME}\\b[^.!?]{0,40}?\\b(?:pages?|pp?\\.)\\s*\\d`, "u"),
+  ];
+  const attributedInProse = (text) => ATTRIBUTED_IN_PROSE.some((re) => re.test(text));
+  const hasCitationMark = (text) => typeof text === "string" && (CITATION_MARK.test(text) || namedCitations(text).length > 0 || attributedInProse(text));
   /* Does this sentence owe a source of its OWN? Owner, 2026-10-04: "sometimes
      it flags stuff just to flag stuff … basic abstractions and
      generalizations followed by a piece of evidence do not necessarily need a
@@ -1675,8 +1709,39 @@
     }
     return false;
   }
+  const SPLIT_QUOTE_LOOKAHEAD = 600;
+  /* A direct quotation of more than one sentence is ONE quotation, not
+     several claims. Merrick's brother, 2026-12-21: a mark began inside a
+     block quotation, half-way through the quoted words.
+     splitInsideBrackets does this for "(… . …)"; nothing did it for
+     quotation marks, so ‘He stated, “A. B. C.”’ became three segments — the
+     later ones opening inside the quote marks, and the words that credited
+     the quote left behind in the first, which is how a quoted passage came
+     to look uncited (hasCitationMark reads one segment, not its neighbours).
+     Straight " has no side, so its parity decides; curly “ ” nest. ' and ’
+     are never counted: they are apostrophes far more often than quotes. A
+     quotation that never closes (one still being typed) suppresses nothing,
+     so the rest of the line still splits as it did. */
+  function splitInsideQuote(text, dotIndex, spanStart) {
+    let curly = 0, straight = 0;
+    for (let i = spanStart; i < dotIndex; i++) {
+      const ch = text[i];
+      if (ch === "“") curly++;
+      else if (ch === "”") curly = Math.max(0, curly - 1);
+      else if (ch === '"') straight ^= 1;
+    }
+    if (curly === 0 && straight === 0) return false;
+    // The quotation ENDS at this boundary ("… went home." and on): a real one.
+    let j = dotIndex;
+    while (j < text.length && /[.!?]/.test(text[j])) j++;
+    if (text[j] === '"' || text[j] === "”") return false;
+    const limit = Math.min(text.length, dotIndex + SPLIT_QUOTE_LOOKAHEAD);
+    for (let i = j; i < limit; i++) if (text[i] === '"' || text[i] === "”") return true;
+    return false; // it never closes — leave the line’s own boundaries alone
+  }
   function splitRealBoundary(text, dotIndex, spanStart) {
     if (splitInsideBrackets(text, dotIndex, spanStart)) return false;
+    if (splitInsideQuote(text, dotIndex, spanStart)) return false;
     if (text[dotIndex] !== ".") return true;
     let i = dotIndex - 1;
     while (i >= 0 && /[A-Za-z]/.test(text[i])) i--;
