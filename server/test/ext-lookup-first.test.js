@@ -116,7 +116,7 @@ test("titles and colours: False claim, Statistic not found online or Not found o
     assert.equal(X.MARK_ICON[v], "wrong", v);
     assert.equal(X.verdictCat(v), "wrong", v);
   }
-  assert.deepEqual({ ...X.tallyOf(["refuted", "unverified", "false"], []) }, { wrong: 3, check: 0, cite: 0, writing: 0 }, "the header counts them as factual errors");
+  assert.deepEqual({ ...X.tallyOf(["refuted", "unverified", "false"], []) }, { wrong: 3, check: 0, cite: 0, fit: 0, writing: 0 }, "the header counts them as factual errors");
   assert.equal(X.claimIsWrong("refuted"), true, "a refuting source is shown, never cited for it");
 });
 
@@ -314,13 +314,15 @@ test("Docs: each check's claims are looked up, up to five, three a minute, each 
   assert.equal(v("s5").verdict, "questionable");
   assert.equal(v("s6").lookup, undefined, "the sixth waits for a later check");
   assert.equal(v("s7").lookup, undefined, "an accurate sentence is never looked up");
-  assert.equal(v("s8").lookup, undefined, "nor a general statement the check would not have flagged");
+  assert.equal(v("s8").lookup, undefined, "a general statement waits: it is looked up last (2.21.105, ext-fit-check.test.js)");
   assert.deepEqual([...Q.couldCiteItems().map((s) => s.hash)], ["s1"], "the backed one is offered to cite");
 
-  // A later check reaches the sixth; nothing is looked up twice.
+  // A later check reaches the sixth, then the general statement; nothing is looked up twice.
   await Q.autoFindSources([]);
   assert.equal(v("s6").lookup, "unverified");
-  assert.equal(Q.log.searches.length, 6);
+  assert.equal(v("s8").lookup, "unverified");
+  assert.equal(Q.flagShown(v("s8"), Q.settings, Q.docGenre, segs[7].text), false, "nothing online says it: a general statement is drawn only when a source says otherwise");
+  assert.equal(Q.log.searches.length, 7);
 });
 
 test("Docs: the lookups are paced at three a minute", async () => {
@@ -390,6 +392,6 @@ test("wired: a lookup asks for verify: true, in both modes, and its failure is n
   assert.equal((SRC.match(/\} else if \(!lookupKicked && lookupFirstOn\(\)\) \{/g) || []).length, 2, "verdicts kept from an earlier visit are looked up once");
   assert.equal((SRC.match(/const couldCiteHtml = typeof lookupFirstOn === "function" && lookupFirstOn\(\)/g) || []).length, 2, "both panels offer Sources you could cite");
   assert.equal((SRC.match(/shadow\.getElementById\("couldCiteToggle"\)\?\.addEventListener/g) || []).length, 2);
-  assert.match(SRC, /const expl = f\.verdict === "unverified" \? LOOKUP_COPY\.unverifiedField : f\.explanation;/, "a field can't delete from the card: the writer does");
+  assert.match(SRC, /const expl = \[f\.verdict === "unverified" \? LOOKUP_COPY\.unverifiedField : f\.explanation, typeof heldNote === "function" \? heldNote\(f\) : ""\]\.filter\(Boolean\)\.join\(" "\);/, "a field can't delete from the card: the writer does (and a held claim says why, ext-fit-check.test.js)");
   assert.match(SRC, /lookupFirst: true,/, "on");
 });

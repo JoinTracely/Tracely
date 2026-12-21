@@ -91,7 +91,7 @@
     // Looked up before it is flagged (owner, 2026-10-23; LOOKUP_FIRST): a
     // "Needs evidence" or "Missing citation" sentence is not drawn. Its
     // lookup turns it into "refuted" or "unverified", or leaves it unflagged.
-    && (beforeLookup || typeof lookupHides !== "function" || !lookupHides(f.verdict))
+    && (beforeLookup || typeof lookupHides !== "function" || !lookupHides(f.verdict, f))
     // A lab report's numbers are the writer's own data (ownDataFlag): not looked up, not drawn.
     && !ownDataFlag(f, genre, text)
     // What the sentence says about its own source decides its kind (owner,
@@ -125,7 +125,13 @@
     && !(f.verdict === "needs_citation" && typeof text === "string" && (!citationWorthy(text) || (covered && !checkThorough())))
     // "Worth checking" is for something specific that cannot be verified
     // (Settings → Checking → Thorough asks a source for a general one too).
-    && !(f.verdict === "questionable" && typeof text === "string" && isGeneralStatement(text) && !checkThorough())
+    // A general statement is still looked up, last (lookupRank), and drawn
+    // only when a source says otherwise ("refuted", red): nothing found, a
+    // page it couldn't open or a lookup it couldn't run draws nothing (owner,
+    // 2026-12-20: "Fortnite readded the pirate token in its latest update."
+    // alone in a Doc was never flagged; its one name is its first word,
+    // which isGeneralStatement doesn't count).
+    && !(generalClaim(f, text) && !checkThorough() && !(beforeLookup && typeof lookupFirstOn === "function" && lookupFirstOn()))
     // On a resume or letter, "questionable" is the same mistake in a softer
     // word — an unverifiable claim about the author (seen on a contact line).
     // The server's genre clause: "never questionable". "false" still shows.
@@ -264,6 +270,10 @@
     && ["needs_citation", "questionable", "unverified", "refuted"].includes(f?.verdict)
     && ["needs_citation", "questionable"].includes(f?.from ?? f?.verdict)
     && WORTHY_QUANTITY.test(WORTHY_NOT_A_QUANTITY.reduce((s, re) => s.replace(re, " "), String(text ?? "")));
+  // A "Needs evidence" verdict on a general statement, or what its lookup found nothing for.
+  const generalClaim = (f, text) => typeof text === "string"
+    && (f?.verdict === "questionable" || (f?.verdict === "unverified" && f?.from === "questionable"))
+    && isGeneralStatement(text);
   // Names nothing specific either: "Worth checking" has nothing to check there.
   const isGeneralStatement = (text) => {
     const t = String(text ?? "").trim();
@@ -308,7 +318,7 @@
   // A claim its lookup found false ("refuted") or nothing backs
   // ("unverified") is red: the owner's call, 2026-10-23, that Tracely says
   // which it is rather than "needs evidence" (LOOKUP_FIRST).
-  const MARK_COLORS = { false: "#d93636", questionable: "#2563eb", incoherent: "#d93636", needs_citation: "#2563eb", wrong_source: "#ffb800", refuted: "#d93636", unverified: "#d93636", cite_tip: "#ffb800", note_tip: "#2563eb" };
+  const MARK_COLORS = { false: "#d93636", questionable: "#2563eb", incoherent: "#d93636", needs_citation: "#2563eb", wrong_source: "#ffb800", refuted: "#d93636", unverified: "#d93636", cite_tip: "#ffb800", note_tip: "#2563eb", offtopic: "#ff7a1a" };
   const VERDICT_WASH = { false: "#fdecec", questionable: "#e9effd", incoherent: "#fdecec", needs_citation: "#e9effd", wrong_source: "#fff4d6", refuted: "#fdecec", unverified: "#fdecec" };
   const VERDICT_TEXT = { false: "#d93636", questionable: "#1d4ed8", incoherent: "#d93636", needs_citation: "#1d4ed8", wrong_source: "#a67500", refuted: "#d93636", unverified: "#d93636" };
   const MARK_PENDING = "#9a9ba1"; // a faint solid grey line while a sentence's check is in flight
@@ -333,6 +343,7 @@
     resumeTips: false,    // on a resume: free format rules, plus /api/review's bullet and typo notes — off: no writing tips (owner, 2026-10-13)
     quoteTips: true,      // on an essay or paper: a direct quote cited without its page (quoteCitationTips)
     offTopic: false,      // a line that shares no word with the rest, and a correction left in (offTopicSentences, correctionResidue) — off: writing tips
+    fitCheck: true,       // the model names the lines that don't belong in a Doc at all (askFit, POST /api/off-topic); each is shaded light orange, never underlined (SHADE_KINDS) — on since 2.21.105, unmeasured (owner, 2026-12-20: "On right away"; eval/offtopic/run.mjs)
     writingOnly: true,    // homework questions (detectGenre "homework"): nothing sent, nothing drawn
     modelKind: true,      // the model names the kind of writing (askKind, POST /api/kind) — on since 2.21.104: fresh set 97.4% exact, 1.3% in the wrong group, against the rules' 72.0% and 13.5% (eval/kinds/run.mjs, 2026-12-20)
     citedCheck: true,     // "Find the cited work" asks the model whether each record it found could be the one cited (citedFits, POST /api/cited-check) — on since 2.21.104: kept 29 of 29 cited works, left out 24 of the authors' 53 other works (eval/citedwork/run.mjs, 2026-12-20)
@@ -354,6 +365,14 @@
      with a 1px radius — a 2px radius on a 2px bar rounds it into a capsule and
      washes the colour out. */
   const MARK_BAND_ALPHA = 0.3;
+  /* A line that doesn't belong in the document (FEATURES.fitCheck) is
+     shaded, never underlined (owner, 2026-12-20: "never underline it.
+     highlight it with a light orange that says it doesnt fit into the rest
+     of the doc"): the hover highlight's own rectangle, always on, a little
+     deeper while hovered or open. Its line is drawn but clear, so hovering
+     and the card work as for any mark. */
+  const SHADE_KINDS = new Set(["offtopic"]);
+  const SHADE_ALPHA = 0.22, SHADE_LIT_ALPHA = 0.38;
   const MARK_BAND_SCALE_RESTING = 0.72; // anchored at the bottom: a stroke swelling off the line
   const MARK_BAND_INSET_TOP = 2;
   const MARK_BAND_INSET_BOTTOM = 3;
@@ -372,9 +391,9 @@
      drawMarginIcons) — the same icons as the panel header's counts — and by
      the legend, which shows each line with its icon (legendHtml). */
   // TEST ANCHOR (server/test/ext-*) — do not rename or re-indent the next line.
-  const MARK_PATTERN = { false: "solid", incoherent: "solid", questionable: "solid", needs_citation: "solid", wrong_source: "solid", refuted: "solid", unverified: "solid", cite_tip: "solid", note_tip: "solid" };
+  const MARK_PATTERN = { false: "solid", incoherent: "solid", questionable: "solid", needs_citation: "solid", wrong_source: "solid", refuted: "solid", unverified: "solid", cite_tip: "solid", note_tip: "solid", offtopic: "solid" };
   // Which header kind (TALLY_ICON) each mark's icon is: wrong, worth checking, a citation, the writing.
-  const MARK_ICON = { false: "wrong", incoherent: "wrong", questionable: "check", needs_citation: "check", wrong_source: "cite", refuted: "wrong", unverified: "wrong", cite_tip: "cite", note_tip: "writing" };
+  const MARK_ICON = { false: "wrong", incoherent: "wrong", questionable: "check", needs_citation: "check", wrong_source: "cite", refuted: "wrong", unverified: "wrong", cite_tip: "cite", note_tip: "writing", offtopic: "fit" };
   const MARK_ICON_RANK = { wrong: 4, check: 3, cite: 2, writing: 1 }; // one icon a line: the most serious
   // note_tip: a writing-feedback note on one sentence (essayFeedbackTips) —
   // "needs specific evidence", "explain this evidence". Blue (owner,
@@ -2161,6 +2180,86 @@
     } finally {
       kindAsked.inflight = false;
     }
+  }
+  /* Lines that don't belong in the document at all (owner, 2026-12-20,
+     after "Fortnite readded the pirate token in its latest update." sat at
+     the end of a physics lab report unmarked: "For these types of stuff that
+     dont match, never underline it. highlight it with a light orange that
+     says it doesnt fit into the rest of the doc"). The model reads the
+     document and the sentences not asked about yet (POST /api/off-topic,
+     FEATURES.fitCheck); a sentence it names is a note of kind "offtopic",
+     shaded light orange (SHADE_KINDS), and nothing else is drawn on it or
+     looked up for it. What was asked and answered is kept with the Doc
+     (seedFit, fitSaved), so a sentence is asked about once while it stands.
+     Only in writing that argues or reports (isArgumentGenre), from
+     FIT_MIN_WORDS words and FIT_MIN_SENTENCES sentences, at most one ask
+     every FIT_ASK_GAP_MS. Docs only: a text box is not asked about. */
+  const FIT_ASK_GAP_MS = 20_000;
+  const FIT_MIN_WORDS = 60, FIT_MIN_SENTENCES = 3, FIT_MAX_ASK = 40, FIT_KEEP = 3_000;
+  const FIT_DOC_HEAD = 9_000, FIT_DOC_TAIL = 3_000;
+  const fitExcerptOf = (text) => {
+    const t = String(text ?? "");
+    return t.length <= FIT_DOC_HEAD + FIT_DOC_TAIL ? t : `${t.slice(0, FIT_DOC_HEAD)}\n[…]\n${t.slice(-FIT_DOC_TAIL)}`;
+  };
+  let fitAsked = { judged: new Set(), off: new Map(), at: 0, inflight: false, stop: false };
+  function seedFit(raw) {
+    const k = raw && typeof raw === "object" ? raw : null;
+    const judged = Array.isArray(k?.judged) ? k.judged.filter((h) => typeof h === "string") : [];
+    const off = Array.isArray(k?.off) ? k.off.filter((e) => Array.isArray(e) && typeof e[0] === "string" && typeof e[1] === "string") : [];
+    fitAsked = { ...fitAsked, judged: new Set(judged.slice(-FIT_KEEP)), off: new Map(off.map(([h, r]) => [h, r.slice(0, 200)])) };
+  }
+  const fitSaved = () => ({ judged: [...fitAsked.judged].slice(-FIT_KEEP), off: [...fitAsked.off].filter(([h]) => fitAsked.judged.has(h)) });
+  // The sentences not asked about yet: four words or more, in the body (not the reference list), in reading order.
+  function fitCandidates(segs, text) {
+    const t = String(text ?? "");
+    const wc = worksCitedBlock(t);
+    const body = wc ? t.slice(0, wc.headStart) : t;
+    const out = [], seen = new Set();
+    for (const sg of Array.isArray(segs) ? segs : []) {
+      if (!sg?.hash || seen.has(sg.hash) || fitAsked.judged.has(sg.hash)) continue;
+      seen.add(sg.hash);
+      const said = String(sg.text ?? "").trim();
+      if (said.split(/\s+/).length < 4 || !body.includes(said)) continue;
+      out.push({ id: sg.hash, text: said });
+      if (out.length >= FIT_MAX_ASK) break;
+    }
+    return out;
+  }
+  async function askFit(text, segs, ask, then, kind = "") {
+    if (!FEATURES.fitCheck || fitAsked.stop || fitAsked.inflight) return;
+    const t = String(text ?? "");
+    if (t.split(/\s+/).filter(Boolean).length < FIT_MIN_WORDS || (Array.isArray(segs) ? segs.length : 0) < FIT_MIN_SENTENCES) return;
+    if (Date.now() - fitAsked.at < FIT_ASK_GAP_MS) return;
+    const sentences = fitCandidates(segs, t);
+    if (!sentences.length) return;
+    fitAsked = { ...fitAsked, inflight: true, at: Date.now() };
+    try {
+      const data = await ask("/api/off-topic", { text: fitExcerptOf(t), sentences, ...(kind ? { kind } : {}) });
+      for (const sg of sentences) fitAsked.judged.add(sg.id);
+      for (const l of Array.isArray(data?.lines) ? data.lines : []) {
+        if (sentences.some((sg) => sg.id === l?.id) && typeof l.reason === "string" && l.reason.trim()) fitAsked.off.set(l.id, l.reason.trim().slice(0, 200));
+      }
+      while (fitAsked.judged.size > FIT_KEEP) fitAsked.judged.delete(fitAsked.judged.values().next().value);
+      then?.();
+    } catch (err) {
+      if (err?.kind === "not_found" || err?.kind === "plan_limit") fitAsked.stop = true; // an older server, or today's reads spent: not again on this page
+    } finally {
+      fitAsked.inflight = false;
+    }
+  }
+  // The stray lines as notes: kind "offtopic", one per sentence, by the sentence's own hash (`hash`).
+  function fitTips(segs, dismissed) {
+    if (!FEATURES.fitCheck) return [];
+    const out = [], seen = new Set();
+    for (const sg of Array.isArray(segs) ? segs : []) {
+      const reason = sg?.hash ? fitAsked.off.get(sg.hash) : null;
+      if (!reason || seen.has(sg.hash)) continue;
+      seen.add(sg.hash);
+      const id = "tip:" + hashText(sg.text + "|fit");
+      if (dismissed?.has?.(id) || (typeof neverFlagged === "function" && neverFlagged(sg.text))) continue;
+      out.push({ id, hash: sg.hash, quote: sg.text, mark: sg.text, lastCopy: false, kind: "offtopic", markKind: "offtopic", message: `${reason} If it doesn't belong, delete it.`, suggestion: "" });
+    }
+    return out;
   }
   /* Each kind's score: how sure its evidence makes it. 9.5 and up, a shape
      that is nothing else, or the document naming itself; 8 to 9, a strong
@@ -4059,7 +4158,32 @@
   const LOOKUP_FIRST = ["questionable", "needs_citation"];
   const LOOKUP = { perCheck: 5, perMinute: 3, retryMs: 10 * 60_000 };
   function lookupFirstOn() { return typeof FEATURES === "object" && FEATURES.lookupFirst === true && checkPref("autoEvidence", true) !== false; }
-  function lookupHides(verdict) { return lookupFirstOn() && LOOKUP_FIRST.includes(verdict) && !(typeof citesAsked === "function" && citesAsked()); }
+  function lookupHides(verdict, f = null) { return lookupFirstOn() && LOOKUP_FIRST.includes(verdict) && !(typeof citesAsked === "function" && citesAsked()) && !(typeof lookupStuck === "function" && lookupStuck(f)); }
+  /* A claim no lookup could decide is drawn as the check called it, with why
+     (owner, 2026-12-20, after a false sentence alone in a Doc was "never
+     flagged as false": the check said "Needs evidence", and nothing was drawn
+     until a lookup that never ran). `held` on the verdict — "signin",
+     "spent" (the day's VERIFY_LIMITS) or "failed" — until a lookup decides
+     (lookedUp takes it off); `lookup: "unread"`, its pages wouldn't open. */
+  const lookupStuck = (f) => Boolean(f && (f.lookup === "unread" || (!f.lookup && f.held)));
+  const HELD_NOTE = {
+    signin: "Sign in and Tracely looks this up for you.",
+    spent: "Tracely has used today's automatic lookups. Find a source to check it now.",
+    failed: "Tracely couldn't look this up just now. It tries again in a few minutes.",
+    unread: "Tracely found pages about this but couldn't open them to check.",
+  };
+  const heldNote = (f) => (!f || !LOOKUP_FIRST.includes(f.verdict) || !lookupFirstOn() ? "" : f.lookup === "unread" ? HELD_NOTE.unread : !f.lookup && f.held ? HELD_NOTE[f.held] ?? "" : "");
+  // Hold each candidate a lookup can't reach (`why`): it is drawn until one does. Returns how many changed.
+  function holdLookups(cands, cache, why) {
+    let n = 0;
+    for (const { hash } of Array.isArray(cands) ? cands : []) {
+      const f = cache.get(hash);
+      if (!f || f.lookup || f.held === why) continue;
+      cache.set(hash, { ...f, held: why });
+      n++;
+    }
+    return n;
+  }
   // A number a reader would check: citationWorthy's quantity rule.
   function isStatistic(text) { return WORTHY_QUANTITY.test(WORTHY_NOT_A_QUANTITY.reduce((s, re) => s.replace(re, " "), String(text ?? ""))); }
   const LOOKUP_COPY = {
@@ -4096,6 +4220,7 @@
      deleting it, so the check's rewrite goes; a refuted one keeps its fix. */
   function lookedUp(f, outcome, sources) {
     if (!f || typeof f !== "object") return f;
+    if ("held" in f) { const { held: _held, ...rest } = f; f = rest; } // a lookup decided it
     const from = f.from ?? f.verdict;
     if (outcome === "refuted") {
       const src = (Array.isArray(sources) ? sources : []).find((s) => s?.stance === "refutes" && s.verified !== false && s.quote)
@@ -4107,8 +4232,8 @@
     if (outcome === "backed" && typeof FEATURES === "object" && FEATURES.citationsSwitch === true && LOOKUP_FIRST.includes(f.verdict)) return { ...f, verdict: "needs_citation", from, lookup: outcome, explanation: LOOKUP_COPY.backedUncited, revision: "" };
     return { ...f, lookup: outcome };
   }
-  // Statistics first, then a source the sentence names or cites, then a study, then the rest; in reading order within each.
-  const lookupRank = (text) => (isStatistic(text) ? 0 : hasCitationMark(text) || sourceNamedIn(text) ? 1 : STUDY_REPORTS.test(text) || WORTHY_FINDING.test(text) ? 2 : 3);
+  // Statistics first, then a source the sentence names or cites, then a study, then the rest, then a general statement (drawn only if refuted); in reading order within each.
+  const lookupRank = (text) => (isStatistic(text) ? 0 : hasCitationMark(text) || sourceNamedIn(text) ? 1 : STUDY_REPORTS.test(text) || WORTHY_FINDING.test(text) ? 2 : isGeneralStatement(text) ? 4 : 3);
   function lookupPicks(items, n = LOOKUP.perCheck) {
     return (Array.isArray(items) ? items : []).map((it, i) => ({ it, i, r: lookupRank(it.text) }))
       .sort((a, b) => a.r - b.r || a.i - b.i).slice(0, Math.max(0, n)).map((x) => x.it);
@@ -5488,6 +5613,7 @@
     check: `<svg viewBox="0 0 12 12"><circle cx="5" cy="5" r="3.6" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M7.7 7.7l3 3" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>`,
     cite: `<svg viewBox="0 0 12 12"><rect width="12" height="12" rx="3" fill="currentColor"/><path d="M2.8 8.4V6.6c0-1.6.6-2.6 1.9-3.2l.5.8c-.6.3-.9.8-1 1.5h1v2.7zm3.8 0V6.6c0-1.6.6-2.6 1.9-3.2l.5.8c-.6.3-.9.8-1 1.5h1v2.7z" fill="#fff"/></svg>`,
     writing: `<svg viewBox="0 0 12 12"><path d="M8.5 1.1l2.4 2.4-6.6 6.6-3.1.8.8-3.1z" fill="currentColor"/></svg>`,
+    fit: `<svg viewBox="0 0 12 12"><rect x=".8" y="1.8" width="7" height="1.9" rx=".95" fill="currentColor"/><rect x=".8" y="5.05" width="7" height="1.9" rx=".95" fill="currentColor"/><rect x="4.2" y="8.3" width="7" height="1.9" rx=".95" fill="currentColor"/></svg>`,
     clear: `<svg viewBox="0 0 12 12"><path d="M2.2 6.3l2.4 2.4 5.2-5.4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
   };
   // [kind, its MARK_COLORS key (read when drawn), its words]
@@ -5495,10 +5621,11 @@
     ["wrong", "false", (n) => `${n} factual ${n === 1 ? "error" : "errors"}`],
     ["check", "questionable", (n) => `${n} need${n === 1 ? "s" : ""} evidence`],
     ["cite", "wrong_source", (n) => `${n} citation ${n === 1 ? "issue" : "issues"}`],
+    ["fit", "offtopic", (n) => `${n} ${n === 1 ? "line doesn't" : "lines don't"} fit`],
     ["writing", "note_tip", (n) => `${n} writing ${n === 1 ? "note" : "notes"}`],
   ];
   const verdictCat = (v) => (v === "questionable" || v === "needs_citation" ? "check" : v === "wrong_source" ? "cite" : "wrong");
-  const tipCat = (t) => (CITE_TIP_KINDS.includes(t?.kind) ? "cite" : EVIDENCE_TIP_KINDS.includes(t?.kind) ? "check" : "writing");
+  const tipCat = (t) => (t?.kind === "offtopic" ? "fit" : CITE_TIP_KINDS.includes(t?.kind) ? "cite" : EVIDENCE_TIP_KINDS.includes(t?.kind) ? "check" : "writing");
   // Settings → Checking: a note of a kind the writer turned off is not listed (the verdicts' half is flagShown). No storage, no switch.
   // (`never`: the never-flag list's version, so the notes' memo lists them again when it changes.)
   const tipKindsOn = () => (typeof prefs === "object" && prefs ? { check: prefs.showEvidence !== false, cite: typeof citationsOn === "function" ? citationsOn() : prefs.showCitations !== false, never: typeof ignoreGen === "number" ? ignoreGen : 0 } : { check: true, cite: true, never: 0 });
@@ -5508,7 +5635,7 @@
     && !(typeof lookupFirstOn === "function" && lookupFirstOn() && t.kind === "vague" && !(typeof citesAsked === "function" && citesAsked()));
   // The header's counts: the claims' verdicts, and every note the list shows.
   function tallyOf(verdicts, tips) {
-    const c = { wrong: 0, check: 0, cite: 0, writing: 0 };
+    const c = { wrong: 0, check: 0, cite: 0, fit: 0, writing: 0 };
     for (const v of verdicts ?? []) c[verdictCat(v)]++;
     for (const t of tips ?? []) c[tipCat(t)]++;
     return c;
@@ -5536,7 +5663,7 @@
      foldCards); the chosen tab again, or All, shows everything. `opts.note`
      is what the kind of writing means for its citations (genreNote), on the
      chip's hover; `opts.power` is the mode's off switch, beside Settings. */
-  const TAB_LABEL = { wrong: "Errors", check: "Evidence", cite: "Citations", writing: "Writing" };
+  const TAB_LABEL = { wrong: "Errors", check: "Evidence", cite: "Citations", fit: "Doesn't fit", writing: "Writing" };
   // A finding's kind as its icon, in its underline's colour (.k-wrong … in WIDGET_CSS, from MARK_COLORS); a card's title says it in words.
   const kindIcoHtml = (cat) => (TALLY.some(([k]) => k === cat) ? `<span class="kico k-${cat}" aria-hidden="true">${TALLY_ICON[cat]}</span>` : "");
   function panelHeadHtml(counts, statusMsg, statusErr, kind = "", opts = {}) {
@@ -5623,7 +5750,7 @@
      kept only if it is a different kind. A note whose quote is no longer in
      the text (the writer fixed it) drops out without waiting for the next
      review. */
-  const TIP_LABEL = { bullet: "This bullet could be stronger", format: "Formatting", typo: "Possible typo", page: "Add the page number", offtopic: "Doesn't seem to belong", residue: "Correction left in the essay", refdup: "Listed twice", refuncited: "Not cited in your text",
+  const TIP_LABEL = { bullet: "This bullet could be stronger", format: "Formatting", typo: "Possible typo", page: "Add the page number", offtopic: "Doesn't fit the rest of your document", residue: "Correction left in the essay", refdup: "Listed twice", refuncited: "Not cited in your text",
     thesis: "Thesis", evidence: "Needs specific evidence", analysis: "Explain this evidence", structure: "Structure",
     documents: "Document evidence (DBQ)", sourcing: "Sourcing (DBQ)", complexity: "Complexity (DBQ)",
     relevance: "Doesn't support the argument", source: "Source problem", quotation: "Quotation problem", citation: "Citation problem",
@@ -6012,7 +6139,7 @@
   const CITE_TIP_KINDS = ["page", "uncited", "nameonly", "excuse", "placeholder", "badcite", "refdup", "refuncited", "refincomplete", "nolist", "unlisted", "mixedstyle"];
   // A source nobody could find ("vague") needs evidence: blue, counted with the claims that do (owner, 2026-10-14).
   const EVIDENCE_TIP_KINDS = ["vague"];
-  const tipDot = (t) => (CITE_TIP_KINDS.includes(t.kind) ? "d-cite" : EVIDENCE_TIP_KINDS.includes(t.kind) ? "d-quest" : ESSAY_NOTE_KINDS.includes(t.kind) ? "d-note" : "");
+  const tipDot = (t) => (t.kind === "offtopic" ? "d-fit" : CITE_TIP_KINDS.includes(t.kind) ? "d-cite" : EVIDENCE_TIP_KINDS.includes(t.kind) ? "d-quest" : ESSAY_NOTE_KINDS.includes(t.kind) ? "d-note" : "");
   function tipsSectionHtml(title, tips, note, copiedId) {
     // The kind's icon where the note has an underline (tipDot), none where it has not.
     const cards = tips.map((t) => `
@@ -7993,6 +8120,12 @@
     const KIND_KEY = `tracely.widget.kind.${DOC_ID}`;
     seedKind(jsonParse(lsGet(KIND_KEY) ?? "null", null));
     const keepKind = () => { if (kindSaved(kindAsked)) lsSet(KIND_KEY, JSON.stringify({ print: kindAsked.print, head: kindAsked.head, kind: kindAsked.kind })); };
+    // The lines this Doc was asked about, and the ones that don't fit (askFit).
+    const FIT_KEY = `tracely.widget.fit.${DOC_ID}`;
+    seedFit(jsonParse(lsGet(FIT_KEY) ?? "null", null));
+    const keepFit = () => lsSet(FIT_KEY, JSON.stringify(fitSaved()));
+    const fitTipsNow = () => (FEATURES.fitCheck && isArgumentGenre(docGenre) ? fitTips(segments, dismissed) : []);
+    const fitHashesNow = () => new Set(fitTipsNow().map((t) => t.hash));
     const review = { lastText: null, findings: [], at: 0, okAt: 0, inflight: false, unavailable: false, serving: null, kind: null, seen: new Map() };
     restoreReview(review, lsGet(RCACHE_KEY)); // the same text reads back the same notes, without a new review
     function persistReview() {
@@ -8213,6 +8346,8 @@
         statusMsg = n > 0 ? `${n} issue${n === 1 ? "" : "s"} found` : "all clear";
         if (FEATURES.flow) requestFlow(); // fire-and-forget; gated on structure change + rate floor
         requestReview(docText); // fire-and-forget; resumes only, gated on stillness, a real change and the floors
+        // Lines that don't belong in this Doc (askFit): fire-and-forget, at most one ask every FIT_ASK_GAP_MS.
+        if (FEATURES.fitCheck && isArgumentGenre(docGenre)) askFit(docText, segments, api, () => { keepFit(); render(); requestDocsMarks(); }, WRITING_KINDS[docKind]?.title ?? "");
       } catch (err) {
         lastCheckFailed = true;
         holdFailed(heldHashes, sent, err, Date.now());
@@ -8237,8 +8372,9 @@
     function currentIssues() {
       const out = [];
       const seen = new Set();
+      const stray = typeof fitHashesNow === "function" ? fitHashesNow() : new Set(); // shaded as not fitting instead (owner, 2026-12-20: "never underline it")
       for (const seg of segments) {
-        if (!seg.checkable || seen.has(seg.hash)) continue;
+        if (!seg.checkable || seen.has(seg.hash) || stray.has(seg.hash)) continue;
         seen.add(seg.hash);
         const f = cache.get(seg.hash);
         if (!f || dismissed.has(seg.hash) || editedHashes.has(seg.hash) || !flagShown(f, settings, docGenre, seg.text, citedLater.has(seg.hash), sourceAttr.get(seg.hash))) continue;
@@ -8706,6 +8842,7 @@
           const color = MARK_COLORS[verdict];
           if (!color) continue;
           const pattern = MARK_PATTERN[verdict];
+          const shade = SHADE_KINDS.has(verdict); // a band over the line's words, never a line under them
           for (const r of list) {
             if (!r || r.width < 3) continue;
             received++;
@@ -8731,16 +8868,18 @@
                deleting our nodes out of its own subtree, this is not the
                moment to put more of them there.) */
             const page = Date.now() >= inTreeDisabledUntil ? pageOf(t?.canvas) : null;
+            const lineH = r.size || 18;
+            const ry = shade ? r.y - 2 - lineH * 0.95 : r.y; // the hook's y is 2 px under the baseline
             const bar = document.createElement("div");
             Object.assign(bar.style, {
-              left: "0", top: "0", width: r.width + "px", height: "3px",
-              background: markFill(color, pattern), borderRadius: "2px", pointerEvents: "none",
+              left: "0", top: "0", width: r.width + "px", height: shade ? `${Math.round(lineH * 1.2)}px` : "3px",
+              background: shade ? withAlpha(color, SHADE_ALPHA) : markFill(color, pattern), borderRadius: "2px", pointerEvents: "none",
             });
             if (page) {
               bar.setAttribute("data-tracely-bar", "");
               bar.setAttribute("aria-hidden", "true");
               const x = t.canvas.offsetLeft + r.x;
-              const y = t.canvas.offsetTop + r.y;
+              const y = t.canvas.offsetTop + ry;
               // No will-change: this transform is written once and never
               // again, so promoting 40 bars to their own layers would only
               // spend memory. The page they sit in is already composited.
@@ -8751,7 +8890,7 @@
               pageObs.observe(t.canvas, { attributes: true, attributeFilter: ["style"] });
               docsBars.push({
                 hash, el: bar, tile: r.tile,
-                rx: r.x, ry: r.y, size: r.size || 18,
+                rx: r.x, ry, size: r.size || 18,
                 fallLeft: r.left ?? 0, fallTop: r.top ?? 0,
                 // Baked source geometry: the recycling observer diffs these to
                 // tell "kix restyled this page" from "kix MOVED it".
@@ -8768,7 +8907,7 @@
               marksLayer.appendChild(bar);
               docsBars.push({
                 hash, el: bar, tile: r.tile,
-                rx: r.x, ry: r.y, size: r.size || 18,
+                rx: r.x, ry, size: r.size || 18,
                 fallLeft: r.left ?? 0, fallTop: r.top ?? 0,
               });
               glued++;
@@ -9065,6 +9204,12 @@
       for (const b of docsBars) {
         if (!b.wash) continue;
         const on = b.hash === popHash || b.hash === docsHoverHash || b.hash === docsPanelHash;
+        if (b.shade) { // always shaded; deeper while hovered or open
+          const fill = withAlpha(b.color, on ? SHADE_LIT_ALPHA : SHADE_ALPHA);
+          if (b.wash.getAttribute("fill") !== fill) b.wash.setAttribute("fill", fill);
+          if (b.wash.style.opacity !== "1") b.wash.style.opacity = "1";
+          continue;
+        }
         const op = on ? "1" : "0";
         if (b.wash.style.opacity !== op) fadeWash(b.wash, op);
         const h = String(on ? b.h0 + 1 : b.h0);
@@ -9088,6 +9233,7 @@
           const color = MARK_COLORS[lastVerdictByHash.get(sb.hash)];
           if (!color) continue;
           const pattern = MARK_PATTERN[lastVerdictByHash.get(sb.hash)];
+          const shade = SHADE_KINDS.has(lastVerdictByHash.get(sb.hash)); // shaded, never underlined
           const svg = sb.node.ownerSVGElement;
           const rx = parseFloat(sb.node.getAttribute("x"));
           const ry = parseFloat(sb.node.getAttribute("y"));
@@ -9108,7 +9254,7 @@
             bar.setAttribute("width", String(Math.max(2, (sb.f1 - sb.f0) * rw)));
             bar.setAttribute("height", "2.5");
             bar.setAttribute("rx", "1.25");
-            bar.setAttribute("fill", svgMarkFill(color, pattern));
+            bar.setAttribute("fill", shade ? "transparent" : svgMarkFill(color, pattern));
             bar.setAttribute("pointer-events", "none");
             const tf = sb.node.getAttribute("transform");
             if (tf) bar.setAttribute("transform", tf);
@@ -9123,17 +9269,17 @@
             wash.setAttribute("aria-hidden", "true");
             wash.setAttribute("pointer-events", "none");
             wash.setAttribute("rx", "2");
-            wash.setAttribute("fill", withAlpha(color, MARK_BAND_ALPHA)); // a highlight, not a line: the bar above is the line
+            wash.setAttribute("fill", withAlpha(color, shade ? SHADE_ALPHA : MARK_BAND_ALPHA)); // a highlight, not a line: the bar above is the line (a shade has none)
             if (tf) wash.setAttribute("transform", tf);
             /* Lit already, it is drawn lit: underlines are re-matched every
                900 ms, and a wash rebuilt at 0 faded back in each time (owner,
                2026-12-14: "make the highlight when I hover over unerline not
                flicker"; on the stand-in it dropped to 0 three times in 3 s). */
-            wash.style.opacity = sb.hash === popHash || sb.hash === docsHoverHash || sb.hash === docsPanelHash ? "1" : "0";
+            wash.style.opacity = shade || sb.hash === popHash || sb.hash === docsHoverHash || sb.hash === docsPanelHash ? "1" : "0";
             sb.node.parentNode.insertBefore(wash, bar);
             inTree++;
             docsBars.push({
-              hash: sb.hash, el: bar, wash, color, h0: Number(bar.getAttribute("height")), node: sb.node, raw: sb.raw, f0: sb.f0, f1: sb.f1,
+              hash: sb.hash, el: bar, wash, color, shade, h0: Number(bar.getAttribute("height")), node: sb.node, raw: sb.raw, f0: sb.f0, f1: sb.f1,
               // size feeds hover-band math and popover placement in CSS px —
               // rh is SVG user units, so measure through the transform chain.
               size: sb.node.getBoundingClientRect().height || rh || 18,
@@ -9285,7 +9431,8 @@
       const notes = FEATURES.essayFeedback && isArgumentGenre(docGenre) && review.kind === "essay"
         ? essayFeedbackMarks(docText, essayFeedbackTips(docText, review.findings, dismissed))
         : [];
-      const allTips = [...(FEATURES.citeMarks && isArgumentGenre(docGenre) ? citationMarks(docText, settings.citationStyle, dismissed, docGenre, styleOpts()) : []), ...notes];
+      const fitLines = typeof fitTipsNow === "function" ? fitTipsNow() : [];
+      const allTips = [...fitLines, ...[...(FEATURES.citeMarks && isArgumentGenre(docGenre) ? citationMarks(docText, settings.citationStyle, dismissed, docGenre, styleOpts()) : []), ...notes].filter((t) => !fitLines.some((x) => x.mark.includes(t.mark)))];
       // One underline per span: a note over the whole of a flagged sentence
       // rides on that sentence's mark and card ("Also here"), not on a second
       // band over the same words (tipCoversSentence).
@@ -10088,7 +10235,7 @@
        that stands in for one, the entry for a reference-list note. It said
        REFERENCE over every sentence an excuse or a hedge was found in. */
     function citeTipBlockLabel(tip) {
-      if (tip.markKind === "note_tip" || TIP_FIND_SOURCE.includes(tip.kind) || tip.kind === "unlisted" || tip.kind === "mixedstyle") return "SENTENCE";
+      if (tip.markKind === "note_tip" || tip.kind === "offtopic" || TIP_FIND_SOURCE.includes(tip.kind) || tip.kind === "unlisted" || tip.kind === "mixedstyle") return "SENTENCE";
       if (tip.kind === "page") return "QUOTED";
       if (tip.kind === "badcite") return "CITATION";
       return "REFERENCE";
@@ -10492,6 +10639,7 @@
       const also = (coTipsByHash.get(hash) ?? []).filter((t) => !dismissed.has(t.id));
       if (also.length) put(dmAlso(also, hash, verdictLabel(f.verdict, seg.text) ?? f.verdict));
       put(dmBody(f.explanation || f.basis || seg.text));
+      if (typeof heldNote === "function" && heldNote(f)) put(dmBody(heldNote(f)));
       // "Needs evidence": what Tracely's own search (EVIDENCE_FIRST) found so far.
       const ev = isEvidenceFirst(f.verdict) ? sourcesMap.get(hash) ?? null : null;
       const evDone = Boolean(ev && !ev.loading);
@@ -11580,12 +11728,13 @@
     function lookupCandidates() {
       const out = [];
       const seen = new Set();
+      const stray = typeof fitHashesNow === "function" ? fitHashesNow() : new Set(); // a line that doesn't fit is never looked up
       for (const seg of segments) {
         if (!seg.checkable || seen.has(seg.hash)) continue;
         seen.add(seg.hash);
         const f = cache.get(seg.hash);
         if (!f || f.lookup || !LOOKUP_FIRST.includes(f.verdict)) continue;
-        if (dismissed.has(seg.hash) || editedHashes.has(seg.hash) || sourcesMap.get(seg.hash)?.loading) continue;
+        if (dismissed.has(seg.hash) || editedHashes.has(seg.hash) || sourcesMap.get(seg.hash)?.loading || stray.has(seg.hash)) continue;
         if (Date.now() - (lookupTried.get(seg.hash) ?? -Infinity) < LOOKUP.retryMs) continue;
         if (!flagShown(f, settings, docGenre, seg.text, citedLater.has(seg.hash), sourceAttr.get(seg.hash), true)) continue;
         out.push({ hash: seg.hash, text: seg.text });
@@ -11599,7 +11748,10 @@
     // Up to LOOKUP.perCheck of them, one at a time, paced, the writer's own search always first.
     async function lookUpClaims() {
       if (lookingUp) { lookupAgain = true; return; } // a check landed meanwhile: its claims are next
-      if (lookupsOut || needsSignIn()) return;
+      if (lookupsOut || needsSignIn()) {
+        if (typeof holdLookups === "function" && holdLookups(lookupCandidates(), cache, lookupsOut ? "spent" : "signin")) { persistCaches(); if (typeof scheduleDocsMarks === "function") scheduleDocsMarks(); render(); }
+        return;
+      }
       lookingUp = true;
       try {
         do {
@@ -11617,7 +11769,10 @@
             if (lookupStarts.length > 10) lookupStarts.shift();
             noteLookupStarted(hash);
             await fetchSources(hash, true, { lookup: true, tags: lookupTagsFor(hash, text, at + 1) });
-            if (!cache.get(hash)?.lookup) lookupTried.set(hash, Date.now()); // failed: a later check may look again
+            if (!cache.get(hash)?.lookup) { // failed: a later check may look again, and meanwhile it shows
+              lookupTried.set(hash, Date.now());
+              if (typeof holdLookups === "function" && holdLookups([{ hash }], cache, lookupsOut ? "spent" : "failed")) { persistCaches(); if (typeof scheduleDocsMarks === "function") scheduleDocsMarks(); }
+            }
             render();
           }
         } while (lookupAgain && !lookupsOut);
@@ -11699,7 +11854,7 @@
       tipsMemo = { k, list: tipsOf(docText, docGenre, dismissed, review, settings.citationStyle, styleOpts()) };
       return tipsMemo.list;
     }
-    function tipById(id) { return tipMarkById.get(id) ?? allTips().find((t) => t.id === id) ?? null; }
+    function tipById(id) { return tipMarkById.get(id) ?? allTips().find((t) => t.id === id) ?? (typeof fitTipsNow === "function" ? fitTipsNow().find((t) => t.id === id) : null) ?? null; }
     /* A note's own fix (Delete, the page box, Rewrite in doc): the state its
        buttons read, here beside the panel that draws them (decorateCard);
        the edits themselves are with the others (docDeleteTip). */
@@ -15405,7 +15560,7 @@
         return;
       }
       const issues = currentIssues();
-      const offTopic = FEATURES.offTopic && isArgumentGenre(docGenre) ? offTopicTips(docText, dismissed) : [];
+      const offTopic = [...(FEATURES.offTopic && isArgumentGenre(docGenre) ? offTopicTips(docText, dismissed) : []), ...(typeof fitTipsNow === "function" ? fitTipsNow() : [])];
       const refTips = FEATURES.refList && isArgumentGenre(docGenre) ? referenceTips(docText, dismissed, docGenre, settings.citationStyle) : [];
       const essayNotes = FEATURES.essayFeedback && isArgumentGenre(docGenre) && review.kind === "essay" ? essayFeedbackTips(docText, review.findings, dismissed) : [];
       const citeTips = FEATURES.quoteTips && isArgumentGenre(docGenre) ? withoutCarriedNotes(citationTips(docText, settings.citationStyle, dismissed, docGenre, styleOpts()), issues) : [];
@@ -15515,6 +15670,7 @@
             </div>
             <div class="quote">“${esc(seg.text.length > 140 ? seg.text.slice(0, 139) + "…" : seg.text)}”</div>
             ${f.explanation ? `<div class="expl">${esc(f.verdict === "unverified" ? LOOKUP_COPY.unverified : f.explanation)}</div>` : ""}
+            ${typeof heldNote === "function" && heldNote(f) ? `<div class="expl">${esc(heldNote(f))}</div>` : "" /* (absent from server/test's slices) */}
             ${deepHtml(seg.hash, f.verdict, (h) => (canEditDoc() ? editBtnHtml(`deepfix:${h}`, "Apply fix", `data-deep-fix="${h}"`) + editNoteHtml(`deepfix:${h}`) : ""))}
             ${f.revision ? `
             <div class="fix">
@@ -16722,7 +16878,10 @@
     }
     async function lookUpClaims() {
       if (lookingUp) { lookupAgain = true; return; }
-      if (lookupsOut || needsSignIn()) return;
+      if (lookupsOut || needsSignIn()) {
+        if (typeof holdLookups === "function" && holdLookups(lookupCandidates(), cache, lookupsOut ? "spent" : "signin")) { persistFieldCache(); render(); }
+        return;
+      }
       lookingUp = true;
       try {
         do {
@@ -16738,7 +16897,10 @@
             lookupStarts.push(Date.now());
             if (lookupStarts.length > 10) lookupStarts.shift();
             await fetchSources(hash, true, { lookup: true, tags: lookupTagsFor(hash, text, at + 1) });
-            if (!cache.get(hash)?.lookup) lookupTried.set(hash, Date.now());
+            if (!cache.get(hash)?.lookup) {
+              lookupTried.set(hash, Date.now());
+              if (typeof holdLookups === "function" && holdLookups([{ hash }], cache, lookupsOut ? "spent" : "failed")) persistFieldCache();
+            }
             render();
           }
         } while (lookupAgain && !lookupsOut);
@@ -17194,7 +17356,7 @@
           // A study nothing like it could be found, or an unverified claim: its block (sourcesFor) is the card's one set of buttons.
           const unfound = (f.verdict === "unverified" && !sourcesMap.get(seg.hash)?.partial) || notFoundHere(sourcesMap.get(seg.hash));
           // A field can't be edited from the card: an unverified claim is the writer's to delete.
-          const expl = f.verdict === "unverified" ? LOOKUP_COPY.unverifiedField : f.explanation;
+          const expl = [f.verdict === "unverified" ? LOOKUP_COPY.unverifiedField : f.explanation, typeof heldNote === "function" ? heldNote(f) : ""].filter(Boolean).join(" ");
           const copied = copiedFixHash === seg.hash;
           const lead = f.revision ? `<button class="act primary" data-field-fix="${seg.hash}">${fieldFixed.has(seg.hash) ? "Fixed ✓" : "Apply fix"}</button>` : "";
           const copyIcon = f.revision ? `<button class="act icon" data-copy-fix="${seg.hash}" title="${copied ? "Copied" : "Copy fix"}" aria-label="Copy fix">${copied ? COPIED_SVG : COPY_SVG}</button>` : "";

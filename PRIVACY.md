@@ -117,6 +117,13 @@ can check each kind the right way. It sends the document's first 3,600 and
 last 400 characters to our server, which forwards them to **OpenAI**. It asks
 again only when the document's opening changes or its length changes a lot.
 
+**Lines that don't fit.** In a Google Doc, Tracely asks whether any sentence
+doesn't belong in the document (a line about a video game at the end of a lab
+report), and shades such a line. It sends the document's first 9,000 and last
+3,000 characters, and the sentences it hasn't asked about yet (at most 40 at a
+time), to our server, which forwards them to **OpenAI**. It asks about each
+sentence once, and at most once every 20 seconds.
+
 **Citing a pasted URL.** A URL you paste into the widget is fetched by **our
 server** (not your browser) to read its title, author and date. The site you
 pasted sees our server's address, not yours. Private and local addresses are
@@ -259,7 +266,9 @@ browser storage, so reopening the page does not re-check unchanged text;
 turning a site off clears its cache, and clearing the site's data in Chrome
 removes the rest. For a Google Doc it also keeps there what kind of writing
 the Doc is, with the Doc's first 200 characters, so it asks again only once
-the Doc has changed a lot.
+the Doc has changed a lot, and, since 2.21.105, which of its sentences it
+asked about whether they fit (a short code for each, not the sentence) and the
+reason it gave for each line it shaded.
 
 ## Who else processes your data
 

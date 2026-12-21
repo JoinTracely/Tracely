@@ -742,6 +742,7 @@ $("clearChecks").addEventListener("click", () => {
 /* ── Help ──────────────────────────────────────────────────────────────── */
 // What changed lately, in the words the testers' notes used (newest first).
 const WHATS_NEW = [
+  ["2.21.105", "A line that doesn't belong in your Doc, like a video game update at the end of a lab report, is now shaded light orange. A claim Tracely couldn't look up now shows, and says why, and a short claim a source contradicts is now flagged."],
   ["2.21.104", "Tracely now reads what kind of writing each Doc is far more accurately, and Find the cited work leaves out works by the same authors that aren't the one you cited."],
   ["2.21.103", "Find the cited work no longer offers a work published before the events your sentence describes, and Tracely never puts a citation with a bracket or quote mark left open into your writing."],
   ["2.21.102", "Find the cited work no longer offers a reference-book entry about a person as the work they wrote, and a citation by title never stops inside a bracket."],

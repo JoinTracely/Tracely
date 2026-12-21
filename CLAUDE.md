@@ -153,10 +153,15 @@ In the extension a claim with no citation ("Needs a citation") is blue since
 2.21.91 (owner, 2026-12-14), and each document has its own citations switch;
 the desktop still draws it amber (`extension/CLAUDE.md`, "Each document's
 own citations switch").
-No writing tips in either client (owner, 2026-10-13): no grammar, style,
-off-topic or essay-review notes, so no colour for them; a fix replaces one
+No writing tips in either client (owner, 2026-10-13): no grammar, style
+or essay-review notes, so no colour for them; a fix replaces one
 sentence with one sentence, accepted one at a time
-(`src/shared/desktopFeatures.ts`, the extension's `FEATURES`). Colour only
+(`src/shared/desktopFeatures.ts`, the extension's `FEATURES`). One exception
+since 2.21.105 (owner, 2026-12-20: "For these types of stuff that dont match,
+never underline it. highlight it with a light orange"): in the extension a
+line that doesn't belong in its document is shaded light orange `#ff7a1a`,
+never underlined, and is no fact or citation finding (`extension/CLAUDE.md`,
+"A line that doesn't fit"). Colour only
 ever means a finding; never colour alone — in the
 extension every underline is one solid line (owner, 2026-10-09); its card names
 the kind in words, and the panel's tabs are its one legend, with icons (the icon

@@ -74,7 +74,8 @@ test("one line for the citation family, and one tab", () => {
 
 test("wired in Docs: located beside the findings, the fact mark stops before a noted citation, its own card", () => {
   assert.match(SRC, /citeMarks: true,/);
-  assert.match(SRC, /const allTips = \[\.\.\.\(FEATURES\.citeMarks && isArgumentGenre\(docGenre\) \? citationMarks\(docText, settings\.citationStyle, dismissed, docGenre, styleOpts\(\)\) : \[\]\), \.\.\.notes\]/);
+  // The lines that don't fit come first, and no other note is drawn inside one (2.21.105, ext-fit-check.test.js).
+  assert.match(SRC, /const allTips = \[\.\.\.fitLines, \.\.\.\[\.\.\.\(FEATURES\.citeMarks && isArgumentGenre\(docGenre\) \? citationMarks\(docText, settings\.citationStyle, dismissed, docGenre, styleOpts\(\)\) : \[\]\), \.\.\.notes\]\.filter\(\(t\) => !fitLines\.some\(\(x\) => x\.mark\.includes\(t\.mark\)\)\)\];/);
   // One underline per span (ext-card-fixes.test.js pins the rule itself).
   assert.match(SRC, /const host = issues\.find\(\(\{ seg \}\) => tipCoversSentence\(seg\.text, t\.mark\)\);/);
   assert.match(SRC, /for \(const t of tips\) lastVerdictByHash\.set\(t\.id, t\.markKind \?\? "cite_tip"\);/);

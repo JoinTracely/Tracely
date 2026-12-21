@@ -38,7 +38,7 @@ test("every line is solid; each kind has its own icon, so colour is never the on
     assert.ok(TALLY_ICON[MARK_ICON[v]], `${v} has an icon (${MARK_ICON[v]})`);
     seen.set(MARK_ICON[v], MARK_COLORS[v]);
   }
-  assert.deepEqual([...seen.keys()].sort(), ["check", "cite", "writing", "wrong"], "the header's four kinds");
+  assert.deepEqual([...seen.keys()].sort(), ["check", "cite", "fit", "writing", "wrong"], "the header's five kinds (a line that doesn't fit, since 2.21.105)");
   // Owner, 2026-10-13: "from now on needs evidence should be blue instead of orange". Writing notes,
   // also blue, are off (no writing tips), so nothing on the page shares it; the icons differ anyway.
   assert.equal(MARK_COLORS.questionable, "#2563eb");

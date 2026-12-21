@@ -151,7 +151,7 @@ test("blue, counted under Evidence; Wrong source cited and the citation notes st
   assert.equal(X.verdictCat("needs_citation"), "check");
   assert.equal(X.MARK_COLORS.wrong_source, "#ffb800");
   assert.equal(X.MARK_COLORS.cite_tip, "#ffb800");
-  assert.deepEqual({ ...X.tallyOf(["questionable", "needs_citation", "wrong_source"], [{ kind: "page" }]) }, { wrong: 0, check: 2, cite: 2, writing: 0 });
+  assert.deepEqual({ ...X.tallyOf(["questionable", "needs_citation", "wrong_source"], [{ kind: "page" }]) }, { wrong: 0, check: 2, cite: 2, fit: 0, writing: 0 });
 });
 
 test("Sources you could cite is gone: its sentences are the list's own blue cards", () => {
