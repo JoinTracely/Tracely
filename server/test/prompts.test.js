@@ -35,6 +35,7 @@ import * as grade from "../lib/prompts/grade.js";
 import * as sources from "../lib/prompts/sources.js";
 import * as kind from "../lib/prompts/kind.js"; // the extension's /api/kind (2.21.58); no relay copy, pinned below
 import * as citeFit from "../lib/prompts/citeFit.js"; // /api/check's wrong-source check (2.21.60); no relay copy, pinned below
+import * as citedCheck from "../lib/prompts/citedCheck.js"; // the extension's /api/cited-check (2.21.103); no relay copy, pinned below
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 
@@ -168,6 +169,7 @@ const PINNED = {
   SOURCE_SEARCH_SYSTEM_PROMPT: [sources, "1c2a55d43f15bfbb9ef61273bc6316ba1558f0a955c362483d5bea93ec841e0a"],
   KIND_SYSTEM_PROMPT: [kind, "4790128ed3056efe8e91216cb96f526cb0fa187c9a5b7b3d9a92cfee6a81d062"], // eval/kinds/run.mjs
   CITE_FIT_SYSTEM: [citeFit, "1edfda805a61c54554a6a65b2a76774f9ccb2d21e3c239249466f898c539439f"], // eval/citefit/run.mjs
+  CITED_CHECK_SYSTEM: [citedCheck, "63f344f08487b4df608b198f811b51b845463afc468e57eae571ac1e90191ff8"], // eval/citedwork/run.mjs
 };
 /* ── pinned: the prompts written inline in lib/ (Codex review R4, 2026-10-22)
  * The map above covers lib/prompts/. These were never pinned, so the

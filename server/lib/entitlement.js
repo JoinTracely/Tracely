@@ -42,6 +42,7 @@ import {
   dailyFlowLimit,
   dailyReviewLimit,
   dailyKindLimit,
+  dailyCitedCheckLimit,
   fairUseLimits,
   thoroughMonthlyUsd,
   wantsThorough,
@@ -260,6 +261,7 @@ const AI_KIND = "ai"; // the desktop's app routes — never shares a count with 
 const FLOW_KIND = "flow";
 const REVIEW_KIND = "review";
 const KIND_READ_KIND = "kind"; // /api/kind: what kind of writing a document is
+const CITED_CHECK_KIND = "cited_check"; // /api/cited-check: could a found work be the one cited
 /* Micro-cent totals, not call counts (usageAdd). Kinds of their own so an
  * operator summing a pool's "spend_ucents" (lib/spend.js) never adds an
  * account's spend in twice: the pools are "__global*__" accounts, these are
@@ -566,6 +568,19 @@ export function recordKind(ent, id, at = Date.now()) {
   const q = kindQuota(ent, id, at);
   if (q.limit === null) return 0;
   return usageBump(id, q.day, KIND_READ_KIND);
+}
+
+/* Cited-work checks (/api/cited-check), metered like kind reads
+ * (DAILY_CITED_CHECK). The CITED_CHECK_MIN_INTERVAL_MS floor is a rate
+ * limiter in server.js. */
+export function citedCheckQuota(ent, id, at = Date.now()) {
+  return dailyQuota(ent, id, CITED_CHECK_KIND, dailyCitedCheckLimit, at);
+}
+
+export function recordCitedCheck(ent, id, at = Date.now()) {
+  const q = citedCheckQuota(ent, id, at);
+  if (q.limit === null) return 0;
+  return usageBump(id, q.day, CITED_CHECK_KIND);
 }
 
 // ── per-account spend and the fair-use limit ───────────────────────────
