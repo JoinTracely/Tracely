@@ -4315,7 +4315,7 @@
     delete: NOT_FOUND_COPY.del,
     deleting: "Deleting…",
     replace: NOT_FOUND_COPY.fix,
-    finding: "Finding evidence on this point…",
+    finding: "Finding a source to fix it with", // the claim is decided; this is the search for its fix (owner, 2026-12-21)
     label: "Replace with",
     apply: "Replace in doc",
     applyField: "Replace in field",
@@ -4391,7 +4391,7 @@
   // The replacement found, or the search for it, in a copy's own words (UNFOUND_COPY, BETTER_COPY).
   function repBlockHtml(rep, copy) {
     return rep?.text ? `<div class="fix"><div class="fix-label">${esc(copy.label)}</div><div class="fix-text">${esc(rep.text)}</div><div class="src-meta">${esc(rep.src.title || rep.src.url)} · ${sourceMetaHtml(rep.src)}</div></div>`
-      : rep?.loading ? `<div class="loading">${esc(copy.finding)}</div>`
+      : rep?.loading ? searchAnimHtml(rep.live, copy.finding)
         : rep?.none ? `<div class="loading">${esc(copy.none)}</div>`
           : rep?.failed ? `<div class="loading">${esc(rep.failed)}</div>` : "";
   }
@@ -4415,7 +4415,7 @@
   const BETTER_COPY = {
     delete: "Delete claim",
     replace: "Better claim", // was "Replace with better claim": a half-width button in both grids (2.21.95)
-    finding: "Finding a better claim…",
+    finding: "Finding a source to fix it with", // was "Finding a better claim…": the verdict stands, this finds its fix
     label: "Replace with",
     none: "No source online makes a better claim here. Delete the claim, or reword it to match what sources say.",
     upHead: "Upgrade your plan",
@@ -5502,15 +5502,131 @@
      choice (src/main/services/search/favicon.ts). It identifies the
      PUBLICATION, where the two-letter tile only restated its name. It tells
      Google the source's domain (never the user's text), which PRIVACY.md
-     names. A DOI resolver's host is not the publisher's, so a doi.org link
-     gets no icon: a resolver's mark on someone's paper is worse than the
-     tile. Callers keep the tile underneath and drop the image if it fails,
-     which is also what a page whose policy refuses the image gets. */
+     names. Every source gets its site's icon (owner, 2026-12-21: "make sure
+     to always use favicons"): a DOI or handle link gets its resolver's,
+     where until then it got the two-letter tile. Callers keep the tile only
+     underneath, for an image that fails, which is also what a page whose
+     policy refuses the image gets. */
   function faviconUrl(url) {
     let host = "";
     try { host = new URL(String(url)).hostname.replace(/^www\./, ""); } catch { return null; }
-    if (!host || /(^|\.)doi\.org$|(^|\.)handle\.net$/.test(host)) return null;
+    if (!host) return null;
     return `https://www.google.com/s2/favicons?sz=64&domain=${encodeURIComponent(host)}`;
+  }
+
+  /* ── the live search, drawn ──────────────────────────────────────────────
+     Owner, 2026-12-21: "when searching for sources, its just a single static
+     line. People think that means it just doesnt work. Mockup a searching
+     animation (with favicons) on figma and implement it". The Figma file
+     "Tracely searching animation" (UGVtXZNZZplT7U6CNWNMxV) has it step by
+     step. One search, drawn alike in the panel (searchAnimHtml), the Docs
+     hover card (dmSearchAnim) and Fix claim's search for its replacement:
+     - until the first sites come back, a magnifier glides over empty slots
+       and a light passes over them;
+     - each site's real icon pops in as the search returns it, 90 ms apart;
+     - a ring turns round each icon while its page is read, a check pops onto
+       its corner once it is read, and a page it skipped fades back;
+     - while Tracely checks which back the sentence, a light sweeps along them;
+     - a bar under them moves by stage (liveProgress), never ahead of the search.
+     Only what the search returned is drawn: no icon before its site is found,
+     and nothing here says a source backs anything (that is the receipts'
+     answer). The loops run only while a search does, and each render draws
+     them set back by their age from the search's start (`t0`), so a redraw
+     carries them on instead of starting them over (the motion block's rule).
+     Reduced motion, or FEATURES.motion off: the states, without movement. */
+  function liveSearch() {
+    return { stage: "searching", t0: Date.now(), found: [], kept: null, read: {}, shown: new Set(), at: {}, readAt: {}, bar: null };
+  }
+  // What a page's reading says, beside its icon. What it couldn't open is not the writer's concern (owner, 2026-12-17).
+  const LIVE_STATUS = { found: "", reading: "Reading…", abstract: "Read the abstract", page: "Read the page", unread: "Skipped", dead: "Skipped" };
+  const liveState = (live, url) => (live.kept && !live.kept.has(url) ? "dead" : live.read[url] ?? (live.kept ? "reading" : "found"));
+  const hostName = (url) => { try { return new URL(url).hostname.replace(/^www\./, ""); } catch { return ""; } };
+  function liveTitle(live) {
+    if (!live || live.stage === "searching") return "Searching the web";
+    const n = live.kept ? live.kept.size : live.found.length;
+    if (live.stage === "judging") return "Checking which back your sentence";
+    if (live.stage === "reading") return `Reading ${n} source${n === 1 ? "" : "s"}`;
+    return `Found ${n} site${n === 1 ? "" : "s"}`;
+  }
+  // How far along the bar is: by stage, and while reading by the share of pages read. Never ahead of the search.
+  function liveProgress(live) {
+    if (!live || live.stage === "searching") return 0.12;
+    if (live.stage === "judging") return 0.9;
+    if (live.stage === "found" || !live.found.length) return 0.3;
+    const done = live.found.filter((s) => !["reading", "found"].includes(liveState(live, s.url))).length;
+    return 0.3 + 0.55 * Math.min(1, done / live.found.length);
+  }
+  const SA_BAR_MS = 600, SA_POP_MS = 320, SA_GAP_MS = 90, SA_RING_MS = 900, SA_GLIDE_MS = 2400, SA_LIGHT_MS = 1600, SA_SLOTS = 6;
+  const liveBarNow = (b) => (b ? b.from + (b.to - b.from) * Math.min(1, (Date.now() - b.at) / SA_BAR_MS) : 0);
+  // One event of searchSources' stream into the live state; false for one it doesn't read.
+  function liveStep(live, ev) {
+    const now = Date.now();
+    if (ev?.type === "found" && Array.isArray(ev.sources)) {
+      live.found = ev.sources.filter((x) => x && typeof x.url === "string" && /^https?:/i.test(x.url)).slice(0, 10)
+        .map((x) => ({ title: String(x.title || x.url).slice(0, 200), url: x.url, publisher: String(x.publisher ?? "") }));
+      let k = 0;
+      for (const s of live.found) if (!(s.url in live.at)) live.at[s.url] = now + SA_GAP_MS * k++; // one after another
+      live.stage = "found";
+    } else if (ev?.type === "links" && Array.isArray(ev.urls)) {
+      live.kept = new Set(ev.urls);
+      for (const s of live.found) if (!live.kept.has(s.url) && !(s.url in live.readAt)) live.readAt[s.url] = now; // a dead link fades from now
+      live.stage = "reading";
+    } else if (ev?.type === "read" && typeof ev.url === "string") {
+      live.read[ev.url] = ev.read ? (ev.from === "abstract" ? "abstract" : "page") : "unread";
+      live.readAt[ev.url] = now;
+      live.stage = "reading";
+    } else if (ev?.type === "judging") {
+      live.stage = "judging";
+    } else return false;
+    const to = liveProgress(live);
+    if (!live.bar || live.bar.to !== to) live.bar = { from: liveBarNow(live.bar), to, at: now };
+    return true;
+  }
+  // searchSources' onEvent for a live search: each event it reads repaints once a frame, while that search is still the one shown.
+  function liveEvents(live, current, paint) {
+    let queued = 0;
+    return (ev) => {
+      if (!current() || !liveStep(live, ev)) return;
+      if (!queued) queued = (typeof requestAnimationFrame === "function" ? requestAnimationFrame : setTimeout)(() => { queued = 0; paint(); });
+    };
+  }
+  const SA_MAG_SVG = `<svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5" class="sa-lens" stroke-width="2"/><path d="M12.6 12.6l4.4 4.4" stroke-width="2.4" stroke-linecap="round"/></svg>`;
+  const SA_CHECK_SVG = `<svg viewBox="0 0 12 12" aria-hidden="true"><circle cx="6" cy="6" r="5.4" stroke-width="1.2"/><path d="M3.6 6.1l1.6 1.6 3.2-3.3" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+  // A loop `ms` long, set back by how long the search has run: a redraw carries it on.
+  const saLoop = (live, ms) => `animation-delay:-${Math.max(0, Date.now() - live.t0) % ms}ms`;
+  // A one-off that starts at `t` (a negative delay once it has).
+  const saAt = (t) => `animation-delay:${Math.round((t ?? 0) - Date.now())}ms`;
+  // A tile's look for a page's reading: popping in, its ring, its check, or faded.
+  const saKind = (st) => (st === "abstract" || st === "page" ? "read" : st === "dead" || st === "unread" ? "skipped" : st === "reading" ? "reading" : "found");
+  /* The panel's search (Docs and fields): its line, a lane of icons, a bar.
+     `title` replaces the stage's words (Fix claim says what it is finding);
+     no `live` (a search without its stream) is the searching stage throughout. */
+  function searchAnimHtml(live, title = null) {
+    const L = live ?? liveSearch();
+    const searching = !L.found.length;
+    let lane = "";
+    if (searching) {
+      lane = Array.from({ length: SA_SLOTS }, () => `<span class="sa-tile empty"></span>`).join("") +
+        `<span class="sa-mag" style="${saLoop(L, SA_GLIDE_MS)}">${SA_MAG_SVG}</span>`;
+    } else {
+      lane = L.found.map((src) => {
+        const st = liveState(L, src.url);
+        const k = saKind(st);
+        const ico = faviconUrl(src.url);
+        const label = `${hostName(src.url)}${LIVE_STATUS[st] ? ` — ${LIVE_STATUS[st]}` : ""}`;
+        const when = k === "skipped" ? L.readAt[src.url] ?? L.at[src.url] : L.at[src.url];
+        return `<span class="sa-tile ${k}" style="${saAt(when ?? L.t0)}" title="${esc(label)}">` +
+          `<img src="${esc(ico ?? "")}" alt="" referrerpolicy="no-referrer" />` + // always the site's icon (owner, 2026-12-21)
+          (k === "reading" ? `<i class="sa-ring" style="${saLoop(L, SA_RING_MS)}"></i>` : "") +
+          (k === "read" ? `<i class="sa-check" style="${saAt(L.readAt[src.url])}">${SA_CHECK_SVG}</i>` : "") + `</span>`;
+      }).join("");
+    }
+    const light = searching || L.stage === "judging" ? `<span class="sa-light" style="${saLoop(L, SA_LIGHT_MS)}"></span>` : "";
+    const b = L.bar ?? { from: 0, to: liveProgress(L), at: L.t0 };
+    const bar = `<div class="sa-bar"><i style="--from:${b.from.toFixed(3)};--to:${b.to.toFixed(3)};${saAt(b.at)}"></i></div>`;
+    const still = typeof motionOn === "function" && !motionOn() ? " still" : "";
+    return `<div class="sa${still}" role="status"><div class="sa-top"><span class="sa-title">${esc(title ?? liveTitle(L))}</span>` +
+      `${searching ? `<span class="sa-hint">Usually 10–15 s</span>` : ""}</div><div class="sa-lane">${lane}${light}</div>${bar}</div>`;
   }
 
   /* ── the widget's chrome, from Figma ──────────────────────────────────
@@ -7081,6 +7197,7 @@
       --w-fill: #f4f4f5; --w-fill-hover: #ececee; --w-hover: #f2f2f2; --w-soft: #f7f7f8; --w-ins: #efeff2;
       --w-frame: #000; --w-primary: #1a1a1f; --w-primary-hover: #000; --w-on-primary: #fff; --w-on-primary-dim: rgba(255,255,255,.7);
       --w-ok-ink: #1f7a4d; --w-bad-ink: #b02a2a; --w-link-ink: #245d99;
+      --w-glint: rgba(255,255,255,.85); /* the light that passes over the live search (.sa-light) */
       --w-launcher: #1c1c1c; /* the launcher sits on the page, which stays light: dark in both themes */
     }
     /* Dark (Settings → General → Appearance): the desktop app's dark tokens, as
@@ -7098,6 +7215,7 @@
       --w-ink: #f6f6f8; --w-muted: rgba(246,246,248,.66); --w-hint: rgba(246,246,248,.45); --w-faint: rgba(246,246,248,.5); --w-sub: rgba(246,246,248,.72); --w-dim: rgba(246,246,248,.8);
       --w-line: rgba(255,255,255,.1); --w-edge: rgba(255,255,255,.12); --w-ctl: rgba(255,255,255,.22); --w-ctl-hover: rgba(255,255,255,.32);
       --w-scrim: rgba(0,0,0,.5);
+      --w-glint: rgba(255,255,255,.14);
       --w-fill: rgba(255,255,255,.06); --w-fill-hover: rgba(255,255,255,.1); --w-hover: rgba(255,255,255,.08); --w-soft: rgba(255,255,255,.05); --w-ins: rgba(255,255,255,.12);
       --w-frame: rgba(255,255,255,.22); --w-primary: #f6f6f8; --w-primary-hover: #ffffff; --w-on-primary: #17171b; --w-on-primary-dim: rgba(23,23,27,.7);
       --w-ok-ink: #4fbf85; --w-bad-ink: #f07a7a; --w-link-ink: #82b4ee;
@@ -7439,9 +7557,38 @@
     .list > .just-strip { margin: 6px 0; }
     /* The live search: its sites' icons in the panel card, and the "Sources
        ready" note over the launcher (ink only — colour is for findings). */
-    .live-strip { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
-    .live-strip img { width: 16px; height: 16px; border-radius: 4px; background: var(--surface-2); }
-    .live-strip img.faded { opacity: .35; }
+    /* The live search (searchAnimHtml; Figma "Tracely searching animation"): a line,
+       a lane of the sites' icons, a bar. Transform and opacity only; the loops
+       carry a negative delay from the search's start, so a redraw carries them on. */
+    .sa { display: flex; flex-direction: column; gap: 8px; }
+    .sa-top { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+    .sa-title { font-size: 12.5px; font-weight: 600; color: var(--w-ink); }
+    .sa-hint { font-size: 12px; color: var(--w-hint); white-space: nowrap; }
+    .sa-lane { position: relative; display: flex; align-items: center; gap: 8px; height: 32px; padding: 0 4px; overflow: hidden; }
+    .sa-tile { position: relative; flex: 0 0 auto; width: 24px; height: 24px; border-radius: 6px; animation: sa-pop 320ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+    .sa-tile img { display: block; width: 24px; height: 24px; border-radius: 6px; background: var(--w-fill); }
+    .sa-tile.empty { background: var(--w-fill); animation: none; }
+    .sa-tile.skipped { opacity: .35; transform: scale(.86); animation: sa-dim 400ms ease-out both; }
+    .sa-ring { position: absolute; inset: -4px; border-radius: 50%; border: 2px solid var(--w-line); border-top-color: var(--w-ink); animation: sa-spin 900ms linear infinite; }
+    .sa-check { position: absolute; right: -4px; bottom: -4px; width: 12px; height: 12px; animation: sa-pop 320ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+    .sa-check svg { display: block; width: 12px; height: 12px; }
+    .sa-check circle { fill: var(--w-ink); stroke: var(--surface); }
+    .sa-check path { stroke: var(--surface); }
+    .sa-mag { position: absolute; left: 6px; top: 6px; width: 20px; height: 20px; pointer-events: none; animation: sa-glide 2400ms ease-in-out infinite; }
+    .sa-mag svg { display: block; width: 20px; height: 20px; stroke: var(--w-ink); }
+    .sa-mag .sa-lens { fill: var(--surface); fill-opacity: .55; }
+    .sa-light { position: absolute; top: 0; bottom: 0; left: 0; width: 64px; pointer-events: none; background: linear-gradient(90deg, transparent, var(--w-glint), transparent); animation: sa-sweep 1600ms ease-in-out infinite; }
+    .sa-bar { height: 3px; border-radius: 2px; background: var(--w-line); overflow: hidden; }
+    .sa-bar i { display: block; height: 100%; background: var(--w-ink); transform-origin: left; transform: scaleX(var(--to)); animation: sa-grow 600ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+    .sa.still *, .sa.still .sa-tile { animation: none !important; }
+    .sa.still .sa-light { display: none; }
+    @media (prefers-reduced-motion: reduce) { .sa *, .sa .sa-tile { animation: none !important; } .sa .sa-light { display: none; } }
+    @keyframes sa-pop { 0% { opacity: 0; transform: scale(.4); } 60% { opacity: 1; transform: scale(1.12); } 100% { opacity: 1; transform: none; } }
+    @keyframes sa-dim { from { opacity: 1; transform: none; } to { opacity: .35; transform: scale(.86); } }
+    @keyframes sa-spin { to { transform: rotate(360deg); } }
+    @keyframes sa-glide { 0%, 100% { transform: translateX(0); } 50% { transform: translateX(168px); } }
+    @keyframes sa-sweep { from { transform: translateX(-80px); } to { transform: translateX(400px); } }
+    @keyframes sa-grow { from { transform: scaleX(var(--from)); } to { transform: scaleX(var(--to)); } }
     .ready-ping {
       display: flex; align-items: center; gap: 8px; margin: 0 0 10px auto; max-width: 320px;
       font-size: 12px; font-weight: 500; color: var(--ink);
@@ -9621,6 +9768,7 @@
       badge: "#1a56db", credBg: "#eef7f0", credOtherBg: "#f2f2f3",
       surface: "#fff", onInk: "#fff", inkHover: "#000", hover: "rgba(0,0,0,0.04)", ctl: "#d9d9d9", radio: "#d1d1d1",
       line: "#ededed", skel: "#ebebeb", skel2: "#f4f4f4", frame: "#000", faint: "#8a8b90", ins: "#efeff2", wash: "rgba(0,0,0,.07)",
+      glint: "rgba(255,255,255,.85)", // the light that passes over the live search (dmScan, dmLive)
     };
     /* The cards Tracely puts in the page (the hover card, Review all's) read
        DM when they are drawn, so Settings → General → Appearance swaps its
@@ -9637,6 +9785,7 @@
       credBg: "rgba(52,211,153,.12)", credOtherBg: "rgba(255,255,255,.06)",
       surface: "#17171b", onInk: "#17171b", inkHover: "#ffffff", hover: "rgba(255,255,255,.06)", ctl: "rgba(255,255,255,.22)", radio: "rgba(255,255,255,.3)",
       line: "rgba(255,255,255,.1)", skel: "rgba(255,255,255,.09)", skel2: "rgba(255,255,255,.05)", frame: "rgba(255,255,255,.28)", faint: "rgba(246,246,248,.5)", ins: "rgba(255,255,255,.12)", wash: "rgba(255,255,255,.1)",
+      glint: "rgba(255,255,255,.14)",
     };
     const DOC_INK = DM_LIGHT.ink;
     /* The app's copy, verbatim where a state exists there (fixFlowCopy.ts,
@@ -9843,20 +9992,6 @@
         fill.animate([{ transform: "translateX(-100%)" }, { transform: "translateX(250%)" }], { duration: 1100, iterations: Infinity, easing: "ease-in-out" });
       }
       return bar;
-    }
-    function dmSkeletons() {
-      const w = el("div", { display: "flex", flexDirection: "column", gap: "10px", flex: "0 0 auto" });
-      for (const [wide, narrow] of [[214, 122], [186, 96]]) {
-        const row = el("div", { display: "flex", alignItems: "center", gap: "10px" });
-        row.appendChild(el("span", { display: "block", width: "28px", height: "28px", borderRadius: "8px", background: DM.skel, flexShrink: "0" }));
-        const lines = el("span", { display: "flex", flexDirection: "column", gap: "6px" });
-        lines.appendChild(el("span", { display: "block", height: "9px", borderRadius: "999px", background: DM.skel, width: `${wide}px` }));
-        lines.appendChild(el("span", { display: "block", height: "8px", borderRadius: "999px", background: DM.skel2, width: `${narrow}px` }));
-        row.appendChild(lines);
-        w.appendChild(row);
-        if (!reducedMotion() && typeof row.animate === "function") row.animate([{ opacity: 0.5 }, { opacity: 1 }, { opacity: 0.5 }], { duration: 1100, iterations: Infinity, easing: "ease-in-out" });
-      }
-      return w;
     }
     function initialsOf(src) {
       const name = String(src.publisher || src.title || "").replace(/^www\./, "").trim();
@@ -10799,7 +10934,7 @@
       const study = unfindableStudy(text);
       put(dmBody(notFoundBody(text)));
       if (rep?.text) put(dmBlock(UNFOUND_COPY.label, dmQuote(rep.text)), dmHint(rep.src.title || rep.src.url));
-      else if (rep?.loading) put(dmHint(UNFOUND_COPY.finding));
+      else if (rep?.loading) put(dmSearchAnim(rep.live, UNFOUND_COPY.finding));
       else if (rep?.none) put(dmHint(UNFOUND_COPY.none));
       else if (rep?.failed) put(dmHint(rep.failed));
       if (rep?.text && canEditDoc()) {
@@ -10842,7 +10977,7 @@
     function paintBetter(hash, put, row) {
       const rep = replaceMap.get(hash);
       if (rep?.text) put(dmBlock(BETTER_COPY.label, dmQuote(rep.text)), dmHint(rep.src.title || rep.src.url));
-      else if (rep?.loading) put(dmHint(BETTER_COPY.finding));
+      else if (rep?.loading) put(dmSearchAnim(rep.live, BETTER_COPY.finding));
       else if (rep?.none) put(dmHint(BETTER_COPY.none));
       else if (rep?.failed) put(dmHint(rep.failed));
       const btns = [];
@@ -10970,8 +11105,7 @@
         // where each one's reading is.
         const live = s?.live ?? null;
         put(dmHead(MARK_PENDING, live ? liveTitle(live) : POP_COPY.searching), noteEl(), dmBody(live ? liveBody(live, seg) : `Searching the web for a source that supports “${truncateClaim(seg.text)}.”`));
-        if (live?.found?.length) put(dmLive(live));
-        else put(dmProgress(), dmSkeletons());
+        put(dmSearchAnim(live));
         // The search goes on with the card closed and says when it is done
         // (noteSourcesReady); it is never cancelled from here.
         const keep = dmBtn(POP_COPY.keepWriting, false);
@@ -11524,31 +11658,14 @@
       const mine = !batch && !auto;
       if (mine) sourcesInflight++;
       sourceFailures.delete(hash);
-      // What the live search has said so far (searchSources' events), drawn
-      // by the card while it runs (dmLive, liveSourcesHtml). `shown`: the
+      // What the live search has said so far (searchSources' events, liveStep), drawn
+      // by the card while it runs (dmSearchAnim, searchAnimHtml). `shown`: the
       // sites already animated in, so a repaint never replays their entrance.
-      const live = { stage: "searching", t0: Date.now(), found: [], kept: null, read: {}, shown: new Set() };
+      const live = liveSearch();
       sourcesMap.set(hash, { loading: true, list: null, copiedUrl: null, live });
       render();
       renderPopSources(hash); // the hover card shows the search as it runs
-      let repaint = 0;
-      const onEvent = (ev) => {
-        if (sourcesMap.get(hash)?.live !== live) return;
-        if (ev?.type === "found" && Array.isArray(ev.sources)) {
-          live.found = ev.sources.filter((x) => x && typeof x.url === "string" && /^https?:/i.test(x.url)).slice(0, 10)
-            .map((x) => ({ title: String(x.title || x.url).slice(0, 200), url: x.url, publisher: String(x.publisher ?? "") }));
-          live.stage = "found";
-        } else if (ev?.type === "links" && Array.isArray(ev.urls)) {
-          live.kept = new Set(ev.urls);
-          live.stage = "reading";
-        } else if (ev?.type === "read" && typeof ev.url === "string") {
-          live.read[ev.url] = ev.read ? (ev.from === "abstract" ? "abstract" : "page") : "unread";
-          live.stage = "reading";
-        } else if (ev?.type === "judging") {
-          live.stage = "judging";
-        } else return;
-        if (!repaint) repaint = (typeof requestAnimationFrame === "function" ? requestAnimationFrame : setTimeout)(() => { repaint = 0; render(); renderPopSources(hash); });
-      };
+      const onEvent = liveEvents(live, () => sourcesMap.get(hash)?.live === live, () => { render(); renderPopSources(hash); });
       try {
         const data = await searchSources({
           claim: seg.text,
@@ -11647,72 +11764,133 @@
       const i = tip ? claimSentenceIndex(tip.kind, tip.quote, segments) : -1;
       if (i >= 0) fetchSources(segments[i].hash).catch(() => {});
     }
-    /* The live search, as the hover card draws it: each real site it found,
-       its icon, and where its reading is — "Reading…", "Read the abstract",
-       "Read the page", "Couldn't read", "Link is dead". Nothing here says a
-       source backs anything: that is the receipts' answer, after "done". */
-    function liveTitle(live) {
-      if (!live || live.stage === "searching") return "Searching the web";
-      const n = live.kept ? live.kept.size : live.found.length;
-      if (live.stage === "judging") return "Checking which back your sentence";
-      if (live.stage === "reading") return `Reading ${n} source${n === 1 ? "" : "s"}`;
-      return `Found ${n} site${n === 1 ? "" : "s"}`;
-    }
+    /* The live search, as the hover card draws it (the shared block "the live
+       search, drawn", beside faviconUrl): before any site, the magnifier over
+       empty rows (dmScan); then each real site it found, its icon with its
+       ring or check, and where its reading is (dmLive); and the bar
+       (dmStageBar). Nothing here says a source backs anything: that is the
+       receipts' answer, after "done". The card is rebuilt on every paint, so
+       each loop's clock is the search's own (`t0`) and a one-off plays only
+       while it is young (dmYoung). */
     function liveBody(live, seg) {
       if (!live?.found?.length) return `Looking for a source that backs “${truncateClaim(seg.text)}.”`;
       return "Reading what each one actually says. Only a source whose own words back your sentence is offered.";
     }
-    const LIVE_STATUS = { found: "", reading: "Reading…", abstract: "✓ Read the abstract", page: "✓ Read the page", unread: "Skipped", dead: "Skipped" }; // what it couldn't open is not the writer's concern (owner, 2026-12-17)
-    const liveState = (live, url) => (live.kept && !live.kept.has(url) ? "dead" : live.read[url] ?? (live.kept ? "reading" : "found"));
-    const hostName = (url) => { try { return new URL(url).hostname.replace(/^www\./, ""); } catch { return ""; } };
+    // A WAAPI loop `ms` long, set back by how long the search has run, so a repaint carries it on.
+    function dmLoop(node, frames, ms, live, easing = "linear") {
+      if (typeof node.animate !== "function") return;
+      try { const a = node.animate(frames, { duration: ms, iterations: Infinity, easing }); a.currentTime = Math.max(0, Date.now() - live.t0) % ms; } catch { /* not painting */ }
+    }
+    // A one-off that started at `t`: played from where it is, only while it is not over.
+    function dmYoung(node, frames, ms, t) {
+      const age = Date.now() - (t ?? 0);
+      if (age >= ms || typeof node.animate !== "function") return;
+      try { const a = node.animate(frames, { duration: ms, easing: MOTION_EASE, fill: "backwards", delay: Math.max(0, -age) }); if (age > 0) a.currentTime = age; } catch { /* not painting */ }
+    }
+    const DM_POP = [{ opacity: 0, transform: "scale(.4)" }, { opacity: 1, transform: "scale(1.12)", offset: 0.6 }, { opacity: 1, transform: "none" }];
+    // One icon in its 28px box: a ring turns round it while its page is read, a check pops on when it is read, a skipped one fades.
+    function dmTile(src, kind, live, motion) {
+      const box = el("span", { position: "relative", width: "28px", height: "28px", flexShrink: "0", display: "inline-flex", alignItems: "center", justifyContent: "center" });
+      let icon;
+      if (!src) icon = el("span", { width: "20px", height: "20px", borderRadius: "5px", background: DM.skel });
+      else {
+        // Always the site's icon (owner, 2026-12-21: "make sure to always use favicons").
+        icon = el("img", { width: "20px", height: "20px", borderRadius: "5px", background: DM.chipBg });
+        icon.src = faviconUrl(src.url) ?? "";
+        icon.alt = "";
+        icon.referrerPolicy = "no-referrer"; // the domain is all Google needs; never the page the user is on
+        icon.addEventListener("error", () => { icon.style.visibility = "hidden"; });
+      }
+      if (kind === "skipped") Object.assign(icon.style, { opacity: "0.35", transform: "scale(.86)" });
+      box.appendChild(icon);
+      if (kind === "reading") {
+        const ring = el("span", { position: "absolute", inset: "0", borderRadius: "50%", border: `2px solid ${DM.line}`, borderTopColor: DM.ink, boxSizing: "border-box" });
+        box.appendChild(ring);
+        if (motion) dmLoop(ring, [{ transform: "rotate(0deg)" }, { transform: "rotate(360deg)" }], SA_RING_MS, live);
+      }
+      if (kind === "read") {
+        const check = el("span", { position: "absolute", right: "0", bottom: "0", width: "12px", height: "12px", display: "block" });
+        check.innerHTML = `<svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><circle cx="6" cy="6" r="5.4" fill="${DM.ink}" stroke="${DM.surface}" stroke-width="1.2"/><path d="M3.6 6.1l1.6 1.6 3.2-3.3" stroke="${DM.surface}" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+        box.appendChild(check);
+        if (motion) dmYoung(check, DM_POP, SA_POP_MS, live.readAt[src.url]);
+      }
+      if (motion && src && kind === "skipped") dmYoung(icon, [{ opacity: 1, transform: "none" }, { opacity: 0.35, transform: "scale(.86)" }], 400, live.readAt[src.url]);
+      return box;
+    }
     function dmLive(live) {
+      const wrap = el("div", { position: "relative", flex: "1 1 auto", minHeight: "0", overflow: "hidden", display: "flex", flexDirection: "column" });
       const box = el("div", { display: "flex", flexDirection: "column", gap: "4px", flex: "1 1 auto", minHeight: "0", overflowY: "auto" });
+      wrap.appendChild(box);
       const motion = !reducedMotion();
-      live.found.forEach((src, i) => {
+      live.found.forEach((src) => {
         const state = liveState(live, src.url);
-        const faded = state === "dead" || state === "unread";
-        const row = el("div", { display: "flex", alignItems: "center", gap: "10px", padding: "4px 2px", flex: "0 0 auto", opacity: faded ? "0.5" : "1" });
-        const ico = faviconUrl(src.url);
-        let icon;
-        if (ico) {
-          icon = el("img", { width: "20px", height: "20px", borderRadius: "5px", flexShrink: "0", background: DM.chipBg });
-          icon.src = ico;
-          icon.alt = "";
-          icon.referrerPolicy = "no-referrer";
-          icon.addEventListener("error", () => { icon.style.visibility = "hidden"; });
-        } else {
-          icon = el("span", { width: "20px", height: "20px", borderRadius: "5px", flexShrink: "0", background: DM.skel, fontSize: "9px", fontWeight: "600", color: DM.body, display: "inline-flex", alignItems: "center", justifyContent: "center" }, initialsOf(src));
-        }
+        const kind = saKind(state);
+        const row = el("div", { display: "flex", alignItems: "center", gap: "10px", padding: "2px 2px 2px 0", flex: "0 0 auto", opacity: kind === "skipped" ? "0.5" : "1" });
         const meta = el("span", { minWidth: "0", flex: "1", display: "flex", flexDirection: "column" });
         meta.appendChild(el("span", { fontSize: "13px", color: DM.ink, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }, src.title));
         meta.appendChild(el("span", { fontSize: "11.5px", color: DM.hint, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }, hostName(src.url)));
-        const status = el("span", { fontSize: "12px", color: state === "abstract" || state === "page" ? DM.ink : DM.hint, whiteSpace: "nowrap", flexShrink: "0" }, LIVE_STATUS[state]);
-        row.append(icon, meta, status);
+        const status = el("span", { fontSize: "12px", color: kind === "read" ? DM.ink : DM.hint, whiteSpace: "nowrap", flexShrink: "0" }, LIVE_STATUS[state]);
+        row.append(dmTile(src, kind, live, motion), meta, status);
         box.appendChild(row);
-        if (motion && typeof row.animate === "function") {
-          if (!live.shown.has(src.url)) row.animate([{ opacity: 0, transform: "translateY(6px) scale(.98)" }, { opacity: faded ? 0.5 : 1, transform: "none" }], { duration: 240, delay: i * 70, easing: "ease-out", fill: "backwards" });
-          if (state === "reading") status.animate([{ opacity: 1 }, { opacity: 0.35 }, { opacity: 1 }], { duration: 1100, delay: (i % 4) * 140, iterations: Infinity, easing: "ease-in-out" });
-        }
+        // Each site arrives as the search returned it: its row rises 6px and its icon pops in, one after another.
+        if (motion) dmYoung(row, [{ opacity: 0, transform: "translateY(6px)" }, { opacity: kind === "skipped" ? 0.5 : 1, transform: "none" }], 240, live.at[src.url] ?? live.t0);
         live.shown.add(src.url);
       });
+      // Checking which back the sentence: a soft light sweeps along the list.
+      if (live.stage === "judging" && motion) {
+        const light = el("span", { position: "absolute", top: "0", bottom: "0", left: "0", width: "90px", pointerEvents: "none", background: `linear-gradient(90deg, transparent, ${DM.glint}, transparent)` });
+        wrap.appendChild(light);
+        dmLoop(light, [{ transform: "translateX(-90px)" }, { transform: "translateX(320px)" }], SA_LIGHT_MS, live, "ease-in-out");
+      }
+      return wrap;
+    }
+    // Before any site: three empty rows, a magnifier gliding along the middle one and a light passing over them.
+    function dmScan(live) {
+      const motion = !reducedMotion();
+      const box = el("div", { position: "relative", height: "104px", overflow: "hidden", flex: "0 0 auto" });
+      [[0, 180, 100], [38, 150, 86], [76, 196, 112]].forEach(([y, w1, w2]) => {
+        const row = el("div", { position: "absolute", left: "0", top: `${y}px`, display: "flex", alignItems: "center", gap: "10px" });
+        row.appendChild(dmTile(null, "empty", live, false));
+        const lines = el("span", { display: "flex", flexDirection: "column", gap: "4px" });
+        lines.appendChild(el("span", { display: "block", height: "9px", borderRadius: "999px", background: DM.skel, width: `${w1}px` }));
+        lines.appendChild(el("span", { display: "block", height: "8px", borderRadius: "999px", background: DM.skel2, width: `${w2}px` }));
+        row.appendChild(lines);
+        box.appendChild(row);
+      });
+      const light = el("span", { position: "absolute", top: "0", bottom: "0", left: "0", width: "70px", pointerEvents: "none", background: `linear-gradient(90deg, transparent, ${DM.glint}, transparent)` });
+      const mag = el("span", { position: "absolute", left: "30px", top: "40px", width: "20px", height: "20px", display: "block", pointerEvents: "none" });
+      mag.innerHTML = `<svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5" fill="${DM.surface}" fill-opacity="0.55" stroke="${DM.ink}" stroke-width="2"/><path d="M12.6 12.6l4.4 4.4" stroke="${DM.ink}" stroke-width="2.4" stroke-linecap="round"/></svg>`;
+      box.append(light, mag);
+      if (motion) {
+        dmLoop(light, [{ transform: "translateX(-70px)" }, { transform: "translateX(300px)" }], SA_LIGHT_MS, live, "ease-in-out");
+        dmLoop(mag, [{ transform: "translateX(0)" }, { transform: "translateX(170px)" }, { transform: "translateX(0)" }], SA_GLIDE_MS, live, "ease-in-out");
+      } else light.style.display = "none";
+      return box;
+    }
+    // The bar under the search: it moves by stage, from where it was (live.bar), never ahead of the search.
+    function dmStageBar(live) {
+      const track = el("div", { width: "100%", height: "4px", borderRadius: "999px", background: DM.line, overflow: "hidden", flex: "0 0 auto" });
+      const b = live.bar ?? { from: 0, to: liveProgress(live), at: live.t0 };
+      const fill = el("div", { height: "100%", width: "100%", borderRadius: "999px", background: DM.ink, transformOrigin: "left", transform: `scaleX(${b.to})` });
+      track.appendChild(fill);
+      if (!reducedMotion()) dmYoung(fill, [{ transform: `scaleX(${b.from})` }, { transform: `scaleX(${b.to})` }], SA_BAR_MS, b.at);
+      return track;
+    }
+    /* The whole search, for a card: the scan or the sites, then the bar.
+       `title` puts a line above it (Fix claim's search, under the card's own
+       title); the Find a source step's title is the card's. */
+    function dmSearchAnim(live, title = null) {
+      const L = live ?? liveSearch();
+      const box = el("div", { display: "flex", flexDirection: "column", gap: "10px", flex: "1 1 auto", minHeight: "0" });
+      if (title) box.appendChild(el("span", { fontSize: "13px", fontWeight: "600", color: DM.ink }, title));
+      box.appendChild(L.found.length ? dmLive(L) : dmScan(L));
+      box.appendChild(dmStageBar(L));
       return box;
     }
     function liveHint(live) {
       if (!live) return POP_COPY.searchHint;
       const sec = Math.max(0, Math.round((Date.now() - live.t0) / 1000));
       return live.found.length ? `${sec} s` : `${sec} s · usually 10–15`;
-    }
-    // The panel's card while the search runs: the stage, and the sites' icons.
-    function liveSourcesHtml(live) {
-      const line = `<div class="loading">${esc(liveTitle(live))}…</div>`;
-      if (!live?.found?.length) return line;
-      const icons = live.found.map((src) => {
-        const state = liveState(live, src.url);
-        const ico = faviconUrl(src.url);
-        const cls = state === "dead" || state === "unread" ? "faded" : state === "abstract" || state === "page" ? "read" : "";
-        return ico ? `<img class="${cls}" src="${esc(ico)}" alt="" title="${esc(hostName(src.url))}${LIVE_STATUS[state] ? ` — ${esc(LIVE_STATUS[state])}` : ""}" referrerpolicy="no-referrer" />` : "";
-      }).join("");
-      return `${line}<div class="live-strip">${icons}</div>`;
     }
 
     /* The claims looked up before they are flagged (LOOKUP_FIRST): every
@@ -12935,15 +13113,18 @@
       if (!seg || !canRecommend() || replaceMap.get(hash)?.loading) return false;
       const claim = studyFinding(seg.text);
       if (!claim) { replaceMap.set(hash, { none: true }); render(); renderPopSources(hash); return false; }
-      replaceMap.set(hash, { loading: true });
+      // Its search, drawn as it runs (searchAnimHtml, dmSearchAnim), like Find a source's.
+      const live = liveSearch();
+      replaceMap.set(hash, { loading: true, live });
       render();
       renderPopSources(hash);
+      const onEvent = liveEvents(live, () => replaceMap.get(hash)?.live === live, () => { render(); renderPopSources(hash); });
       try {
         // The point, not the study: a source can back what it is said to have found, never the study itself.
         // 3,000 here: the claim is the study's point, reworded, so the server
         // cannot find it in the context and keeps the context's first 3,000
         // characters (claimWindow's head); this window is that whole head.
-        const data = await searchSources({ claim, context: searchContext(docText, seg, 3000), model: CHECK_MODEL }, () => {});
+        const data = await searchSources({ claim, context: searchContext(docText, seg, 3000), model: CHECK_MODEL }, onEvent);
         const pick = pickReplacement(backingSources(data.sources, "questionable").list, settings.citationStyle || "mla");
         replaceMap.set(hash, pick ?? { none: true });
       } catch (err) {
@@ -13015,12 +13196,15 @@
         renderPopSources(hash);
         return true;
       }
-      replaceMap.set(hash, { loading: true });
+      // Its search, drawn as it runs (searchAnimHtml, dmSearchAnim), like Find a source's.
+      const live = liveSearch();
+      replaceMap.set(hash, { loading: true, live });
       render();
       renderPopSources(hash);
+      const onEvent = liveEvents(live, () => replaceMap.get(hash)?.live === live, () => { render(); renderPopSources(hash); });
       try {
         // 3,000, as findReplacement: a premise or a fix is not the sentence, so the server keeps the context's head.
-        const data = await searchSources({ claim: q.claim, context: searchContext(docText, seg, 3000), model: CHECK_MODEL }, () => {});
+        const data = await searchSources({ claim: q.claim, context: searchContext(docText, seg, 3000), model: CHECK_MODEL }, onEvent);
         replaceMap.set(hash, betterPick(data.sources, q.want, style) ?? { none: true });
       } catch (err) {
         replaceMap.set(hash, { failed: searchFailureNote(err) });
@@ -15608,7 +15792,7 @@
             // The writer's search failed: why, in the card (its button searches again).
             sourcesHtml = searchGateHtml(failed) || `<div class="sources"><div class="loading">${esc(failed.note)}</div></div>`;
           } else if (st?.loading) {
-            sourcesHtml = `<div class="sources">${liveSourcesHtml(st.live)}</div>`;
+            sourcesHtml = `<div class="sources">${searchAnimHtml(st.live)}</div>`;
           } else if (st?.partial && !st.list?.length) {
             // Backs all but one small detail (TRIM_COPY): remove it here, or keep it.
             const trimActs = (canEditDoc() ? editBtnHtml(`trim:${seg.hash}`, TRIM_COPY.remove, `data-doc-trim="${seg.hash}"`)
@@ -16746,10 +16930,12 @@
       if (!seg || !canRecommend() || replaceMap.get(hash)?.loading) return false;
       const claim = studyFinding(seg.text);
       if (!claim) { replaceMap.set(hash, { none: true }); render(); return false; }
-      replaceMap.set(hash, { loading: true });
+      const live = liveSearch(); // drawn as it runs (searchAnimHtml), as in Docs mode
+      replaceMap.set(hash, { loading: true, live });
       render();
+      const onEvent = liveEvents(live, () => replaceMap.get(hash)?.live === live, render);
       try {
-        const data = await searchSources({ claim, context: searchContext(fieldText, seg, 3000), model: CHECK_MODEL }, () => {}); // 3,000: see Docs mode's findReplacement
+        const data = await searchSources({ claim, context: searchContext(fieldText, seg, 3000), model: CHECK_MODEL }, onEvent); // 3,000: see Docs mode's findReplacement
         replaceMap.set(hash, pickReplacement(backingSources(data.sources, "questionable").list, settings.citationStyle || "mla") ?? { none: true });
       } catch (err) {
         replaceMap.set(hash, { failed: searchFailureNote(err) });
@@ -16768,10 +16954,12 @@
       const q = betterClaimQuery(seg.text, f, notFound);
       const have = betterPick(st?.list, "refutes", style);
       if (have || ((q.want === "refutes" || q.same) && st && !st.loading)) { replaceMap.set(hash, have ?? { none: true }); render(); return true; }
-      replaceMap.set(hash, { loading: true });
+      const live = liveSearch(); // drawn as it runs (searchAnimHtml), as in Docs mode
+      replaceMap.set(hash, { loading: true, live });
       render();
+      const onEvent = liveEvents(live, () => replaceMap.get(hash)?.live === live, render);
       try {
-        const data = await searchSources({ claim: q.claim, context: searchContext(fieldText, seg, 3000), model: CHECK_MODEL }, () => {});
+        const data = await searchSources({ claim: q.claim, context: searchContext(fieldText, seg, 3000), model: CHECK_MODEL }, onEvent);
         replaceMap.set(hash, betterPick(data.sources, q.want, style) ?? { none: true });
       } catch (err) {
         replaceMap.set(hash, { failed: searchFailureNote(err) });
@@ -16809,10 +16997,11 @@
       const f = cache.get(hash);
       if (!auto) sourcesInflight++;
       sourceFailures.delete(hash);
-      sourcesMap.set(hash, { loading: true, list: null, copiedUrl: null });
+      const live = liveSearch(); // the live search, as in Docs mode: drawn by searchAnimHtml while it runs
+      sourcesMap.set(hash, { loading: true, list: null, copiedUrl: null, live });
       render();
       try {
-        const data = await api("/api/sources", {
+        const data = await searchSources({
           claim: seg.text,
           correction: (!lookup && f?.revision) || undefined, // a lookup asks about the sentence as written (and so can offer to trim a detail)
           context: searchContext(fieldText, seg), // the sentence's neighbourhood (C2)
@@ -16821,7 +17010,7 @@
           model: CHECK_MODEL,
           // A lookup: the server's VERIFY_LIMITS, never the writer's searches; and its labels (lookupTagsFor), never text.
           ...(lookup ? { verify: true, lookupTags: arguments[2]?.tags ?? undefined } : {}),
-        });
+        }, liveEvents(live, () => sourcesMap.get(hash)?.live === live, render));
         // A lookup decides the verdict first (lookedUp), as in Docs mode.
         let verdict = f?.verdict;
         if (lookup && cache.has(hash)) {
@@ -17309,7 +17498,7 @@
           if (failed && !failed.auto) {
             sourcesHtml = searchGateHtml(failed) || `<div class="sources"><div class="loading">${esc(failed.note)}</div></div>`;
           } else if (st?.loading) {
-            sourcesHtml = `<div class="sources"><div class="loading">Searching the web for sources…</div></div>`;
+            sourcesHtml = `<div class="sources">${searchAnimHtml(st.live)}</div>`;
           } else if (st?.partial && !st.list?.length) {
             // Backs all but one small detail (TRIM_COPY): remove it here, or keep it.
             const trimActs = `<button class="act primary" data-field-trim="${seg.hash}">${esc(TRIM_COPY.remove)}</button><button class="act" data-trim-keep="${seg.hash}">${esc(TRIM_COPY.keep)}</button>`;
