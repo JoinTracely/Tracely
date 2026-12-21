@@ -1,0 +1,3133 @@
+{
+ "meta": {
+  "what": "extension /api/kind, beta pool",
+  "base": "https://api.jointracely.com",
+  "set": "fresh",
+  "startedAt": "2026-12-21T01:49:30.340Z",
+  "install": "679b1ab4-4816-4ca6-862f-d127451676da",
+  "harnessCommit": "c437a13",
+  "finishedAt": "2026-12-21T02:05:43.913Z"
+ },
+ "results": {
+  "fresh-000": {
+   "ok": true,
+   "status": 200,
+   "ms": 1588,
+   "want": "argumentative",
+   "kind": "argumentative",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-001": {
+   "ok": true,
+   "status": 200,
+   "ms": 966,
+   "want": "argumentative",
+   "kind": "argumentative",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-002": {
+   "ok": true,
+   "status": 200,
+   "ms": 974,
+   "want": "argumentative",
+   "kind": "argumentative",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-003": {
+   "ok": true,
+   "status": 200,
+   "ms": 794,
+   "want": "argumentative",
+   "kind": "argumentative",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-004": {
+   "ok": true,
+   "status": 200,
+   "ms": 980,
+   "want": "argumentative",
+   "kind": "argumentative",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-005": {
+   "ok": true,
+   "status": 200,
+   "ms": 877,
+   "want": "argumentative",
+   "kind": "argumentative",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-006": {
+   "ok": true,
+   "status": 200,
+   "ms": 933,
+   "want": "research",
+   "kind": "research",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-007": {
+   "ok": true,
+   "status": 200,
+   "ms": 823,
+   "want": "research",
+   "kind": "research",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-008": {
+   "ok": true,
+   "status": 200,
+   "ms": 681,
+   "want": "research",
+   "kind": "lab",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-009": {
+   "ok": true,
+   "status": 200,
+   "ms": 786,
+   "want": "research",
+   "kind": "research",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-010": {
+   "ok": true,
+   "status": 200,
+   "ms": 809,
+   "want": "research",
+   "kind": "research",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-011": {
+   "ok": true,
+   "status": 200,
+   "ms": 826,
+   "want": "research",
+   "kind": "lab",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-012": {
+   "ok": true,
+   "status": 200,
+   "ms": 701,
+   "want": "news",
+   "kind": "news",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-013": {
+   "ok": true,
+   "status": 200,
+   "ms": 677,
+   "want": "news",
+   "kind": "news",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-014": {
+   "ok": true,
+   "status": 200,
+   "ms": 830,
+   "want": "news",
+   "kind": "news",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-015": {
+   "ok": true,
+   "status": 200,
+   "ms": 836,
+   "want": "news",
+   "kind": "news",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-016": {
+   "ok": true,
+   "status": 200,
+   "ms": 1050,
+   "want": "news",
+   "kind": "news",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-017": {
+   "ok": true,
+   "status": 200,
+   "ms": 998,
+   "want": "college",
+   "kind": "college",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-018": {
+   "ok": true,
+   "status": 200,
+   "ms": 738,
+   "want": "college",
+   "kind": "college",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-019": {
+   "ok": true,
+   "status": 200,
+   "ms": 784,
+   "want": "college",
+   "kind": "college",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-020": {
+   "ok": true,
+   "status": 200,
+   "ms": 720,
+   "want": "college",
+   "kind": "college",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-021": {
+   "ok": true,
+   "status": 200,
+   "ms": 895,
+   "want": "college",
+   "kind": "college",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-022": {
+   "ok": true,
+   "status": 200,
+   "ms": 799,
+   "want": "college",
+   "kind": "college",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-023": {
+   "ok": true,
+   "status": 200,
+   "ms": 746,
+   "want": "meeting",
+   "kind": "meeting",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-024": {
+   "ok": true,
+   "status": 200,
+   "ms": 705,
+   "want": "meeting",
+   "kind": "meeting",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-025": {
+   "ok": true,
+   "status": 200,
+   "ms": 663,
+   "want": "meeting",
+   "kind": "meeting",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-026": {
+   "ok": true,
+   "status": 200,
+   "ms": 851,
+   "want": "meeting",
+   "kind": "meeting",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-027": {
+   "ok": true,
+   "status": 200,
+   "ms": 1273,
+   "want": "meeting",
+   "kind": "meeting",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-028": {
+   "ok": true,
+   "status": 200,
+   "ms": 737,
+   "want": "peerreview",
+   "kind": "peerreview",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-029": {
+   "ok": true,
+   "status": 200,
+   "ms": 814,
+   "want": "peerreview",
+   "kind": "peerreview",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-030": {
+   "ok": true,
+   "status": 200,
+   "ms": 1067,
+   "want": "peerreview",
+   "kind": "peerreview",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-031": {
+   "ok": true,
+   "status": 200,
+   "ms": 864,
+   "want": "peerreview",
+   "kind": "peerreview",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-032": {
+   "ok": true,
+   "status": 200,
+   "ms": 770,
+   "want": "peerreview",
+   "kind": "peerreview",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-033": {
+   "ok": true,
+   "status": 200,
+   "ms": 824,
+   "want": "code",
+   "kind": "code",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-034": {
+   "ok": true,
+   "status": 200,
+   "ms": 896,
+   "want": "code",
+   "kind": "code",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-035": {
+   "ok": false,
+   "status": 502,
+   "ms": 15120,
+   "want": "code",
+   "kind": null,
+   "cached": false,
+   "model": null,
+   "error": null
+  },
+  "fresh-036": {
+   "ok": true,
+   "status": 200,
+   "ms": 949,
+   "want": "code",
+   "kind": "code",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-037": {
+   "ok": true,
+   "status": 200,
+   "ms": 691,
+   "want": "code",
+   "kind": "code",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-038": {
+   "ok": true,
+   "status": 200,
+   "ms": 698,
+   "want": "code",
+   "kind": "code",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-039": {
+   "ok": true,
+   "status": 200,
+   "ms": 998,
+   "want": "cause",
+   "kind": "cause",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-040": {
+   "ok": true,
+   "status": 200,
+   "ms": 871,
+   "want": "cause",
+   "kind": "cause",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-041": {
+   "ok": true,
+   "status": 200,
+   "ms": 857,
+   "want": "cause",
+   "kind": "cause",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-042": {
+   "ok": true,
+   "status": 200,
+   "ms": 1377,
+   "want": "cause",
+   "kind": "cause",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-043": {
+   "ok": true,
+   "status": 200,
+   "ms": 760,
+   "want": "cause",
+   "kind": "cause",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-044": {
+   "ok": true,
+   "status": 200,
+   "ms": 917,
+   "want": "lab",
+   "kind": "lab",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-045": {
+   "ok": true,
+   "status": 200,
+   "ms": 796,
+   "want": "lab",
+   "kind": "lab",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-046": {
+   "ok": true,
+   "status": 200,
+   "ms": 883,
+   "want": "lab",
+   "kind": "lab",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-047": {
+   "ok": true,
+   "status": 200,
+   "ms": 695,
+   "want": "lab",
+   "kind": "lab",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-048": {
+   "ok": true,
+   "status": 200,
+   "ms": 692,
+   "want": "lab",
+   "kind": "lab",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-049": {
+   "ok": true,
+   "status": 200,
+   "ms": 746,
+   "want": "pressrelease",
+   "kind": "pressrelease",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-050": {
+   "ok": true,
+   "status": 200,
+   "ms": 864,
+   "want": "pressrelease",
+   "kind": "pressrelease",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-051": {
+   "ok": true,
+   "status": 200,
+   "ms": 744,
+   "want": "pressrelease",
+   "kind": "pressrelease",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-052": {
+   "ok": true,
+   "status": 200,
+   "ms": 821,
+   "want": "pressrelease",
+   "kind": "pressrelease",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-053": {
+   "ok": true,
+   "status": 200,
+   "ms": 780,
+   "want": "pressrelease",
+   "kind": "pressrelease",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-054": {
+   "ok": true,
+   "status": 200,
+   "ms": 806,
+   "want": "review",
+   "kind": "review",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-055": {
+   "ok": true,
+   "status": 200,
+   "ms": 961,
+   "want": "review",
+   "kind": "review",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-056": {
+   "ok": true,
+   "status": 200,
+   "ms": 851,
+   "want": "review",
+   "kind": "review",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-057": {
+   "ok": true,
+   "status": 200,
+   "ms": 746,
+   "want": "review",
+   "kind": "review",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-058": {
+   "ok": true,
+   "status": 200,
+   "ms": 896,
+   "want": "review",
+   "kind": "review",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-059": {
+   "ok": true,
+   "status": 200,
+   "ms": 859,
+   "want": "social",
+   "kind": "social",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-060": {
+   "ok": true,
+   "status": 200,
+   "ms": 864,
+   "want": "social",
+   "kind": "social",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-061": {
+   "ok": true,
+   "status": 200,
+   "ms": 827,
+   "want": "social",
+   "kind": "social",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-062": {
+   "ok": true,
+   "status": 200,
+   "ms": 694,
+   "want": "social",
+   "kind": "discussion",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-063": {
+   "ok": true,
+   "status": 200,
+   "ms": 855,
+   "want": "social",
+   "kind": "social",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-064": {
+   "ok": true,
+   "status": 200,
+   "ms": 864,
+   "want": "notes",
+   "kind": "notes",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-065": {
+   "ok": true,
+   "status": 200,
+   "ms": 794,
+   "want": "notes",
+   "kind": "notes",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-066": {
+   "ok": true,
+   "status": 200,
+   "ms": 808,
+   "want": "notes",
+   "kind": "notes",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-067": {
+   "ok": true,
+   "status": 200,
+   "ms": 743,
+   "want": "notes",
+   "kind": "notes",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-068": {
+   "ok": true,
+   "status": 200,
+   "ms": 803,
+   "want": "notes",
+   "kind": "notes",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-069": {
+   "ok": true,
+   "status": 200,
+   "ms": 791,
+   "want": "math",
+   "kind": "math",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-070": {
+   "ok": true,
+   "status": 200,
+   "ms": 816,
+   "want": "math",
+   "kind": "math",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-071": {
+   "ok": true,
+   "status": 200,
+   "ms": 767,
+   "want": "math",
+   "kind": "math",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-072": {
+   "ok": true,
+   "status": 200,
+   "ms": 1272,
+   "want": "math",
+   "kind": "math",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-073": {
+   "ok": true,
+   "status": 200,
+   "ms": 2629,
+   "want": "math",
+   "kind": "math",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-074": {
+   "ok": true,
+   "status": 200,
+   "ms": 943,
+   "want": "pressrelease",
+   "kind": "pressrelease",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-075": {
+   "ok": true,
+   "status": 200,
+   "ms": 824,
+   "want": "review",
+   "kind": "review",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-076": {
+   "ok": true,
+   "status": 200,
+   "ms": 719,
+   "want": "notes",
+   "kind": "notes",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-077": {
+   "ok": true,
+   "status": 200,
+   "ms": 801,
+   "want": "lab",
+   "kind": "lab",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-078": {
+   "ok": true,
+   "status": 200,
+   "ms": 756,
+   "want": "summary",
+   "kind": "summary",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-079": {
+   "ok": true,
+   "status": 200,
+   "ms": 1298,
+   "want": "summary",
+   "kind": "summary",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-080": {
+   "ok": true,
+   "status": 200,
+   "ms": 820,
+   "want": "summary",
+   "kind": "summary",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-081": {
+   "ok": true,
+   "status": 200,
+   "ms": 1012,
+   "want": "summary",
+   "kind": "summary",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-082": {
+   "ok": true,
+   "status": 200,
+   "ms": 967,
+   "want": "summary",
+   "kind": "summary",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-083": {
+   "ok": true,
+   "status": 200,
+   "ms": 845,
+   "want": "speech",
+   "kind": "speech",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-084": {
+   "ok": true,
+   "status": 200,
+   "ms": 1009,
+   "want": "speech",
+   "kind": "speech",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-085": {
+   "ok": true,
+   "status": 200,
+   "ms": 755,
+   "want": "speech",
+   "kind": "speech",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-086": {
+   "ok": true,
+   "status": 200,
+   "ms": 675,
+   "want": "speech",
+   "kind": "speech",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-087": {
+   "ok": true,
+   "status": 200,
+   "ms": 734,
+   "want": "speech",
+   "kind": "speech",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-088": {
+   "ok": true,
+   "status": 200,
+   "ms": 693,
+   "want": "debate",
+   "kind": "debate",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-089": {
+   "ok": true,
+   "status": 200,
+   "ms": 833,
+   "want": "debate",
+   "kind": "debate",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-090": {
+   "ok": true,
+   "status": 200,
+   "ms": 772,
+   "want": "debate",
+   "kind": "debate",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-091": {
+   "ok": true,
+   "status": 200,
+   "ms": 774,
+   "want": "debate",
+   "kind": "debate",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-092": {
+   "ok": true,
+   "status": 200,
+   "ms": 865,
+   "want": "debate",
+   "kind": "debate",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-093": {
+   "ok": true,
+   "status": 200,
+   "ms": 1075,
+   "want": "synthesis",
+   "kind": "synthesis",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-094": {
+   "ok": true,
+   "status": 200,
+   "ms": 1079,
+   "want": "synthesis",
+   "kind": "synthesis",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-095": {
+   "ok": true,
+   "status": 200,
+   "ms": 1189,
+   "want": "synthesis",
+   "kind": "synthesis",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-096": {
+   "ok": true,
+   "status": 200,
+   "ms": 944,
+   "want": "synthesis",
+   "kind": "synthesis",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-097": {
+   "ok": true,
+   "status": 200,
+   "ms": 705,
+   "want": "synthesis",
+   "kind": "synthesis",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-098": {
+   "ok": true,
+   "status": 200,
+   "ms": 1261,
+   "want": "recommendation",
+   "kind": "recommendation",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-099": {
+   "ok": true,
+   "status": 200,
+   "ms": 812,
+   "want": "recommendation",
+   "kind": "recommendation",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-100": {
+   "ok": true,
+   "status": 200,
+   "ms": 961,
+   "want": "recommendation",
+   "kind": "recommendation",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-101": {
+   "ok": true,
+   "status": 200,
+   "ms": 857,
+   "want": "recommendation",
+   "kind": "recommendation",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-102": {
+   "ok": true,
+   "status": 200,
+   "ms": 982,
+   "want": "recommendation",
+   "kind": "recommendation",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-103": {
+   "ok": true,
+   "status": 200,
+   "ms": 927,
+   "want": "annotated",
+   "kind": "annotated",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-104": {
+   "ok": true,
+   "status": 200,
+   "ms": 884,
+   "want": "annotated",
+   "kind": "annotated",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-105": {
+   "ok": true,
+   "status": 200,
+   "ms": 856,
+   "want": "annotated",
+   "kind": "annotated",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-106": {
+   "ok": true,
+   "status": 200,
+   "ms": 759,
+   "want": "annotated",
+   "kind": "annotated",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-107": {
+   "ok": true,
+   "status": 200,
+   "ms": 959,
+   "want": "annotated",
+   "kind": "annotated",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-108": {
+   "ok": true,
+   "status": 200,
+   "ms": 1062,
+   "want": "recommendation",
+   "kind": "recommendation",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-109": {
+   "ok": true,
+   "status": 200,
+   "ms": 898,
+   "want": "annotated",
+   "kind": "annotated",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-110": {
+   "ok": true,
+   "status": 200,
+   "ms": 986,
+   "want": "story",
+   "kind": "story",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-111": {
+   "ok": true,
+   "status": 200,
+   "ms": 777,
+   "want": "story",
+   "kind": "story",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-112": {
+   "ok": true,
+   "status": 200,
+   "ms": 983,
+   "want": "story",
+   "kind": "story",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-113": {
+   "ok": true,
+   "status": 200,
+   "ms": 1062,
+   "want": "story",
+   "kind": "story",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-114": {
+   "ok": true,
+   "status": 200,
+   "ms": 813,
+   "want": "story",
+   "kind": "story",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-115": {
+   "ok": true,
+   "status": 200,
+   "ms": 837,
+   "want": "story",
+   "kind": "journal",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-116": {
+   "ok": true,
+   "status": 200,
+   "ms": 863,
+   "want": "story",
+   "kind": "story",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-117": {
+   "ok": true,
+   "status": 200,
+   "ms": 954,
+   "want": "informative",
+   "kind": "informative",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-118": {
+   "ok": true,
+   "status": 200,
+   "ms": 767,
+   "want": "informative",
+   "kind": "informative",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-119": {
+   "ok": true,
+   "status": 200,
+   "ms": 802,
+   "want": "informative",
+   "kind": "informative",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-120": {
+   "ok": true,
+   "status": 200,
+   "ms": 796,
+   "want": "informative",
+   "kind": "informative",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-121": {
+   "ok": true,
+   "status": 200,
+   "ms": 906,
+   "want": "informative",
+   "kind": "informative",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-122": {
+   "ok": true,
+   "status": 200,
+   "ms": 720,
+   "want": "litreview",
+   "kind": "litreview",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-123": {
+   "ok": true,
+   "status": 200,
+   "ms": 1773,
+   "want": "litreview",
+   "kind": "litreview",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-124": {
+   "ok": true,
+   "status": 200,
+   "ms": 859,
+   "want": "litreview",
+   "kind": "litreview",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-125": {
+   "ok": true,
+   "status": 200,
+   "ms": 797,
+   "want": "litreview",
+   "kind": "litreview",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-126": {
+   "ok": true,
+   "status": 200,
+   "ms": 816,
+   "want": "litreview",
+   "kind": "litreview",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-127": {
+   "ok": true,
+   "status": 200,
+   "ms": 830,
+   "want": "oped",
+   "kind": "oped",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-128": {
+   "ok": true,
+   "status": 200,
+   "ms": 903,
+   "want": "oped",
+   "kind": "oped",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-129": {
+   "ok": true,
+   "status": 200,
+   "ms": 840,
+   "want": "oped",
+   "kind": "oped",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-130": {
+   "ok": true,
+   "status": 200,
+   "ms": 798,
+   "want": "oped",
+   "kind": "oped",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-131": {
+   "ok": true,
+   "status": 200,
+   "ms": 816,
+   "want": "oped",
+   "kind": "oped",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-132": {
+   "ok": true,
+   "status": 200,
+   "ms": 889,
+   "want": "reflection",
+   "kind": "reflection",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-133": {
+   "ok": true,
+   "status": 200,
+   "ms": 755,
+   "want": "reflection",
+   "kind": "reflection",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-134": {
+   "ok": true,
+   "status": 200,
+   "ms": 818,
+   "want": "reflection",
+   "kind": "reflection",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-135": {
+   "ok": true,
+   "status": 200,
+   "ms": 756,
+   "want": "reflection",
+   "kind": "reflection",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-136": {
+   "ok": true,
+   "status": 200,
+   "ms": 1138,
+   "want": "reflection",
+   "kind": "reflection",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-137": {
+   "ok": true,
+   "status": 200,
+   "ms": 694,
+   "want": "resume",
+   "kind": "resume",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-138": {
+   "ok": true,
+   "status": 200,
+   "ms": 811,
+   "want": "resume",
+   "kind": "resume",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-139": {
+   "ok": true,
+   "status": 200,
+   "ms": 805,
+   "want": "resume",
+   "kind": "resume",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-140": {
+   "ok": true,
+   "status": 200,
+   "ms": 857,
+   "want": "resume",
+   "kind": "resume",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-141": {
+   "ok": true,
+   "status": 200,
+   "ms": 888,
+   "want": "resume",
+   "kind": "resume",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-142": {
+   "ok": true,
+   "status": 200,
+   "ms": 1181,
+   "want": "instructions",
+   "kind": "instructions",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-143": {
+   "ok": true,
+   "status": 200,
+   "ms": 740,
+   "want": "instructions",
+   "kind": "instructions",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-144": {
+   "ok": true,
+   "status": 200,
+   "ms": 787,
+   "want": "instructions",
+   "kind": "instructions",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-145": {
+   "ok": true,
+   "status": 200,
+   "ms": 844,
+   "want": "instructions",
+   "kind": "instructions",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-146": {
+   "ok": true,
+   "status": 200,
+   "ms": 742,
+   "want": "instructions",
+   "kind": "instructions",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-147": {
+   "ok": true,
+   "status": 200,
+   "ms": 983,
+   "want": "survey",
+   "kind": "survey",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-148": {
+   "ok": true,
+   "status": 200,
+   "ms": 779,
+   "want": "survey",
+   "kind": "survey",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-149": {
+   "ok": true,
+   "status": 200,
+   "ms": 904,
+   "want": "survey",
+   "kind": "survey",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-150": {
+   "ok": true,
+   "status": 200,
+   "ms": 820,
+   "want": "survey",
+   "kind": "survey",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-151": {
+   "ok": true,
+   "status": 200,
+   "ms": 692,
+   "want": "survey",
+   "kind": "survey",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-152": {
+   "ok": true,
+   "status": 200,
+   "ms": 1938,
+   "want": "litreview",
+   "kind": "litreview",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-153": {
+   "ok": true,
+   "status": 200,
+   "ms": 977,
+   "want": "survey",
+   "kind": "survey",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-154": {
+   "ok": true,
+   "status": 200,
+   "ms": 834,
+   "want": "oped",
+   "kind": "oped",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-155": {
+   "ok": true,
+   "status": 200,
+   "ms": 795,
+   "want": "reflection",
+   "kind": "reflection",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-156": {
+   "ok": true,
+   "status": 200,
+   "ms": 764,
+   "want": "problem",
+   "kind": "problem",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-157": {
+   "ok": true,
+   "status": 200,
+   "ms": 740,
+   "want": "problem",
+   "kind": "problem",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-158": {
+   "ok": true,
+   "status": 200,
+   "ms": 680,
+   "want": "problem",
+   "kind": "problem",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-159": {
+   "ok": true,
+   "status": 200,
+   "ms": 780,
+   "want": "problem",
+   "kind": "problem",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-160": {
+   "ok": true,
+   "status": 200,
+   "ms": 968,
+   "want": "problem",
+   "kind": "problem",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-161": {
+   "ok": true,
+   "status": 200,
+   "ms": 770,
+   "want": "problem",
+   "kind": "problem",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-162": {
+   "ok": true,
+   "status": 200,
+   "ms": 861,
+   "want": "casestudy",
+   "kind": "casestudy",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-163": {
+   "ok": true,
+   "status": 200,
+   "ms": 758,
+   "want": "casestudy",
+   "kind": "casestudy",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-164": {
+   "ok": true,
+   "status": 200,
+   "ms": 785,
+   "want": "casestudy",
+   "kind": "casestudy",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-165": {
+   "ok": true,
+   "status": 200,
+   "ms": 871,
+   "want": "casestudy",
+   "kind": "casestudy",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-166": {
+   "ok": true,
+   "status": 200,
+   "ms": 825,
+   "want": "casestudy",
+   "kind": "casestudy",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-167": {
+   "ok": true,
+   "status": 200,
+   "ms": 800,
+   "want": "blog",
+   "kind": "blog",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-168": {
+   "ok": true,
+   "status": 200,
+   "ms": 749,
+   "want": "blog",
+   "kind": "blog",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-169": {
+   "ok": true,
+   "status": 200,
+   "ms": 736,
+   "want": "blog",
+   "kind": "blog",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-170": {
+   "ok": true,
+   "status": 200,
+   "ms": 713,
+   "want": "blog",
+   "kind": "blog",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-171": {
+   "ok": true,
+   "status": 200,
+   "ms": 2587,
+   "want": "blog",
+   "kind": "blog",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-172": {
+   "ok": true,
+   "status": 200,
+   "ms": 871,
+   "want": "email",
+   "kind": "email",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-173": {
+   "ok": true,
+   "status": 200,
+   "ms": 781,
+   "want": "email",
+   "kind": "email",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-174": {
+   "ok": true,
+   "status": 200,
+   "ms": 887,
+   "want": "email",
+   "kind": "email",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-175": {
+   "ok": true,
+   "status": 200,
+   "ms": 731,
+   "want": "email",
+   "kind": "email",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-176": {
+   "ok": true,
+   "status": 200,
+   "ms": 647,
+   "want": "email",
+   "kind": "email",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-177": {
+   "ok": true,
+   "status": 200,
+   "ms": 839,
+   "want": "email",
+   "kind": "meeting",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-178": {
+   "ok": true,
+   "status": 200,
+   "ms": 736,
+   "want": "letter",
+   "kind": "letter",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-179": {
+   "ok": true,
+   "status": 200,
+   "ms": 898,
+   "want": "letter",
+   "kind": "letter",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-180": {
+   "ok": true,
+   "status": 200,
+   "ms": 934,
+   "want": "letter",
+   "kind": "letter",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-181": {
+   "ok": true,
+   "status": 200,
+   "ms": 776,
+   "want": "letter",
+   "kind": "letter",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-182": {
+   "ok": true,
+   "status": 200,
+   "ms": 777,
+   "want": "letter",
+   "kind": "letter",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-183": {
+   "ok": true,
+   "status": 200,
+   "ms": 721,
+   "want": "letter",
+   "kind": "letter",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-184": {
+   "ok": true,
+   "status": 200,
+   "ms": 758,
+   "want": "outline",
+   "kind": "outline",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-185": {
+   "ok": true,
+   "status": 200,
+   "ms": 1005,
+   "want": "outline",
+   "kind": "outline",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-186": {
+   "ok": true,
+   "status": 200,
+   "ms": 804,
+   "want": "outline",
+   "kind": "outline",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-187": {
+   "ok": true,
+   "status": 200,
+   "ms": 804,
+   "want": "outline",
+   "kind": "outline",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-188": {
+   "ok": true,
+   "status": 200,
+   "ms": 809,
+   "want": "outline",
+   "kind": "outline",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-189": {
+   "ok": true,
+   "status": 200,
+   "ms": 923,
+   "want": "poem",
+   "kind": "poem",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-190": {
+   "ok": true,
+   "status": 200,
+   "ms": 868,
+   "want": "poem",
+   "kind": "poem",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-191": {
+   "ok": true,
+   "status": 200,
+   "ms": 796,
+   "want": "poem",
+   "kind": "poem",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-192": {
+   "ok": true,
+   "status": 200,
+   "ms": 735,
+   "want": "poem",
+   "kind": "poem",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-193": {
+   "ok": true,
+   "status": 200,
+   "ms": 826,
+   "want": "poem",
+   "kind": "literary",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-194": {
+   "ok": true,
+   "status": 200,
+   "ms": 983,
+   "want": "poem",
+   "kind": "poem",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-195": {
+   "ok": true,
+   "status": 200,
+   "ms": 789,
+   "want": "literary",
+   "kind": "literary",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-196": {
+   "ok": true,
+   "status": 200,
+   "ms": 895,
+   "want": "literary",
+   "kind": "literary",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-197": {
+   "ok": true,
+   "status": 200,
+   "ms": 898,
+   "want": "literary",
+   "kind": "literary",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-198": {
+   "ok": true,
+   "status": 200,
+   "ms": 890,
+   "want": "literary",
+   "kind": "literary",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-199": {
+   "ok": true,
+   "status": 200,
+   "ms": 967,
+   "want": "literary",
+   "kind": "literary",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-200": {
+   "ok": true,
+   "status": 200,
+   "ms": 913,
+   "want": "literary",
+   "kind": "literary",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-201": {
+   "ok": true,
+   "status": 200,
+   "ms": 813,
+   "want": "bookreport",
+   "kind": "bookreport",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-202": {
+   "ok": true,
+   "status": 200,
+   "ms": 724,
+   "want": "bookreport",
+   "kind": "bookreport",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-203": {
+   "ok": true,
+   "status": 200,
+   "ms": 851,
+   "want": "bookreport",
+   "kind": "bookreport",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-204": {
+   "ok": true,
+   "status": 200,
+   "ms": 788,
+   "want": "bookreport",
+   "kind": "bookreport",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-205": {
+   "ok": true,
+   "status": 200,
+   "ms": 892,
+   "want": "bookreport",
+   "kind": "bookreport",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-206": {
+   "ok": true,
+   "status": 200,
+   "ms": 899,
+   "want": "presentation",
+   "kind": "presentation",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-207": {
+   "ok": true,
+   "status": 200,
+   "ms": 764,
+   "want": "presentation",
+   "kind": "presentation",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-208": {
+   "ok": true,
+   "status": 200,
+   "ms": 858,
+   "want": "presentation",
+   "kind": "presentation",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-209": {
+   "ok": true,
+   "status": 200,
+   "ms": 1046,
+   "want": "presentation",
+   "kind": "presentation",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-210": {
+   "ok": true,
+   "status": 200,
+   "ms": 887,
+   "want": "presentation",
+   "kind": "presentation",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-211": {
+   "ok": true,
+   "status": 200,
+   "ms": 913,
+   "want": "presentation",
+   "kind": "presentation",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-212": {
+   "ok": true,
+   "status": 200,
+   "ms": 669,
+   "want": "personal",
+   "kind": "personal",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-213": {
+   "ok": true,
+   "status": 200,
+   "ms": 708,
+   "want": "personal",
+   "kind": "personal",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-214": {
+   "ok": true,
+   "status": 200,
+   "ms": 1007,
+   "want": "personal",
+   "kind": "personal",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-215": {
+   "ok": true,
+   "status": 200,
+   "ms": 748,
+   "want": "personal",
+   "kind": "personal",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-216": {
+   "ok": true,
+   "status": 200,
+   "ms": 972,
+   "want": "personal",
+   "kind": "story",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-217": {
+   "ok": true,
+   "status": 200,
+   "ms": 965,
+   "want": "personal",
+   "kind": "personal",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-218": {
+   "ok": true,
+   "status": 200,
+   "ms": 874,
+   "want": "memo",
+   "kind": "memo",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-219": {
+   "ok": true,
+   "status": 200,
+   "ms": 983,
+   "want": "memo",
+   "kind": "memo",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-220": {
+   "ok": true,
+   "status": 200,
+   "ms": 753,
+   "want": "memo",
+   "kind": "memo",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-221": {
+   "ok": true,
+   "status": 200,
+   "ms": 747,
+   "want": "memo",
+   "kind": "memo",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-222": {
+   "ok": true,
+   "status": 200,
+   "ms": 1371,
+   "want": "memo",
+   "kind": "memo",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-223": {
+   "ok": true,
+   "status": 200,
+   "ms": 762,
+   "want": "memo",
+   "kind": "memo",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-224": {
+   "ok": true,
+   "status": 200,
+   "ms": 812,
+   "want": "workscited",
+   "kind": "workscited",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-225": {
+   "ok": true,
+   "status": 200,
+   "ms": 1222,
+   "want": "workscited",
+   "kind": "workscited",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-226": {
+   "ok": true,
+   "status": 200,
+   "ms": 866,
+   "want": "workscited",
+   "kind": "workscited",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-227": {
+   "ok": true,
+   "status": 200,
+   "ms": 885,
+   "want": "workscited",
+   "kind": "workscited",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-228": {
+   "ok": true,
+   "status": 200,
+   "ms": 740,
+   "want": "workscited",
+   "kind": "workscited",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-229": {
+   "ok": true,
+   "status": 200,
+   "ms": 753,
+   "want": "script",
+   "kind": "script",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-230": {
+   "ok": true,
+   "status": 200,
+   "ms": 925,
+   "want": "script",
+   "kind": "script",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-231": {
+   "ok": true,
+   "status": 200,
+   "ms": 1128,
+   "want": "script",
+   "kind": "script",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-232": {
+   "ok": true,
+   "status": 200,
+   "ms": 1177,
+   "want": "script",
+   "kind": "script",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-233": {
+   "ok": true,
+   "status": 200,
+   "ms": 855,
+   "want": "script",
+   "kind": "script",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-234": {
+   "ok": true,
+   "status": 200,
+   "ms": 1007,
+   "want": "compare",
+   "kind": "compare",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-235": {
+   "ok": true,
+   "status": 200,
+   "ms": 1023,
+   "want": "compare",
+   "kind": "compare",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-236": {
+   "ok": true,
+   "status": 200,
+   "ms": 961,
+   "want": "compare",
+   "kind": "compare",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-237": {
+   "ok": true,
+   "status": 200,
+   "ms": 929,
+   "want": "compare",
+   "kind": "compare",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-238": {
+   "ok": true,
+   "status": 200,
+   "ms": 902,
+   "want": "compare",
+   "kind": "compare",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-239": {
+   "ok": true,
+   "status": 200,
+   "ms": 862,
+   "want": "proposal",
+   "kind": "proposal",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-240": {
+   "ok": true,
+   "status": 200,
+   "ms": 731,
+   "want": "proposal",
+   "kind": "proposal",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-241": {
+   "ok": true,
+   "status": 200,
+   "ms": 896,
+   "want": "proposal",
+   "kind": "proposal",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-242": {
+   "ok": true,
+   "status": 200,
+   "ms": 853,
+   "want": "proposal",
+   "kind": "proposal",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-243": {
+   "ok": true,
+   "status": 200,
+   "ms": 850,
+   "want": "proposal",
+   "kind": "proposal",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-244": {
+   "ok": true,
+   "status": 200,
+   "ms": 778,
+   "want": "feature",
+   "kind": "feature",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-245": {
+   "ok": true,
+   "status": 200,
+   "ms": 795,
+   "want": "feature",
+   "kind": "feature",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-246": {
+   "ok": true,
+   "status": 200,
+   "ms": 845,
+   "want": "feature",
+   "kind": "feature",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-247": {
+   "ok": true,
+   "status": 200,
+   "ms": 765,
+   "want": "feature",
+   "kind": "feature",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-248": {
+   "ok": true,
+   "status": 200,
+   "ms": 812,
+   "want": "feature",
+   "kind": "feature",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-249": {
+   "ok": true,
+   "status": 200,
+   "ms": 829,
+   "want": "journal",
+   "kind": "journal",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-250": {
+   "ok": true,
+   "status": 200,
+   "ms": 813,
+   "want": "journal",
+   "kind": "journal",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-251": {
+   "ok": true,
+   "status": 200,
+   "ms": 765,
+   "want": "journal",
+   "kind": "journal",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-252": {
+   "ok": true,
+   "status": 200,
+   "ms": 933,
+   "want": "journal",
+   "kind": "journal",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-253": {
+   "ok": true,
+   "status": 200,
+   "ms": 783,
+   "want": "journal",
+   "kind": "journal",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-254": {
+   "ok": true,
+   "status": 200,
+   "ms": 818,
+   "want": "bio",
+   "kind": "bio",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-255": {
+   "ok": true,
+   "status": 200,
+   "ms": 672,
+   "want": "bio",
+   "kind": "bio",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-256": {
+   "ok": true,
+   "status": 200,
+   "ms": 740,
+   "want": "bio",
+   "kind": "bio",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-257": {
+   "ok": true,
+   "status": 200,
+   "ms": 882,
+   "want": "bio",
+   "kind": "bio",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-258": {
+   "ok": true,
+   "status": 200,
+   "ms": 822,
+   "want": "bio",
+   "kind": "bio",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-259": {
+   "ok": true,
+   "status": 200,
+   "ms": 1173,
+   "want": "lessonplan",
+   "kind": "lessonplan",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-260": {
+   "ok": true,
+   "status": 200,
+   "ms": 816,
+   "want": "lessonplan",
+   "kind": "lessonplan",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-261": {
+   "ok": true,
+   "status": 200,
+   "ms": 801,
+   "want": "lessonplan",
+   "kind": "lessonplan",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-262": {
+   "ok": true,
+   "status": 200,
+   "ms": 757,
+   "want": "lessonplan",
+   "kind": "lessonplan",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-263": {
+   "ok": true,
+   "status": 200,
+   "ms": 772,
+   "want": "lessonplan",
+   "kind": "lessonplan",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-264": {
+   "ok": true,
+   "status": 200,
+   "ms": 734,
+   "want": "homework",
+   "kind": "homework",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-265": {
+   "ok": true,
+   "status": 200,
+   "ms": 809,
+   "want": "homework",
+   "kind": "homework",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-266": {
+   "ok": true,
+   "status": 200,
+   "ms": 736,
+   "want": "homework",
+   "kind": "homework",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-267": {
+   "ok": true,
+   "status": 200,
+   "ms": 758,
+   "want": "homework",
+   "kind": "homework",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-268": {
+   "ok": true,
+   "status": 200,
+   "ms": 914,
+   "want": "homework",
+   "kind": "homework",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-269": {
+   "ok": true,
+   "status": 200,
+   "ms": 1029,
+   "want": "lessonplan",
+   "kind": "lessonplan",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-270": {
+   "ok": true,
+   "status": 200,
+   "ms": 832,
+   "want": "feature",
+   "kind": "feature",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-271": {
+   "ok": true,
+   "status": 200,
+   "ms": 772,
+   "want": "journal",
+   "kind": "journal",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-272": {
+   "ok": true,
+   "status": 200,
+   "ms": 764,
+   "want": "proposal",
+   "kind": "proposal",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-273": {
+   "ok": true,
+   "status": 200,
+   "ms": 807,
+   "want": "rhetorical",
+   "kind": "rhetorical",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-274": {
+   "ok": true,
+   "status": 200,
+   "ms": 841,
+   "want": "rhetorical",
+   "kind": "rhetorical",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-275": {
+   "ok": true,
+   "status": 200,
+   "ms": 851,
+   "want": "rhetorical",
+   "kind": "rhetorical",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-276": {
+   "ok": true,
+   "status": 200,
+   "ms": 779,
+   "want": "rhetorical",
+   "kind": "rhetorical",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-277": {
+   "ok": true,
+   "status": 200,
+   "ms": 743,
+   "want": "rhetorical",
+   "kind": "rhetorical",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-278": {
+   "ok": true,
+   "status": 200,
+   "ms": 841,
+   "want": "essay",
+   "kind": "essay",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-279": {
+   "ok": true,
+   "status": 200,
+   "ms": 896,
+   "want": "essay",
+   "kind": "essay",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-280": {
+   "ok": true,
+   "status": 200,
+   "ms": 776,
+   "want": "essay",
+   "kind": "essay",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-281": {
+   "ok": true,
+   "status": 200,
+   "ms": 1015,
+   "want": "essay",
+   "kind": "summary",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-282": {
+   "ok": true,
+   "status": 200,
+   "ms": 764,
+   "want": "essay",
+   "kind": "essay",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-283": {
+   "ok": true,
+   "status": 200,
+   "ms": 803,
+   "want": "discussion",
+   "kind": "discussion",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-284": {
+   "ok": true,
+   "status": 200,
+   "ms": 723,
+   "want": "discussion",
+   "kind": "discussion",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-285": {
+   "ok": true,
+   "status": 200,
+   "ms": 765,
+   "want": "discussion",
+   "kind": "discussion",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-286": {
+   "ok": true,
+   "status": 200,
+   "ms": 765,
+   "want": "discussion",
+   "kind": "discussion",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-287": {
+   "ok": true,
+   "status": 200,
+   "ms": 819,
+   "want": "discussion",
+   "kind": "discussion",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-288": {
+   "ok": true,
+   "status": 200,
+   "ms": 900,
+   "want": "dbq",
+   "kind": "dbq",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-289": {
+   "ok": true,
+   "status": 200,
+   "ms": 752,
+   "want": "dbq",
+   "kind": "dbq",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-290": {
+   "ok": true,
+   "status": 200,
+   "ms": 874,
+   "want": "dbq",
+   "kind": "dbq",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-291": {
+   "ok": true,
+   "status": 200,
+   "ms": 860,
+   "want": "dbq",
+   "kind": "dbq",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-292": {
+   "ok": true,
+   "status": 200,
+   "ms": 768,
+   "want": "dbq",
+   "kind": "dbq",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-293": {
+   "ok": true,
+   "status": 200,
+   "ms": 1049,
+   "want": "coverletter",
+   "kind": "coverletter",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-294": {
+   "ok": true,
+   "status": 200,
+   "ms": 985,
+   "want": "coverletter",
+   "kind": "coverletter",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-295": {
+   "ok": true,
+   "status": 200,
+   "ms": 766,
+   "want": "coverletter",
+   "kind": "coverletter",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-296": {
+   "ok": true,
+   "status": 200,
+   "ms": 927,
+   "want": "coverletter",
+   "kind": "coverletter",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-297": {
+   "ok": true,
+   "status": 200,
+   "ms": 835,
+   "want": "coverletter",
+   "kind": "coverletter",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-298": {
+   "ok": true,
+   "status": 200,
+   "ms": 934,
+   "want": "studyguide",
+   "kind": "studyguide",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-299": {
+   "ok": true,
+   "status": 200,
+   "ms": 710,
+   "want": "studyguide",
+   "kind": "studyguide",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-300": {
+   "ok": true,
+   "status": 200,
+   "ms": 805,
+   "want": "studyguide",
+   "kind": "studyguide",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-301": {
+   "ok": true,
+   "status": 200,
+   "ms": 995,
+   "want": "studyguide",
+   "kind": "studyguide",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-302": {
+   "ok": true,
+   "status": 200,
+   "ms": 812,
+   "want": "studyguide",
+   "kind": "studyguide",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-303": {
+   "ok": true,
+   "status": 200,
+   "ms": 904,
+   "want": "lyrics",
+   "kind": "lyrics",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-304": {
+   "ok": true,
+   "status": 200,
+   "ms": 969,
+   "want": "lyrics",
+   "kind": "lyrics",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-305": {
+   "ok": true,
+   "status": 200,
+   "ms": 862,
+   "want": "lyrics",
+   "kind": "lyrics",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-306": {
+   "ok": true,
+   "status": 200,
+   "ms": 996,
+   "want": "lyrics",
+   "kind": "lyrics",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-307": {
+   "ok": true,
+   "status": 200,
+   "ms": 871,
+   "want": "lyrics",
+   "kind": "lyrics",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-308": {
+   "ok": true,
+   "status": 200,
+   "ms": 924,
+   "want": "rhetorical",
+   "kind": "rhetorical",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-309": {
+   "ok": true,
+   "status": 200,
+   "ms": 821,
+   "want": "coverletter",
+   "kind": "coverletter",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-310": {
+   "ok": true,
+   "status": 200,
+   "ms": 801,
+   "want": "dbq",
+   "kind": "dbq",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fresh-311": {
+   "ok": true,
+   "status": 200,
+   "ms": 959,
+   "want": "lyrics",
+   "kind": "lyrics",
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  }
+ }
+}

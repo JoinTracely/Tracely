@@ -53,6 +53,46 @@ on subtle claims; retired ids from old builds are translated to their tier
 (`usage.input_tokens_details.cache_write_tokens`, 1.25x input on all three
 models); the free check cap stays 400.
 
+## 2026-12-20: the kind of writing and the cited work, measured and switched on
+
+Owner, 2026-12-20: "do the full ai call thing", then ran both measurements
+on production with the beta token. Both calls are luna at low effort.
+
+**The kind of writing** (`/api/kind`, `eval/kinds/run.mjs`, the fresh set
+of 311 invented documents, about $0.31; `eval/kinds/runs/2026-12-20-fresh.json`):
+
+```
+            exact   wrong group (checked read as quiet)   header right / wrong / none
+  model     97.4%   1.3% (1)                              97.4% / 2.6% / 0.0%
+  rules     72.0%   13.5% (5)                             54.0% / 3.2% / 42.8%
+```
+
+The model is never "unsure" on this set. `FEATURES.modelKind` is on in
+2.21.104: a Doc is asked once, and again only after a large change
+(`kindPrint`, kept with the Doc since 2.21.101).
+
+**The cited work** (`/api/cited-check`, `eval/citedwork/run.mjs`, the 47
+labelled two-author citations of `eval/fabrication/references.json`, each
+looked up by `compareSource` and its records, at most three, judged; under
+$0.10; `eval/citedwork/runs/2026-12-20.json`):
+
+```
+  real (36), 34 found something
+    the cited work among the records        29    kept 29, lost 0
+    the same authors' other works           53    left out 24, "is" 17, "unsure" 12
+  invented (11), 2 found something          caught 2, missed 0
+```
+
+Every "not" was right: Superfreakonomics and Think Like a Freak for
+Freakonomics, Watson and Crick's "Genetical Implications" for the structure
+paper, Michelson and Morley's sodium-light papers for the ether experiment, a
+2022 article about Ritchie's thesis for *The C Programming Language*. The
+first scoring counted every record by the cited authors called "not" as a
+real source lost (24); `score.mjs` now tells the cited work from the others
+by `eval/citedwork/works.json`, labelled after this run. What gets through
+is harmless: an "is" on another work by the same authors is offered, as it was
+before. `FEATURES.citedCheck` is on in 2.21.104.
+
 ## 2026-12-02: Claude (Haiku 5.5, Sonnet 5.5) on the check and the critique
 
 The first Claude run, through the server's Anthropic provider

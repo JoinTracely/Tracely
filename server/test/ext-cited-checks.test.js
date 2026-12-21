@@ -167,5 +167,5 @@ test("the model is never asked while the switch is off, nor about an author's ot
   assert.deepEqual(r.matches.map((m) => m.title), ["Climate and Weather"], "the date check still applies");
   assert.equal(r.leftOut.length, 1);
   assert.deepEqual(routes, ["/api/compare-source"]);
-  assert.match(SRC, /    citedCheck: false, /, "off until eval/citedwork/run.mjs has measured it");
+  assert.match(SRC, /    citedCheck: true, /, "on since 2.21.104 (eval/citedwork/run.mjs, 2026-12-20)");
 });

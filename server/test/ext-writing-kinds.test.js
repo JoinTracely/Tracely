@@ -246,8 +246,8 @@ test("the model's kind: used when it names one, the rules when it is unsure, fai
   assert.deepEqual({ ...X.readKind(ESSAYISH) }, { ...ON.readKind(ESSAYISH) }, "the switch changes nothing until an answer comes");
 });
 
-test("the model's kind: off by default, and only the start and end of the document are sent", async () => {
-  assert.match(SRC, /modelKind: false, {5}\/\/ the model names the kind of writing/);
+test("the model's kind: on since it was measured, and only the start and end of the document are sent", async () => {
+  assert.match(SRC, /modelKind: true, {6}\/\/ the model names the kind of writing/, "on since 2.21.104 (eval/kinds/run.mjs, 2026-12-20)");
   const { kindExcerpt } = await import("../lib/kind.js");
   for (const t of ["short", "x".repeat(4_000), `HEAD ${"y".repeat(9_000)} TAIL`]) assert.equal(ON.kindExcerptOf(t), kindExcerpt(t), "the same excerpt on both sides");
   // Both modes read with it, and ask after the read.

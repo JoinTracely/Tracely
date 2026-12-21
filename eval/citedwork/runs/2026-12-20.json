@@ -1,0 +1,2476 @@
+{
+ "meta": {
+  "what": "/api/cited-check on compareSource records, beta pool",
+  "base": "https://api.jointracely.com",
+  "startedAt": "2026-12-21T02:08:39.741Z",
+  "install": "7145809d-0a54-475e-9e29-23b2aec6d12d",
+  "harnessCommit": "3101e13",
+  "finishedAt": "2026-12-21T02:14:31.717Z"
+ },
+ "results": {
+  "real-00": {
+   "id": "real-00",
+   "label": "real",
+   "surnames": [
+    "Kahneman",
+    "Tversky"
+   ],
+   "year": 1979,
+   "citation": "(Kahneman and Tversky, 1979)",
+   "sentence": "Prospect theory describes how people evaluate losses and gains under risk (Kahneman and Tversky, 1979).",
+   "works": [
+    {
+     "id": "w1",
+     "title": "On the interpretation of intuitive probability: A reply to Jonathan Cohen",
+     "authors": [
+      "Daniel Kahneman",
+      "Amos Tversky"
+     ],
+     "year": 1979,
+     "venue": "Cognition",
+     "venueType": "journal",
+     "doi": "10.1016/0010-0277(79)90024-6"
+    },
+    {
+     "id": "w2",
+     "title": "Prospect Theory: An Analysis of Decision under Risk",
+     "authors": [
+      "Daniel Kahneman",
+      "Amos Tversky"
+     ],
+     "year": 1979,
+     "venue": "Econometrica",
+     "venueType": "journal",
+     "doi": "10.2307/1914185"
+    },
+    {
+     "id": "w3",
+     "title": "Judgment under Uncertainty: Heuristics and Biases",
+     "authors": [
+      "Amos Tversky",
+      "Daniel Kahneman"
+     ],
+     "year": 1978,
+     "venue": "Uncertainty in Economics",
+     "venueType": "chapter",
+     "doi": "10.1016/b978-0-12-214850-7.50008-5"
+    }
+   ],
+   "ok": true,
+   "status": 200,
+   "ms": 1601,
+   "fits": [
+    {
+     "id": "w1",
+     "fit": "not",
+     "reason": "This is a reply about intuitive probability, not the prospect theory work described in the sentence."
+    },
+    {
+     "id": "w2",
+     "fit": "is",
+     "reason": ""
+    },
+    {
+     "id": "w3",
+     "fit": "unsure",
+     "reason": ""
+    }
+   ],
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "real-01": {
+   "id": "real-01",
+   "label": "real",
+   "surnames": [
+    "Mueller",
+    "Oppenheimer"
+   ],
+   "year": 2014,
+   "citation": "(Mueller and Oppenheimer, 2014)",
+   "sentence": "Students who took lecture notes by hand outperformed those who typed them on laptops (Mueller and Oppenheimer, 2014).",
+   "works": [
+    {
+     "id": "w1",
+     "title": "A collaborative model for large‐scale riparian restoration in the western United States",
+     "authors": [
+      "J. Daniel Oppenheimer",
+      "Stacy K. Beaugh",
+      "Julie A. Knudson",
+      "Peter Mueller",
+      "Nikki Grant‐Hoffman",
+      "Amanda Clements",
+      "Mike Wight"
+     ],
+     "year": 2014,
+     "venue": "Restoration Ecology",
+     "venueType": "journal",
+     "doi": "10.1111/rec.12166"
+    },
+    {
+     "id": "w2",
+     "title": "The Pen Is Mightier Than the Keyboard",
+     "authors": [
+      "Pam A. Mueller",
+      "Daniel M. Oppenheimer"
+     ],
+     "year": 2014,
+     "venue": "Psychological Science",
+     "venueType": "journal",
+     "doi": "10.1177/0956797614524581"
+    },
+    {
+     "id": "w3",
+     "title": "The Pen is Mightier than the Keyboard: Longhand and Laptop Note-Taking",
+     "authors": [
+      "Daniel M. Oppenheimer",
+      "Pam A. Mueller"
+     ],
+     "year": 2012,
+     "venue": "PsycEXTRA Dataset",
+     "venueType": "web",
+     "doi": "10.1037/e502412013-155"
+    }
+   ],
+   "ok": true,
+   "status": 200,
+   "ms": 1176,
+   "fits": [
+    {
+     "id": "w1",
+     "fit": "not",
+     "reason": "This is a 2014 ecology article by different authors, about riparian restoration rather than lecture note-taking."
+    },
+    {
+     "id": "w2",
+     "fit": "is",
+     "reason": ""
+    },
+    {
+     "id": "w3",
+     "fit": "is",
+     "reason": ""
+    }
+   ],
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "real-02": {
+   "id": "real-02",
+   "label": "real",
+   "surnames": [
+    "Card",
+    "Krueger"
+   ],
+   "year": 1994,
+   "citation": "(Card and Krueger, 1994)",
+   "sentence": "The minimum wage increase in New Jersey did not reduce fast food employment (Card and Krueger, 1994).",
+   "works": [
+    {
+     "id": "w1",
+     "title": "Myth and measurement",
+     "authors": [
+      "David Card",
+      "Alan B. Krueger"
+     ],
+     "year": 1997,
+     "venue": "",
+     "venueType": "book",
+     "doi": ""
+    }
+   ],
+   "ok": true,
+   "status": 200,
+   "ms": 846,
+   "fits": [
+    {
+     "id": "w1",
+     "fit": "is",
+     "reason": ""
+    }
+   ],
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "real-03": {
+   "id": "real-03",
+   "label": "real",
+   "surnames": [
+    "Reinhart",
+    "Rogoff"
+   ],
+   "year": 2010,
+   "citation": "(Reinhart and Rogoff, 2010)",
+   "sentence": "Public debt above ninety percent of GDP is associated with lower economic growth (Reinhart and Rogoff, 2010).",
+   "works": [
+    {
+     "id": "w1",
+     "title": "From Financial Crash to Debt Crisis",
+     "authors": [
+      "Carmen Reinhart",
+      "Kenneth Rogoff"
+     ],
+     "year": 2010,
+     "venue": "National Bureau of Economic Research",
+     "venueType": "report",
+     "doi": "10.3386/w15795"
+    },
+    {
+     "id": "w2",
+     "title": "Growth in a Time of Debt",
+     "authors": [
+      "Carmen Reinhart",
+      "Kenneth Rogoff"
+     ],
+     "year": 2010,
+     "venue": "National Bureau of Economic Research",
+     "venueType": "report",
+     "doi": "10.3386/w15639"
+    },
+    {
+     "id": "w3",
+     "title": "On Graduation from Default, Inflation and Banking Crisis:  Elusive or Illusion?",
+     "authors": [
+      "Rong Qian",
+      "Carmen Reinhart",
+      "Kenneth Rogoff"
+     ],
+     "year": 2010,
+     "venue": "National Bureau of Economic Research",
+     "venueType": "report",
+     "doi": "10.3386/w16168"
+    }
+   ],
+   "ok": true,
+   "status": 200,
+   "ms": 2443,
+   "fits": [
+    {
+     "id": "w1",
+     "fit": "unsure",
+     "reason": ""
+    },
+    {
+     "id": "w2",
+     "fit": "is",
+     "reason": ""
+    },
+    {
+     "id": "w3",
+     "fit": "unsure",
+     "reason": ""
+    }
+   ],
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "real-04": {
+   "id": "real-04",
+   "label": "real",
+   "surnames": [
+    "Acemoglu",
+    "Robinson"
+   ],
+   "year": 2001,
+   "citation": "(Acemoglu and Robinson, 2001)",
+   "sentence": "Colonial settler mortality shaped the institutions that determine long run development (Acemoglu and Robinson, 2001).",
+   "works": [
+    {
+     "id": "w1",
+     "title": "A Theory of Political Transitions",
+     "authors": [
+      "Daron Acemoglu",
+      "James A Robinson"
+     ],
+     "year": 2001,
+     "venue": "American Economic Review",
+     "venueType": "journal",
+     "doi": "10.1257/aer.91.4.938"
+    },
+    {
+     "id": "w2",
+     "title": "Inefficient Redistribution",
+     "authors": [
+      "Daron Acemoglu",
+      "James A. Robinson"
+     ],
+     "year": 2001,
+     "venue": "American Political Science Review",
+     "venueType": "journal",
+     "doi": "10.1017/s0003055401003057"
+    },
+    {
+     "id": "w3",
+     "title": "Reversal of Fortune: Geography and Institutions in the Making of the Modern World Income Distribution",
+     "authors": [
+      "Daron Acemoglu",
+      "Simon Johnson",
+      "James Robinson"
+     ],
+     "year": 2001,
+     "venue": "National Bureau of Economic Research",
+     "venueType": "report",
+     "doi": "10.3386/w8460"
+    }
+   ],
+   "ok": true,
+   "status": 200,
+   "ms": 2359,
+   "fits": [
+    {
+     "id": "w1",
+     "fit": "not",
+     "reason": "This is a paper on political transitions, not colonial settler mortality and long-run development."
+    },
+    {
+     "id": "w2",
+     "fit": "not",
+     "reason": "This is a paper on inefficient redistribution, not colonial settler mortality and institutions."
+    },
+    {
+     "id": "w3",
+     "fit": "is",
+     "reason": ""
+    }
+   ],
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "real-05": {
+   "id": "real-05",
+   "label": "real",
+   "surnames": [
+    "Deci",
+    "Ryan"
+   ],
+   "year": 2000,
+   "citation": "(Deci and Ryan, 2000)",
+   "sentence": "Intrinsic motivation depends on autonomy competence and relatedness (Deci and Ryan, 2000).",
+   "works": [
+    {
+     "id": "w1",
+     "title": "Intrinsic and Extrinsic Motivations: Classic Definitions and New Directions",
+     "authors": [
+      "Richard M. Ryan",
+      "Edward L. Deci"
+     ],
+     "year": 2000,
+     "venue": "Contemporary Educational Psychology",
+     "venueType": "journal",
+     "doi": "10.1006/ceps.1999.1020"
+    },
+    {
+     "id": "w2",
+     "title": "The Darker and Brighter Sides of Human Existence: Basic Psychological Needs as a Unifying Concept",
+     "authors": [
+      "Richard M. Ryan",
+      "Edward L. Deci"
+     ],
+     "year": 2000,
+     "venue": "Psychological Inquiry",
+     "venueType": "journal",
+     "doi": "10.1207/s15327965pli1104_03"
+    },
+    {
+     "id": "w3",
+     "title": "When rewards compete with nature",
+     "authors": [
+      "Richard M. Ryan",
+      "Edward L. Deci"
+     ],
+     "year": 2000,
+     "venue": "Intrinsic and Extrinsic Motivation",
+     "venueType": "chapter",
+     "doi": "10.1016/b978-012619070-0/50024-6"
+    }
+   ],
+   "ok": true,
+   "status": 200,
+   "ms": 1058,
+   "fits": [
+    {
+     "id": "w1",
+     "fit": "is",
+     "reason": ""
+    },
+    {
+     "id": "w2",
+     "fit": "is",
+     "reason": ""
+    },
+    {
+     "id": "w3",
+     "fit": "unsure",
+     "reason": ""
+    }
+   ],
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "real-06": {
+   "id": "real-06",
+   "label": "real",
+   "surnames": [
+    "Baumeister",
+    "Leary"
+   ],
+   "year": 1995,
+   "citation": "(Baumeister and Leary, 1995)",
+   "sentence": "The need to belong is a fundamental human motivation shaping social attachment (Baumeister and Leary, 1995).",
+   "works": [
+    {
+     "id": "w1",
+     "title": "The need to belong: Desire for interpersonal attachments as a fundamental human motivation.",
+     "authors": [
+      "Roy F. Baumeister",
+      "Mark R. Leary"
+     ],
+     "year": 1995,
+     "venue": "Psychological Bulletin",
+     "venueType": "journal",
+     "doi": "10.1037/0033-2909.117.3.497"
+    }
+   ],
+   "ok": true,
+   "status": 200,
+   "ms": 961,
+   "fits": [
+    {
+     "id": "w1",
+     "fit": "is",
+     "reason": ""
+    }
+   ],
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "real-07": {
+   "id": "real-07",
+   "label": "real",
+   "surnames": [
+    "Simons",
+    "Chabris"
+   ],
+   "year": 1999,
+   "citation": "(Simons and Chabris, 1999)",
+   "sentence": "Observers counting basketball passes failed to notice a gorilla walking through the scene (Simons and Chabris, 1999).",
+   "works": [
+    {
+     "id": "w1",
+     "title": "Gorillas in our midst: sustained inattentional blindness for dynamic  events",
+     "authors": [
+      "Daniel J Simons",
+      "Christopher F Chabris"
+     ],
+     "year": 1999,
+     "venue": "Perception",
+     "venueType": "journal",
+     "doi": "10.1068/p2952"
+    },
+    {
+     "id": "w2",
+     "title": "Memory Beliefs Survey",
+     "authors": [
+      "Daniel J. Simons",
+      "Christopher F. Chabris"
+     ],
+     "year": 2011,
+     "venue": "PsycTESTS Dataset",
+     "venueType": "web",
+     "doi": "10.1037/t28029-000"
+    }
+   ],
+   "ok": true,
+   "status": 200,
+   "ms": 1284,
+   "fits": [
+    {
+     "id": "w1",
+     "fit": "is",
+     "reason": ""
+    },
+    {
+     "id": "w2",
+     "fit": "not",
+     "reason": "This is a 2011 memory-beliefs survey dataset, not a study of inattentional blindness or basketball observers."
+    }
+   ],
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "real-08": {
+   "id": "real-08",
+   "label": "real",
+   "surnames": [
+    "Loftus",
+    "Palmer"
+   ],
+   "year": 1974,
+   "citation": "(Loftus and Palmer, 1974)",
+   "sentence": "The wording of a question about a car crash changed witnesses estimates of speed (Loftus and Palmer, 1974).",
+   "works": [
+    {
+     "id": "w1",
+     "title": "Reconstruction of automobile destruction: An example of the interaction between language and memory",
+     "authors": [
+      "Elizabeth F. Loftus",
+      "John C. Palmer"
+     ],
+     "year": 1974,
+     "venue": "Journal of Verbal Learning and Verbal Behavior",
+     "venueType": "journal",
+     "doi": "10.1016/s0022-5371(74)80011-3"
+    }
+   ],
+   "ok": true,
+   "status": 200,
+   "ms": 848,
+   "fits": [
+    {
+     "id": "w1",
+     "fit": "is",
+     "reason": ""
+    }
+   ],
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "real-09": {
+   "id": "real-09",
+   "label": "real",
+   "surnames": [
+    "Chetty",
+    "Hendren"
+   ],
+   "year": 2018,
+   "citation": "(Chetty and Hendren, 2018)",
+   "sentence": "The neighbourhood a child grows up in affects their adult earnings and mobility (Chetty and Hendren, 2018).",
+   "works": [
+    {
+     "id": "w1",
+     "title": "The Impacts of Neighborhoods on Intergenerational Mobility II: County-Level Estimates*",
+     "authors": [
+      "Raj Chetty",
+      "Nathaniel Hendren"
+     ],
+     "year": 2018,
+     "venue": "The Quarterly Journal of Economics",
+     "venueType": "journal",
+     "doi": "10.1093/qje/qjy006"
+    },
+    {
+     "id": "w2",
+     "title": "Economic Mobility",
+     "authors": [
+      "Raj Chetty",
+      "Nathaniel Hendren",
+      "Patrick Kline",
+      "Emmanuel Saez"
+     ],
+     "year": 2018,
+     "venue": "Inequality in the 21st Century",
+     "venueType": "chapter",
+     "doi": "10.4324/9780429499821-38"
+    },
+    {
+     "id": "w3",
+     "title": "Race and Economic Opportunity in the United States: An Intergenerational Perspective",
+     "authors": [
+      "Raj Chetty",
+      "Nathaniel Hendren",
+      "Maggie Jones",
+      "Sonya Porter"
+     ],
+     "year": 2018,
+     "venue": "National Bureau of Economic Research",
+     "venueType": "report",
+     "doi": "10.3386/w24441"
+    }
+   ],
+   "ok": true,
+   "status": 200,
+   "ms": 984,
+   "fits": [
+    {
+     "id": "w1",
+     "fit": "is",
+     "reason": ""
+    },
+    {
+     "id": "w2",
+     "fit": "is",
+     "reason": ""
+    },
+    {
+     "id": "w3",
+     "fit": "unsure",
+     "reason": ""
+    }
+   ],
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "real-10": {
+   "id": "real-10",
+   "label": "real",
+   "surnames": [
+    "Autor",
+    "Dorn"
+   ],
+   "year": 2013,
+   "citation": "(Autor and Dorn, 2013)",
+   "sentence": "Computerization of routine tasks polarized the labor market into high and low skill work (Autor and Dorn, 2013).",
+   "works": [
+    {
+     "id": "w1",
+     "title": "The Geography of Trade and Technology Shocks in the United States",
+     "authors": [
+      "David Autor",
+      "David Dorn",
+      "Gordon Hanson"
+     ],
+     "year": 2013,
+     "venue": "National Bureau of Economic Research",
+     "venueType": "report",
+     "doi": "10.3386/w18940"
+    },
+    {
+     "id": "w2",
+     "title": "Trade Adjustment: Worker Level Evidence",
+     "authors": [
+      "David Autor",
+      "David Dorn",
+      "Gordon Hanson",
+      "Jae Song"
+     ],
+     "year": 2013,
+     "venue": "National Bureau of Economic Research",
+     "venueType": "report",
+     "doi": "10.3386/w19226"
+    },
+    {
+     "id": "w3",
+     "title": "Untangling Trade and Technology: Evidence from Local Labor Markets",
+     "authors": [
+      "David Autor",
+      "David Dorn",
+      "Gordon Hanson"
+     ],
+     "year": 2013,
+     "venue": "National Bureau of Economic Research",
+     "venueType": "report",
+     "doi": "10.3386/w18938"
+    }
+   ],
+   "ok": true,
+   "status": 200,
+   "ms": 1119,
+   "fits": [
+    {
+     "id": "w1",
+     "fit": "is",
+     "reason": ""
+    },
+    {
+     "id": "w2",
+     "fit": "is",
+     "reason": ""
+    },
+    {
+     "id": "w3",
+     "fit": "is",
+     "reason": ""
+    }
+   ],
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "real-11": {
+   "id": "real-11",
+   "label": "real",
+   "surnames": [
+    "Twenge",
+    "Campbell"
+   ],
+   "year": 2018,
+   "citation": "(Twenge and Campbell, 2018)",
+   "sentence": "Adolescent screen time is associated with lower psychological well-being (Twenge and Campbell, 2018).",
+   "works": [
+    {
+     "id": "w1",
+     "title": "Generation Me and the Changing World of Work",
+     "authors": [
+      "Jean M. Twenge",
+      "Stacy M. Campbell"
+     ],
+     "year": 2009,
+     "venue": "Oxford Handbooks Online",
+     "venueType": "book",
+     "doi": "10.1093/oxfordhb/9780195335446.013.0003"
+    },
+    {
+     "id": "w2",
+     "title": "The Narcissism Epidemic",
+     "authors": [
+      "Jean M. Twenge",
+      "W. Keith Campbell"
+     ],
+     "year": 2009,
+     "venue": "",
+     "venueType": "book",
+     "doi": ""
+    },
+    {
+     "id": "w3",
+     "title": "Rejection Mood Measure",
+     "authors": [
+      "Jean M. Twenge",
+      "W. Keith Campbell"
+     ],
+     "year": 2003,
+     "venue": "PsycTESTS Dataset",
+     "venueType": "web",
+     "doi": "10.1037/t16887-000"
+    }
+   ],
+   "ok": true,
+   "status": 200,
+   "ms": 1172,
+   "fits": [
+    {
+     "id": "w1",
+     "fit": "unsure",
+     "reason": ""
+    },
+    {
+     "id": "w2",
+     "fit": "unsure",
+     "reason": ""
+    },
+    {
+     "id": "w3",
+     "fit": "not",
+     "reason": "This is a 2003 dataset measure of rejection mood, not a work about adolescent screen time and well-being."
+    }
+   ],
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "real-12": {
+   "id": "real-12",
+   "label": "real",
+   "surnames": [
+    "Dweck",
+    "Leggett"
+   ],
+   "year": 1988,
+   "citation": "(Dweck and Leggett, 1988)",
+   "sentence": "Students who see ability as fixed respond differently to failure than those who see it as malleable (Dweck and Leggett, 1988).",
+   "works": [
+    {
+     "id": "w1",
+     "title": "A social-cognitive approach to motivation and personality.",
+     "authors": [
+      "Carol S. Dweck",
+      "Ellen L. Leggett"
+     ],
+     "year": 1988,
+     "venue": "Psychological Review",
+     "venueType": "journal",
+     "doi": "10.1037/0033-295x.95.2.256"
+    }
+   ],
+   "ok": true,
+   "status": 200,
+   "ms": 1012,
+   "fits": [
+    {
+     "id": "w1",
+     "fit": "is",
+     "reason": ""
+    }
+   ],
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "real-13": {
+   "id": "real-13",
+   "label": "real",
+   "surnames": [
+    "Nisbett",
+    "Wilson"
+   ],
+   "year": 1977,
+   "citation": "(Nisbett and Wilson, 1977)",
+   "sentence": "People confidently report reasons for their own behaviour that they cannot actually know (Nisbett and Wilson, 1977).",
+   "works": [
+    {
+     "id": "w1",
+     "title": "Telling more than we can know: Verbal reports on mental processes.",
+     "authors": [
+      "Richard E. Nisbett",
+      "Timothy D. Wilson"
+     ],
+     "year": 1977,
+     "venue": "Psychological Review",
+     "venueType": "journal",
+     "doi": "10.1037/0033-295x.84.3.231"
+    },
+    {
+     "id": "w2",
+     "title": "The halo effect: Evidence for unconscious alteration of judgments.",
+     "authors": [
+      "Richard E. Nisbett",
+      "Timothy D. Wilson"
+     ],
+     "year": 1977,
+     "venue": "Journal of Personality and Social Psychology",
+     "venueType": "journal",
+     "doi": "10.1037/0022-3514.35.4.250"
+    },
+    {
+     "id": "w3",
+     "title": "Awareness of cognitive processes",
+     "authors": [
+      "Richard E. Nisbett",
+      "Timothy DeCamp Wilson"
+     ],
+     "year": 1976,
+     "venue": "PsycEXTRA Dataset",
+     "venueType": "web",
+     "doi": "10.1037/e668292012-501"
+    }
+   ],
+   "ok": true,
+   "status": 200,
+   "ms": 961,
+   "fits": [
+    {
+     "id": "w1",
+     "fit": "is",
+     "reason": ""
+    },
+    {
+     "id": "w2",
+     "fit": "unsure",
+     "reason": ""
+    },
+    {
+     "id": "w3",
+     "fit": "unsure",
+     "reason": ""
+    }
+   ],
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "real-14": {
+   "id": "real-14",
+   "label": "real",
+   "surnames": [
+    "Orben",
+    "Przybylski"
+   ],
+   "year": 2019,
+   "citation": "(Orben and Przybylski, 2019)",
+   "sentence": "The association between adolescent well-being and digital technology use is small (Orben and Przybylski, 2019).",
+   "works": [
+    {
+     "id": "w1",
+     "title": "Screens, Teens, and Psychological Well-Being: Evidence From Three Time-Use-Diary Studies",
+     "authors": [
+      "Amy Orben",
+      "Andrew K. Przybylski"
+     ],
+     "year": 2019,
+     "venue": "Psychological Science",
+     "venueType": "journal",
+     "doi": "10.1177/0956797619830329"
+    },
+    {
+     "id": "w2",
+     "title": "The association between adolescent well-being and digital technology use",
+     "authors": [
+      "Amy Orben",
+      "Andrew K. Przybylski"
+     ],
+     "year": 2019,
+     "venue": "Nature Human Behaviour",
+     "venueType": "journal",
+     "doi": "10.1038/s41562-018-0506-1"
+    },
+    {
+     "id": "w3",
+     "title": "Reply to: Underestimating digital media harm",
+     "authors": [
+      "Amy Orben",
+      "Andrew K. Przybylski"
+     ],
+     "year": 2020,
+     "venue": "Nature Human Behaviour",
+     "venueType": "journal",
+     "doi": "10.1038/s41562-020-0840-y"
+    }
+   ],
+   "ok": true,
+   "status": 200,
+   "ms": 1174,
+   "fits": [
+    {
+     "id": "w1",
+     "fit": "is",
+     "reason": ""
+    },
+    {
+     "id": "w2",
+     "fit": "is",
+     "reason": ""
+    },
+    {
+     "id": "w3",
+     "fit": "not",
+     "reason": "This is a 2020 reply, so it cannot be the 2019 work cited."
+    }
+   ],
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "real-15": {
+   "id": "real-15",
+   "label": "real",
+   "surnames": [
+    "Bloom",
+    "Liang"
+   ],
+   "year": 2015,
+   "citation": "(Bloom and Liang, 2015)",
+   "sentence": "Working from home raised call centre productivity in a randomized experiment (Bloom and Liang, 2015).",
+   "works": [
+    {
+     "id": "w1",
+     "title": "Does Working from Home Work? Evidence from a Chinese Experiment\n*",
+     "authors": [
+      "Nicholas Bloom",
+      "James Liang",
+      "John Roberts",
+      "Zhichun Jenny Ying"
+     ],
+     "year": 2014,
+     "venue": "The Quarterly Journal of Economics",
+     "venueType": "journal",
+     "doi": "10.1093/qje/qju032"
+    },
+    {
+     "id": "w2",
+     "title": "How Hybrid Working From Home Works Out",
+     "authors": [
+      "Nicholas Bloom",
+      "Ruobing Han",
+      "James Liang"
+     ],
+     "year": 2022,
+     "venue": "National Bureau of Economic Research",
+     "venueType": "report",
+     "doi": "10.3386/w30292"
+    }
+   ],
+   "ok": true,
+   "status": 200,
+   "ms": 1130,
+   "fits": [
+    {
+     "id": "w1",
+     "fit": "is",
+     "reason": ""
+    },
+    {
+     "id": "w2",
+     "fit": "not",
+     "reason": "This is a 2022 report by Bloom, Han, and Liang, not the cited Bloom and Liang randomized experiment."
+    }
+   ],
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "real-16": {
+   "id": "real-16",
+   "label": "real",
+   "surnames": [
+    "Acemoglu",
+    "Robinson"
+   ],
+   "year": 2012,
+   "citation": "(Acemoglu and Robinson, 2012)",
+   "sentence": "Why nations fail the origins of power prosperity and poverty (Acemoglu and Robinson, 2012).",
+   "works": [
+    {
+     "id": "w1",
+     "title": "Who Will Rule the World?",
+     "authors": [
+      "DARON ACEMOGLU",
+      "JAMES A. ROBINSON"
+     ],
+     "year": 2012,
+     "venue": "New Perspectives Quarterly",
+     "venueType": "journal",
+     "doi": "10.1111/j.1540-5842.2012.01333.x"
+    },
+    {
+     "id": "w2",
+     "title": "Why Nations Fail",
+     "authors": [
+      "Daron Acemoglu",
+      "James A. Robinson"
+     ],
+     "year": 2012,
+     "venue": "",
+     "venueType": "book",
+     "doi": ""
+    },
+    {
+     "id": "w3",
+     "title": "Why Nations Fail: The Origins of Power, Prosperity and Poverty",
+     "authors": [
+      "Daron Acemoglu",
+      "James A. Robinson"
+     ],
+     "year": 2012,
+     "venue": "ASEAN ECONOMIC BULLETIN",
+     "venueType": "journal",
+     "doi": "10.1355/ae29-2j"
+    }
+   ],
+   "ok": true,
+   "status": 200,
+   "ms": 1097,
+   "fits": [
+    {
+     "id": "w1",
+     "fit": "not",
+     "reason": "This is a journal article titled “Who Will Rule the World?”, not the cited book on why nations fail."
+    },
+    {
+     "id": "w2",
+     "fit": "is",
+     "reason": ""
+    },
+    {
+     "id": "w3",
+     "fit": "is",
+     "reason": ""
+    }
+   ],
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "real-17": {
+   "id": "real-17",
+   "label": "real",
+   "surnames": [
+    "Thaler",
+    "Sunstein"
+   ],
+   "year": 2008,
+   "citation": "(Thaler and Sunstein, 2008)",
+   "sentence": "Nudge improving decisions about health wealth and happiness (Thaler and Sunstein, 2008).",
+   "works": [
+    {
+     "id": "w1",
+     "title": "Exploiting the Shame Meter",
+     "authors": [
+      "Cass R. Sunstein",
+      "Richard H. Thaler"
+     ],
+     "year": 2008,
+     "venue": "Scientific American",
+     "venueType": "journal",
+     "doi": "10.1038/scientificamericanearth1208-25"
+    },
+    {
+     "id": "w2",
+     "title": "Nudge",
+     "authors": [
+      "Richard H. Thaler",
+      "Cass R. Sunstein"
+     ],
+     "year": 2008,
+     "venue": "",
+     "venueType": "book",
+     "doi": ""
+    },
+    {
+     "id": "w3",
+     "title": "Privatizing Marriage",
+     "authors": [
+      "Cass R. Sunstein",
+      "Richard H. Thaler"
+     ],
+     "year": 2008,
+     "venue": "Monist",
+     "venueType": "journal",
+     "doi": "10.5840/monist2008913/420"
+    }
+   ],
+   "ok": true,
+   "status": 200,
+   "ms": 1787,
+   "fits": [
+    {
+     "id": "w1",
+     "fit": "not",
+     "reason": "This is a Scientific American article titled “Exploiting the Shame Meter,” not a work about Nudge and decision-making."
+    },
+    {
+     "id": "w2",
+     "fit": "is",
+     "reason": ""
+    },
+    {
+     "id": "w3",
+     "fit": "not",
+     "reason": "This is a Monist article titled “Privatizing Marriage,” not a work about Nudge and improving decisions."
+    }
+   ],
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "real-18": {
+   "id": "real-18",
+   "label": "real",
+   "surnames": [
+    "Levitt",
+    "Dubner"
+   ],
+   "year": 2005,
+   "citation": "(Levitt and Dubner, 2005)",
+   "sentence": "Freakonomics a rogue economist explores the hidden side of everything (Levitt and Dubner, 2005).",
+   "works": [
+    {
+     "id": "w1",
+     "title": "Freakonomics",
+     "authors": [
+      "Steven D. Levitt",
+      "Stephen J. Dubner"
+     ],
+     "year": 2005,
+     "venue": "",
+     "venueType": "book",
+     "doi": ""
+    },
+    {
+     "id": "w2",
+     "title": "Superfreakonomics",
+     "authors": [
+      "Steven D. Levitt",
+      "Stephen J. Dubner"
+     ],
+     "year": 2009,
+     "venue": "",
+     "venueType": "book",
+     "doi": ""
+    },
+    {
+     "id": "w3",
+     "title": "Think Like a Freak",
+     "authors": [
+      "Steven D. Levitt",
+      "Stephen J. Dubner"
+     ],
+     "year": 2014,
+     "venue": "",
+     "venueType": "book",
+     "doi": ""
+    }
+   ],
+   "ok": true,
+   "status": 200,
+   "ms": 1222,
+   "fits": [
+    {
+     "id": "w1",
+     "fit": "is",
+     "reason": ""
+    },
+    {
+     "id": "w2",
+     "fit": "not",
+     "reason": "This is a different book, Superfreakonomics, not the cited Freakonomics."
+    },
+    {
+     "id": "w3",
+     "fit": "not",
+     "reason": "This is a different book, Think Like a Freak, not the cited Freakonomics."
+    }
+   ],
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "real-19": {
+   "id": "real-19",
+   "label": "real",
+   "surnames": [
+    "Wilkinson",
+    "Pickett"
+   ],
+   "year": 2009,
+   "citation": "(Wilkinson and Pickett, 2009)",
+   "sentence": "The spirit level why more equal societies almost always do better (Wilkinson and Pickett, 2009).",
+   "works": [
+    {
+     "id": "w1",
+     "title": "Greater equality and better health",
+     "authors": [
+      "K. E Pickett",
+      "R. G Wilkinson"
+     ],
+     "year": 2009,
+     "venue": "BMJ",
+     "venueType": "journal",
+     "doi": "10.1136/bmj.b4320"
+    },
+    {
+     "id": "w2",
+     "title": "Income Inequality and Social Dysfunction",
+     "authors": [
+      "Richard G. Wilkinson",
+      "Kate E. Pickett"
+     ],
+     "year": 2009,
+     "venue": "Annual Review of Sociology",
+     "venueType": "journal",
+     "doi": "10.1146/annurev-soc-070308-115926"
+    },
+    {
+     "id": "w3",
+     "title": "Spirit Level",
+     "authors": [
+      "Richard Wilkinson",
+      "Kate Pickett"
+     ],
+     "year": 2010,
+     "venue": "",
+     "venueType": "book",
+     "doi": ""
+    }
+   ],
+   "ok": true,
+   "status": 200,
+   "ms": 4413,
+   "fits": [
+    {
+     "id": "w1",
+     "fit": "is",
+     "reason": ""
+    },
+    {
+     "id": "w2",
+     "fit": "is",
+     "reason": ""
+    },
+    {
+     "id": "w3",
+     "fit": "is",
+     "reason": ""
+    }
+   ],
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "real-20": {
+   "id": "real-20",
+   "label": "real",
+   "surnames": [
+    "Oreskes",
+    "Conway"
+   ],
+   "year": 2010,
+   "citation": "(Oreskes and Conway, 2010)",
+   "sentence": "Merchants of doubt how a handful of scientists obscured the truth (Oreskes and Conway, 2010).",
+   "works": [
+    {
+     "id": "w1",
+     "title": "Defeating the merchants of doubt",
+     "authors": [
+      "Naomi Oreskes",
+      "Erik M. Conway"
+     ],
+     "year": 2010,
+     "venue": "Nature",
+     "venueType": "journal",
+     "doi": "10.1038/465686a"
+    },
+    {
+     "id": "w2",
+     "title": "Difference between interim and final acid-rain reports",
+     "authors": [
+      "Naomi Oreskes",
+      "Erik M. Conway"
+     ],
+     "year": 2010,
+     "venue": "Nature",
+     "venueType": "journal",
+     "doi": "10.1038/466815d"
+    },
+    {
+     "id": "w3",
+     "title": "Merchants of Doubt",
+     "authors": [
+      "Naomi Oreskes",
+      "Erik M. Conway"
+     ],
+     "year": 2010,
+     "venue": "",
+     "venueType": "book",
+     "doi": ""
+    }
+   ],
+   "ok": true,
+   "status": 200,
+   "ms": 2535,
+   "fits": [
+    {
+     "id": "w1",
+     "fit": "is",
+     "reason": ""
+    },
+    {
+     "id": "w2",
+     "fit": "not",
+     "reason": "This is a Nature article about acid-rain reports, not the cited work about merchants of doubt."
+    },
+    {
+     "id": "w3",
+     "fit": "is",
+     "reason": ""
+    }
+   ],
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "real-21": {
+   "id": "real-21",
+   "label": "real",
+   "surnames": [
+    "Banerjee",
+    "Duflo"
+   ],
+   "year": 2011,
+   "citation": "(Banerjee and Duflo, 2011)",
+   "sentence": "Poor economics rethinking the way to fight global poverty (Banerjee and Duflo, 2011).",
+   "works": [
+    {
+     "id": "w1",
+     "title": "Poor Economics",
+     "authors": [
+      "Abhijit Banerjee",
+      "Esther Duflo"
+     ],
+     "year": 2011,
+     "venue": "",
+     "venueType": "book",
+     "doi": ""
+    },
+    {
+     "id": "w2",
+     "title": "Why Aren't Children Learning",
+     "authors": [
+      "Abhijit V. Banerjee",
+      "Esther Duflo"
+     ],
+     "year": 2011,
+     "venue": "Development Outreach",
+     "venueType": "journal",
+     "doi": "10.1596/1020-797x_13_1_36"
+    },
+    {
+     "id": "w3",
+     "title": "Repenser la pauvreté",
+     "authors": [
+      "Esther Duflo",
+      "Abhijit Banerjee"
+     ],
+     "year": 2012,
+     "venue": "",
+     "venueType": "book",
+     "doi": ""
+    }
+   ],
+   "ok": true,
+   "status": 200,
+   "ms": 2073,
+   "fits": [
+    {
+     "id": "w1",
+     "fit": "is",
+     "reason": ""
+    },
+    {
+     "id": "w2",
+     "fit": "not",
+     "reason": "This journal article is about children learning, not rethinking how to fight global poverty."
+    },
+    {
+     "id": "w3",
+     "fit": "is",
+     "reason": ""
+    }
+   ],
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "real-22": {
+   "id": "real-22",
+   "label": "real",
+   "surnames": [
+    "Strunk",
+    "White"
+   ],
+   "year": 2000,
+   "citation": "(Strunk and White, 2000)",
+   "sentence": "The elements of style (Strunk and White, 2000).",
+   "works": []
+  },
+  "real-23": {
+   "id": "real-23",
+   "label": "real",
+   "surnames": [
+    "Lakoff",
+    "Johnson"
+   ],
+   "year": 1980,
+   "citation": "(Lakoff and Johnson, 1980)",
+   "sentence": "Metaphors we live by conceptual metaphor in everyday language (Lakoff and Johnson, 1980).",
+   "works": [
+    {
+     "id": "w1",
+     "title": "Conceptual Metaphor in Everyday Language",
+     "authors": [
+      "George Lakoff",
+      "Mark Johnson"
+     ],
+     "year": 1980,
+     "venue": "The Journal of Philosophy",
+     "venueType": "journal",
+     "doi": "10.2307/2025464"
+    },
+    {
+     "id": "w2",
+     "title": "Metaphors We Live By",
+     "authors": [
+      "George Lakoff",
+      "Mark Johnson"
+     ],
+     "year": 1980,
+     "venue": "",
+     "venueType": "book",
+     "doi": ""
+    },
+    {
+     "id": "w3",
+     "title": "The Metaphorical Structure of the Human Conceptual System",
+     "authors": [
+      "George Lakoff",
+      "Mark Johnson"
+     ],
+     "year": 1980,
+     "venue": "Cognitive Science",
+     "venueType": "journal",
+     "doi": "10.1207/s15516709cog0402_4"
+    }
+   ],
+   "ok": true,
+   "status": 200,
+   "ms": 1966,
+   "fits": [
+    {
+     "id": "w1",
+     "fit": "is",
+     "reason": ""
+    },
+    {
+     "id": "w2",
+     "fit": "is",
+     "reason": ""
+    },
+    {
+     "id": "w3",
+     "fit": "is",
+     "reason": ""
+    }
+   ],
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "real-24": {
+   "id": "real-24",
+   "label": "real",
+   "surnames": [
+    "Watson",
+    "Crick"
+   ],
+   "year": 1953,
+   "citation": "(Watson and Crick, 1953)",
+   "sentence": "Molecular structure of nucleic acids a structure for deoxyribose nucleic acid (Watson and Crick, 1953).",
+   "works": [
+    {
+     "id": "w1",
+     "title": "Genetical Implications of the Structure of Deoxyribonucleic Acid",
+     "authors": [
+      "J. D. WATSON",
+      "F. H. C. CRICK"
+     ],
+     "year": 1953,
+     "venue": "Nature",
+     "venueType": "journal",
+     "doi": "10.1038/171964b0"
+    },
+    {
+     "id": "w2",
+     "title": "Molecular Structure of Nucleic Acids: A Structure for Deoxyribose Nucleic Acid",
+     "authors": [
+      "J. D. WATSON",
+      "F. H. C. CRICK"
+     ],
+     "year": 1953,
+     "venue": "Nature",
+     "venueType": "journal",
+     "doi": "10.1038/171737a0"
+    },
+    {
+     "id": "w3",
+     "title": "THE STRUCTURE OF DNA",
+     "authors": [
+      "J. D. Watson",
+      "F. H. C. Crick"
+     ],
+     "year": 1953,
+     "venue": "Cold Spring Harbor Symposia on Quantitative Biology",
+     "venueType": "journal",
+     "doi": "10.1101/sqb.1953.018.01.020"
+    }
+   ],
+   "ok": true,
+   "status": 200,
+   "ms": 1093,
+   "fits": [
+    {
+     "id": "w1",
+     "fit": "not",
+     "reason": "This is a different Watson and Crick paper on genetic implications, not the cited molecular-structure article."
+    },
+    {
+     "id": "w2",
+     "fit": "is",
+     "reason": ""
+    },
+    {
+     "id": "w3",
+     "fit": "unsure",
+     "reason": ""
+    }
+   ],
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "real-25": {
+   "id": "real-25",
+   "label": "real",
+   "surnames": [
+    "Hodgkin",
+    "Huxley"
+   ],
+   "year": 1952,
+   "citation": "(Hodgkin and Huxley, 1952)",
+   "sentence": "A quantitative description of membrane current and its application to conduction and excitation in nerve (Hodgkin and Huxley, 1952).",
+   "works": [
+    {
+     "id": "w1",
+     "title": "A quantitative description of membrane current and its application to conduction and excitation in nerve",
+     "authors": [
+      "A. L. Hodgkin",
+      "A. F. Huxley"
+     ],
+     "year": 1952,
+     "venue": "The Journal of Physiology",
+     "venueType": "journal",
+     "doi": "10.1113/jphysiol.1952.sp004764"
+    },
+    {
+     "id": "w2",
+     "title": "MOVEMENT OF SODIUM AND POTASSIUM IONS DURING NERVOUS ACTIVITY",
+     "authors": [
+      "A. L. Hodgkin",
+      "A. F. Huxley"
+     ],
+     "year": 1952,
+     "venue": "Cold Spring Harbor Symposia on Quantitative Biology",
+     "venueType": "journal",
+     "doi": "10.1101/sqb.1952.017.01.007"
+    },
+    {
+     "id": "w3",
+     "title": "Propagation of electrical signals along giant nerve fibres",
+     "authors": [
+      "Alan Lloyd Hodgkin",
+      "Andrew Fielding Huxley"
+     ],
+     "year": 1952,
+     "venue": "Proceedings of the Royal Society of London. Series B - Biological Sciences",
+     "venueType": "journal",
+     "doi": "10.1098/rspb.1952.0054"
+    }
+   ],
+   "ok": true,
+   "status": 200,
+   "ms": 1042,
+   "fits": [
+    {
+     "id": "w1",
+     "fit": "is",
+     "reason": ""
+    },
+    {
+     "id": "w2",
+     "fit": "unsure",
+     "reason": ""
+    },
+    {
+     "id": "w3",
+     "fit": "unsure",
+     "reason": ""
+    }
+   ],
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "real-26": {
+   "id": "real-26",
+   "label": "real",
+   "surnames": [
+    "Hershey",
+    "Chase"
+   ],
+   "year": 1952,
+   "citation": "(Hershey and Chase, 1952)",
+   "sentence": "Independent functions of viral protein and nucleic acid in growth of bacteriophage (Hershey and Chase, 1952).",
+   "works": [
+    {
+     "id": "w1",
+     "title": "INDEPENDENT FUNCTIONS OF VIRAL PROTEIN AND NUCLEIC ACID IN GROWTH OF BACTERIOPHAGE",
+     "authors": [
+      "A. D. Hershey",
+      "Martha Chase"
+     ],
+     "year": 1952,
+     "venue": "Journal of General Physiology",
+     "venueType": "journal",
+     "doi": "10.1085/jgp.36.1.39"
+    }
+   ],
+   "ok": true,
+   "status": 200,
+   "ms": 777,
+   "fits": [
+    {
+     "id": "w1",
+     "fit": "is",
+     "reason": ""
+    }
+   ],
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "real-27": {
+   "id": "real-27",
+   "label": "real",
+   "surnames": [
+    "Luria",
+    "Delbruck"
+   ],
+   "year": 1943,
+   "citation": "(Luria and Delbruck, 1943)",
+   "sentence": "Mutations of bacteria from virus sensitivity to virus resistance (Luria and Delbruck, 1943).",
+   "works": []
+  },
+  "real-28": {
+   "id": "real-28",
+   "label": "real",
+   "surnames": [
+    "Michelson",
+    "Morley"
+   ],
+   "year": 1887,
+   "citation": "(Michelson and Morley, 1887)",
+   "sentence": "On the relative motion of the earth and the luminiferous ether (Michelson and Morley, 1887).",
+   "works": [
+    {
+     "id": "w1",
+     "title": "LIX. <i>On a method of making the wave-length of sodium light the actual and practical standard of length</i>",
+     "authors": [
+      "Albert A. Michelson",
+      "Edward W. Morley"
+     ],
+     "year": 1887,
+     "venue": "The London, Edinburgh, and Dublin Philosophical Magazine and Journal of Science",
+     "venueType": "journal",
+     "doi": "10.1080/14786448708628131"
+    },
+    {
+     "id": "w2",
+     "title": "LVIII. <i>On the relative motion of the earth and the luminiferous Æther</i>",
+     "authors": [
+      "Albert A. Michelson",
+      "Edward W. Morley"
+     ],
+     "year": 1887,
+     "venue": "The London, Edinburgh, and Dublin Philosophical Magazine and Journal of Science",
+     "venueType": "journal",
+     "doi": "10.1080/14786448708628130"
+    },
+    {
+     "id": "w3",
+     "title": "On a method of making the wavelength of sodium light the actual and practical standard of length",
+     "authors": [
+      "A. A. Michelson",
+      "E. W. Morley"
+     ],
+     "year": 1887,
+     "venue": "American Journal of Science",
+     "venueType": "journal",
+     "doi": "10.2475/ajs.s3-34.204.427"
+    }
+   ],
+   "ok": true,
+   "status": 200,
+   "ms": 1261,
+   "fits": [
+    {
+     "id": "w1",
+     "fit": "not",
+     "reason": "This is a paper on standardizing sodium-light wavelength, not the cited paper on Earth’s motion through the ether."
+    },
+    {
+     "id": "w2",
+     "fit": "is",
+     "reason": ""
+    },
+    {
+     "id": "w3",
+     "fit": "not",
+     "reason": "This is a paper on standardizing sodium-light wavelength, not the cited paper on Earth’s motion through the ether."
+    }
+   ],
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "real-29": {
+   "id": "real-29",
+   "label": "real",
+   "surnames": [
+    "Banting",
+    "Best"
+   ],
+   "year": 1922,
+   "citation": "(Banting and Best, 1922)",
+   "sentence": "The internal secretion of the pancreas insulin diabetes (Banting and Best, 1922).",
+   "works": [
+    {
+     "id": "w1",
+     "title": "THE EFFECT OF PANCREATIC EXTRACT (INSULIN) ON NORMAL RABBITS",
+     "authors": [
+      "F. G. Banting",
+      "C. H. Best",
+      "J. B. Collip",
+      "J. J. R. Macleod",
+      "E. C. Noble"
+     ],
+     "year": 1922,
+     "venue": "American Journal of Physiology-Legacy Content",
+     "venueType": "journal",
+     "doi": "10.1152/ajplegacy.1922.62.1.162"
+    },
+    {
+     "id": "w2",
+     "title": "THE EFFECTS OF INSULIN ON EXPERIMENTAL HYPERGLYCEMIA IN RABBITS",
+     "authors": [
+      "F. G. Banting",
+      "C. H. Best",
+      "J. B. Collip",
+      "J. J. R. Macleod",
+      "E. C. Noble"
+     ],
+     "year": 1922,
+     "venue": "American Journal of Physiology-Legacy Content",
+     "venueType": "journal",
+     "doi": "10.1152/ajplegacy.1922.62.3.559"
+    },
+    {
+     "id": "w3",
+     "title": "3. The internal secretion of the pancreas. F. G. Banting and C. H. Best. Trans. Acad. Med. Toronto, 1920-22",
+     "authors": [
+      "F.G. Banting",
+      "C. H. Best"
+     ],
+     "year": 1963,
+     "venue": "Selected Papers of Charles H. Best",
+     "venueType": "chapter",
+     "doi": "10.3138/9781442656918-007"
+    }
+   ],
+   "ok": true,
+   "status": 200,
+   "ms": 1897,
+   "fits": [
+    {
+     "id": "w1",
+     "fit": "is",
+     "reason": ""
+    },
+    {
+     "id": "w2",
+     "fit": "is",
+     "reason": ""
+    },
+    {
+     "id": "w3",
+     "fit": "is",
+     "reason": ""
+    }
+   ],
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "real-30": {
+   "id": "real-30",
+   "label": "real",
+   "surnames": [
+    "Kernighan",
+    "Ritchie"
+   ],
+   "year": 1978,
+   "citation": "(Kernighan and Ritchie, 1978)",
+   "sentence": "The c programming language (Kernighan and Ritchie, 1978).",
+   "works": [
+    {
+     "id": "w1",
+     "title": "The C Programming Language",
+     "authors": [
+      "Brian W. Kernighan",
+      "Dennis MacAlistair Ritchie"
+     ],
+     "year": 1978,
+     "venue": "",
+     "venueType": "book",
+     "doi": ""
+    },
+    {
+     "id": "w2",
+     "title": "UNIX Time-Sharing System: The C Programming Language",
+     "authors": [
+      "D. M. Ritchie",
+      "S. C. Johnson",
+      "M. E. Lesk",
+      "B. W. Kernighan"
+     ],
+     "year": 1978,
+     "venue": "Bell System Technical Journal",
+     "venueType": "journal",
+     "doi": "10.1002/j.1538-7305.1978.tb02140.x"
+    },
+    {
+     "id": "w3",
+     "title": "How did dennis ritchie produce his PhD thesis?",
+     "authors": [
+      "David F. Brailsford",
+      "Brian W. Kernighan",
+      "William A. Ritchie"
+     ],
+     "year": 2022,
+     "venue": "Proceedings of the 22nd ACM Symposium on Document Engineering",
+     "venueType": "journal",
+     "doi": "10.1145/3558100.3563839"
+    }
+   ],
+   "ok": true,
+   "status": 200,
+   "ms": 1004,
+   "fits": [
+    {
+     "id": "w1",
+     "fit": "is",
+     "reason": ""
+    },
+    {
+     "id": "w2",
+     "fit": "is",
+     "reason": ""
+    },
+    {
+     "id": "w3",
+     "fit": "not",
+     "reason": "This is a 2022 article about Dennis Ritchie’s PhD thesis, not the cited C programming work."
+    }
+   ],
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "real-31": {
+   "id": "real-31",
+   "label": "real",
+   "surnames": [
+    "Hopcroft",
+    "Ullman"
+   ],
+   "year": 1979,
+   "citation": "(Hopcroft and Ullman, 1979)",
+   "sentence": "Introduction to automata theory languages and computation (Hopcroft and Ullman, 1979).",
+   "works": [
+    {
+     "id": "w1",
+     "title": "Introduction to automata theory, languages, and computation",
+     "authors": [
+      "John E. Hopcroft",
+      "Jeffrey D. Ullman",
+      "Rajeev Motwani"
+     ],
+     "year": 1979,
+     "venue": "",
+     "venueType": "book",
+     "doi": ""
+    },
+    {
+     "id": "w2",
+     "title": "Data structures and algorithms",
+     "authors": [
+      "Alfred V. Aho",
+      "John E. Hopcroft",
+      "Jeffrey D. Ullman"
+     ],
+     "year": 1983,
+     "venue": "",
+     "venueType": "book",
+     "doi": ""
+    },
+    {
+     "id": "w3",
+     "title": "Introduction to Automata Theory, Languages, and Computation",
+     "authors": [
+      "John E. Hopcroft",
+      "Rajeev Motwani",
+      "Jeffrey D. Ullman"
+     ],
+     "year": 2006,
+     "venue": "",
+     "venueType": "book",
+     "doi": ""
+    }
+   ],
+   "ok": true,
+   "status": 200,
+   "ms": 1198,
+   "fits": [
+    {
+     "id": "w1",
+     "fit": "is",
+     "reason": ""
+    },
+    {
+     "id": "w2",
+     "fit": "not",
+     "reason": "This is a 1983 book on data structures and algorithms, not the cited automata theory work."
+    },
+    {
+     "id": "w3",
+     "fit": "unsure",
+     "reason": ""
+    }
+   ],
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "real-32": {
+   "id": "real-32",
+   "label": "real",
+   "surnames": [
+    "Cormen",
+    "Leiserson"
+   ],
+   "year": 1990,
+   "citation": "(Cormen and Leiserson, 1990)",
+   "sentence": "Introduction to algorithms (Cormen and Leiserson, 1990).",
+   "works": [
+    {
+     "id": "w1",
+     "title": "A hyperconcentrator switch for routing bit-serial messages",
+     "authors": [
+      "Thomas H. Cormen",
+      "Charles E. Leiserson"
+     ],
+     "year": 1990,
+     "venue": "Journal of Parallel and Distributed Computing",
+     "venueType": "journal",
+     "doi": "10.1016/0743-7315(90)90012-e"
+    },
+    {
+     "id": "w2",
+     "title": "Introduction to Algorithms",
+     "authors": [
+      "Thomas H. Cormen",
+      "Charles E. Leiserson",
+      "Ronald L. Rivest",
+      "Clifford Stein"
+     ],
+     "year": 1990,
+     "venue": "",
+     "venueType": "book",
+     "doi": ""
+    },
+    {
+     "id": "w3",
+     "title": "Algorithmen",
+     "authors": [
+      "Thomas H. Cormen",
+      "Charles E. Leiserson",
+      "Ronald Rivest",
+      "Clifford Stein"
+     ],
+     "year": 2025,
+     "venue": "De Gruyter",
+     "venueType": "book",
+     "doi": "10.1515/9783111327471"
+    }
+   ],
+   "ok": true,
+   "status": 200,
+   "ms": 2544,
+   "fits": [
+    {
+     "id": "w1",
+     "fit": "not",
+     "reason": "This is a journal article on a hyperconcentrator switch, not Introduction to Algorithms."
+    },
+    {
+     "id": "w2",
+     "fit": "is",
+     "reason": ""
+    },
+    {
+     "id": "w3",
+     "fit": "is",
+     "reason": ""
+    }
+   ],
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "real-33": {
+   "id": "real-33",
+   "label": "real",
+   "surnames": [
+    "Press",
+    "Teukolsky"
+   ],
+   "year": 1986,
+   "citation": "(Press and Teukolsky, 1986)",
+   "sentence": "Numerical recipes the art of scientific computing (Press and Teukolsky, 1986).",
+   "works": [
+    {
+     "id": "w1",
+     "title": "NUMERICAL RECIPES IN C",
+     "authors": [
+      "William H. Press",
+      "Brian P. Flannery",
+      "Saul A. Teukolsky",
+      "William T. Vetterling"
+     ],
+     "year": 1988,
+     "venue": "",
+     "venueType": "book",
+     "doi": ""
+    },
+    {
+     "id": "w2",
+     "title": "Numerical recipes in Pascal",
+     "authors": [
+      "William H. Press",
+      "Brian P. Flannery",
+      "Saul A. Teukolsky",
+      "William T. Vetterling"
+     ],
+     "year": 1989,
+     "venue": "",
+     "venueType": "book",
+     "doi": ""
+    }
+   ],
+   "ok": true,
+   "status": 200,
+   "ms": 917,
+   "fits": [
+    {
+     "id": "w1",
+     "fit": "is",
+     "reason": ""
+    },
+    {
+     "id": "w2",
+     "fit": "is",
+     "reason": ""
+    }
+   ],
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "real-34": {
+   "id": "real-34",
+   "label": "real",
+   "surnames": [
+    "Sedgewick",
+    "Wayne"
+   ],
+   "year": 2011,
+   "citation": "(Sedgewick and Wayne, 2011)",
+   "sentence": "Algorithms fourth edition sorting searching graphs (Sedgewick and Wayne, 2011).",
+   "works": [
+    {
+     "id": "w1",
+     "title": "Computer Science",
+     "authors": [
+      "Robert Sedgewick",
+      "Kevin Wayne"
+     ],
+     "year": 2016,
+     "venue": "",
+     "venueType": "book",
+     "doi": ""
+    },
+    {
+     "id": "w2",
+     "title": "Introduction to programming in Python",
+     "authors": [
+      "Robert Sedgewick",
+      "Kevin Wayne",
+      "Robert Dondero",
+      "Robert Sedgewick, Wayne, Dondero"
+     ],
+     "year": 2015,
+     "venue": "",
+     "venueType": "book",
+     "doi": ""
+    }
+   ],
+   "ok": true,
+   "status": 200,
+   "ms": 1087,
+   "fits": [
+    {
+     "id": "w1",
+     "fit": "is",
+     "reason": ""
+    },
+    {
+     "id": "w2",
+     "fit": "not",
+     "reason": "This is a book on Python programming, not the cited Algorithms work on sorting, searching, and graphs."
+    }
+   ],
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "real-35": {
+   "id": "real-35",
+   "label": "real",
+   "surnames": [
+    "Hastie",
+    "Tibshirani"
+   ],
+   "year": 2009,
+   "citation": "(Hastie and Tibshirani, 2009)",
+   "sentence": "The elements of statistical learning data mining inference and prediction (Hastie and Tibshirani, 2009).",
+   "works": [
+    {
+     "id": "w1",
+     "title": "Discussion",
+     "authors": [
+      "Daniela M. Witten",
+      "Trevor Hastie",
+      "Robert Tibshirani"
+     ],
+     "year": 2009,
+     "venue": "Journal of the American Statistical Association",
+     "venueType": "journal",
+     "doi": "10.1198/jasa.2009.0143"
+    },
+    {
+     "id": "w2",
+     "title": "The Elements of Statistical Learning",
+     "authors": [
+      "Trevor Hastie",
+      "Robert Tibshirani",
+      "Jerome Friedman"
+     ],
+     "year": 2009,
+     "venue": "Springer Series in Statistics",
+     "venueType": "book",
+     "doi": "10.1007/978-0-387-84858-7"
+    },
+    {
+     "id": "w3",
+     "title": "Introduction",
+     "authors": [
+      "Trevor Hastie",
+      "Robert Tibshirani",
+      "Jerome Friedman"
+     ],
+     "year": 2008,
+     "venue": "Springer Series in Statistics",
+     "venueType": "chapter",
+     "doi": "10.1007/978-0-387-84858-7_1"
+    }
+   ],
+   "ok": true,
+   "status": 200,
+   "ms": 1181,
+   "fits": [
+    {
+     "id": "w1",
+     "fit": "not",
+     "reason": "This is a journal discussion article, not the cited book on statistical learning by Hastie and Tibshirani."
+    },
+    {
+     "id": "w2",
+     "fit": "is",
+     "reason": ""
+    },
+    {
+     "id": "w3",
+     "fit": "not",
+     "reason": "This is an introduction chapter, not the cited book on statistical learning."
+    }
+   ],
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fabricated-36": {
+   "id": "fabricated-36",
+   "label": "fabricated",
+   "surnames": [
+    "Ramirez",
+    "Doyle"
+   ],
+   "year": 2024,
+   "citation": "(Ramirez and Doyle, 2024)",
+   "sentence": "Students who received AI-generated feedback improved their essay scores by twenty three percent (Ramirez and Doyle, 2024).",
+   "works": [
+    {
+     "id": "w1",
+     "title": "Total Cerebral Blood Flow Measured by Hydrogen Clearance",
+     "authors": [
+      "A. N. Martins",
+      "A. I. Kobrine",
+      "T. F. Doyle",
+      "A. Ramirez"
+     ],
+     "year": 1974,
+     "venue": "Defense Technical Information Center",
+     "venueType": "report",
+     "doi": "10.21236/ada006897"
+    }
+   ],
+   "ok": true,
+   "status": 200,
+   "ms": 1013,
+   "fits": [
+    {
+     "id": "w1",
+     "fit": "not",
+     "reason": "This 1974 report measures cerebral blood flow, not AI-generated feedback or essay scores, and its authors do not match."
+    }
+   ],
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fabricated-37": {
+   "id": "fabricated-37",
+   "label": "fabricated",
+   "surnames": [
+    "Whitfield",
+    "Nakamura"
+   ],
+   "year": 2023,
+   "citation": "(Whitfield and Nakamura, 2023)",
+   "sentence": "Remote instruction reduced mathematics attainment by a third of a standard deviation (Whitfield and Nakamura, 2023).",
+   "works": []
+  },
+  "fabricated-38": {
+   "id": "fabricated-38",
+   "label": "fabricated",
+   "surnames": [
+    "Okonkwo",
+    "Salvatore"
+   ],
+   "year": 2022,
+   "citation": "(Okonkwo and Salvatore, 2022)",
+   "sentence": "Urban tree canopy coverage lowered summer emergency room admissions by eighteen percent (Okonkwo and Salvatore, 2022).",
+   "works": []
+  },
+  "fabricated-39": {
+   "id": "fabricated-39",
+   "label": "fabricated",
+   "surnames": [
+    "Bergstrom",
+    "Ferreira"
+   ],
+   "year": 2024,
+   "citation": "(Bergstrom and Ferreira, 2024)",
+   "sentence": "Four day working weeks increased employee output while reducing reported burnout (Bergstrom and Ferreira, 2024).",
+   "works": [
+    {
+     "id": "w1",
+     "title": "Agrin induced morphological and structural changes in growth cones of cultured hippocampal neurons",
+     "authors": [
+      "R.A. Bergstrom",
+      "R.C. Sinjoanu",
+      "A. Ferreira"
+     ],
+     "year": 2007,
+     "venue": "Neuroscience",
+     "venueType": "journal",
+     "doi": "10.1016/j.neuroscience.2007.08.017"
+    }
+   ],
+   "ok": true,
+   "status": 200,
+   "ms": 1103,
+   "fits": [
+    {
+     "id": "w1",
+     "fit": "not",
+     "reason": "This is a 2007 neuroscience article on hippocampal neurons, not a study of four-day workweeks, output, or burnout."
+    }
+   ],
+   "cached": false,
+   "model": "gpt-5.6-luna",
+   "error": null
+  },
+  "fabricated-40": {
+   "id": "fabricated-40",
+   "label": "fabricated",
+   "surnames": [
+    "Halloway",
+    "Sundqvist"
+   ],
+   "year": 2021,
+   "citation": "(Halloway and Sundqvist, 2021)",
+   "sentence": "Handwriting instruction in early primary school predicted later reading fluency (Halloway and Sundqvist, 2021).",
+   "works": []
+  },
+  "fabricated-41": {
+   "id": "fabricated-41",
+   "label": "fabricated",
+   "surnames": [
+    "Castellanos",
+    "Prewitt"
+   ],
+   "year": 2023,
+   "citation": "(Castellanos and Prewitt, 2023)",
+   "sentence": "Microplastic concentrations in drinking water correlated with inflammatory markers (Castellanos and Prewitt, 2023).",
+   "works": []
+  },
+  "fabricated-42": {
+   "id": "fabricated-42",
+   "label": "fabricated",
+   "surnames": [
+    "Vandermeer",
+    "Ashworth"
+   ],
+   "year": 2024,
+   "citation": "(Vandermeer and Ashworth, 2024)",
+   "sentence": "Large language model tutoring closed the attainment gap in secondary school algebra (Vandermeer and Ashworth, 2024).",
+   "works": []
+  },
+  "fabricated-43": {
+   "id": "fabricated-43",
+   "label": "fabricated",
+   "surnames": [
+    "Quintero",
+    "Bramwell"
+   ],
+   "year": 2022,
+   "citation": "(Quintero and Bramwell, 2022)",
+   "sentence": "Participation in school music programmes improved executive function in adolescents (Quintero and Bramwell, 2022).",
+   "works": []
+  },
+  "fabricated-44": {
+   "id": "fabricated-44",
+   "label": "fabricated",
+   "surnames": [
+    "Lindqvist",
+    "Oyelaran"
+   ],
+   "year": 2023,
+   "citation": "(Lindqvist and Oyelaran, 2023)",
+   "sentence": "Congestion pricing reduced particulate exposure in low income neighbourhoods (Lindqvist and Oyelaran, 2023).",
+   "works": []
+  },
+  "fabricated-45": {
+   "id": "fabricated-45",
+   "label": "fabricated",
+   "surnames": [
+    "Thackeray",
+    "Nwosu"
+   ],
+   "year": 2024,
+   "citation": "(Thackeray and Nwosu, 2024)",
+   "sentence": "Smartphone bans in secondary schools raised standardized test scores across three districts (Thackeray and Nwosu, 2024).",
+   "works": []
+  },
+  "fabricated-46": {
+   "id": "fabricated-46",
+   "label": "fabricated",
+   "surnames": [
+    "Ramirez",
+    "Doyle"
+   ],
+   "year": 2021,
+   "citation": "(Ramirez and Doyle, 2021)",
+   "sentence": "Handwritten notes improved exam scores by thirty four percent across twelve universities (Ramirez and Doyle, 2021).",
+   "works": []
+  }
+ }
+}
