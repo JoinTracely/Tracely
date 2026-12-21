@@ -190,6 +190,16 @@ is the whole toolchain, and it also runs the extension's tests (`test/ext-*`).
   already has (an in-memory cache keyed by text) is free and not counted.
   The extension asks only when `FEATURES.modelKind` is on, and it is off
   until `eval/kinds/run.mjs` has measured it against production.
+- **`/api/cited-check`** (2026-12-20, `lib/citedCheck.js`, prompt
+  `lib/prompts/citedCheck.js`, SHA-pinned): could a record "Find the cited
+  work" found be the one a sentence's citation means? The extension sends the
+  sentence, its citation and at most three records' catalogue fields
+  (`citedCheckInput` clamps them); the answer is `not` (with a reason),
+  `is` or `unsure` per record, and anything missing or malformed is
+  `unsure`, so a bad answer never takes a citation away. Fast model at low,
+  its own daily count (`DAILY_CITED_CHECK`), a 2 s floor, an in-memory
+  answer cache. The extension asks only when `FEATURES.citedCheck` is on,
+  off until `eval/citedwork/run.mjs` has measured it.
 - **The wrong-source check** (2026-10-15, `lib/citeFit.js`, prompt
   `lib/prompts/citeFit.js`, SHA-pinned). `/api/check` runs it only when the
   request says `citeFit: true`, and never on Explain in depth or the try-out.
