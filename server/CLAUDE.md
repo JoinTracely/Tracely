@@ -528,7 +528,12 @@ Owner: "make sure everything is secure". What changed, each with a test in
   lookup behind "Find the cited work" (Crossref and Open Library, no model).
   Since 2026-12-16 a citation that is only names and a year keeps only
   records by those authors, the cited year first (`authorDateCitation`;
-  measured in `eval/fabrication/FINDINGS.md`). The desktop ports it in
+  measured in `eval/fabrication/FINDINGS.md`). Since 2026-12-20 a
+  biographical dictionary's entry about a person (Who Was Who, the ODNB, ANB)
+  is never a match unless the citation names the dictionary or the entry's
+  own writer (`notTheCitedWork`): Crossref files Who Was Who's "Dickson,
+  Henry Newton, (24 June 1866–…" with no author, and it was offered as the
+  work "(Dickson, Henry Newton)" cites. The desktop ports it in
   `src/shared/citedWork.ts`, held to it by `test/mirror.test.js`.
 - `shared/` — leaf ports of desktop modules, mirror-tested
   (`test/mirror.test.js`, `test/mirror-contracts.test.js`); `shared/plan.js`

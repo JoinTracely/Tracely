@@ -578,6 +578,31 @@ export function citedNamesAgree(record, surnames) {
   const families = (record?.authors ?? []).map(familyOf);
   return surnames.length > 0 && surnames.every((s) => families.includes(foldName(s)));
 }
+/* A biographical dictionary's entry about a person: Who's Who, Who Was Who,
+ * the Oxford Dictionary of National Biography, American National Biography.
+ * Crossref files a Who Was Who entry with no author and the person as its
+ * title: "Dickson, Henry Newton, (24 June 1866–2 April 1922), Assistant Editor
+ * of the Encyclopædia Britannica". It is about the person, never a work BY
+ * them, so it is never the work a citation of their name points to (owner,
+ * 2026-12-20: Find the cited work put "(“Dickson, Henry Newton, (24”)" into
+ * an essay about 1943). It stays a near miss. A citation that names the
+ * dictionary, or the entry's own writer (a signed ODNB or ANB article cited
+ * "(Woods 2013)"), can still find it (notTheCitedWork). Mirrored by
+ * src/shared/citedWork.ts (test/mirror.test.js). */
+const BIOGRAPHY_VENUE = /\b(?:who['’]?s who|who was who|dictionary of (?:[a-z]+ )?biography|national biography|biographical (?:dictionary|register)|oxford dnb)\b/i;
+const BIOGRAPHY_DOI = /^10\.1093\/(?:ww|ref:odnb|anb)\//i;
+const BIOGRAPHY_TITLE = /^[\p{Lu}][\p{L}'’.-]+(?:[ -][\p{Lu}][\p{L}'’.-]+)?, [\p{Lu}][\p{L}'’. -]*?,? \([^()]*\b(?:1[5-9]|20)\d\d\b/u;
+export function biographyEntry(record) {
+  const doi = String(record?.doi ?? "").replace(/^https?:\/\/(?:dx\.)?doi\.org\//i, "");
+  if (BIOGRAPHY_DOI.test(doi) || BIOGRAPHY_VENUE.test(String(record?.venue ?? ""))) return true;
+  return !(record?.authors ?? []).length && BIOGRAPHY_TITLE.test(String(record?.title ?? ""));
+}
+export const citesBiography = (ref) => BIOGRAPHY_VENUE.test(String(ref ?? "")) || /\b(?:ODNB|ANB)\b/.test(String(ref ?? ""));
+export function notTheCitedWork(record, ref) {
+  if (!biographyEntry(record) || citesBiography(ref)) return false;
+  const words = new Set(foldName(ref).split(/[^\p{L}'’-]+/u).filter(Boolean));
+  return !(record?.authors ?? []).some((a) => words.has(familyOf(a)));
+}
 const WORK_RANK = { journal: 0, book: 0, chapter: 1, report: 1, news: 2, web: 3, encyclopedia: 4 };
 const yearGap = (m, year) => (!year ? 0 : Number.isInteger(m.year) ? Math.min(Math.abs(m.year - year), 2) : 3);
 
@@ -605,7 +630,7 @@ export async function compareSource({ citedRef } = {}) {
   }
   matches.sort((a, b) => (b.relevance - a.relevance) || String(a.title).localeCompare(String(b.title)));
 
-  let strong = matches.filter((m) => m.relevance >= COMPARE_RESOLVE_FLOOR);
+  let strong = matches.filter((m) => m.relevance >= COMPARE_RESOLVE_FLOOR && !notTheCitedWork(m, ref));
   if (cited) {
     strong = strong
       .filter((m) => citedNamesAgree(m, cited.surnames))

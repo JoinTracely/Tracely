@@ -1412,7 +1412,10 @@
     let s = t.split(/:\s|\s[–—]\s|\?\s/)[0].replace(/[.,;:]+$/, "");
     const w = s.split(" ");
     if (w.length > 5) s = w.slice(0, 4).join(" ");
-    return s;
+    // Never end inside a bracket (owner, 2026-12-20): "Dickson, Henry Newton,
+    // (24 June 1866–…" is cited as "Dickson, Henry Newton", not "…, (24".
+    const open = s.search(/[([][^)\]]*$/);
+    return open > 0 ? s.slice(0, open).replace(/[\s.,;:]+$/, "") : s;
   }
 
   /* Settings → Citations: the DOI or URL at an entry's end (citeLinks), and

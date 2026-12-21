@@ -297,6 +297,36 @@ export interface CitedWorkRecord {
 const normTitle = (title: string): string => tokenize(title).join(' ')
 
 /**
+ * A biographical dictionary's entry about a person (Who's Who, Who Was Who,
+ * the ODNB, American National Biography). Crossref files a Who Was Who entry
+ * with no author and the person as its title, "Dickson, Henry Newton, (24 June
+ * 1866–2 April 1922), …". It is about them, never a work BY them, so it is
+ * never the work a citation of their name points to (owner, 2026-12-20),
+ * unless the citation names the dictionary or the entry's own writer (a signed
+ * ANB article cited "(Woods 2013)"). A port of server/lib/evidence.js
+ * `biographyEntry`, `citesBiography` and `notTheCitedWork`
+ * (server/test/mirror.test.js).
+ */
+const BIOGRAPHY_VENUE = /\b(?:who['’]?s who|who was who|dictionary of (?:[a-z]+ )?biography|national biography|biographical (?:dictionary|register)|oxford dnb)\b/i
+const BIOGRAPHY_DOI = /^10\.1093\/(?:ww|ref:odnb|anb)\//i
+const BIOGRAPHY_TITLE = /^[\p{Lu}][\p{L}'’.-]+(?:[ -][\p{Lu}][\p{L}'’.-]+)?, [\p{Lu}][\p{L}'’. -]*?,? \([^()]*\b(?:1[5-9]|20)\d\d\b/u
+export function biographyEntry(record: { title?: string | null; authors?: string[] | null; venue?: string | null; doi?: string | null }): boolean {
+  const doi = String(record?.doi ?? '').replace(/^https?:\/\/(?:dx\.)?doi\.org\//i, '')
+  if (BIOGRAPHY_DOI.test(doi) || BIOGRAPHY_VENUE.test(String(record?.venue ?? ''))) return true
+  return !(record?.authors ?? []).length && BIOGRAPHY_TITLE.test(String(record?.title ?? ''))
+}
+export const citesBiography = (citation: string): boolean =>
+  BIOGRAPHY_VENUE.test(String(citation ?? '')) || /\b(?:ODNB|ANB)\b/.test(String(citation ?? ''))
+export function notTheCitedWork(
+  record: { title?: string | null; authors?: string[] | null; venue?: string | null; doi?: string | null },
+  citation: string
+): boolean {
+  if (!biographyEntry(record) || citesBiography(citation)) return false
+  const words = new Set(foldName(String(citation ?? '')).split(/[^\p{L}'’-]+/u).filter(Boolean))
+  return !(record?.authors ?? []).some((a) => words.has(familyOf(a)))
+}
+
+/**
  * Dedupe, score against the year-stripped query, keep what clears the floor,
  * best first, at most three. Crossref first on a tie — it carries the DOI.
  */
@@ -320,6 +350,8 @@ export function rankCitedWorkRecords<R extends CitedWorkRecord>(
   return unique
     .map((record) => ({ record, score: lexicalMatch(scoring, `${record.title} ${record.authors.join(' ')}`) }))
     .filter((r) => r.score >= CITED_WORK_FLOOR)
+    // A dictionary's entry about a person is not a work by them (biographyEntry).
+    .filter((r) => !notTheCitedWork(r.record, scoring))
     // An author-date citation: the records by those authors only, the cited year first.
     .filter((r) => !names?.length || citedNamesAgree(r.record.authors, names))
     .sort(

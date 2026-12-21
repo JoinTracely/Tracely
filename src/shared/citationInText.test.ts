@@ -110,6 +110,11 @@ describe('shortTitle', () => {
     strictEqual(shortTitle('The Big Report'), 'The Big Report')
   })
 
+  it('never ends inside a bracket (owner, 2026-12-20)', () => {
+    strictEqual(shortTitle('Dickson, Henry Newton, (24 June 1866–2 April 1922), Assistant Editor of the Encyclopædia Britannica'), 'Dickson, Henry Newton')
+    strictEqual(shortTitle('The (Very) Long Report on Sleep in Teens'), 'The (Very) Long Report')
+  })
+
   it('cuts a long one to the first few words', () => {
     strictEqual(
       shortTitle('Robert Hepburn and Adam Smith to [unknown], Thursday, 6 August 1789'),

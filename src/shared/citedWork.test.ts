@@ -155,6 +155,15 @@ describe('scoring — years excluded', () => {
   })
 })
 
+describe('a dictionary entry about a person is not a work by them (2026-12-20)', () => {
+  it('drops Who Was Who’s entry for the name, and keeps the person’s own book', () => {
+    const entry: CitedWorkRecord = { title: 'Dickson, Henry Newton, (24 June 1866–2 April 1922), Assistant Editor of the Encyclopædia Britannica', authors: [], year: 2007, venue: 'Who Was Who', doi: '10.1093/ww/9780199540884.013.u195607', url: null, index: 'crossref' }
+    const book: CitedWorkRecord = { title: 'Maps', authors: ['Henry Newton Dickson'], year: 1912, venue: null, doi: null, url: null, index: 'openlibrary' }
+    deepStrictEqual(rankCitedWorkRecords([entry, book], 'Dickson, Henry Newton').map((r) => r.record.title), ['Maps'])
+    strictEqual(rankCitedWorkRecords([entry, book], 'Dickson, Henry Newton. Who Was Who').some((r) => r.record === entry), true, 'a citation of the dictionary still finds it')
+  })
+})
+
 describe('an author-date citation names its authors (2026-12-16)', () => {
   const SLEEPYTEENS: CitedWorkRecord = {
     title: '#Sleepyteens: Social media use in adolescence is associated with poor sleep quality, anxiety, depression and low self-esteem',
