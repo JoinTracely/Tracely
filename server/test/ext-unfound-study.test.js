@@ -99,7 +99,7 @@ test("the card: not found online, Fix claim or Delete claim (owner, 2026-12-17)"
   assert.equal(X.notFoundHere({ loading: false, list: [], partial: { url: "x" } }), false, "a detail to trim is a way out of its own");
   assert.equal(X.notFoundHere({ loading: true }), false);
   assert.equal(X.notFoundHere(undefined), false, "never searched");
-  assert.match(X.unfoundHtml({ loading: true }, "", false), /Finding evidence on this point…/);
+  assert.match(X.unfoundHtml({ loading: true }, "", false), /<span class="sa-title">Finding a source to fix it with<\/span>/, "the claim is decided; this is the search for its fix (owner, 2026-12-21)");
   assert.match(X.unfoundHtml({ none: true }, "", false), /No source online backs a fix for this\. Delete the claim\./);
   const found = X.unfoundHtml({ text: "According to Lee and Park (2023), “students reported that AI feedback helped them revise.”", src: PAPER_SRC }, "", false);
   assert.match(found, /<div class="fix-label">Replace with<\/div><div class="fix-text">According to Lee and Park \(2023\), “students reported that AI feedback helped them revise\.”<\/div>/);
