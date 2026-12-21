@@ -24,7 +24,7 @@ import type {
   ScoreBreakdown,
   Source
 } from '@shared/types'
-import { computeClaimSpans } from '@shared/claimSpans'
+import { computeClaimSpans, computeSentenceSpans } from '@shared/claimSpans'
 import { detectClaims } from '../ai/claimDetection'
 import { isAuthError } from '../ai/client'
 import { generateCritique, type CritiqueResult } from '../ai/critique'
@@ -815,7 +815,9 @@ async function tick(): Promise<void> {
           // detection (usually empty). Without this, the immediate redraw
           // below asks the OS for bounding rects using stale/empty offsets,
           // draws nothing, and only catches up a full poll cycle later.
-          const freshSpans = computeClaimSpans(textAtRequestTime, currentClaims)
+          // Sentence-aligned: these offsets are both drawn as the underline and
+          // written from by insertCitation. See computeSentenceSpans.
+          const freshSpans = computeSentenceSpans(textAtRequestTime, currentClaims)
           currentSpans = freshSpans.map((s) => ({ id: s.claim.id, start: s.start, length: s.end - s.start }))
           // Fresh claim set → any evidence/critique/citation from the
           // previous one no longer applies to anything currently shown.
@@ -856,7 +858,7 @@ async function tick(): Promise<void> {
     // search for the AI's claim text, which is frequently not an exact
     // substring (see the note atop resources/uia-watch.ps1). The resulting
     // offsets are sent up on the *next* tick's snapshot request.
-    const claimSpans = computeClaimSpans(snapshot.text, currentClaims)
+    const claimSpans = computeSentenceSpans(snapshot.text, currentClaims)
     currentSpans = claimSpans.map((s) => ({ id: s.claim.id, start: s.start, length: s.end - s.start }))
 
     if (currentClaims.length > 0) {

@@ -1,4 +1,5 @@
 import type { Claim } from './types'
+import { sentenceRangeAround } from './inlineCitation.ts'
 
 export interface ClaimSpan {
   claim: Claim
@@ -29,6 +30,47 @@ export function computeClaimSpans(text: string, claims: Claim[]): ClaimSpan[] {
   }
 
   return spans.sort((a, b) => a.start - b.start)
+}
+
+
+/**
+ * The same spans, each widened to the whole sentence it sits in.
+ *
+ * A detected claim is whatever substring the relay returned, and nothing has
+ * ever held it to a sentence boundary. Owner, 2026-12-20, over a mark that
+ * began inside a block quotation and stopped at “because it highlights the”:
+ * *“do you see how you underlined half of this sentence?”*
+ *
+ * The underline was the visible half of it. EVERY judgement on a claim is
+ * already made on `sentenceAround(text, span.start, span.end)` — whether it
+ * carries a citation, which shape, whether that citation is malformed — so the
+ * mark was tracing one string while the card beside it spoke about another.
+ *
+ * Worse, Screen Watch writes from the same offsets: `insertCitation` passes
+ * `span.start + span.length` to `findCitationInsertPoint`, which only ever
+ * moves BACK over terminal punctuation. A span ending mid-sentence therefore
+ * put the citation mid-sentence — *…it highlights the (Smith, 2020) artificial
+ * nature…* — so this is a correctness fix for the insert point and a tidiness
+ * fix for the underline, in that order of importance.
+ *
+ * Separate from `computeClaimSpans` rather than folded into it. That function
+ * answers “where is this exact string”, and its `usedRanges` bookkeeping depends
+ * on the raw answer: two claims in one sentence would widen onto each other
+ * and the second would be dropped as an overlap. Callers that LOCATE text keep
+ * the narrow spans; callers that DRAW or WRITE take these.
+ *
+ * Never narrower than the claim itself — the bounds are clamped outward before
+ * whitespace is trimmed off the edges, so a mark cannot start on a space.
+ */
+export function computeSentenceSpans(text: string, claims: Claim[]): ClaimSpan[] {
+  return computeClaimSpans(text, claims).map((span) => {
+    const widened = sentenceRangeAround(text, span.start, span.end)
+    let start = Math.min(widened.from, span.start)
+    let end = Math.max(widened.to, span.end)
+    while (start < end && /\s/.test(text[start])) start++
+    while (end > start && /\s/.test(text[end - 1])) end--
+    return { claim: span.claim, start, end }
+  })
 }
 
 function overlaps(start: number, end: number, used: Array<[number, number]>): boolean {

@@ -1,5 +1,5 @@
 import { claimEvidenceFor } from '@shared/claimEvidence'
-import { computeClaimSpans } from '@shared/claimSpans'
+import { computeClaimSpans, computeSentenceSpans } from '@shared/claimSpans'
 import { findCitationInsertPoint } from '@shared/citationInsertPoint'
 import { findProseIssues, replacementRange, type ProseIssue } from '@shared/proseIssues'
 import { isCitedInScope } from '@shared/citationScope'
@@ -136,7 +136,7 @@ export function measureMarks(
   const zoom = readZoom(wrap.ownerDocument.defaultView, wrap.ownerDocument.documentElement)
   const marks: DocumentMark[] = []
 
-  for (const span of computeClaimSpans(text, claims)) {
+  for (const span of computeSentenceSpans(text, claims)) {
     // Read in its sentence, not on its own. A detected claim is a sub-span —
     // the relay returns the assertion and stops before the "(Author, Year)"
     // that follows it — so testing `span.claim.text` reported a properly cited
@@ -376,7 +376,7 @@ export function measurePendingMarks(
   const zoom = readZoom(wrap.ownerDocument.defaultView, wrap.ownerDocument.documentElement)
   const marks: PendingMark[] = []
 
-  for (const span of computeClaimSpans(text, claims)) {
+  for (const span of computeSentenceSpans(text, claims)) {
     const from = locate(nodes, span.start)
     const to = locate(nodes, span.end)
     if (!from || !to) continue
@@ -424,7 +424,10 @@ export function measurePendingMarks(
  */
 export function insertCitationForClaim(body: HTMLElement, claim: Claim, inTextCitation: string): boolean {
   const { text, nodes } = buildTextMap(body)
-  const span = computeClaimSpans(text, [claim])[0]
+  // Sentence-aligned, because findCitationInsertPoint only ever moves BACK over
+  // terminal punctuation — handed a claim that stops mid-sentence it would write
+  // the citation mid-sentence. The same reason Screen Watch uses these offsets.
+  const span = computeSentenceSpans(text, [claim])[0]
   if (!span) return false
 
   const { offset, prefix } = findCitationInsertPoint(text, span.end)
@@ -796,7 +799,7 @@ export function revealClaim(body: HTMLElement, wrap: HTMLElement, claim: Claim):
   // has always used this pairing; computing the span one way and locating it
   // the other is why the first version of "Show me" scrolled nowhere.
   const { text, nodes } = buildTextMap(body)
-  const span = computeClaimSpans(text, [claim]).find((s) => s.claim.id === claim.id)
+  const span = computeSentenceSpans(text, [claim]).find((s) => s.claim.id === claim.id)
   if (!span) return null
   const start = locate(nodes, span.start)
   const end = locate(nodes, span.end)
