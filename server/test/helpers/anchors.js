@@ -25,6 +25,9 @@ export const ANCHORS = {
     "  const MARK_PATTERN =", // used by 2 slices
     "  const MARK_LINE_RADIUS", // used by 2 slices
     "    function svgLocate(issues) {", // used by 2 slices
+    // ext-prose-citation.test.js: the sentence splitter, for the quotation guard (2.21.108).
+    "  const SPLIT_ABBREVIATIONS = new Set(",
+    "  function segmentText(text) {",
     // ext-type-preview.test.js: the Type preview block, its gate, and what it reuses.
     "    /* ── editing the document ──",
     "    // (the bridge \"highlight in doc\" feature was removed",
