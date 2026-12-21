@@ -1352,6 +1352,16 @@ sentence's bars level with the anchor that touch it.
 - **Also:** a card now opens from the start of the line whichever piece the
   pointer entered by ("the same place every time", 2.21.37), where it used to
   start at that piece.
+- **A repaint under the pointer never makes the card shorter** (`paintPop`,
+  `popUnderPointer`; a peer session's report the same day). "Find the cited
+  work" turned a 250px card into "Looking up the work you cited", 156px: its
+  bottom rose 94px, the pointer on the button was below it, and it closed
+  0.65 s later. While the pointer is on the card (`popHeld`, or the last move
+  inside its box) it keeps at least the height it had, for as long as it is
+  open, as the panel keeps its list's across tabs (`moListMin`). It still
+  grows. On the stand-in with real pointer events: 250px while looking up,
+  then 473px with the answer, open throughout. The price: a step shorter than
+  the last leaves room at the card's foot.
 
 Not checked in real Docs.
 

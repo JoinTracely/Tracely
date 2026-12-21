@@ -10240,6 +10240,14 @@
     let popHeld = false; // the pointer is on the card: it does not change side under it
     let popPlanned = false; // side and size decided for what the card shows now
     let popShift = 0; // how far over its own line a card taller than its side's room has moved (decided with the side)
+    // The pointer is on the open card: it entered it (popHeld), or the last move was inside its box.
+    function popUnderPointer() {
+      if (popHeld) return true;
+      try {
+        const r = popEl?.getBoundingClientRect?.();
+        return Boolean(r && hoverPt.x >= r.left && hoverPt.x <= r.right && hoverPt.y >= r.top && hoverPt.y <= r.bottom);
+      } catch { return false; } // before the hover is set up
+    }
     function popNaturalHeight() {
       // What the scroll regions hide when the card is capped, added back.
       let hidden = 0;
@@ -10753,6 +10761,18 @@
       if (!popEl || !popCard) return;
       if (typeof pagePress === "function" && pagePress()?.defer(paintPop)) return; // a press on the card: repaint after its click (pressGuard)
       popPlanned = false; // new content: its side and size are decided again (popHeld keeps the side)
+      /* Under the pointer, it never gets shorter. "Find the cited work" turned
+         a 250px card into "Looking up the work you cited", 156px: its bottom
+         rose 94px, the pointer on the button was now below the card, and it
+         closed 0.65 s later (a peer session's report, 2026-12-21, beside the
+         owner's "the overlay jumping again when I drag my mouse to click
+         something"). While the pointer is on it the card keeps at least the
+         height it had, for as long as it is open, as the panel keeps its list's
+         across tabs (moListMin). It still grows. */
+      if (popCard.isConnected && popUnderPointer()) {
+        const h = popCard.offsetHeight;
+        if (h > (parseFloat(popCard.style.minHeight) || 0)) popCard.style.minHeight = `${h}px`;
+      }
       const hash = popHash;
       const stepNow = `${hash}|${stepOf(hash).step}|${popFlowBar?.hash === hash ? "flow" : ""}`;
       if (popStepShown !== null && popStepShown !== stepNow) Promise.resolve().then(() => stepIn(popCard));
