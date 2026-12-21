@@ -59,7 +59,16 @@ is the whole toolchain, and it also runs the extension's tests (`test/ext-*`).
   same judge call says its excerpt is about the same thing (`scope`: entity,
   definition, measure, place, period); else it is `context`, tallied
   `scope=` (2026-10-30: Grand View Research's Matcha TEA Market report had
-  "refuted" a sentence its Matcha Market report backs). The cheaper search
+  "refuted" a sentence its Matcha Market report backs). A "backs" for a
+  sentence about the latest of something ("latest", "newest", "this
+  season") from a source dated more than 30 days earlier is `context` too
+  (`lib/claimRecency.js`, tallied `stale=`; undated sources are left as
+  judged). Owner, 2026-12-20: "The pirate token was added in Fortnite's
+  latest update." was backed by an article of six weeks before that called
+  the token's mini-season "current". "Now", "current", "currently" and "most
+  recent" were proposed too and left out after measuring: in the repo's
+  22,014 sentences they mostly name what a year-old source still backs.
+  Measured free with `eval/goldset/recency.mjs`. The cheaper search
   judges the cited organisation's own pages first (`searchApi.js`
   `citedNames`). `eval/models/FINDINGS.md`, 2026-10-30.
   **Trim a detail** (owner, 2026-10-13): when nothing backs the whole sentence,
