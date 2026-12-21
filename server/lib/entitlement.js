@@ -44,6 +44,7 @@ import {
   dailyKindLimit,
   dailyCitedCheckLimit,
   dailyOffTopicLimit,
+  dailySourceFixLimit,
   fairUseLimits,
   thoroughMonthlyUsd,
   wantsThorough,
@@ -264,6 +265,7 @@ const REVIEW_KIND = "review";
 const KIND_READ_KIND = "kind"; // /api/kind: what kind of writing a document is
 const CITED_CHECK_KIND = "cited_check"; // /api/cited-check: could a found work be the one cited
 const OFF_TOPIC_KIND = "off_topic"; // /api/off-topic: which sentences don't belong in a document
+const SOURCE_FIX_KIND = "source_fix"; // /api/source-fix: the smallest edit a source's quote backs
 /* Micro-cent totals, not call counts (usageAdd). Kinds of their own so an
  * operator summing a pool's "spend_ucents" (lib/spend.js) never adds an
  * account's spend in twice: the pools are "__global*__" accounts, these are
@@ -596,6 +598,18 @@ export function recordOffTopic(ent, id, at = Date.now()) {
   const q = offTopicQuota(ent, id, at);
   if (q.limit === null) return 0;
   return usageBump(id, q.day, OFF_TOPIC_KIND);
+}
+
+/* Source fixes (/api/source-fix), metered like kind reads (DAILY_SOURCE_FIX).
+ * The SOURCE_FIX_MIN_INTERVAL_MS floor is a rate limiter in server.js. */
+export function sourceFixQuota(ent, id, at = Date.now()) {
+  return dailyQuota(ent, id, SOURCE_FIX_KIND, dailySourceFixLimit, at);
+}
+
+export function recordSourceFix(ent, id, at = Date.now()) {
+  const q = sourceFixQuota(ent, id, at);
+  if (q.limit === null) return 0;
+  return usageBump(id, q.day, SOURCE_FIX_KIND);
 }
 
 // ── per-account spend and the fair-use limit ───────────────────────────
