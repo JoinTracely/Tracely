@@ -227,8 +227,10 @@ test("content: a search the server took on and lost is an error — never asked 
 /* ── the card ───────────────────────────────────────────────────────────── */
 
 const LIVE_UI = () => sliceBetween(SRC, '    /* "Keep writing": a search goes on with its card closed', "    // Auto-sources for flagged claims");
-function loadLiveUi({ popOpen = false, expanded = false } = {}) {
-  const ctx = vm.createContext({ setTimeout, clearTimeout, console, URL, innerHeight: 900, CSS: { escape: (s) => s } });
+// The shared block the panel, the hover card and Fix claim draw a search with (Figma "Tracely searching animation").
+const LIVE_DRAWN = () => sliceBetween(SRC, "  /* ── the live search, drawn", "  /* ── the widget's chrome, from Figma");
+function loadLiveUi({ popOpen = false, expanded = false, motion = { on: true } } = {}) {
+  const ctx = vm.createContext({ setTimeout, clearTimeout, console, URL, innerHeight: 900, CSS: { escape: (s) => s }, motion });
   return vm.runInContext(`
     const segments = [{ hash: "h1", text: "The Great Wall of China is visible from space with the naked eye." }];
     let expanded = ${expanded}, popEl = ${popOpen ? "{ isConnected: true }" : "null"}, popHash = "h1", popPinned = false;
@@ -243,8 +245,10 @@ function loadLiveUi({ popOpen = false, expanded = false } = {}) {
   }
     ${sliceBetween(SRC, "  function faviconUrl(url) {", "\n  }\n")}
   }
+    const motionOn = () => motion.on;
+    ${LIVE_DRAWN()}
     ${LIVE_UI()}
-    ({ noteSourcesReady, readyPingHtml, liveTitle, liveSourcesHtml, liveHint, get readyPing() { return readyPing; }, get rendered() { return rendered; } })`, ctx);
+    ({ noteSourcesReady, readyPingHtml, liveTitle, liveHint, liveSearch, liveStep, liveEvents, liveProgress, searchAnimHtml, faviconUrl, get readyPing() { return readyPing; }, get rendered() { return rendered; } })`, ctx);
 }
 
 test("card: the stage says what is happening, and the icons are the real sites'", () => {
@@ -259,13 +263,108 @@ test("card: the stage says what is happening, and the icons are the real sites'"
   live.read = { "https://www.nature.com/a": "abstract", "https://cdc.gov/b": "unread" };
   live.stage = "reading";
   assert.equal(X.liveTitle(live), "Reading 2 sources");
-  const html = X.liveSourcesHtml(live);
+  const html = X.searchAnimHtml(live);
   assert.match(html, /domain=nature\.com/);
-  assert.match(html, /class="read"[^>]*title="nature\.com — ✓ Read the abstract"/);
-  assert.match(html, /class="faded"[^>]*title="cdc\.gov — Skipped"/, "a page it didn't open is skipped, not a failure (2026-12-17)");
-  assert.match(html, /class="faded"[^>]*title="dead\.example — Skipped"/);
+  assert.match(html, /class="sa-tile read"[^>]*title="nature\.com — Read the abstract"/);
+  assert.match(html, /class="sa-tile skipped"[^>]*title="cdc\.gov — Skipped"/, "a page it didn't open is skipped, not a failure (2026-12-17)");
+  assert.match(html, /class="sa-tile skipped"[^>]*title="dead\.example — Skipped"/);
   live.stage = "judging";
   assert.equal(X.liveTitle(live), "Checking which back your sentence");
+});
+
+/* The search, animated (owner, 2026-12-21: "when searching for sources, its
+   just a single static line. People think that means it just doesnt work.
+   Mockup a searching animation (with favicons) on figma and implement it",
+   then "make sure to always use favicons"). */
+test("search animation: each event moves it on, the sites arrive one after another, and the bar never runs ahead", () => {
+  const X = loadLiveUi();
+  const live = X.liveSearch();
+  assert.equal(X.liveProgress(live), 0.12);
+  assert.equal(X.liveStep(live, { type: "found", sources: [{ title: "A", url: "https://a.org/x" }, { title: "B", url: "https://b.org/y" }, { title: "C", url: "ftp://c" }] }), true);
+  assert.deepEqual(live.found.map((f) => f.url), ["https://a.org/x", "https://b.org/y"], "only real web pages");
+  assert.equal(live.at["https://b.org/y"] - live.at["https://a.org/x"], 90, "each icon 90 ms after the one before");
+  const firstAt = live.at["https://a.org/x"];
+  X.liveStep(live, { type: "found", sources: [{ title: "A", url: "https://a.org/x" }, { title: "B", url: "https://b.org/y" }] });
+  assert.equal(live.at["https://a.org/x"], firstAt, "a site already in never pops in again");
+  const bars = [live.bar.to];
+  X.liveStep(live, { type: "links", urls: ["https://a.org/x"] });
+  assert.ok(live.readAt["https://b.org/y"], "a dead link fades from the moment it is known");
+  bars.push(live.bar.to);
+  X.liveStep(live, { type: "read", url: "https://a.org/x", read: true, from: "page" });
+  bars.push(live.bar.to);
+  X.liveStep(live, { type: "judging" });
+  bars.push(live.bar.to);
+  assert.deepEqual(bars, [...bars].sort((a, b) => a - b), "the bar only moves forward");
+  assert.equal(bars.at(-1), 0.9, "checking: almost there, never full before the answer");
+  assert.equal(X.liveStep(live, { type: "nonsense" }), false, "an event it doesn't read changes nothing");
+});
+
+test("search animation: the panel draws the magnifier over empty slots, then the sites' icons with their ring, check or fade", () => {
+  const X = loadLiveUi();
+  const live = X.liveSearch();
+  live.t0 = Date.now() - 3700;
+  const empty = X.searchAnimHtml(live);
+  assert.match(empty, /<span class="sa-title">Searching the web<\/span><span class="sa-hint">Usually 10–15 s<\/span>/);
+  assert.equal((empty.match(/class="sa-tile empty"/g) || []).length, 6, "six empty slots");
+  const glide = Number(empty.match(/class="sa-mag" style="animation-delay:-(\d+)ms"/)?.[1]);
+  assert.ok(glide >= 1300 && glide < 1400, `the glide carries on from where it was across a redraw (3700 % 2400), got ${glide}`);
+  assert.match(empty, /class="sa-light"/, "a light passes over the empty slots");
+  assert.doesNotMatch(empty, /<img/, "nothing is drawn that the search hasn't returned");
+  X.liveStep(live, { type: "found", sources: [{ title: "A", url: "https://www.nature.com/a" }, { title: "B", url: "https://doi.org/10.1/x" }, { title: "C", url: "https://cdc.gov/c" }] });
+  X.liveStep(live, { type: "links", urls: ["https://www.nature.com/a", "https://doi.org/10.1/x"] });
+  X.liveStep(live, { type: "read", url: "https://www.nature.com/a", read: true, from: "abstract" });
+  const reading = X.searchAnimHtml(live);
+  assert.doesNotMatch(reading, /sa-mag|sa-light|sa-tile empty/, "once sites are back: no magnifier, no slots, no light while reading");
+  assert.match(reading, /<span class="sa-tile read"[^>]*><img src="https:\/\/www\.google\.com\/s2\/favicons\?sz=64&amp;domain=nature\.com"[^>]*\/><i class="sa-check"/);
+  assert.match(reading, /<span class="sa-tile reading"[^>]*><img src="[^"]*domain=doi\.org"[^>]*\/><i class="sa-ring"/, "a DOI link gets its resolver's icon: always a favicon");
+  assert.match(reading, /<span class="sa-tile skipped"[^>]*title="cdc\.gov — Skipped"><img/);
+  assert.equal((reading.match(/<img /g) || []).length, 3, "every site, its own icon");
+  X.liveStep(live, { type: "judging" });
+  const checking = X.searchAnimHtml(live);
+  assert.match(checking, /<span class="sa-title">Checking which back your sentence<\/span>/);
+  assert.match(checking, /class="sa-light"/, "a light sweeps along them while Tracely checks");
+  assert.match(X.searchAnimHtml(live, "Finding a source to fix it with"), /<span class="sa-title">Finding a source to fix it with<\/span>/, "Fix claim says what it is finding");
+  assert.match(X.searchAnimHtml(null), /Searching the web[\s\S]*sa-tile empty/, "a search without its stream is the searching stage throughout");
+});
+
+test("search animation: with motion off it is the same states, standing still", () => {
+  const X = loadLiveUi({ motion: { on: false } });
+  assert.match(X.searchAnimHtml(X.liveSearch()), /^<div class="sa still" role="status">/);
+  const css = sliceBetween(SRC, "    /* The live search (searchAnimHtml;", "    @keyframes sa-grow");
+  assert.match(css, /\.sa\.still \*, \.sa\.still \.sa-tile \{ animation: none !important; \}/);
+  assert.match(css, /@media \(prefers-reduced-motion: reduce\)/);
+  for (const rule of css.match(/@keyframes [^{]+\{[^@]*/g) ?? []) assert.doesNotMatch(rule, /\b(width|height|left|top|margin)\s*:/, "only transform and opacity move");
+});
+
+test("search animation: events repaint once a frame, only while their search is the one shown", async () => {
+  const X = loadLiveUi();
+  const live = X.liveSearch();
+  let current = true, paints = 0;
+  const on = X.liveEvents(live, () => current, () => paints++);
+  on({ type: "found", sources: [{ title: "A", url: "https://a.org/x" }] });
+  on({ type: "links", urls: ["https://a.org/x"] });
+  await new Promise((r) => setTimeout(r, 5));
+  assert.equal(paints, 1, "two events, one repaint");
+  current = false;
+  on({ type: "judging" });
+  await new Promise((r) => setTimeout(r, 5));
+  assert.equal(live.stage, "reading", "a search no longer shown is left alone");
+});
+
+test("search animation: Find a source, Fix claim and Replace with evidence all draw it, in Docs and in fields", () => {
+  const docs = SRC.slice(SRC.indexOf("function docsMode()"), SRC.indexOf("function fieldMode()"));
+  const field = SRC.slice(SRC.indexOf("function fieldMode()"));
+  assert.match(docs, /put\(dmSearchAnim\(live\)\);/, "the hover card's Find a source");
+  assert.match(docs, /searchAnimHtml\(st\.live\)/, "the panel's card");
+  assert.match(docs, /put\(dmSearchAnim\(rep\.live, UNFOUND_COPY\.finding\)\)/);
+  assert.match(docs, /put\(dmSearchAnim\(rep\.live, BETTER_COPY\.finding\)\)/);
+  assert.match(SRC, /rep\?\.loading \? searchAnimHtml\(rep\.live, copy\.finding\)/, "the panel's Fix claim");
+  assert.equal((docs.match(/replaceMap\.set\(hash, \{ loading: true, live \}\);/g) || []).length, 2);
+  assert.equal((field.match(/replaceMap\.set\(hash, \{ loading: true, live \}\);/g) || []).length, 2);
+  assert.match(field, /const data = await searchSources\(\{\n\s+claim: seg\.text,/, "a field's Find a source is the live search too");
+  assert.match(field, /\}, liveEvents\(live, \(\) => sourcesMap\.get\(hash\)\?\.live === live, render\)\);/);
+  assert.match(field, /sourcesHtml = `<div class="sources">\$\{searchAnimHtml\(st\.live\)\}<\/div>`;/);
+  assert.doesNotMatch(SRC, /Finding evidence on this point|Finding a better claim…|Searching the web for sources…/, "no still line left");
 });
 
 test("card: a search finished with its card closed says so; one the writer is watching does not", () => {

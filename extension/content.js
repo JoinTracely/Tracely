@@ -4415,7 +4415,7 @@
   const BETTER_COPY = {
     delete: "Delete claim",
     replace: "Better claim", // was "Replace with better claim": a half-width button in both grids (2.21.95)
-    finding: "Finding a source to fix it with", // was "Finding a better claim…": the verdict stands, this finds its fix
+    finding: "Finding a source to fix it with", // the verdict stands; this is the search for its fix (owner, 2026-12-21)
     label: "Replace with",
     none: "No source online makes a better claim here. Delete the claim, or reword it to match what sources say.",
     upHead: "Upgrade your plan",
@@ -5603,6 +5603,7 @@
      no `live` (a search without its stream) is the searching stage throughout. */
   function searchAnimHtml(live, title = null) {
     const L = live ?? liveSearch();
+    const at = L.at ?? {}, readAt = L.readAt ?? {};
     const searching = !L.found.length;
     let lane = "";
     if (searching) {
@@ -5614,11 +5615,11 @@
         const k = saKind(st);
         const ico = faviconUrl(src.url);
         const label = `${hostName(src.url)}${LIVE_STATUS[st] ? ` — ${LIVE_STATUS[st]}` : ""}`;
-        const when = k === "skipped" ? L.readAt[src.url] ?? L.at[src.url] : L.at[src.url];
+        const when = k === "skipped" ? readAt[src.url] ?? at[src.url] : at[src.url];
         return `<span class="sa-tile ${k}" style="${saAt(when ?? L.t0)}" title="${esc(label)}">` +
           `<img src="${esc(ico ?? "")}" alt="" referrerpolicy="no-referrer" />` + // always the site's icon (owner, 2026-12-21)
           (k === "reading" ? `<i class="sa-ring" style="${saLoop(L, SA_RING_MS)}"></i>` : "") +
-          (k === "read" ? `<i class="sa-check" style="${saAt(L.readAt[src.url])}">${SA_CHECK_SVG}</i>` : "") + `</span>`;
+          (k === "read" ? `<i class="sa-check" style="${saAt(readAt[src.url])}">${SA_CHECK_SVG}</i>` : "") + `</span>`;
       }).join("");
     }
     const light = searching || L.stage === "judging" ? `<span class="sa-light" style="${saLoop(L, SA_LIGHT_MS)}"></span>` : "";
@@ -11812,9 +11813,9 @@
         const check = el("span", { position: "absolute", right: "0", bottom: "0", width: "12px", height: "12px", display: "block" });
         check.innerHTML = `<svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><circle cx="6" cy="6" r="5.4" fill="${DM.ink}" stroke="${DM.surface}" stroke-width="1.2"/><path d="M3.6 6.1l1.6 1.6 3.2-3.3" stroke="${DM.surface}" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
         box.appendChild(check);
-        if (motion) dmYoung(check, DM_POP, SA_POP_MS, live.readAt[src.url]);
+        if (motion) dmYoung(check, DM_POP, SA_POP_MS, live.readAt?.[src.url]);
       }
-      if (motion && src && kind === "skipped") dmYoung(icon, [{ opacity: 1, transform: "none" }, { opacity: 0.35, transform: "scale(.86)" }], 400, live.readAt[src.url]);
+      if (motion && src && kind === "skipped") dmYoung(icon, [{ opacity: 1, transform: "none" }, { opacity: 0.35, transform: "scale(.86)" }], 400, live.readAt?.[src.url]);
       return box;
     }
     function dmLive(live) {
@@ -11833,7 +11834,7 @@
         row.append(dmTile(src, kind, live, motion), meta, status);
         box.appendChild(row);
         // Each site arrives as the search returned it: its row rises 6px and its icon pops in, one after another.
-        if (motion) dmYoung(row, [{ opacity: 0, transform: "translateY(6px)" }, { opacity: kind === "skipped" ? 0.5 : 1, transform: "none" }], 240, live.at[src.url] ?? live.t0);
+        if (motion) dmYoung(row, [{ opacity: 0, transform: "translateY(6px)" }, { opacity: kind === "skipped" ? 0.5 : 1, transform: "none" }], 240, live.at?.[src.url] ?? live.t0);
         live.shown.add(src.url);
       });
       // Checking which back the sentence: a soft light sweeps along the list.

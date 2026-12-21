@@ -255,6 +255,48 @@ closes the card without cancelling, and a "Sources ready" note says when it
 is done. Nothing in the live view says a source backs anything — that is the
 receipts' answer. Tests: `server/test/ext-live-search.test.js`.
 
+**Every search is drawn as it runs** (2.21.107). Owner, 2026-12-21: "how come
+underlines that are stated as statistics not found online say finding evidence
+on this point... when I say fix claim? I thought it already made up its mind?
+And when searching for sources, its just a single static line. People think
+that means it just doesnt work. Mockup a searching animation (with favicons)
+on figma and implement it", then "make sure to always use favicons". The
+design is the Figma file "Tracely searching animation"
+(`UGVtXZNZZplT7U6CNWNMxV`, in Herrick's drafts).
+- **Fix claim's words.** The verdict was decided; Fix claim searches for what
+  a source says on the point, to quote as the fix. Its loading line read
+  "Finding evidence on this point…" (a study) or "Finding a better claim…",
+  under one still line, so it looked like a second check. Both now say
+  "Finding a source to fix it with" (`UNFOUND_COPY.finding`,
+  `BETTER_COPY.finding`) over the animation.
+- **One drawing, everywhere** (the "── the live search, drawn" block after
+  `faviconUrl`). `liveSearch()` is a search's state; `liveStep` reads each
+  streamed event (found, links, read, judging); `liveEvents` repaints once a
+  frame, only while that search is the one shown. The panel and Fix claim draw
+  `searchAnimHtml` (a line, a lane of the sites' icons, a bar); the hover card
+  draws `dmSearchAnim` (rows, as before, with the same states). Find a source
+  in a Doc, Find a source in a text box (which never streamed until now: it
+  goes through `searchSources` too), Fix claim and Replace with evidence in
+  both modes all pass their events; they used to pass `() => {}`.
+- **The stages:** a magnifier glides over six empty slots and a light passes
+  over them until sites come back; each site's icon pops in, 90 ms after the
+  one before; a ring turns round each while it is read, a check pops on when
+  it is, and a page it skips fades; while Tracely checks which back the
+  sentence, a light sweeps along them. The bar only moves forward and stops at
+  90% until the answer. Transform and opacity only; the loops carry a negative
+  delay from the search's start (`saLoop`, WAAPI `currentTime` in the hover
+  card), so a redraw carries them on. Motion off or reduced: the same states,
+  standing still (`.sa.still`).
+- **Always the site's icon** (`faviconUrl`): a DOI or handle link now gets its
+  resolver's icon, where it got the two-letter tile. A failed image leaves its
+  chip's grey, never a letter.
+
+Checked on the Docs stand-in with a scripted stream (found, links, five reads,
+judging, done): the panel's card went from the magnifier to the icons, their
+rings and checks, the skipped ones faded, then the answer; the hover card's rows
+did the same. Not checked: real Docs, a text box, dark mode, Fix claim in the
+browser (the tests cover its markup). Tests: `server/test/ext-live-search.test.js`.
+
 **What a search sends as context** (2.21.70; Codex review C2): the
 sentence's own neighbourhood, never the document's head (`searchContext`,
 shared helpers).
