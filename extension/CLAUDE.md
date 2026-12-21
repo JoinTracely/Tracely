@@ -1331,7 +1331,7 @@ After: no drop in 90 samples, and every path to the card (quick, slow, curved,
 with a 0.45 s or 0.9 s pause) reached it. Not checked in real Docs. Tests:
 `server/test/ext-hover-intent.test.js`.
 
-Since 2.21.107 (owner, 2026-12-21: "bro why is the overlay jumping again when I
+Since 2.21.110 (owner, 2026-12-21: "bro why is the overlay jumping again when I
 drag my mouse to click something on the overlay?"): the card hangs from its
 whole LINE, never from the piece of underline under the pointer (`lineSpanOf`,
 beside `popHangX`; `markLine` in Docs mode). Docs draws a line as several runs

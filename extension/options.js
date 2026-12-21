@@ -742,6 +742,7 @@ $("clearChecks").addEventListener("click", () => {
 /* ── Help ──────────────────────────────────────────────────────────────── */
 // What changed lately, in the words the testers' notes used (newest first).
 const WHATS_NEW = [
+  ["2.21.110", "The card over an underline now stays put while you move your mouse to it, instead of jumping sideways, and stays open when you press one of its buttons."],
   ["2.21.109", "A quotation that has another quotation inside it, as a quoted interview in an essay does, is now kept whole too. In 2.21.108 the sentence after it was being drawn as part of it."],
   ["2.21.108", "A sentence that already names where it came from — the article it quotes, the publication that said it, or the page it is on — is no longer asked to add a citation, so Tracely stops offering a different outlet’s article for words it did not write. A quotation that runs for more than one sentence is now kept whole, instead of being underlined half-way through."],
   ["2.21.107", "Finding a source now shows its search as it runs: each site appears with its icon, is read, and is checked, so you can see Tracely working. Fix claim now says it is finding a source to fix your sentence with."],
