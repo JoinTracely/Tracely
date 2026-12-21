@@ -335,6 +335,7 @@
     offTopic: false,      // a line that shares no word with the rest, and a correction left in (offTopicSentences, correctionResidue) — off: writing tips
     writingOnly: true,    // homework questions (detectGenre "homework"): nothing sent, nothing drawn
     modelKind: false,     // the model names the kind of writing (askKind, POST /api/kind) — off until measured on the corpora (eval/kinds/run.mjs, server/test/kind.test.js)
+    citedCheck: false,    // "Find the cited work" asks the model whether each record it found could be the one cited (citedFits, POST /api/cited-check) — off until measured (eval/citedwork/run.mjs)
     citeFit: false,       // /api/check also asks whether each cited source could be where its claim comes from ("Wrong source cited", wrong_source) — off until measured against production (eval/citefit/run.mjs)
     essayFeedback: false, // /api/review reads an essay against its rubric (essayFeedbackTips) — off: writing tips, and no review call is made
     citeMarks: true,      // underline the citation a note is about — the "(Fitzgerald)", the reference entry (citationMarks)
@@ -4854,7 +4855,38 @@
       noEntry: !isEntry && !entry && Boolean(worksCitedBlock(String(text ?? ""))),
       citedYear: citedYearOf(isEntry ? target.entry : target.inner) ?? (entry ? citedYearOf(entry) : null),
       display: String(target.inner ?? "").replace(/\s+/g, " ").trim().slice(0, 120),
+      // The sentence and its citation as written, for citableWorks; a reference entry has neither.
+      sentence: isEntry ? "" : String(target.sentence ?? "").replace(/\s+/g, " ").trim().slice(0, 1000),
+      raw: isEntry ? "" : String(target.raw ?? ""),
     };
+  }
+  /* The free date check (owner, 2026-12-20: "how do we make sure false
+     citations like this never happen again"). A work can't be the source of
+     events that came after it: Dickson's Maps (1912) for a 1943 speech. The
+     years a sentence is about are the ones it names as dates ("in 1943",
+     "June 6, 1944,", "between 1939 and 1945."), with its citations taken
+     out; a quantity ("in 2000 schools") or a decade ("the 1940s") is not.
+     Only years already past count, and only in a sentence that doesn't look
+     ahead ("will", "projected", "by 2030"): an older work may predict a later
+     year. The gap must be two years for a record with a DOI (a print year can
+     trail the online one) and ten for a book without one, whose year is its
+     first edition's while a revised edition may cover later events. null, or
+     the latest year the sentence is about. */
+  const LOOKS_AHEAD = /\b(?:will|shall|would|projected|predict(?:s|ed|ion)?|forecasts?|expect(?:s|ed)?|anticipated?|plans? to|aims? to|(?:by|until|before) (?:the (?:end of |year )?)?(?:1[5-9]|20)\d\d)\b/i;
+  const DATED_YEAR = /\b(?:[Ii]n|[Dd]uring|[Ss]ince|[Ff]rom|[Aa]fter|[Oo]f|[Oo]n|[Aa]round|[Cc]irca|[Tt]hrough|[Bb]etween|and|to|[Yy]ear|January|February|March|April|May|June|July|August|September|October|November|December)\s+(?:the\s+)?(?:early\s+|late\s+|mid-?\s*)?(?:\d{1,2},?\s+)?((?:1[5-9]|20)\d\d)(?!\d)(?=\s*(?:$|[,.;:!?)\]’'"”–—-])|\s(?:[A-Z]|(?:the|a|an|he|she|they|it|his|her|their|its|when|and|but|as|that|was|were|had|saw|marked|became|began|ended)\b))/g;
+  function workTooEarly(sentence, raw, src, now = new Date().getFullYear()) {
+    const year = src?.year;
+    if (!Number.isInteger(year)) return null;
+    let s = String(sentence ?? "");
+    if (raw) s = s.split(String(raw)).join(" ");
+    s = s.replace(/\([^()]*[A-Z][^()]*\b(?:1[5-9]|20)\d\d[a-z]?\b[^()]*\)/g, " "); // other citations: their years are theirs
+    if (LOOKS_AHEAD.test(s)) return null;
+    let latest = null;
+    for (const m of s.matchAll(DATED_YEAR)) {
+      const y = Number(m[1]);
+      if (y <= now && (latest === null || y > latest)) latest = y;
+    }
+    return latest !== null && latest - year >= (src.doi ? 2 : 10) ? latest : null;
   }
   // Said plainly when the record and the citation disagree on the year.
   function citedYearNote(recordYear, citedYear) {
@@ -4921,6 +4953,36 @@
        So does a citation meant to replace one the sentence has twice
        (`join` false): never joined to the citation it was to replace.
      null when the marker is already there. */
+  /* Never insert a broken citation (owner, 2026-12-20). Whether text leaves
+     a bracket or a quote mark open, or closes one it never opened: ( ) [ ]
+     “ ” and straight double quotes. ’ is also the apostrophe, so single
+     quotes are not counted. */
+  function openMarks(text) {
+    const s = String(text ?? "");
+    const open = [];
+    const pair = { ")": "(", "]": "[", "”": "“" };
+    for (const ch of s) {
+      if (ch === "(" || ch === "[" || ch === "“") open.push(ch);
+      else if (pair[ch] && open.pop() !== pair[ch]) return true;
+    }
+    return open.length > 0 || (s.match(/"/g) ?? []).length % 2 === 1;
+  }
+  const JUNK_TEXT = /\b(?:undefined|NaN)\b|\[object \w+\]/;
+  // An edit that breaks text that wasn't broken: a mark left open, or a program's placeholder typed in.
+  function breaksText(before, after) {
+    const b = String(before ?? ""), a = String(after ?? "");
+    return (openMarks(a) && !openMarks(b)) || (JUNK_TEXT.test(a) && !JUNK_TEXT.test(b));
+  }
+  // A Docs edit job's first step that would break its text (breaksText), or null. runDocEdit refuses the job.
+  function brokenStep(job) {
+    for (const st of Array.isArray(job?.steps) ? job.steps : []) {
+      if (st?.action === "replace" && breaksText(st.find, st.replacement)) return st;
+      if ((st?.action === "appendLine" || st?.action === "insertLineBefore") && breaksText("", st.line)) return st;
+      if (st?.action === "insertAfter" && (breaksText(st.find, `${st.find ?? ""}${st.text ?? ""}`) || (Array.isArray(st.lines) && st.lines.some((l) => breaksText("", l))))) return st;
+    }
+    return null;
+  }
+  const BROKEN_EDIT_NOTE = "it came out with a bracket or quote mark left open, so nothing was changed. Make this change by hand";
   function citeIntoSentence(sentence, marker, others = [], { join = true } = {}) {
     const s = String(sentence ?? ""), m = String(marker ?? "");
     if (!m || s.includes(m)) return null;
@@ -5295,6 +5357,9 @@
     noAuthorWorks: (name, c) => `No journal article or book by ${name} is on your essay's subject, so a reader can't find this source from “${c}”. Name the work, with its title and year, or cite a source you can name.`,
     addEntry: "Add its entry", adding: "Adding…",
     notFound: "No journal article or book matches this citation. If it's a web page or a report, check it by hand.",
+    tooEarly: (src, year) => `“${String(src.title).length > 60 ? `${String(src.title).slice(0, 57).trim()}…` : src.title}” came out in ${src.year}, before ${year}, which your sentence is about.`,
+    notTheSource: (n, why) => `${n === 1 ? "A work matches your citation, but it" : `${n} works match your citation, but none of them`} can't be where this sentence comes from. ${why}`.trim(),
+    leftOut: (whys) => `${whys.length === 1 ? "Left out one record that can't be this source." : `Left out ${whys.length} records that can't be this source.`} ${whys[0] ?? ""}`.trim(),
     noEntry: "Nothing in your reference list matches this citation.",
     fallback: "Sources for the sentence instead:",
     yours: "YOUR CITATION",
@@ -5995,6 +6060,7 @@
     return `<div class="sources"><div class="sources-title">${esc(by ? CITED_COPY.byAuthorTitle(by.name) : c.matches.length === 1 ? CITED_COPY.one : CITED_COPY.many(c.matches.length))}</div>`
       + `<div class="src-snip">${esc(by ? CITED_COPY.byAuthorIntro(by.name, c.plan?.display ?? "") : CITED_COPY.intro(c.plan?.display ?? ""))}</div>`
       + `${by?.offClaim?.length ? `<div class="src-snip"><b>${esc(CITED_COPY.offClaim(by.offClaim))}</b></div>` : ""}`
+      + `${c.leftOut?.length ? `<div class="src-snip">${esc(CITED_COPY.leftOut(c.leftOut))}</div>` : ""}`
       + `${c.plan?.noEntry ? `<div class="src-snip">${esc(CITED_COPY.noEntry)}</div>` : ""}${rows}${more}</div>`;
   }
   /* One card open at a time. Owner, 2026-10-08, on the panel: "make this
@@ -6300,7 +6366,11 @@
       const data = await api("/api/compare-source", { citedRef: plan.citedRef });
       const matches = (Array.isArray(data?.matches) ? data.matches : [])
         .filter((m) => m && typeof m.title === "string" && m.title.trim()).slice(0, 3).map(citedWorkSource);
-      if (data?.resolved === true && matches.length) return { resolved: true, matches, note: "" };
+      if (data?.resolved === true && matches.length) {
+        const fit = await citableWorks(plan, matches);
+        if (fit.matches.length) return { resolved: true, matches: fit.matches, note: "", leftOut: fit.leftOut };
+        return { resolved: false, matches: [], note: CITED_COPY.notTheSource(matches.length, fit.leftOut[0] ?? "") };
+      }
       const note = typeof data?.resolvedNote === "string" && data.resolvedNote.trim() ? data.resolvedNote.trim() : CITED_COPY.notFound;
       return { resolved: false, matches: [], note };
     } catch (err) {
@@ -6321,15 +6391,64 @@
       const data = await api("/api/compare-source", { citedRef: plan.author, author: plan.author, topic: plan.topic });
       const aw = data?.authorWorks;
       if (!aw || !Array.isArray(aw.works)) return { resolved: false, matches: [], note: CITED_COPY.thin(plan.display) };
-      const matches = aw.works.filter((m) => m && typeof m.title === "string" && m.title.trim()).slice(0, 5).map(citedWorkSource);
-      if (!matches.length) return { resolved: false, matches: [], note: CITED_COPY.noAuthorWorks(plan.author, plan.display) };
+      const found = aw.works.filter((m) => m && typeof m.title === "string" && m.title.trim()).slice(0, 5).map(citedWorkSource);
+      if (!found.length) return { resolved: false, matches: [], note: CITED_COPY.noAuthorWorks(plan.author, plan.display) };
+      // The date check only: none of these is offered as the work the writer meant, so the model isn't asked.
+      const fit = await citableWorks(plan, found, { model: false });
+      if (!fit.matches.length) return { resolved: false, matches: [], note: CITED_COPY.notTheSource(found.length, fit.leftOut[0] ?? "") };
+      const matches = fit.matches;
       const terms = Array.isArray(plan.claimTerms) ? plan.claimTerms : [];
       const titled = (m) => new Set(refWords(`${m.title} ${m.container}`).map((w) => w.slice(0, 5)));
       const onClaim = !terms.length || matches.some((m) => { const t = titled(m); return terms.some((w) => t.has(w.slice(0, 5))); });
-      return { resolved: true, matches, note: "", byAuthor: { name: plan.author, offClaim: onClaim ? [] : terms } };
+      return { resolved: true, matches, note: "", leftOut: fit.leftOut, byAuthor: { name: plan.author, offClaim: onClaim ? [] : terms } };
     } catch (err) {
       return { resolved: false, matches: [], note: citedFailureNote(offlineError(err) ? { ...err, kind: err?.kind, offline: true } : err), failed: true };
     }
+  }
+
+  /* The model's check that a record could be the work cited (POST
+     /api/cited-check, server/lib/citedCheck.js), behind FEATURES.citedCheck.
+     It sends the sentence, its citation and each record's catalogue fields,
+     nothing of the document. One reason per record, "" where it may be
+     offered. Any failure, refusal or older server leaves every record
+     offered, as before. */
+  async function citedFits(plan, matches) {
+    if (!FEATURES.citedCheck || !plan?.sentence || !matches.length) return [];
+    try {
+      const data = await api("/api/cited-check", {
+        sentence: plan.sentence, citation: plan.raw || plan.display,
+        works: matches.map((m, i) => ({ id: `w${i + 1}`, title: m.title, authors: m.authors, year: m.year, venue: m.container || m.publisher || "", venueType: m.kind })),
+      });
+      const byId = new Map((Array.isArray(data?.works) ? data.works : []).map((w) => [w?.id, w]));
+      return matches.map((_, i) => {
+        const w = byId.get(`w${i + 1}`);
+        return w?.fit === "not" ? (typeof w.reason === "string" && w.reason.trim()) || "It doesn't look like the work your sentence cites." : "";
+      });
+    } catch {
+      return [];
+    }
+  }
+  /* Which records "Find the cited work" may offer: the free date check
+     (workTooEarly), then the model's (citedFits). Owner, 2026-12-20, after
+     Who Was Who's entry about Henry Newton Dickson was offered as the work
+     "(Dickson, Henry Newton)" cites: "do the full ai call thing". A record
+     left out says why on the card (leftOut); when none is left, the lookup
+     reads as not found and the card searches for a source for the sentence
+     (findCitedWork → startClaimSources). Never throws. */
+  async function citableWorks(plan, matches, { model = true } = {}) {
+    const leftOut = [];
+    let kept = matches.filter((m) => {
+      const after = plan?.sentence ? workTooEarly(plan.sentence, plan.raw, m) : null;
+      if (after !== null) leftOut.push(CITED_COPY.tooEarly(m, after));
+      return after === null;
+    });
+    const why = model ? await citedFits(plan, kept) : [];
+    if (why.some(Boolean)) {
+      const next = [];
+      kept.forEach((m, i) => { if (why[i]) leftOut.push(why[i]); else next.push(m); });
+      kept = next;
+    }
+    return { matches: kept, leftOut };
   }
 
   /* ── widget chrome (shared shadow-DOM shell) ───────────────────────────── */
@@ -12346,6 +12465,8 @@
       // Reached after a card's own awaits (citePlan's dry runs): another edit may have started meanwhile.
       if (docBusy) return typeof pressRefused === "function" && !editGate.collect ? pressRefused(key, "apply it", BUSY_NOTE) : false;
       job = typedJob(job);
+      // Never a broken citation or fix in the Doc (brokenStep): refused before anything is sent.
+      if (brokenStep(job)) return typeof pressRefused === "function" ? pressRefused(key, "apply it", BROKEN_EDIT_NOTE) : false;
       if (editGate.collect && key.startsWith(editGate.collect.prefix)) {
         editGate.collect.take(key, job); // recorded for the writer to choose; nothing is sent
         return false;
@@ -16770,7 +16891,7 @@
        it through insertText, so the page's own Undo takes it back. */
     function replaceInField(find, replacement) {
       const el = tracked;
-      if (!el || !el.isConnected || !find || !replacement) return false;
+      if (!el || !el.isConnected || !find || !replacement || breaksText(find, replacement)) return false;
       replacement = typedText(replacement, find); // plain single spaces only
       try {
         if (el instanceof HTMLTextAreaElement) {
@@ -16803,6 +16924,7 @@
     }
     // The record's entry over the writer's own one for that work, or copied to paste.
     function placeEntryInField(oldEntry, entry) {
+      if (breaksText("", entry)) return "— its reference came out malformed, so add it by hand";
       if (oldEntry && replaceInField(oldEntry, entry)) return "and its reference entry";
       navigator.clipboard?.writeText(entry).catch(() => {});
       return worksCitedBlock(readField(tracked)) ? "— its reference is copied, paste it into your list" : "— its reference is copied";
@@ -16817,10 +16939,11 @@
       const style = settings.citationStyle || "mla";
       const { marker, entry } = citedWorkEntry(src, style);
       const swapped = swapCitation(seg.text, t.raw, marker, style);
-      if (!swapped || !replaceInField(seg.text, swapped)) {
-        if (swapped) navigator.clipboard?.writeText(swapped).catch(() => {});
+      const broken = Boolean(swapped) && breaksText(seg.text, swapped);
+      if (!swapped || broken || !replaceInField(seg.text, swapped)) {
+        if (swapped && !broken) navigator.clipboard?.writeText(swapped).catch(() => {});
         statusKind = "idle";
-        statusMsg = swapped ? "Copied the sentence, ready to paste" : "That citation changed since it was checked, so nothing was changed";
+        statusMsg = broken ? "That citation came out with a bracket or quote mark left open, so nothing was changed" : swapped ? "Copied the sentence, ready to paste" : "That citation changed since it was checked, so nothing was changed";
         render();
         return;
       }
@@ -16840,9 +16963,10 @@
       if (!src || t?.kind !== "entry") return;
       const { entry } = citedWorkEntry(src, settings.citationStyle || "mla");
       if (!replaceInField(t.entry, entry)) {
-        navigator.clipboard?.writeText(entry).catch(() => {});
+        const broken = breaksText(t.entry, entry);
+        if (!broken) navigator.clipboard?.writeText(entry).catch(() => {});
         statusKind = "idle";
-        statusMsg = "Copied the entry, ready to paste";
+        statusMsg = broken ? "That entry came out with a bracket or quote mark left open, so nothing was changed" : "Copied the entry, ready to paste";
         render();
         return;
       }
@@ -16862,9 +16986,10 @@
       const styled = formatCitation(src, style);
       const swapped = swapCitation(seg.text, raw, styled.marker, style);
       if (!swapped || !replaceInField(seg.text, swapped)) {
-        copyText(styled.ref, hash, src.url);
+        const broken = (Boolean(swapped) && breaksText(seg.text, swapped)) || breaksText("", styled.ref);
+        if (!broken) copyText(styled.ref, hash, src.url);
         statusKind = "idle";
-        statusMsg = "Copied the citation, ready to paste";
+        statusMsg = broken ? "That citation came out with a bracket or quote mark left open, so nothing was changed" : "Copied the citation, ready to paste";
         render();
         return;
       }

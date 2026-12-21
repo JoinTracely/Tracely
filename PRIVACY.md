@@ -104,6 +104,19 @@ another document on your computer had already looked it up. Our server
 keeps only hourly totals of those labels. Settings → Checking → "Look for
 evidence automatically" turns that off.
 
+**Finding the work you cited.** When you click "Find the cited work", our
+server looks your citation up at Crossref and Open Library (below). When it
+is turned on, our server then asks **OpenAI** whether each work it found (at
+most three) could be the one your sentence cites. It sends the sentence, its
+citation, and each work's title, authors, year and journal or publisher, and
+never the rest of the document.
+
+**What kind of writing it is.** When it is turned on, Tracely asks once per
+document what kind of writing it is (an essay, a lab report, a letter), so it
+can check each kind the right way. It sends the document's first 3,600 and
+last 400 characters to our server, which forwards them to **OpenAI**. It asks
+again only when the document's opening changes or its length changes a lot.
+
 **Citing a pasted URL.** A URL you paste into the widget is fetched by **our
 server** (not your browser) to read its title, author and date. The site you
 pasted sees our server's address, not yours. Private and local addresses are

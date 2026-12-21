@@ -2349,6 +2349,46 @@ them needs the extension itself compromised). Tests:
 `server/test/ext-security-review.test.js`, `extension-beta.test.js`,
 `ext-reconnect.test.js`.
 
+## The work you cited, checked before it is offered (2.21.103)
+
+Owner, 2026-12-20, after Who Was Who's entry about Henry Newton Dickson went
+into a WWII essay as (“Dickson, Henry Newton, (24”): "how do we make sure
+false citations like this never happen again", then "do the full ai call
+thing". #104 stopped that kind of record on the server. Since 2.21.103 every
+record "Find the cited work" finds passes two checks before the card offers
+it (`citableWorks`, after `lookupCitedWork` and `lookupAuthorWorks`):
+- **The date check, free** (`workTooEarly`): a work can't be the source of
+  events that came after it. The years a sentence names as dates ("in 1943",
+  "June 6, 1944,"), its citations taken out, already past, in a sentence
+  that doesn't look ahead ("will", "projected", "by 2030"). A quantity
+  ("in 2000 schools") and a decade are not years. The gap must be 2 years
+  for a record with a DOI and 10 for a book without one (its year is the
+  first edition's).
+- **The model's check** (`citedFits`, POST `/api/cited-check`, server
+  `lib/citedCheck.js`), behind `FEATURES.citedCheck`, **off** until
+  `eval/citedwork/run.mjs` has measured it (paid, under $0.10; Merrick runs
+  it with the beta token, then `score.mjs`). It sends the sentence, its
+  citation and at most three records' catalogue fields. "not" leaves a
+  record out with its reason; "is", "unsure", a failure or an older server
+  leave it offered. Never asked about an author's other works (`byAuthor`).
+  Switch it on only if `score.mjs` shows no real citation's own work called
+  "not".
+
+A record left out is named on the card ("Left out one record that can't be
+this source. …", `leftOut`). When none is left the lookup reads as not
+found, so the card searches for a source for the sentence, as it does for a
+citation nothing matches (`findCitedWork` → `startClaimSources`).
+
+**Never a broken citation in the text.** `runDocEdit` refuses a job with a
+step that breaks text that wasn't broken (`brokenStep` → `breaksText`:
+a bracket or a quote mark left open or closed out of turn, or "undefined",
+"NaN" or "[object …]" typed in), before it is previewed, sent or collected
+for Review all, and says so on the button (`BROKEN_EDIT_NOTE`). Text the
+writer had already left open is theirs. Text boxes: `replaceInField` refuses
+the same, and nothing broken is copied in its place. `’` is also the
+apostrophe, so single quotes are not counted. Tests:
+`server/test/ext-cited-checks.test.js`, `server/test/cited-check.test.js`.
+
 ## Measuring
 
 Prompt and model changes go through `eval/models/harness` and get a dated

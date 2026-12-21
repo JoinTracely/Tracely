@@ -202,7 +202,7 @@ export function clampModel(requested, plan) {
  * luna@medium on /api/check measured 100% (0 harmful verdicts) against 90% at
  * low; nothing else was measured at medium, so everything else is low (the
  * lib/llm.js default). astra was measured at low only. */
-export const ROUTES = ["check", "checkDeep", "flow", "review", "kind", "sources", "findSources", "verifySources", "detect", "structure", "tracer", "correction", "critique", "grade"];
+export const ROUTES = ["check", "checkDeep", "flow", "review", "kind", "citedCheck", "sources", "findSources", "verifySources", "detect", "structure", "tracer", "correction", "critique", "grade"];
 
 /* astra grading was never measured. Flip only if the grade eval shows a gain. */
 export const GRADE_ON_THOROUGH = false;
@@ -377,6 +377,18 @@ export const KIND_MIN_INTERVAL_MS = 2_000;
 
 export function dailyKindLimit(plan) {
   return DAILY_KIND[normalizePlan(plan)];
+}
+
+/* Cited-work checks (/api/cited-check) per day, a usage kind of their own.
+ * One call asks whether up to three works "Find the cited work" found could
+ * be the one a sentence's citation means (lib/citedCheck.js). The extension
+ * asks once per lookup the writer clicks for, and an answer the server
+ * already has (the same sentence and works) is free and not counted. */
+export const DAILY_CITED_CHECK = { free: 30, student: 200, pro: 200 };
+export const CITED_CHECK_MIN_INTERVAL_MS = 2_000;
+
+export function dailyCitedCheckLimit(plan) {
+  return DAILY_CITED_CHECK[normalizePlan(plan)];
 }
 
 /**

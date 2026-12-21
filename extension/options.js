@@ -742,6 +742,7 @@ $("clearChecks").addEventListener("click", () => {
 /* ── Help ──────────────────────────────────────────────────────────────── */
 // What changed lately, in the words the testers' notes used (newest first).
 const WHATS_NEW = [
+  ["2.21.103", "Find the cited work no longer offers a work published before the events your sentence describes, and Tracely never puts a citation with a bracket or quote mark left open into your writing."],
   ["2.21.102", "Find the cited work no longer offers a reference-book entry about a person as the work they wrote, and a citation by title never stops inside a bracket."],
   ["2.21.101", "Lab reports: your own measurements and calculations are no longer flagged or looked up. A wrong number still shows."],
   ["2.21.100", "Safer on every site: a page can no longer press Tracely's buttons or switch it on for itself, and source links open only web pages."],
