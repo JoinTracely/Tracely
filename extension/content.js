@@ -380,6 +380,7 @@
     fitCheck: true,       // the model names the lines that don't belong in a Doc at all (askFit, POST /api/off-topic); each is shaded light orange, never underlined (SHADE_KINDS) — on since 2.21.105, unmeasured (owner, 2026-12-20: "On right away"; eval/offtopic/run.mjs)
     writingOnly: true,    // homework questions (detectGenre "homework"): nothing sent, nothing drawn
     modelKind: true,      // the model names the kind of writing (askKind, POST /api/kind) — on since 2.21.104: fresh set 97.4% exact, 1.3% in the wrong group, against the rules' 72.0% and 13.5% (eval/kinds/run.mjs, 2026-12-20)
+    sourceFix: true,      // Fix claim and Better claim change only the words the found source doesn't back (smallFixFor, POST /api/source-fix), citing it as Cite in doc does — on since 2.21.111, unmeasured (owner, 2026-12-21: "On right away"); off, or an older server, quotes the source as before
     citedCheck: true,     // "Find the cited work" asks the model whether each record it found could be the one cited (citedFits, POST /api/cited-check) — on since 2.21.104: kept 29 of 29 cited works, left out 24 of the authors' 53 other works (eval/citedwork/run.mjs, 2026-12-20)
     citeFit: false,       // /api/check also asks whether each cited source could be where its claim comes from ("Wrong source cited", wrong_source) — off until measured against production (eval/citefit/run.mjs)
     essayFeedback: false, // /api/review reads an essay against its rubric (essayFeedbackTips) — off: writing tips, and no review call is made
@@ -4462,8 +4463,8 @@
   }
   // The replacement found, or the search for it, in a copy's own words (UNFOUND_COPY, BETTER_COPY).
   function repBlockHtml(rep, copy) {
-    return rep?.text ? `<div class="fix"><div class="fix-label">${esc(copy.label)}</div><div class="fix-text">${esc(rep.text)}</div><div class="src-meta">${esc(rep.src.title || rep.src.url)} · ${sourceMetaHtml(rep.src)}</div></div>`
-      : rep?.loading ? searchAnimHtml(rep.live, copy.finding)
+    return rep?.text ? `<div class="fix"><div class="fix-label">${esc(rep.small ? SMALL_FIX_COPY.label : copy.label)}</div><div class="fix-text">${esc(rep.text)}</div><div class="src-meta">${esc(rep.src.title || rep.src.url)} · ${sourceMetaHtml(rep.src)}</div></div>`
+      : rep?.loading ? searchAnimHtml(rep.live, rep.fixing ? SMALL_FIX_COPY.fixing : copy.finding)
         : rep?.none ? `<div class="loading">${esc(copy.none)}</div>`
           : rep?.failed ? `<div class="loading">${esc(rep.failed)}</div>` : "";
   }
@@ -4540,6 +4541,82 @@
     const side = backingSources(list, want === "refutes" ? "false" : "questionable").list.filter((s) => s.stance === want);
     const pick = pickReplacement(side, style);
     return pick && want === "refutes" ? { ...pick, src: { ...pick.src, stance: "supports" } } : pick;
+  }
+  /* The smallest fix (2.21.111). Owner, 2026-12-21: "when I fix a claim or
+     replace something I try to change as little as I can compared to the
+     past writing while actually fixing it? I feel like right now we are
+     switching the full sentence or deleting the whole claim which makes it a
+     little annoying for users." Asked how, he chose an AI edit of only the
+     wrong words, on right away (FEATURES.sourceFix).
+     - The source is found as before (pickReplacement, betterPick): a read
+       source with a one-sentence quote on the point.
+     - Then the model makes the smallest change to the writer's own sentence
+       that the quote backs (POST /api/source-fix, server/lib/sourceFix.js):
+       a number, a name, "all" made "most". It sees the sentence, its
+       paragraph and that source, nothing else of the document.
+     - Tracely adds the citation itself, as Cite in doc does (citedFix).
+     - Its answer is used only when it is one sentence that keeps most of the
+       writer's words (smallFix, the same numbers as the server's
+       smallEnough). Anything else, an older server (404) or a failure is
+       the source's quote, as before (evidenceReplacement). */
+  const SMALL_FIX_COPY = {
+    label: "Your sentence, fixed",
+    fixing: "Changing only what the source doesn't back",
+  };
+  const SF_WORD = /[\p{L}\p{N}]+(?:['’][\p{L}\p{N}]+)*/gu;
+  // How many of a's words b keeps, in order (longest common subsequence), as the server's wordsKept.
+  function sfKept(a, b) {
+    const A = String(a ?? "").toLowerCase().match(SF_WORD) || [], B = String(b ?? "").toLowerCase().match(SF_WORD) || [];
+    let prev = new Array(B.length + 1).fill(0);
+    for (let i = A.length - 1; i >= 0; i--) {
+      const cur = new Array(B.length + 1).fill(0);
+      for (let j = B.length - 1; j >= 0; j--) cur[j] = A[i] === B[j] ? prev[j + 1] + 1 : Math.max(prev[j], cur[j + 1]);
+      prev = cur;
+    }
+    return { kept: prev[0], before: A.length, after: B.length };
+  }
+  // A fix of the writer's sentence, not a new one: half its words kept (two thirds under ten words), few new ones, not the same.
+  function smallFix(before, after) {
+    const { kept, before: n, after: m } = sfKept(before, after);
+    if (!n || !m || (kept === n && kept === m)) return false;
+    return kept >= Math.ceil(n * (n < 10 ? 2 / 3 : 1 / 2)) && m - kept <= Math.max(4, Math.ceil(n * 0.4));
+  }
+  // The fixed sentence with its source cited, as Cite in doc would: named aloud in a kind with no list, else the style's marker.
+  function citedFix(rev, src, style, genre) {
+    const spoken = genreWantsList(genre) ? null : attributeAloud(rev, src);
+    if (spoken) return { text: spoken, spoken: true };
+    const marker = formatCitation(src, style).marker;
+    const text = marker ? citeIntoSentence(rev, marker, CITE_STYLES.map(([k]) => formatCitation(src, k).marker)) : null;
+    return { text: text ?? rev, spoken: false };
+  }
+  // The sentence's paragraph, for the writer's voice (the server keeps 1,500 characters of it).
+  function paragraphOf(text, seg) {
+    const t = String(text ?? "");
+    if (!seg || !Number.isFinite(seg.start)) return "";
+    const a = t.lastIndexOf("\n", Math.max(0, seg.start - 1)) + 1;
+    const b = t.indexOf("\n", seg.end ?? seg.start);
+    return t.slice(a, b < 0 ? t.length : b).trim().slice(0, 1500);
+  }
+  /* A pick made the smallest fix: { ...pick, text, plain, small: true }, where
+     `plain` is the writer's sentence fixed and `text` the same with its
+     citation. Never throws; any doubt leaves the pick (the quote) as it was. */
+  async function smallFixFor(sentence, pick, { style = "mla", genre = "prose", paragraph = "" } = {}) {
+    const src = pick?.src;
+    const quote = String(src?.quote ?? "").replace(/\s+/g, " ").trim();
+    if (!FEATURES.sourceFix || !pick?.text || !quote || !String(sentence ?? "").trim()) return pick;
+    try {
+      const data = await api("/api/source-fix", {
+        sentence, quote, paragraph,
+        title: src.title || "", publisher: src.groupAuthor || src.publisher || "",
+      });
+      const plain = typeof data?.revision === "string" ? data.revision.replace(/\s+/g, " ").trim() : "";
+      if (!plain || splitLineSentences(plain).length > 1 || !smallFix(sentence, plain)) return pick;
+      const cited = citedFix(plain, src, style, genre);
+      if (!cited.text || breaksText(sentence, cited.text)) return pick;
+      return { ...pick, text: cited.text, plain, spoken: cited.spoken, small: true };
+    } catch {
+      return pick;
+    }
   }
   const SPARK_PATH = "M8 1.5l1.5 4.2 4.2 1.5-4.2 1.5L8 12.9 6.5 8.7 2.3 7.2l4.2-1.5z";
   const SPARK_SVG = `<svg viewBox="0 0 16 16" aria-hidden="true"><path d="${SPARK_PATH}" fill="currentColor"/></svg>`;
@@ -11062,8 +11139,8 @@
       const text = segments.find((s) => s.hash === hash)?.text ?? "";
       const study = unfindableStudy(text);
       put(dmBody(notFoundBody(text)));
-      if (rep?.text) put(dmBlock(UNFOUND_COPY.label, dmQuote(rep.text)), dmHint(rep.src.title || rep.src.url));
-      else if (rep?.loading) put(dmSearchAnim(rep.live, UNFOUND_COPY.finding));
+      if (rep?.text) put(dmBlock(rep.small ? SMALL_FIX_COPY.label : UNFOUND_COPY.label, dmQuote(rep.text)), dmHint(rep.src.title || rep.src.url));
+      else if (rep?.loading) put(dmSearchAnim(rep.live, rep.fixing ? SMALL_FIX_COPY.fixing : UNFOUND_COPY.finding));
       else if (rep?.none) put(dmHint(UNFOUND_COPY.none));
       else if (rep?.failed) put(dmHint(rep.failed));
       if (rep?.text && canEditDoc()) {
@@ -11105,8 +11182,8 @@
        plan", which it returns to go under the grid (dmUpsell). */
     function paintBetter(hash, put, row) {
       const rep = replaceMap.get(hash);
-      if (rep?.text) put(dmBlock(BETTER_COPY.label, dmQuote(rep.text)), dmHint(rep.src.title || rep.src.url));
-      else if (rep?.loading) put(dmSearchAnim(rep.live, BETTER_COPY.finding));
+      if (rep?.text) put(dmBlock(rep.small ? SMALL_FIX_COPY.label : BETTER_COPY.label, dmQuote(rep.text)), dmHint(rep.src.title || rep.src.url));
+      else if (rep?.loading) put(dmSearchAnim(rep.live, rep.fixing ? SMALL_FIX_COPY.fixing : BETTER_COPY.finding));
       else if (rep?.none) put(dmHint(BETTER_COPY.none));
       else if (rep?.failed) put(dmHint(rep.failed));
       const btns = [];
@@ -13240,6 +13317,16 @@
         onApplied: () => markEdited(hash),
       });
     }
+    /* The pick made the smallest fix (smallFixFor), shown as it is asked for:
+       the search's drawing stays, under "Changing only what the source
+       doesn't back". */
+    async function docSmallFix(hash, seg, pick, live) {
+      if (!FEATURES.sourceFix) return pick;
+      replaceMap.set(hash, { loading: true, live: live ?? liveSearch(), fixing: true });
+      render();
+      renderPopSources(hash);
+      return smallFixFor(seg.text, pick, { style: settings.citationStyle || "mla", genre: docGenre, paragraph: paragraphOf(docText, seg) });
+    }
     async function findReplacement(hash) {
       const seg = segments.find((s) => s.hash === hash);
       if (!seg || !canRecommend() || replaceMap.get(hash)?.loading) return false;
@@ -13258,7 +13345,7 @@
         // characters (claimWindow's head); this window is that whole head.
         const data = await searchSources({ claim, context: searchContext(docText, seg, 3000), model: CHECK_MODEL }, onEvent);
         const pick = pickReplacement(backingSources(data.sources, "questionable").list, settings.citationStyle || "mla");
-        replaceMap.set(hash, pick ?? { none: true });
+        replaceMap.set(hash, pick ? await docSmallFix(hash, seg, pick, live) : { none: true });
       } catch (err) {
         replaceMap.set(hash, { failed: searchFailureNote(err) });
       }
@@ -13271,20 +13358,40 @@
       const rep = replaceMap.get(hash);
       if (!seg || !rep?.text || docBusy) return typeof pressRefused === "function" ? pressRefused(`rep:${hash}`, "replace it", docBusy ? BUSY_NOTE : "that sentence changed since it was checked, so nothing was changed") : false;
       const styled = formatCitation(rep.src, settings.citationStyle || "mla");
-      const { steps, retry, hint, pasteEntry, handOver, listName } = await citePlan(seg, styled, rep.src, { swapped: rep.text });
+      /* A small fix (smallFixFor) goes in as two small edits, so the hook
+         types only what changed: the writer's sentence fixed (`plain`), then
+         its citation on that sentence, as Cite in doc adds one (citePlan on
+         the fixed sentence, with the entry). As one replace, a change near
+         the start and a citation at the end retyped all of it between. One
+         Undo takes back the whole group. */
+      const fixed = rep.small && rep.plain && rep.plain !== seg.text ? { ...seg, text: rep.plain } : null;
+      const planned = fixed
+        ? await citePlan(fixed, styled, rep.src, { swapped: rep.spoken ? rep.text : null, listOnly: Boolean(rep.spoken) })
+        : await citePlan(seg, styled, rep.src, { swapped: rep.text });
+      const { retry: citeRetry, pasteEntry, handOver, listName } = planned;
+      const hint = fixed ? segHint(seg) : planned.hint;
+      const head = fixed ? [{ action: "replace", find: seg.text, replacement: rep.plain, hint, freshHint: () => segHint(seg) }] : [];
+      const steps = [...head, ...planned.steps];
+      const retry = citeRetry && head.length ? [...head, ...citeRetry] : citeRetry;
       if (!steps.length) return typeof pressRefused === "function" ? pressRefused(`rep:${hash}`, "replace it", docBusy ? BUSY_NOTE : "that sentence changed since it was checked, so nothing was changed") : false;
+      const did = fixed ? "fixed it from the source" : "replaced it with the evidence";
       return runDocEdit(`rep:${hash}`, {
         steps,
         retry,
         copy: rep.text,
-        doneMsg: pasteEntry ? `replaced it with the evidence — paste its reference into ${listName}` : "replaced it with the evidence",
-        softMsg: `replaced it with the evidence — paste its reference into ${listName}`,
+        doneMsg: pasteEntry ? `${did} — paste its reference into ${listName}` : did,
+        softMsg: `${did} — paste its reference into ${listName}`,
         notes: hint.occurrences > 1 ? { ambiguous: "that sentence is in the doc more than once — paste the replacement over the one you mean" } : null,
         onApplied: (j) => {
           const paste = pasteEntry ?? (j?.softFailed ? handOver : null);
           markEdited(hash);
-          // The new sentence quotes the source that backs it: its sources are that one, no second search.
-          const newHash = hashText(rep.text);
+          /* The sentence as sent (spaces cleaned, typedJob): the last replace
+             on it. A small fix is Tracely's own fix, kept as checked like
+             Apply fix's (fixedVerdict): the source's quote backs it. */
+          const put = fixed ? ([...(j?.steps ?? [])].reverse().find((st) => st?.action === "replace" && (st.find === seg.text || st.find === rep.plain))?.replacement ?? rep.text) : rep.text;
+          if (fixed && put && !cache.has(hashText(put))) cache.set(hashText(put), fixedVerdict());
+          // The new sentence quotes (or is fixed from) the source that backs it: its sources are that one, no second search.
+          const newHash = hashText(put);
           if (!sourcesMap.has(newHash)) sourcesMap.set(newHash, { loading: false, list: [rep.src], unbacked: 0, unread: [], partial: null, copiedUrl: null, citedUrl: rep.src.url, pasteEntry: paste });
           if (paste) copyFallback(paste);
           persistCaches();
@@ -13323,7 +13430,7 @@
       const have = betterPick(st?.list, "refutes", style);
       // The sentence's own search already asked about it as written: asking again would pay for the same answer.
       if (have || ((q.want === "refutes" || q.same) && st && !st.loading)) {
-        replaceMap.set(hash, have ?? { none: true });
+        replaceMap.set(hash, have ? await docSmallFix(hash, seg, have, null) : { none: true });
         render();
         renderPopSources(hash);
         return true;
@@ -13337,7 +13444,8 @@
       try {
         // 3,000, as findReplacement: a premise or a fix is not the sentence, so the server keeps the context's head.
         const data = await searchSources({ claim: q.claim, context: searchContext(docText, seg, 3000), model: CHECK_MODEL }, onEvent);
-        replaceMap.set(hash, betterPick(data.sources, q.want, style) ?? { none: true });
+        const pick = betterPick(data.sources, q.want, style);
+        replaceMap.set(hash, pick ? await docSmallFix(hash, seg, pick, live) : { none: true });
       } catch (err) {
         replaceMap.set(hash, { failed: searchFailureNote(err) });
       }
@@ -17056,6 +17164,13 @@
       lsSet(FIELD_CACHE_KEY, JSON.stringify(keep));
     }
 
+    // The pick made the smallest fix, as Docs mode's docSmallFix, over the field's text.
+    async function fieldSmallFix(hash, seg, pick, live) {
+      if (!FEATURES.sourceFix) return pick;
+      replaceMap.set(hash, { loading: true, live: live ?? liveSearch(), fixing: true });
+      render();
+      return smallFixFor(seg.text, pick, { style: settings.citationStyle || "mla", genre: docGenre, paragraph: paragraphOf(fieldText, seg) });
+    }
     // A study Tracely can't find: evidence for its point (Docs mode's findReplacement, over the field's text).
     async function findReplacement(hash) {
       const seg = segments.find((s) => s.hash === hash);
@@ -17068,7 +17183,8 @@
       const onEvent = liveEvents(live, () => replaceMap.get(hash)?.live === live, render);
       try {
         const data = await searchSources({ claim, context: searchContext(fieldText, seg, 3000), model: CHECK_MODEL }, onEvent); // 3,000: see Docs mode's findReplacement
-        replaceMap.set(hash, pickReplacement(backingSources(data.sources, "questionable").list, settings.citationStyle || "mla") ?? { none: true });
+        const pick = pickReplacement(backingSources(data.sources, "questionable").list, settings.citationStyle || "mla");
+        replaceMap.set(hash, pick ? await fieldSmallFix(hash, seg, pick, live) : { none: true });
       } catch (err) {
         replaceMap.set(hash, { failed: searchFailureNote(err) });
       }
@@ -17085,14 +17201,15 @@
       const style = settings.citationStyle || "mla";
       const q = betterClaimQuery(seg.text, f, notFound);
       const have = betterPick(st?.list, "refutes", style);
-      if (have || ((q.want === "refutes" || q.same) && st && !st.loading)) { replaceMap.set(hash, have ?? { none: true }); render(); return true; }
+      if (have || ((q.want === "refutes" || q.same) && st && !st.loading)) { replaceMap.set(hash, have ? await fieldSmallFix(hash, seg, have, null) : { none: true }); render(); return true; }
       const live = liveSearch(); // drawn as it runs (searchAnimHtml), as in Docs mode
       replaceMap.set(hash, { loading: true, live });
       render();
       const onEvent = liveEvents(live, () => replaceMap.get(hash)?.live === live, render);
       try {
         const data = await searchSources({ claim: q.claim, context: searchContext(fieldText, seg, 3000), model: CHECK_MODEL }, onEvent);
-        replaceMap.set(hash, betterPick(data.sources, q.want, style) ?? { none: true });
+        const pick = betterPick(data.sources, q.want, style);
+        replaceMap.set(hash, pick ? await fieldSmallFix(hash, seg, pick, live) : { none: true });
       } catch (err) {
         replaceMap.set(hash, { failed: searchFailureNote(err) });
       }
