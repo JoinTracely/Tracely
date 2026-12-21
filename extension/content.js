@@ -334,8 +334,8 @@
     quoteTips: true,      // on an essay or paper: a direct quote cited without its page (quoteCitationTips)
     offTopic: false,      // a line that shares no word with the rest, and a correction left in (offTopicSentences, correctionResidue) — off: writing tips
     writingOnly: true,    // homework questions (detectGenre "homework"): nothing sent, nothing drawn
-    modelKind: false,     // the model names the kind of writing (askKind, POST /api/kind) — off until measured on the corpora (eval/kinds/run.mjs, server/test/kind.test.js)
-    citedCheck: false,    // "Find the cited work" asks the model whether each record it found could be the one cited (citedFits, POST /api/cited-check) — off until measured (eval/citedwork/run.mjs)
+    modelKind: true,      // the model names the kind of writing (askKind, POST /api/kind) — on since 2.21.104: fresh set 97.4% exact, 1.3% in the wrong group, against the rules' 72.0% and 13.5% (eval/kinds/run.mjs, 2026-12-20)
+    citedCheck: true,     // "Find the cited work" asks the model whether each record it found could be the one cited (citedFits, POST /api/cited-check) — on since 2.21.104: kept 29 of 29 cited works, left out 24 of the authors' 53 other works (eval/citedwork/run.mjs, 2026-12-20)
     citeFit: false,       // /api/check also asks whether each cited source could be where its claim comes from ("Wrong source cited", wrong_source) — off until measured against production (eval/citefit/run.mjs)
     essayFeedback: false, // /api/review reads an essay against its rubric (essayFeedbackTips) — off: writing tips, and no review call is made
     citeMarks: true,      // underline the citation a note is about — the "(Fitzgerald)", the reference entry (citationMarks)

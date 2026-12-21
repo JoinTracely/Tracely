@@ -105,14 +105,14 @@ keeps only hourly totals of those labels. Settings → Checking → "Look for
 evidence automatically" turns that off.
 
 **Finding the work you cited.** When you click "Find the cited work", our
-server looks your citation up at Crossref and Open Library (below). When it
-is turned on, our server then asks **OpenAI** whether each work it found (at
-most three) could be the one your sentence cites. It sends the sentence, its
+server looks your citation up at Crossref and Open Library (below). Our
+server then asks **OpenAI** whether each work it found (at most three) could
+be the one your sentence cites. It sends the sentence, its
 citation, and each work's title, authors, year and journal or publisher, and
 never the rest of the document.
 
-**What kind of writing it is.** When it is turned on, Tracely asks once per
-document what kind of writing it is (an essay, a lab report, a letter), so it
+**What kind of writing it is.** Tracely asks once per document what kind of
+writing it is (an essay, a lab report, a letter), so it
 can check each kind the right way. It sends the document's first 3,600 and
 last 400 characters to our server, which forwards them to **OpenAI**. It asks
 again only when the document's opening changes or its length changes a lot.
@@ -217,7 +217,7 @@ On our server:
 
 | what | keyed by | kept |
 |---|---|---|
-| Usage counts (checks, source searches, automatic lookups, flow checks and resume reviews per day and month; spend against your plan's allowance) | account id, or the hashed install id | 13 months, then deleted automatically |
+| Usage counts (checks, source searches, automatic lookups, flow checks, resume reviews, kinds of writing read and cited works checked per day and month; spend against your plan's allowance) | account id, or the hashed install id | 13 months, then deleted automatically |
 | Try-out counts (checks, source searches and reviews used on the try-out page that day) | a hash of the try-out cookie's random id | 13 months, then deleted automatically |
 | Account link: Stripe customer id, plan, the email used to pay | account id | while the account exists |
 | Payment events from Stripe: event id, type, plan, outcome | account id | while the account exists; the payer's name, address and phone are removed before the event is stored |
@@ -257,7 +257,9 @@ of it when you uninstall. Tracely also caches
 verdicts and source lists for each page it has checked in that page's own
 browser storage, so reopening the page does not re-check unchanged text;
 turning a site off clears its cache, and clearing the site's data in Chrome
-removes the rest.
+removes the rest. For a Google Doc it also keeps there what kind of writing
+the Doc is, with the Doc's first 200 characters, so it asks again only once
+the Doc has changed a lot.
 
 ## Who else processes your data
 

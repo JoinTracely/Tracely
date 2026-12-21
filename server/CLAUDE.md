@@ -188,8 +188,9 @@ is the whole toolchain, and it also runs the extension's tests (`test/ext-*`).
   model at low effort, and costs about 0.1¢ a call. It has its own daily
   count (`DAILY_KIND`) and a 2 s floor. An answer for text the server
   already has (an in-memory cache keyed by text) is free and not counted.
-  The extension asks only when `FEATURES.modelKind` is on, and it is off
-  until `eval/kinds/run.mjs` has measured it against production.
+  The extension asks since 2.21.104 (`FEATURES.modelKind`), after
+  `eval/kinds/run.mjs` measured it against production on 2026-12-20: 97.4%
+  of the fresh set exact, 1.3% in the wrong group (the rules: 72.0%, 13.5%).
 - **`/api/cited-check`** (2026-12-20, `lib/citedCheck.js`, prompt
   `lib/prompts/citedCheck.js`, SHA-pinned): could a record "Find the cited
   work" found be the one a sentence's citation means? The extension sends the
@@ -198,8 +199,9 @@ is the whole toolchain, and it also runs the extension's tests (`test/ext-*`).
   `is` or `unsure` per record, and anything missing or malformed is
   `unsure`, so a bad answer never takes a citation away. Fast model at low,
   its own daily count (`DAILY_CITED_CHECK`), a 2 s floor, an in-memory
-  answer cache. The extension asks only when `FEATURES.citedCheck` is on,
-  off until `eval/citedwork/run.mjs` has measured it.
+  answer cache. The extension asks since 2.21.104 (`FEATURES.citedCheck`),
+  after `eval/citedwork/run.mjs` on 2026-12-20: every cited work it was shown
+  kept (29 of 29), 24 of the same authors' other works left out.
 - **The wrong-source check** (2026-10-15, `lib/citeFit.js`, prompt
   `lib/prompts/citeFit.js`, SHA-pinned). `/api/check` runs it only when the
   request says `citeFit: true`, and never on Explain in depth or the try-out.

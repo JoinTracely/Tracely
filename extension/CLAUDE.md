@@ -1699,10 +1699,8 @@ kind, it would rename every argument essay with a list a research paper.
 Tests: `server/test/ext-writing-kinds.test.js`.
 
 **The model's kind** (owner, 2026-10-15: "model next"; `askKind`,
-`kindWithModel`, server `/api/kind`). It is behind `FEATURES.modelKind`,
-which is off until the model is measured on the same corpora
-(`eval/kinds/run.mjs` against production, then `eval/kinds/score.mjs`). When
-on:
+`kindWithModel`, server `/api/kind`). `FEATURES.modelKind` is on since
+2.21.104, after the model was measured on the same corpora:
 - **When it asks:** once per document, and again only when the opening or
   the size changes a lot (`kindPrint`), at most every 30 s. Never for under
   40 words, and never where the site already says (`placeKind`).
@@ -1719,11 +1717,14 @@ on:
   Doc asks only once it changed a lot: a new opening, or a size about 40%
   off. "Unsure" is kept too. A Doc whose kind the writer chose in Settings →
   Documents is never asked. Clear saved checks removes it.
-- **Before turning it on:** add the 4,000 characters to PRIVACY.md's
-  "Checking" paragraph and the reads to its usage-count row. Then run the
-  measurement (paid, about $0.31 for the fresh set; the beta token is read
-  from the environment):
-  `TRACELY_BETA_TOKEN=… node eval/kinds/run.mjs --out eval/kinds/runs/<date>-fresh.json`,
+- **Measured** (2026-12-20, `eval/kinds/runs/2026-12-20-fresh.json`, the
+  fresh set of 311 documents, paid, about $0.31): the model 97.4% the exact
+  kind and 1.3% in a group that changes the checks (one checked document
+  read as quiet), the header right on 97.4%. The rules alone on the same:
+  72.0% and 13.5% (five read as quiet), the header naming 54% and wrong on
+  3.2%. PRIVACY.md says what is sent ("What kind of writing it is") and that
+  the answer and the Doc's first 200 characters are kept in its page storage.
+  Re-measure: `TRACELY_BETA_TOKEN=… node eval/kinds/run.mjs --out eval/kinds/runs/<date>-fresh.json`,
   then `node eval/kinds/score.mjs eval/kinds/runs/<date>-fresh.json`.
 
 **A lab report's numbers are the writer's own data** (2.21.101; owner,
@@ -2365,14 +2366,19 @@ it (`citableWorks`, after `lookupCitedWork` and `lookupAuthorWorks`):
   for a record with a DOI and 10 for a book without one (its year is the
   first edition's).
 - **The model's check** (`citedFits`, POST `/api/cited-check`, server
-  `lib/citedCheck.js`), behind `FEATURES.citedCheck`, **off** until
-  `eval/citedwork/run.mjs` has measured it (paid, under $0.10; Merrick runs
-  it with the beta token, then `score.mjs`). It sends the sentence, its
+  `lib/citedCheck.js`), behind `FEATURES.citedCheck`, **on since 2.21.104**.
+  Measured 2026-12-20 (`eval/citedwork/run.mjs`, paid, under $0.10, the
+  47 labelled citations of 2026-12-16): of 34 real citations the lookup
+  found something for, the cited work was among the records 29 times and
+  kept all 29; 24 of the same authors' 53 other works were left out
+  (Superfreakonomics for Freakonomics, Watson and Crick's "Genetical
+  Implications" for the structure paper), 17 still offered as "is"; both
+  invented citations that found something were caught. `score.mjs` tells
+  the cited work from the others by `eval/citedwork/works.json`. It sends the sentence, its
   citation and at most three records' catalogue fields. "not" leaves a
   record out with its reason; "is", "unsure", a failure or an older server
   leave it offered. Never asked about an author's other works (`byAuthor`).
-  Switch it on only if `score.mjs` shows no real citation's own work called
-  "not".
+  Keep it on only while `score.mjs` shows no cited work lost.
 
 A record left out is named on the card ("Left out one record that can't be
 this source. …", `leftOut`). When none is left the lookup reads as not

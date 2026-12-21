@@ -568,3 +568,15 @@ from the writer's allowance). On this set that happens 22 more times in 144:
 the 17 invented pairs no longer "found", and the 5 above. Each was a lookup
 that showed the wrong work before. The owner kept that search automatic (2026-12-16:
 "Keep it automatic"), rather than a button the writer presses.
+
+## The model checks each record before it is offered — 2026-12-20
+
+After Who Was Who's entry about Henry Newton Dickson was offered as the work
+"(Dickson, Henry Newton)" cites, the extension leaves out a record that can't
+be the source: free, one published before the events the sentence names
+(`workTooEarly`); paid, one the model calls "not" (`/api/cited-check`). On
+this set's 47 citations, each record `compareSource` returned was judged:
+the cited work was offered 29 times and kept 29 times, 24 of the same authors'
+53 other works were left out, and both invented citations that found
+something were caught. Method and numbers: `eval/models/FINDINGS.md`,
+"2026-12-20: the kind of writing and the cited work".
