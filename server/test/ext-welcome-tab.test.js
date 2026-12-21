@@ -1,7 +1,9 @@
-/* The extension's first run (onboarding, 2026-12-19): a first install opens
- * jointracely.com/welcome, where the free month from /start's link is claimed
- * and a first citation shown. An update, or Chrome updating itself, opens
- * nothing: a tab on every release would be noise. */
+/* The extension's first run. 2.21.98 to 2.21.105 opened jointracely.com/welcome
+ * on a first install (onboarding, 2026-12-19). Since 2.21.106 nothing opens
+ * (owner, 2026-12-20: "when I unpack tracely, completely get rid of this
+ * welcome onboarding"): not on an install, an update, or Chrome updating
+ * itself. The install still drops a cached entitlement, so a switch between a
+ * store copy and a test build never waits out the other build's plan. */
 import test from "node:test";
 import assert from "node:assert/strict";
 import vm from "node:vm";
@@ -10,37 +12,42 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const EXT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "extension");
+const SRC = readFileSync(path.join(EXT, "background.js"), "utf8");
 
-function loadWorker({ createThrows = false } = {}) {
+function loadWorker() {
   let installed = null;
   const opened = [];
+  const writes = [];
   const chrome = {
     runtime: { id: "x", getURL: (p) => `chrome-extension://x/${p}`, onMessage: { addListener() {} }, onInstalled: { addListener: (fn) => { installed = fn; } } },
-    storage: { local: { async get() { return {}; }, async set() {}, async remove() {} } },
+    storage: { local: { async get() { return {}; }, async set(v) { writes.push(v); }, async remove() {} } },
     management: { async getSelf() { return { id: "x", installType: "normal" }; } },
     identity: {},
-    tabs: { create(opts) { if (createThrows) throw new Error("no tabs"); opened.push(opts.url); return Promise.resolve({ id: 1 }); } },
+    tabs: { create(opts) { opened.push(opts.url); return Promise.resolve({ id: 1 }); } },
   };
   const ctx = vm.createContext({ chrome, fetch: async () => ({ ok: true, status: 200, json: async () => ({}) }), console, URL, URLSearchParams, AbortSignal, crypto: globalThis.crypto, setInterval: () => 0, setTimeout, clearTimeout });
-  vm.runInContext(readFileSync(path.join(EXT, "background.js"), "utf8"), ctx, { filename: "background.js" });
-  return { fire: (details) => installed(details), opened };
+  vm.runInContext(SRC, ctx, { filename: "background.js" });
+  return { fire: (details) => installed(details), opened, writes };
 }
 
-test("a first install opens the welcome page; an update or a Chrome update does not", () => {
-  const w = loadWorker();
-  w.fire({ reason: "install" });
-  assert.deepEqual(w.opened, ["https://www.jointracely.com/welcome/"]);
-  for (const reason of ["update", "chrome_update", "shared_module_update"]) {
-    const u = loadWorker();
-    u.fire({ reason, previousVersion: "2.21.96" });
-    assert.deepEqual(u.opened, [], reason);
+test("no install, update or Chrome update opens a tab", () => {
+  for (const reason of ["install", "update", "chrome_update", "shared_module_update"]) {
+    const w = loadWorker();
+    w.fire({ reason, previousVersion: "2.21.105" });
+    assert.deepEqual(w.opened, [], reason);
   }
   const none = loadWorker();
   none.fire(undefined);
   assert.deepEqual(none.opened, []);
 });
 
-test("a tab that can't be opened is not an error", () => {
-  const w = loadWorker({ createThrows: true });
-  assert.doesNotThrow(() => w.fire({ reason: "install" }));
+test("an install still drops the cached entitlement", () => {
+  const w = loadWorker();
+  w.fire({ reason: "install" });
+  assert.ok(w.writes.some((v) => v && "entitlement" in v && v.entitlement === null));
+});
+
+test("the worker has no welcome page to open", () => {
+  assert.doesNotMatch(SRC, /WELCOME_URL/);
+  assert.doesNotMatch(SRC, /["'`]https:\/\/www\.jointracely\.com\/welcome/);
 });
