@@ -1331,6 +1331,40 @@ After: no drop in 90 samples, and every path to the card (quick, slow, curved,
 with a 0.45 s or 0.9 s pause) reached it. Not checked in real Docs. Tests:
 `server/test/ext-hover-intent.test.js`.
 
+Since 2.21.110 (owner, 2026-12-21: "bro why is the overlay jumping again when I
+drag my mouse to click something on the overlay?"): the card hangs from its
+whole LINE, never from the piece of underline under the pointer (`lineSpanOf`,
+beside `popHangX`; `markLine` in Docs mode). Docs draws a line as several runs
+(a citation, a link, a change of style), so one sentence's line is several
+bars. The card hung from the piece the pointer entered, and the underlines are
+rebuilt about once a second; the follow loop (`popFollowFrame`) then found its
+anchor again as the line's FIRST piece, and the card moved sideways by the
+distance between the two, out from under a pointer on its way to it. The
+stand-in of 2.21.85 drew each line as one rect, so it never showed. Now the
+hover's hit, the follow loop and `requestPlace` all read the line: the same
+sentence's bars level with the anchor that touch it.
+- **Measured** on the Docs stand-in drawing lines in runs of three words, with
+  its frames run on a timer (the hidden pane runs none), five paths from an
+  underline onto the card: on main the card moved sideways after opening in 4
+  of 5 (by 115 to 474 px, the first frame after opening) and closed before the
+  pointer arrived in 2; on the branch it moved in none and every path reached
+  it. Lines drawn as one rect open where they did.
+- **Also:** a card now opens from the start of the line whichever piece the
+  pointer entered by ("the same place every time", 2.21.37), where it used to
+  start at that piece.
+- **A repaint under the pointer never makes the card shorter** (`paintPop`,
+  `popUnderPointer`; a peer session's report the same day). "Find the cited
+  work" turned a 250px card into "Looking up the work you cited", 156px: its
+  bottom rose 94px, the pointer on the button was below it, and it closed
+  0.65 s later. While the pointer is on the card (`popHeld`, or the last move
+  inside its box) it keeps at least the height it had, for as long as it is
+  open, as the panel keeps its list's across tabs (`moListMin`). It still
+  grows. On the stand-in with real pointer events: 250px while looking up,
+  then 473px with the answer, open throughout. The price: a step shorter than
+  the last leaves room at the card's foot.
+
+Not checked in real Docs.
+
 Since 2.21.86 (owner, 2026-12-14: "make the overlay as large as it needs to
 be, sometimes on different devices I have to scroll on the overlay to see all
 the sources", and "when I scroll down and click 'find a source,' it just

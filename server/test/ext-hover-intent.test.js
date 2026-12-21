@@ -19,7 +19,7 @@ const SRC = readFileSync(path.join(HERE, "..", "..", "extension", "content.js"),
 const a = SRC.indexOf("  /* Hover intent for the Docs card.");
 const b = SRC.indexOf("  function esc(s) {", a);
 const X = vm.runInContext(`${SRC.slice(a, b)}
-  ({ hoverIntent, inSafeTriangle, isFreshMark, popHangX, HOVER_OPEN_MS, HOVER_SWAP_MS, HOVER_REST_MS, HOVER_HIDE_MS, HOVER_TRI_MS })`, vm.createContext({}));
+  ({ hoverIntent, inSafeTriangle, isFreshMark, popHangX, lineSpanOf, HOVER_OPEN_MS, HOVER_SWAP_MS, HOVER_REST_MS, HOVER_HIDE_MS, HOVER_TRI_MS })`, vm.createContext({}));
 
 const open = { open: true, popHash: "A", onCard: false, onOwn: false, inTri: false, under: null };
 
@@ -126,7 +126,7 @@ test("wired: one hover path, through the intent; motion only via the helpers", (
   assert.match(SRC, /const moved = \(now, want\) => now === "" \|\| Math\.abs\(\(parseFloat\(now\) \|\| 0\) - want\) >= 1\.5;/);
   assert.match(SRC, /const idealLeft = cx - POP_CARET;/);
   assert.match(SRC, /popAnchorDx = Math\.max\(0, \(rect\.centerX \?\? rect\.left \+ POP_CARET\) - rect\.left\);/);
-  assert.match(SRC, /centerX: r\.left \+ Math\.min\(popAnchorDx, r\.width\) \}\);\n\s+const pb = popEl\.getBoundingClientRect\(\);/, "it follows its line from the same spot");
+  assert.match(SRC, /const ln = markLine\(popAnchor, r\);\n\s+popLastTop = r\.top;\n\s+placeDocsPopover\(\{ left: ln\.left, top: r\.top, bottom: r\.bottom, size: popAnchor\.size, centerX: ln\.left \+ Math\.min\(popAnchorDx, ln\.right - ln\.left\) \}\);\n\s+const pb = popEl\.getBoundingClientRect\(\);/, "it follows its LINE from the same spot, whichever piece holds it");
   assert.match(SRC, /if \(\(popEl && popPinned\) \|\| \(bar && overTracelyUi\(x, y\)\)\) bar = null;/, "the panel covers the underlines under it");
   assert.ok(!/showDocsPopover|showFlowPopover/.test(hov.slice(0, hov.indexOf("window.addEventListener"))), "nothing opens a card except runHoverDecision");
   assert.match(SRC, /inTri = inSafeTriangle\(popApex, \(popCard \?\? popEl\)\.getBoundingClientRect\(\), x, y\);/);
@@ -158,4 +158,60 @@ test("a re-match keeps the highlight as it was: a lit wash is rebuilt lit, so it
   // (docsPanelHash: a card hovered in the panel washes its sentence too, since the motion PR.)
   assert.match(SRC, /wash\.style\.opacity = shade \|\| sb\.hash === popHash \|\| sb\.hash === docsHoverHash \|\| sb\.hash === docsPanelHash \? "1" : "0";/, "a line that doesn't fit is always shaded (ext-fit-check.test.js)");
   assert.match(SRC, /const on = b\.hash === popHash \|\| b\.hash === docsHoverHash \|\| b\.hash === docsPanelHash;\n[\s\S]{0,420}?\n\s+const op = on \? "1" : "0";\n\s+if \(b\.wash\.style\.opacity !== op\) fadeWash\(b\.wash, op\);/, "and paintDocsActive fades only a change");
+});
+
+test("the card hangs from its line, not the piece under the pointer, so a re-match never moves it", () => {
+  // Owner, 2026-12-21: "why is the overlay jumping again when I drag my mouse to click something on the
+  // overlay?" Docs draws a line as several runs, so a sentence's line is several bars. The card hung from
+  // the piece under the pointer; the underlines are rebuilt every second or so, the follow loop found its
+  // anchor again as the line's FIRST piece, and the card moved by the distance between the two. On a
+  // stand-in drawing lines in runs of three words, 4 of 5 paths to the card moved it (115 to 474 px) and
+  // 2 closed it before the pointer arrived; with the fix, none moved.
+  const line = [{ left: 200, right: 321, top: 356, bottom: 358.5 }, { left: 320, right: 422, top: 356, bottom: 358.5 },
+    { left: 422, right: 556, top: 356, bottom: 358.5 }, { left: 674, right: 747, top: 356, bottom: 358.5 }, { left: 555, right: 675, top: 356, bottom: 358.5 }];
+  const next = { left: 200, right: 386, top: 378, bottom: 380.5 }; // the sentence's next line
+  const pieces = [...line, next];
+  for (const at of line) {
+    const span = X.lineSpanOf(pieces.filter((r) => r !== at), at);
+    assert.deepEqual({ ...span }, { left: 200, right: 747, top: 356, bottom: 358.5 }, `held by ${at.left}-${at.right}: the whole line`);
+  }
+  // Where it hangs: the same from any piece, at open and after a re-match.
+  const reach = 320 - 2 * 40;
+  const hang = (at, px) => { const s = X.lineSpanOf(pieces.filter((r) => r !== at), at); return X.popHangX(s, px, 24, reach); };
+  const opened = hang(line[3], 720); // opened over the 5th piece
+  const dx = opened - 200; // popAnchorDx, from the line's start
+  for (const at of line) {
+    const s = X.lineSpanOf(pieces.filter((r) => r !== at), at);
+    assert.equal(s.left + Math.min(dx, s.right - s.left), opened, `re-found by ${at.left}-${at.right}: not moved`);
+  }
+  assert.equal(hang(line[0], 230), hang(line[3], 230 + 0), "from the line's start, whichever piece is under the pointer");
+  // Another line of the sentence, the same sentence apart on one line, and a lone piece stay their own.
+  assert.deepEqual({ ...X.lineSpanOf(pieces, next) }, { left: 200, right: 386, top: 378, bottom: 380.5 });
+  assert.deepEqual({ ...X.lineSpanOf([{ left: 600, right: 700, top: 356, bottom: 358.5 }], { left: 200, right: 300, top: 356, bottom: 358.5 }) }, { left: 200, right: 300, top: 356, bottom: 358.5 });
+  assert.deepEqual({ ...X.lineSpanOf([], { left: 200, right: 300, top: 356, bottom: 358.5 }) }, { left: 200, right: 300, top: 356, bottom: 358.5 });
+  // Wired: the hover's hit is the line's, and every placement reads the line (follow loop and requestPlace).
+  assert.match(SRC, /if \(bar && hit\) \{ const ln = markLine\(bar, hit\); hit = \{ \.\.\.hit, left: ln\.left, right: ln\.right, centerX: \(ln\.left \+ ln\.right\) \/ 2 \}; \}\n\s+return \{ open: Boolean\(popEl\)/);
+  assert.equal((SRC.match(/centerX: ln\.left \+ Math\.min\(popAnchorDx, ln\.right - ln\.left\) \}\);/g) ?? []).length, 2, "the follow loop and requestPlace");
+  assert.ok(!/centerX: r\.left \+ Math\.min\(popAnchorDx, r\.width\)/.test(SRC), "nothing hangs it from a piece any more");
+});
+
+test("a repaint under the pointer never makes the card shorter, so a press can't leave the pointer outside it", () => {
+  // A peer session's report (2026-12-21), beside the owner's "the overlay jumping again when I drag my mouse to
+  // click something on the overlay": "Find the cited work" turned a 250px card into "Looking up the work you
+  // cited", 156px. Its bottom rose 94px, the pointer on the button was below the card, and it closed 0.65 s
+  // later. On the stand-in with the hold, it stayed 250px, then grew to 473px with the answer, open throughout.
+  const paint = SRC.slice(SRC.indexOf("    function paintPop() {"), SRC.indexOf("      const hash = popHash;\n      const stepNow"));
+  assert.match(paint, /popPlanned = false;[^\n]*\n[\s\S]*?if \(popCard\.isConnected && popUnderPointer\(\)\) \{\n\s+const h = popCard\.offsetHeight;\n\s+if \(h > \(parseFloat\(popCard\.style\.minHeight\) \|\| 0\)\) popCard\.style\.minHeight = `\$\{h\}px`;\n\s+\}\n$/, "held before the old content goes, only ever raised");
+  assert.ok(SRC.indexOf("popCard.style.minHeight = `${h}px`") < SRC.indexOf('      popCard.textContent = "";\n      const put = (...kids)'), "measured before the card is emptied");
+  // The pointer is on it: it entered it, or the last move was inside its box (a page that swallows pointerenter).
+  const under = SRC.slice(SRC.indexOf("    function popUnderPointer() {"), SRC.indexOf("    function popNaturalHeight() {"));
+  const on = (held, pt, box) => vm.runInContext(`${under} popUnderPointer()`, vm.createContext({ popHeld: held, hoverPt: pt, popEl: { getBoundingClientRect: () => box } }));
+  const box = { left: 502, right: 822, top: 290, bottom: 540 };
+  assert.equal(on(true, { x: -1e4, y: -1e4 }, box), true);
+  assert.equal(on(false, { x: 589, y: 505 }, box), true, "on Find the cited work");
+  assert.equal(on(false, { x: 589, y: 560 }, box), false, "below it");
+  assert.equal(vm.runInContext(`${under} popUnderPointer()`, vm.createContext({ popHeld: false, popEl: null })), false, "no card, or before the hover is set up");
+  // A new card starts without a hold: openPop makes a new popCard and paints it before it is on the page.
+  assert.match(SRC, /popCard = el\("div", \{ display: "flex", flexDirection: "column", gap: "12px"/);
+  assert.match(SRC, /paintPop\(\);\n\s+popEl\.style\.visibility = "hidden";\n\s+document\.documentElement\.appendChild\(popEl\);/, "painted before it is on the page, so isConnected is false and nothing is held");
 });
