@@ -893,16 +893,19 @@ Three things made it look dead, and each is fixed:
 Field mode also no longer re-searches a sentence that already has sources.
 Tests: `server/test/ext-find-source.test.js`.
 
-## The welcome page on first install (2.21.98)
+## No tab on install (2.21.106)
 
-A first install, and only that (not an update, not a Chrome update), opens
-https://www.jointracely.com/welcome/ (`background.js` `onInstalled`). That
-page is the website repo's, the same as /get: it signs in with Google,
-claims the free month (the Student plan since 2026-12-19, owner) that jointracely.com/start's link carries (the
-code is kept in the site's own storage, server route `/api/onboard/claim`),
-and walks the person to a first citation in a new Google Doc. It needs no
-permission. The website must serve /welcome before this ships, or a new
-install opens a 404. Test: `server/test/ext-welcome-tab.test.js`.
+From 2.21.98 to 2.21.105 a first install opened
+https://www.jointracely.com/welcome/ (`background.js` `onInstalled`), the
+website's page that signs in, claims the free month and walks to a first
+citation. Since 2.21.106 nothing opens, on an install or an update (owner,
+2026-12-20: "when I unpack tracely, completely get rid of this welcome
+onboarding"). `onInstalled` only drops the cached entitlement. The free month
+still arrives: /get (the onboarding email's link) signs in and claims it, and
+so does signing in to the extension with the Google account whose email was
+given on /start (server `claimByEmail`). The website still serves /welcome,
+linked from nowhere; builds 2.21.98 to 2.21.105 that are installed unpacked
+open it. Test: `server/test/ext-welcome-tab.test.js`.
 
 ## Sign in first
 
