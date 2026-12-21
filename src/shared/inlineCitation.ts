@@ -75,6 +75,26 @@ const ATTRIBUTING_PARTICIPLE =
 const SOURCE_NOUN =
   'reports?|stud(?:y|ies)|surveys?|analys[ie]s|data|dataset|figures|statistics|research|articles?|papers?|website|webpage|page|records|findings|account|estimates?|census|archives?|database|guidelines?|profile|biography|obituary|documentary|entry'
 
+/**
+ * The nouns a writer uses to introduce a work BY NAME: the article titled
+ * “…”, in her essay “…”, the book “…”. Distinct from SOURCE_NOUN, which is
+ * the set a POSSESSIVE can file under (UNICEF’s figures).
+ */
+/** What marks a following work noun as a noun rather than a verb. */
+const DETERMINER = 'the|this|that|these|those|an|a|one|his|her|their|its|our|my|your'
+
+const WORK_NOUN =
+  'articles?|essays?|books?|reports?|stud(?:y|ies)|papers?|novels?|poems?|plays?|films?|movies?|documentar(?:y|ies)|columns?|editorials?|op-?eds?|chapters?|speech(?:es)?|interviews?|letters?|memoirs?|biograph(?:y|ies)|blog posts?|webpages?|websites?|sources?'
+
+/**
+ * Capitalised words that open a clause or count a group rather than name
+ * anyone — the extension’s NAME_STOP, for the same job. Without this,
+ * ‘Many Americans said, “we are tired”’ would read as an attribution, and a
+ * quotation nobody is credited with is exactly what should still be flagged.
+ */
+const NAMES_NOBODY =
+  'A|An|This|That|These|Those|Many|Most|Some|Few|Several|Both|All|Each|Every|Other|Others|One|However|Although|Though|When|While|Since|After|Before|Also|Then|Thus|Here|There|Today|Now|Recently|Later|Finally|First|Second|Third|Next|Instead|Still|Yet|But|And|So|Because|If|As|In|On|At|By|For|From|With|He|She|They|It|We|I|You|His|Her|Their|Our|My|Your|Its'
+
 const PATTERNS: Array<[string, RegExp]> = [
   // Parenthetical: (Smith, 2020) · (Mueller & Oppenheimer, 2014) · (IEA, 2024)
   // · ("Corruption Perceptions Index", 2024) · (Margarian, 2022: 23)
@@ -174,6 +194,57 @@ const PATTERNS: Array<[string, RegExp]> = [
     )
   ],
   ['attributed', new RegExp(`\\b${SURNAME}['’]s\\s+(?:own\\s+)?(?:${SOURCE_NOUN})\\b`, 'u')],
+  // A work the writer names OUTRIGHT, in quotes: *The article titled,
+  // “Don’t fall for a conspiracy theory” by the Washington Post states…*
+  //
+  // Owner, 2026-12-20, over a flagged sentence of exactly this shape: “note
+  // how this is giving it a source when the first part of the sentence is
+  // already explaining the source of where the sentence was gotten.” It was
+  // worse than a spurious card — the sentence quotes the Washington Post, and
+  // the source offered to “fix” it was an ABC News article. Accepting that
+  // suggestion puts someone else’s byline beside the Post’s words, so this
+  // pattern prevents a mis-citation rather than merely a nuisance.
+  //
+  // Naming the work in quotes IS the MLA and Chicago prose citation, and it is
+  // the first citation shape a student learns — earlier than a parenthetical.
+  //
+  // The gap between the noun and the quote holds only the words that introduce
+  // a title (titled, called, entitled, named, or nothing at all). An open gap
+  // would swallow *The report said the plan was “a disaster”*, which names no
+  // work and is the “vague” case the writer should still be asked about.
+  //
+  // A determiner in front is what makes the noun a NOUN. Without it *Most
+  // students report, “I cannot focus”* matched on the VERB “report”, turning a
+  // quotation credited to nobody into an attribution — the one failure this
+  // pattern is here to prevent, in reverse.
+  [
+    'attributed',
+    new RegExp(
+      `\\b(?:${DETERMINER})\\s+(?:[\\p{L}'’-]+\\s+){0,2}(?:${WORK_NOUN})\\b[,:]?\\s*(?:(?:titled|called|entitled|named)\\b[,:]?\\s*)?["“][^"”]{6,}["”]`,
+      'iu'
+    )
+  ],
+  // A named source, a reporting verb, and that source’s own words in quotes:
+  // *the Washington Post states, “…”* and *Carson writes, “…”*.
+  //
+  // The bare `Name verb that …` form stays undetected for the reason given in
+  // the prose-attribution note — in an essay ABOUT a person it attributes to
+  // its own subject. A DIRECT QUOTATION separates the two: a writer who quotes,
+  // and says whose words those are, has told the reader where to look. So the
+  // quote mark must follow the verb immediately, and *Hepburn argued that the
+  // war changed her outlook* still asks for a citation.
+  [
+    'attributed',
+    new RegExp(
+      // Nothing capitalised may precede the run, so a match cannot start
+      // half-way through one: in ‘Many Americans said, “…”’ the attempt at
+      // “Americans” is blocked by what sits in front of it, and the attempt at
+      // “Many” by NAMES_NOBODY. An article is consumed first, so “The Washington
+      // Post reported” is still read as the Post reporting.
+      `(?<!\\p{Lu}[\\p{L}'’-]*\\s)\\b(?:[Tt]he\\s+)?(?!(?:${NAMES_NOBODY})\\b)${SURNAME}(?:\\s+${SURNAME}){0,3}\\s+(?:${REPORTING})\\b[,:]?\\s*["“]`,
+      'u'
+    )
+  ],
   // Numeric: [1] · [12] · [1,2] · [1-3]
   ['numeric', /\[\s*\d{1,3}(?:\s*[–—,-]\s*\d{1,3})*\s*\]/],
   // Chicago notes shorthand for "the source I just cited": (ibid.) · (Ibid., 47)
