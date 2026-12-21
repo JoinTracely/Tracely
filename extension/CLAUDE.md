@@ -1710,8 +1710,35 @@ on:
 - **What it uses:** a kind the model names decides the checks and the
   header. "Unsure", a failure, a limit or an older server (404, never asked
   again) leaves the rules' answer.
+- **Kept with the Doc** (2.21.101; owner, 2026-12-20: "can AI decide the
+  first time it sees a google doc and remembers that that doc is that
+  document type? Then if the document ever changes by more than 70% … it
+  checks again"). The answer is saved under `tracely.widget.kind.<DOC_ID>`
+  (`keepKind`) as its `kindPrint`, the opening and the kind, never the text,
+  and read back when the Doc opens (`seedKind`, `kindSaved`), so a reopened
+  Doc asks only once it changed a lot: a new opening, or a size about 40%
+  off. "Unsure" is kept too. A Doc whose kind the writer chose in Settings →
+  Documents is never asked. Clear saved checks removes it.
 - **Before turning it on:** add the 4,000 characters to PRIVACY.md's
-  "Checking" paragraph and the reads to its usage-count row.
+  "Checking" paragraph and the reads to its usage-count row. Then run the
+  measurement (paid, about $0.31 for the fresh set; the beta token is read
+  from the environment):
+  `TRACELY_BETA_TOKEN=… node eval/kinds/run.mjs --out eval/kinds/runs/<date>-fresh.json`,
+  then `node eval/kinds/score.mjs eval/kinds/runs/<date>-fresh.json`.
+
+**A lab report's numbers are the writer's own data** (2.21.101; owner,
+2026-12-20, on a physics lab whose worked momentum and energy lines each read
+"Statistic not found online": "Tracely shouldnt flag anything here").
+`ownDataFlag` in `flagShown`: in a document read as a lab report (genre
+`lab`), a "Needs evidence" or "Missing citation" sentence that states a
+quantity (`WORTHY_QUANTITY`, after `WORTHY_NOT_A_QUANTITY`) is not drawn and
+not looked up, and what an earlier lookup made of it ("Not found online",
+"False claim") is not drawn either. The kind decides, not the sentence's
+shape. What still shows: a sentence the check calls false or incoherent, and
+a claim with no number. The trade-off, accepted: a statistic in a lab's
+background ("40,000 people die in crashes each year") is not asked a source
+either. Worksheets and math work were already quiet. Tests:
+`server/test/ext-writing-types.test.js` ("what each kind is checked for").
 
 Not checked in a browser: the harness page stands down while the browser
 pane is hidden. Tests: `server/test/ext-writing-kinds.test.js`,

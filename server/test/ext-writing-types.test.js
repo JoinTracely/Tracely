@@ -88,7 +88,31 @@ test("what each kind is checked for: quiet, the writer's own account, a DBQ, eve
   assert.equal(shown("dbq", "questionable"), true);
   assert.equal(shown("dbq", "false"), true);
   // An essay, a paper, a speech, a news story: a figure needs its source.
-  for (const g of ["prose", "research", "literary", "lab", "speech", "news"]) assert.equal(shown(g, "needs_citation"), true, g);
+  for (const g of ["prose", "research", "literary", "speech", "news"]) assert.equal(shown(g, "needs_citation"), true, g);
+  // A lab report: its numbers are the writer's own data (owner, 2026-12-20,
+  // a physics lab's worked lines read "Statistic not found online"). Not
+  // asked a source for, not looked up, and an earlier lookup's red is gone;
+  // a wrong number still shows, and a claim with no number is still checked.
+  for (const v of ["needs_citation", "questionable"]) {
+    assert.equal(shown("lab", v), false, `lab ${v}`);
+    assert.equal(X.flagShown({ verdict: v }, {}, "lab", "Over 70% of teens use social media every day.", false, "", true), false, `lab ${v}: never looked up`);
+    assert.equal(X.flagShown({ verdict: v }, {}, "prose", "Over 70% of teens use social media every day.", false, "", true), true, `prose ${v}: still looked up`);
+  }
+  assert.equal(shown("lab", "false"), true, "lab: a wrong number still shows");
+  assert.equal(shown("lab", "needs_citation", "Researchers found that friction slows the carts down."), true, "lab: a finding with no number is still checked");
+  const worked = [
+    "Momentum of cart 1 initially is its mass * velocity which is 0.31 * 0.84 = 0.26 kgm/s, so total initial momentum is just 0.26 kgm/s",
+    "% difference between initial and final momentum is (0.26 - 0.24)/0.26 * 100% = 7.7%",
+    "In all three of the trials, the final momentum was close to the initial momentum.",
+    "Length of height increase: 2 - 1.725 = 0.275 m, so mgh = 0.93(9.81)(0.275) = 2.509 J",
+  ];
+  for (const t of worked) {
+    for (const verdict of ["unverified", "refuted"]) {
+      assert.equal(X.flagShown({ verdict, from: "needs_citation" }, {}, "lab", t), false, `lab, after a lookup (${verdict}): ${t}`);
+      assert.equal(X.flagShown({ verdict, from: "needs_citation" }, {}, "prose", t), true, `an essay keeps its lookup's red (${verdict}): ${t}`);
+    }
+    assert.equal(X.flagShown({ verdict: "false" }, {}, "lab", t), true, `lab: contradicted still shows: ${t}`);
+  }
   // Who keeps a reference list.
   assert.deepEqual(KINDS.filter((g) => X.genreWantsList(g)).sort(), ["lab", "literary", "prose", "research"]);
   assert.deepEqual(KINDS.filter((g) => X.isArgumentGenre(g)).sort(), ["dbq", "lab", "literary", "prose", "research"]);
