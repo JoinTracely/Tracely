@@ -199,9 +199,9 @@ account: no card, nothing to cancel, once per account. If the account's email
 is the one you gave, it starts when you first sign in, link or not. Instead
 of an email you can share the link to yourself from your phone, and then we
 keep only its code. The onboarding pages count how many visitors reach each
-step (opened, tried the sample, how they heard of Tracely, asked for the
-link, added Tracely), per day and per source label such as "instagram", with
-nothing about who.
+step (opened, stayed long enough to see the offer, tapped the email box, tried
+the sample, how they heard of Tracely, asked for the link, added Tracely), per
+day and per source label such as "instagram", with nothing about who.
 
 The website counts its visits with Vercel Web Analytics. For each page view,
 Vercel records the page, the site that linked to it, and the country, device,

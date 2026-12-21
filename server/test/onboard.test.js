@@ -320,6 +320,15 @@ test("step counts: only known steps, per day, step and source", () => {
   assert.ok(!JSON.stringify(report).includes("@"), "never an address");
 });
 
+test("step counts: how far a visitor to /start gets, from opening it to asking for the link", () => {
+  clean();
+  const at = Date.UTC(2026, 11, 21, 12, 0);
+  const steps = ["start_open", "offer_seen", "offer_stay", "email_tap", "start_go", "handoff_email"];
+  for (const step of steps) assert.equal(ob.countStep(step, "instagram", at), true, step);
+  const counted = ob.onboardingReport({ days: 14, at: at + HOUR }).steps;
+  assert.deepEqual(counted.map((r) => [r.step, r.n]).sort(), steps.map((step) => [step, 1]).sort());
+});
+
 test("without a postal address the welcome is a plain note, the only email; no reminder ever follows", async () => {
   clean();
   const NO_POSTAL = { ok: true, postal: "" };
