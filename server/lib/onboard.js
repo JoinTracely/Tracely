@@ -65,6 +65,8 @@ export const DEFAULT_DAILY_GRANTS = 300;
 /* What the onboarding pages may count (POST /api/onboard/event). Anything
  * else is dropped, so a page can never write free text into the database. */
 export const STEPS = new Set([
+  // /start since 2026-12-21: the page on screen for 3 seconds, for 10, and a tap in the email box.
+  "offer_seen", "offer_stay", "email_tap",
   "start_open", "start_go", "q_writing", "q_style", "lesson_tap", "lesson_find", "lesson_cite", "lesson_done",
   "q_heard", "heard_instagram", "heard_tiktok", "heard_youtube", "heard_friend", "heard_teacher", "heard_other",
   "handoff_email", "handoff_share", "handoff_copy", "handoff_phone", "handoff_desktop",
