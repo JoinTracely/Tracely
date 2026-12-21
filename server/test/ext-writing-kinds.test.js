@@ -208,7 +208,7 @@ const ON = vm.runInContext(`
   function hashText(s) { return s; }
   ${sliceBetween(SRC, "  const ISSUE_VERDICTS =", "  /* Card titles")}
   ${sliceBetween(SRC, "  // Bibliography block", "  function wireChrome(")}
-  ({ readKind, kindWithModel, askKind, kindExcerptOf, resetKindAsk: () => { kindAsked = { print: "", head: "", kind: "", at: 0, inflight: false, off: false }; } })`, vm.createContext({}));
+  ({ readKind, kindWithModel, askKind, kindExcerptOf, kindSaved, seedKind, kindNow: () => ({ ...kindAsked }), resetKindAsk: () => { kindAsked = { print: "", head: "", kind: "", at: 0, inflight: false, off: false }; } })`, vm.createContext({}));
 const ESSAYISH = "Every summer my town floods a little more, and the council keeps saying it will study the problem. ".repeat(6);
 
 test("the model's kind: used when it names one, the rules when it is unsure, fails or the server is older", async () => {
@@ -252,5 +252,39 @@ test("the model's kind: off by default, and only the start and end of the docume
   for (const t of ["short", "x".repeat(4_000), `HEAD ${"y".repeat(9_000)} TAIL`]) assert.equal(ON.kindExcerptOf(t), kindExcerpt(t), "the same excerpt on both sides");
   // Both modes read with it, and ask after the read.
   assert.equal((SRC.match(/\(\{ kind: docKind, shown: docShown \} = (?:kindForDoc\()?kindWithUsual\(kindWithModel\(readKind\((?:docText|fieldText, location\.hostname \+ location\.pathname)\), (?:docText|fieldText)\)(?:, location\.hostname \+ location\.pathname)?\)(?:, docPref\(DOC_ID\)\.kind\))?\);/g) || []).length, 2);
-  assert.equal((SRC.match(/askKind\((?:docText, ""|fieldText, location\.hostname \+ location\.pathname), api, \(\) => \{ read(?:Doc|Field)Kind\(\); render\(\); \}\);/g) || []).length, 2);
+  assert.equal((SRC.match(/askKind\((?:docText, ""|fieldText, location\.hostname \+ location\.pathname), api, \(\) => \{ (?:keepKind\(\); )?read(?:Doc|Field)Kind\(\); render\(\); \}\);/g) || []).length, 2);
+});
+
+/* Owner, 2026-12-20: "can AI decide the first time it sees a google doc and
+   remembers that that doc is that document type? Then if the document ever
+   changes by more than 70% … it checks again". */
+test("the model's kind is kept with the Doc: read back when it opens again, asked again only when it changed a lot", async () => {
+  const asked = [];
+  const answer = (kind) => async (p, body) => { asked.push(body.text.length); return { kind }; };
+  ON.resetKindAsk();
+  await ON.askKind(ESSAYISH, "", answer("lab"));
+  const kept = JSON.parse(JSON.stringify(ON.kindSaved(ON.kindNow())));
+  assert.equal(kept.kind, "lab");
+  assert.deepEqual(Object.keys(kept).sort(), ["head", "kind", "print"], "only the print, the opening and the kind are kept");
+
+  ON.resetKindAsk(); // the Doc is opened again
+  ON.seedKind(kept);
+  assert.deepEqual({ ...ON.kindWithModel(ON.readKind(ESSAYISH), ESSAYISH) }, { kind: "lab", shown: "lab" }, "the kept answer is used at once");
+  await ON.askKind(ESSAYISH, "", answer("essay")); // the same Doc: no new ask
+  await ON.askKind(ESSAYISH + " Yes.", "", answer("essay")); // a few words more: no new ask
+  await ON.askKind(ESSAYISH.repeat(2), "", answer("research")); // twice as long: asked again
+  assert.deepEqual(asked, [ESSAYISH.length, ESSAYISH.length * 2]);
+  assert.equal(ON.kindNow().kind, "research");
+
+  ON.resetKindAsk();
+  ON.seedKind({ print: "1:x", head: "x", kind: "unsure" });
+  assert.equal(ON.kindNow().kind, "unsure", "unsure is kept too, so it is not asked again");
+  for (const bad of [null, "lab", { kind: "lab" }, { print: "1:x", head: "x", kind: "not a kind" }, { print: 3, head: "x", kind: "lab" }]) {
+    ON.resetKindAsk();
+    ON.seedKind(bad);
+    assert.equal(ON.kindNow().kind, "", `${JSON.stringify(bad)} is not read back`);
+  }
+  // In a Doc: kept under its own key, written after each answer, never asked once the writer chose its kind.
+  assert.match(SRC, /const KIND_KEY = `tracely\.widget\.kind\.\$\{DOC_ID\}`;\s+seedKind\(jsonParse\(lsGet\(KIND_KEY\)/);
+  assert.match(SRC, /if \(!WRITING_KINDS\[docPref\(DOC_ID\)\.kind\]\) askKind\(docText, "", api, \(\) => \{ keepKind\(\); readDocKind\(\); render\(\); \}\);/);
 });

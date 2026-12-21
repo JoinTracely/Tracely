@@ -92,6 +92,8 @@
     // "Needs evidence" or "Missing citation" sentence is not drawn. Its
     // lookup turns it into "refuted" or "unverified", or leaves it unflagged.
     && (beforeLookup || typeof lookupHides !== "function" || !lookupHides(f.verdict))
+    // A lab report's numbers are the writer's own data (ownDataFlag): not looked up, not drawn.
+    && !ownDataFlag(f, genre, text)
     // What the sentence says about its own source decides its kind (owner,
     // 2026-10-14; attributionBySentence): a source it names but doesn't cite
     // ("a 2023 study conducted by Harvard University") is a citation issue,
@@ -245,6 +247,23 @@
     const t = String(text ?? "");
     return WORTHY_QUANTITY.test(WORTHY_NOT_A_QUANTITY.reduce((s, re) => s.replace(re, " "), t)) || worthyQuotation(t) || WORTHY_FINDING.test(t);
   };
+  /* A lab report's numbers are the writer's own data (owner, 2026-12-20: a
+     physics lab's worked momentum and energy lines each read "Statistic not
+     found online"; "can AI decide the first time it sees a google doc … that
+     doc is that document type"). The kind of document decides, not the
+     sentence's shape: in a lab report, "Needs evidence" or "Missing
+     citation" on a sentence that states a quantity is a measurement or a
+     calculation of the writer's, so it is not looked up, and neither it nor
+     what an earlier lookup made of it ("Not found online", "False claim") is
+     drawn. What the panel's line for a lab already said: "your own data
+     needs no source". A false or incoherent sentence still shows, and a
+     background claim with no number is still checked. Worksheets and math
+     work are quiet already (genre "homework", GENRE_QUIET). */
+  const OWN_DATA_GENRES = new Set(["lab"]);
+  const ownDataFlag = (f, genre, text) => OWN_DATA_GENRES.has(genre)
+    && ["needs_citation", "questionable", "unverified", "refuted"].includes(f?.verdict)
+    && ["needs_citation", "questionable"].includes(f?.from ?? f?.verdict)
+    && WORTHY_QUANTITY.test(WORTHY_NOT_A_QUANTITY.reduce((s, re) => s.replace(re, " "), String(text ?? "")));
   // Names nothing specific either: "Worth checking" has nothing to check there.
   const isGeneralStatement = (text) => {
     const t = String(text ?? "").trim();
@@ -2103,6 +2122,21 @@
   // The opening and the size in steps of about 40%: typing a sentence asks nothing new, a doubled draft does.
   const kindPrint = (text) => `${Math.round(Math.log2(Math.max(1, String(text).length)) * 2)}:${String(text).slice(0, 200)}`;
   let kindAsked = { print: "", head: "", kind: "", at: 0, inflight: false, off: false };
+  /* The model's answer, kept with the Doc (owner, 2026-12-20: "can AI decide
+     the first time it sees a google doc and remembers that that doc is that
+     document type? Then if the document ever changes by more than 70% … it
+     checks again"). A reopened Doc reads its saved answer and asks again only
+     when kindPrint says it changed: a new opening, or a size about 40% off.
+     A kind the writer chose (Settings → Documents) is never asked about. */
+  const kindSaved = (raw) => {
+    const k = raw && typeof raw === "object" ? raw : null;
+    return k && typeof k.print === "string" && typeof k.head === "string" && (WRITING_KINDS[k.kind] || k.kind === "unsure")
+      ? { print: k.print, head: k.head, kind: k.kind } : null;
+  };
+  function seedKind(raw) {
+    const k = kindSaved(raw);
+    if (k) kindAsked = { ...kindAsked, ...k };
+  }
   function kindWithModel(read, text) {
     if (!FEATURES.modelKind || !WRITING_KINDS[kindAsked.kind] || kindAsked.head !== String(text).slice(0, 200)) return read;
     return { kind: kindAsked.kind, shown: kindAsked.kind };
@@ -7833,6 +7867,10 @@
       ({ kind: docKind, shown: docShown } = kindForDoc(kindWithUsual(kindWithModel(readKind(docText), docText)), docPref(DOC_ID).kind));
       docGenre = WRITING_KINDS[docKind].genre;
     }
+    // The model's kind for this Doc, kept between visits (seedKind).
+    const KIND_KEY = `tracely.widget.kind.${DOC_ID}`;
+    seedKind(jsonParse(lsGet(KIND_KEY) ?? "null", null));
+    const keepKind = () => { if (kindSaved(kindAsked)) lsSet(KIND_KEY, JSON.stringify({ print: kindAsked.print, head: kindAsked.head, kind: kindAsked.kind })); };
     const review = { lastText: null, findings: [], at: 0, okAt: 0, inflight: false, unavailable: false, serving: null, kind: null, seen: new Map() };
     restoreReview(review, lsGet(RCACHE_KEY)); // the same text reads back the same notes, without a new review
     function persistReview() {
@@ -8008,7 +8046,7 @@
         const before = segments;
         segments = segmentText(docText);
         readDocKind(); // always, tips or none
-        askKind(docText, "", api, () => { readDocKind(); render(); });
+        if (!WRITING_KINDS[docPref(DOC_ID).kind]) askKind(docText, "", api, () => { keepKind(); readDocKind(); render(); });
         // A sentence we rewrote stays hidden until the export stops showing it
         // (the edit has propagated) — or for 30s, if it never does (undone by hand).
         const liveHashes = new Set(segments.map((sg) => sg.hash));
