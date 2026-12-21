@@ -39,7 +39,7 @@ import * as sentences from "../shared/sentenceSplit.js";
 import * as works from "../shared/worksCited.js";
 import * as structure from "../shared/structureText.js";
 import * as rubricText from "../shared/rubricText.js";
-import { authorDateCitation } from "../lib/evidence.js";
+import { authorDateCitation, biographyEntry, citesBiography, notTheCitedWork } from "../lib/evidence.js";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const SRC = path.join(HERE, "..", "..", "src");
@@ -414,4 +414,23 @@ test("an author-date citation's surnames agree: lib/evidence.js and shared/cited
     "Woods, H. C., & Scott, H. (2016). #Sleepyteens. Journal of Adolescence, 51, 41–49.", "The Elements of Style", "Table 2", "",
   ];
   for (const c of cases) assert.deepEqual(desktop.citedWork.citedSurnames(c), authorDateCitation(c)?.surnames ?? null, c);
+});
+
+// A dictionary's entry about a person is never the cited work, on both sides (2026-12-20).
+test("a biographical dictionary's entry: lib/evidence.js and shared/citedWork.ts", { skip: SKIP }, () => {
+  if (loadError) throw loadError;
+  const records = [
+    { title: "Dickson, Henry Newton, (24 June 1866–2 April 1922), Assistant Editor of the Encyclopædia Britannica", authors: [], venue: "Who Was Who", doi: "10.1093/ww/9780199540884.013.u195607" },
+    { title: "Dickson, Henry Newton, (24 June 1866–2 April 1922), Assistant Editor of the Encyclopædia Britannica", authors: [] },
+    { title: "Dickson, Henry Newton (1866–1922), geographer", authors: ["A. Author"], doi: "https://doi.org/10.1093/ref:odnb/32816" },
+    { title: "Maps", authors: ["Henry Newton Dickson"], venue: null, doi: null },
+    { title: "King, Coretta Scott", authors: ["Barbara Woods"] },
+    { title: "Lincoln, Abraham (1809–1865): a life", authors: ["Michael Burlingame"] },
+    { title: "Paris, France (1900–1950)", authors: [] },
+    { title: "", authors: [] },
+  ];
+  for (const r of records) assert.equal(desktop.citedWork.biographyEntry(r), biographyEntry(r), r.title);
+  const citations = ["(Dickson, Henry Newton)", "Who Was Who", "who's who", "Dictionary of Canadian Biography", "ODNB", "ANB", "Dickson 24", "(Woods 2013)", "Woods Scott", ""];
+  for (const c of citations) assert.equal(desktop.citedWork.citesBiography(c), citesBiography(c), c);
+  for (const r of records) for (const c of citations) assert.equal(desktop.citedWork.notTheCitedWork(r, c), notTheCitedWork(r, c), `${r.title} / ${c}`);
 });

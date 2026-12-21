@@ -76,6 +76,14 @@ const DANGLING = new Set([
 const bare = (word: string): string => word.replace(/[.,;:!?'"’”)\]]+$/, '')
 
 export function shortTitle(title: string): string {
+  const cut = cutTitle(title)
+  // Never end inside a bracket (owner, 2026-12-20): "Dickson, Henry Newton,
+  // (24 June 1866–…" is cited as "Dickson, Henry Newton", not "…, (24".
+  const open = cut.search(/[([][^)\]]*$/)
+  return open > 0 ? cut.slice(0, open).replace(/[\s.,;:]+$/, '') : cut
+}
+
+function cutTitle(title: string): string {
   const clean = title.replace(/\s+/g, ' ').trim().replace(/[.,;:]+$/, '')
   if (!clean) return ''
   const words = clean.split(' ')

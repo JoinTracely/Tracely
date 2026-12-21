@@ -15,6 +15,9 @@ import {
   isCitable,
   compareSource,
   authorDateCitation,
+  biographyEntry,
+  citesBiography,
+  notTheCitedWork,
   COMPARE_RESOLVE_FLOOR,
 } from "../lib/evidence.js";
 import { RELEVANCE_FLOOR_LEXICAL } from "../shared/marks.js";
@@ -404,4 +407,46 @@ test("compareSource: a reference entry is looked up as before, one Crossref quer
   } finally {
     globalThis.fetch = original;
   }
+});
+
+// Owner, 2026-12-20: Find the cited work put "(“Dickson, Henry Newton, (24”)"
+// into an essay about 1943. Crossref's top hit for the name was Who Was Who's
+// entry ABOUT him (no author, his name as its title), not a work BY him.
+test("compareSource: a biographical dictionary's entry about a person is never the cited work", async () => {
+  const www = {
+    DOI: "10.1093/ww/9780199540884.013.u195607",
+    title: ["Dickson, Henry Newton, (24 June 1866–2 April 1922), Assistant Editor of the Encyclopædia Britannica"],
+    "container-title": ["Who Was Who"],
+    issued: { "date-parts": [[2007]] },
+    type: "reference-entry",
+    URL: "https://doi.org/10.1093/ww/9780199540884.013.u195607",
+  };
+  const restore = stubFetch([www], [{ title: "Maps", author_name: ["Henry Newton Dickson"], first_publish_year: 1912, key: "/works/OL1W" }]);
+  try {
+    for (const citedRef of ["(Dickson, Henry Newton)", "Dickson, Henry Newton.", "(Dickson, Henry Newton, 24)"]) {
+      const r = await compareSource({ citedRef });
+      assert.deepEqual(r.matches.map((m) => m.title), ["Maps"], citedRef);
+      assert.ok(r.nearMisses.some((m) => m.title.startsWith("Dickson, Henry Newton, (24 June")), `${citedRef}: kept as a near miss`);
+    }
+    const named = await compareSource({ citedRef: "“Dickson, Henry Newton.” Who Was Who, Oxford UP, 2007." });
+    assert.ok(named.matches.some((m) => m.title.startsWith("Dickson, Henry Newton, (24 June")), "a citation of the dictionary itself still finds it");
+  } finally {
+    restore();
+  }
+  assert.equal(biographyEntry({ title: "Dickson, Henry Newton, (24 June 1866–2 April 1922), Assistant Editor of the Encyclopædia Britannica", authors: [] }), true, "the title alone");
+  assert.equal(biographyEntry({ title: "Anything", doi: "https://doi.org/10.1093/ref:odnb/12345", authors: ["H. C. G. Matthew"] }), true, "the ODNB, signed");
+  assert.equal(biographyEntry({ title: "Smith, John", venue: "American National Biography Online", authors: [] }), true);
+  for (const work of [
+    { title: "Maps", authors: ["Henry Newton Dickson"] },
+    { title: "Lincoln, Abraham (1809–1865): a life", authors: ["Michael Burlingame"] },
+    { title: "Rising seas and coastal flooding", authors: [] },
+    { title: "Paris in the 1920s", venue: "Journal of Urban History", authors: [] },
+  ]) assert.equal(biographyEntry(work), false, work.title);
+  const signed = { title: "King, Coretta Scott", authors: ["Barbara Woods"], doi: "10.1093/anb/x" };
+  assert.equal(notTheCitedWork(signed, "(Woods 2013)"), false, "a signed entry cited by its writer");
+  assert.equal(notTheCitedWork(signed, "(King, Coretta Scott)"), true, "the same entry cited by its subject");
+  assert.equal(notTheCitedWork({ title: "Maps", authors: ["Henry Newton Dickson"] }, "(Dickson)"), false, "a work by the person");
+  assert.equal(citesBiography("(“Dickson, Henry Newton”)"), false);
+  assert.equal(citesBiography("Who's Who 2024"), true);
+  assert.equal(citesBiography("Oxford Dictionary of National Biography"), true);
 });

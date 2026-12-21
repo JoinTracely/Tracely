@@ -522,3 +522,13 @@ test("a journal source with nothing to name after the title gets no stray period
   assert.equal(formatCitation({ ...bare, volume: "12", issue: "3", pages: "4–9" }, "apa").ref, "Doe, J. (2021). Findings. 12(3), 4–9. https://j.example/a");
   assert.equal(formatCitation({ ...bare, volume: "12", issue: "3", pages: "4–9" }, "chicago").ref, "Doe, Jane. 2021. “Findings.” 12 (3): 4–9. https://j.example/a.");
 });
+
+// Owner, 2026-12-20: "(“Dickson, Henry Newton, (24”)". A title-led marker is
+// cut to its first words, and the cut never ends inside a bracket.
+test("a short title never ends inside a bracket", () => {
+  const { formatCitation } = loadCitations();
+  const src = { title: "Dickson, Henry Newton, (24 June 1866–2 April 1922), Assistant Editor of the Encyclopædia Britannica", authors: [], publisher: "Who Was Who", year: 2007, kind: "reference", doi: "10.1093/ww/9780199540884.013.u195607" };
+  assert.equal(formatCitation(src, "mla").marker, "(“Dickson, Henry Newton”)");
+  assert.equal(formatCitation(src, "apa").marker, "(“Dickson, Henry Newton,” 2007)", "APA puts the comma inside the quotes");
+  assert.equal(formatCitation({ ...src, title: "The (Very) Long Report on Sleep in Teens" }, "mla").marker, "(“The (Very) Long Report”)", "a closed bracket stays");
+});
