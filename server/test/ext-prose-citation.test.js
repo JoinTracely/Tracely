@@ -140,6 +140,19 @@ test("a quotation that ends at the boundary still ends the sentence", () => {
   assert.equal(parts('A said, "one. two." B said, "three. four."').length, 2, "each quote whole, the two still apart");
 });
 
+test("a quote inside a quote still ends where its closing marks do", () => {
+  // ‘… each other.’”’ — the boundary eats a RUN of closing marks, so the double
+  // quote sits behind the single one. Looking at one character found the ’,
+  // read the ” ahead as a LATER quotation, and merged the next sentence in.
+  const para =
+    'Carter continues on page 25, \u201CAnother former influencer stated, \u2018Social media isn\u2019t real. It\u2019s purely contrived images.\u2019\u201D This quote shows the artificial nature of it.';
+  const got = parts(para);
+  assert.equal(got.length, 2, got.join(" || "));
+  assert.match(got[0], /^Carter continues on page 25,/);
+  assert.match(got[0], /contrived images\.\u2019\u201D$/);
+  assert.equal(got[1], 'This quote shows the artificial nature of it.');
+});
+
 test("ordinary sentences split as they did", () => {
   assert.equal(parts('The report is clear. The data is not.').length, 2);
   assert.equal(parts('One thing. Two things. Three things.').length, 3);

@@ -1732,9 +1732,16 @@
     }
     if (curly === 0 && straight === 0) return false;
     // The quotation ENDS at this boundary ("… went home." and on): a real one.
+    // The boundary eats a RUN of closing marks, so the double quote can sit
+    // behind others — ‘… each other.’”’ closes a quote inside a quote, and
+    // looking at one character found the ’ and read the ” ahead as a LATER
+    // quotation, which merged the sentence that followed into this one.
     let j = dotIndex;
     while (j < text.length && /[.!?]/.test(text[j])) j++;
-    if (text[j] === '"' || text[j] === "”") return false;
+    while (j < text.length && /["'’”)\]]/.test(text[j])) {
+      if (text[j] === '"' || text[j] === "”") return false;
+      j++;
+    }
     const limit = Math.min(text.length, dotIndex + SPLIT_QUOTE_LOOKAHEAD);
     for (let i = j; i < limit; i++) if (text[i] === '"' || text[i] === "”") return true;
     return false; // it never closes — leave the line’s own boundaries alone
