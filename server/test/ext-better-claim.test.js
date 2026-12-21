@@ -99,7 +99,10 @@ test("the button: Student and Pro find; Free's shines and opens 'Upgrade your pl
 test("the block under the card: the better claim, the search for it, or why there is none", () => {
   const X = load();
   assert.equal(X.betterHtml("h1", undefined, "<b>ACTS</b>"), `<div class="better"><div class="row"><b>ACTS</b></div></div>`);
-  assert.match(X.betterHtml("h1", { loading: true }, ""), /Finding a better claim…/);
+  // The search for it is drawn as it runs, in words that say the verdict stands (owner, 2026-12-21).
+  const finding = X.betterHtml("h1", { loading: true }, "");
+  assert.match(finding, /<span class="sa-title">Finding a source to fix it with<\/span>/);
+  assert.match(finding, /<div class="sa-lane">(<span class="sa-tile empty"><\/span>){6}<span class="sa-mag"/, "the magnifier over empty slots until sites come back");
   assert.match(X.betterHtml("h1", { none: true }, ""), /No source online makes a better claim here\. Delete the claim, or reword it to match what sources say\./);
   const found = X.betterHtml("h1", X.betterPick([RAND], "refutes", "apa"), "");
   assert.match(found, /<div class="fix-label">Replace with<\/div><div class="fix-text">According to RAND Corporation \(2024\), “AI tools cannot replace the relationships teachers build with students\.”<\/div>/);
@@ -129,7 +132,7 @@ test("otherwise one search: sentence 20's premise, and a source that backs it", 
   assert.equal(X.calls.length, 1);
   assert.equal(X.calls[0].claim, PREMISE_20);
   assert.match(X.calls[0].context, /replacing all classroom teachers/, "its paragraph goes with it (searchContext, 3,000 characters, as Replace with evidence)");
-  assert.match(SRC, /const data = await searchSources\(\{ claim: q\.claim, context: searchContext\(docText, seg, 3000\), model: CHECK_MODEL \}, \(\) => \{\}\);/);
+  assert.match(SRC, /const data = await searchSources\(\{ claim: q\.claim, context: searchContext\(docText, seg, 3000\), model: CHECK_MODEL \}, onEvent\);/, "its progress is drawn (liveEvents)");
   assert.equal(X.calls[0].verify, undefined, "the writer's own search, never a lookup's allowance");
   assert.equal(X.replaceMap.get("s1").src.url, PAPER.url, "it backs the premise; the refuting one is not on that side");
 });

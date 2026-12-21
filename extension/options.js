@@ -742,6 +742,7 @@ $("clearChecks").addEventListener("click", () => {
 /* ── Help ──────────────────────────────────────────────────────────────── */
 // What changed lately, in the words the testers' notes used (newest first).
 const WHATS_NEW = [
+  ["2.21.107", "Finding a source now shows its search as it runs: each site appears with its icon, is read, and is checked, so you can see Tracely working. Fix claim now says it is finding a source to fix your sentence with."],
   ["2.21.106", "Adding Tracely no longer opens a welcome page. Open any Google Doc and it starts checking."],
   ["2.21.105", "A line that doesn't belong in your Doc, like a video game update at the end of a lab report, is now shaded light orange. A claim Tracely couldn't look up now shows, and says why, and a short claim a source contradicts is now flagged."],
   ["2.21.104", "Tracely now reads what kind of writing each Doc is far more accurately, and Find the cited work leaves out works by the same authors that aren't the one you cited."],

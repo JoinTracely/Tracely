@@ -35,6 +35,7 @@ const STUBS = `
   const calls = [];
   const searchSources = (body) => new Promise((resolve, reject) => calls.push({ body, resolve, reject }));
   const api = (p, body) => searchSources(body);
+  ${sliceBetween(SRC, "  /* ── the live search, drawn", "  /* ── the widget's chrome, from Figma")}
 `;
 const EXPORTS = `({ fetchSources, sourcesMap, sourceFailures, calls, state: () => ({ sourcesInflight, statusKind, statusMsg }) })`;
 
