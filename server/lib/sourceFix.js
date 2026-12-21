@@ -77,9 +77,9 @@ export function smallEnough(before, after) {
 /* The model's answer as the extension may use it: one sentence, trimmed,
  * small (smallEnough), and no figure the sentence and the quote don't hold. */
 export function validateSourceFix(parsed, { sentence, quote }) {
+  if (typeof parsed?.revision === "string" && /[\r\n]/.test(parsed.revision.trim())) return ""; // one line, one sentence
   let rev = text(parsed?.revision, 1_200);
-  if (!rev) return "";
-  if (/\n/.test(rev) || rev.length > sentence.length * 2 + 40) return "";
+  if (!rev || rev.length > sentence.length * 2 + 40) return "";
   // One sentence: no full stop, question or exclamation mark followed by a capital before its end.
   if (/[.!?]["”’)]*\s+[A-Z“"]/.test(rev.replace(/\b(?:[A-Z]\.){1,3}\s|(?:Dr|Mr|Mrs|Ms|St|vs|etc|e\.g|i\.e|U\.S|No|Fig|al)\.\s/g, "  "))) return "";
   if (/^\s*(?:according to)\b/i.test(rev) && !/^\s*according to\b/i.test(sentence)) return "";
