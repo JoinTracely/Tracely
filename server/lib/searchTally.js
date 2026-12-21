@@ -34,7 +34,7 @@ import { MICRO_CENTS_PER_USD } from "./spend.js";
 export const SEARCH_OUTCOMES = ["backed", "refuted", "unverified", "unread"];
 export const SEARCH_MODES = ["lookup", "search", "correction"];
 export const LOOKUP_TAGS = {
-  rank: ["0", "1", "2", "3"],
+  rank: ["0", "1", "2", "3", "4"], // 4: a general statement, looked up last and drawn only if refuted (2.21.105)
   pick: ["1", "2", "3", "4", "5"],
   doc: ["none", "some", "related"],
   elsewhere: ["looked", "checked", "no"],

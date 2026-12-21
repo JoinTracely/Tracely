@@ -202,7 +202,7 @@ export function clampModel(requested, plan) {
  * luna@medium on /api/check measured 100% (0 harmful verdicts) against 90% at
  * low; nothing else was measured at medium, so everything else is low (the
  * lib/llm.js default). astra was measured at low only. */
-export const ROUTES = ["check", "checkDeep", "flow", "review", "kind", "citedCheck", "sources", "findSources", "verifySources", "detect", "structure", "tracer", "correction", "critique", "grade"];
+export const ROUTES = ["check", "checkDeep", "flow", "review", "kind", "citedCheck", "offTopic", "sources", "findSources", "verifySources", "detect", "structure", "tracer", "correction", "critique", "grade"];
 
 /* astra grading was never measured. Flip only if the grade eval shows a gain. */
 export const GRADE_ON_THOROUGH = false;
@@ -389,6 +389,20 @@ export const CITED_CHECK_MIN_INTERVAL_MS = 2_000;
 
 export function dailyCitedCheckLimit(plan) {
   return DAILY_CITED_CHECK[normalizePlan(plan)];
+}
+
+/* Off-topic reads (/api/off-topic) per day, a usage kind of their own. One
+ * call reads a document (its opening and end past 12,000 characters) and
+ * says which of up to 40 new sentences don't belong in it
+ * (lib/offTopic.js). The extension asks when a Doc has sentences it has not
+ * asked about, at most once every OFF_TOPIC_ASK_GAP_MS, and an answer the
+ * server already has (the same document and sentences) is free and not
+ * counted. */
+export const DAILY_OFF_TOPIC = { free: 40, student: 300, pro: 300 };
+export const OFF_TOPIC_MIN_INTERVAL_MS = 5_000;
+
+export function dailyOffTopicLimit(plan) {
+  return DAILY_OFF_TOPIC[normalizePlan(plan)];
 }
 
 /**

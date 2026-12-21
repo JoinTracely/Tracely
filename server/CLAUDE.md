@@ -121,7 +121,9 @@ is the whole toolchain, and it also runs the extension's tests (`test/ext-*`).
   - **The same pool and reservation** as any search, so a spent day stops
     lookups too. The try-out never sends it (`gate.demo` ignores it).
   - The search's log line says `verify=1`. A refusal's message is for the
-    log only; the extension shows nothing for a lookup that failed.
+    log only. Until 2.21.105 the extension showed nothing for a lookup that
+    failed; since then the claim shows as the check called it, with a line
+    saying why (extension/CLAUDE.md, "Look it up before flagging it").
   Tests: `test/sources-quota.test.js`.
 - **`server/lib/reasoning.js`** is the desktop's reasoning, one export per
   route, on the relay's request/response contract — which is why the desktop's
@@ -202,6 +204,19 @@ is the whole toolchain, and it also runs the extension's tests (`test/ext-*`).
   answer cache. The extension asks since 2.21.104 (`FEATURES.citedCheck`),
   after `eval/citedwork/run.mjs` on 2026-12-20: every cited work it was shown
   kept (29 of 29), 24 of the same authors' other works left out.
+- **`/api/off-topic`** (2026-12-20, `lib/offTopic.js`, prompt
+  `lib/prompts/offTopic.js`, SHA-pinned): which sentences don't belong in
+  their document at all (owner: a Fortnite line at the end of a physics
+  lab). The extension sends the document (its first 9,000 and last 3,000
+  characters), its kind's title and up to 40 new sentences by id
+  (`offTopicInput` clamps them; 8,000 characters of sentences at most); the
+  answer is `{ lines: [{ id, reason }] }`, only ids it was asked about, and
+  nothing at all when it names more than five (`validateOffTopic`). Fast
+  model at low, its own daily count (`DAILY_OFF_TOPIC`, 40/300/300), a 5 s
+  floor per caller, an in-memory answer cache. On since 2.21.105
+  (`FEATURES.fitCheck`), unmeasured, by the owner's choice; the mock flags a
+  sentence none of whose longer words appear elsewhere. Tests:
+  `test/off-topic.test.js`.
 - **The wrong-source check** (2026-10-15, `lib/citeFit.js`, prompt
   `lib/prompts/citeFit.js`, SHA-pinned). `/api/check` runs it only when the
   request says `citeFit: true`, and never on Explain in depth or the try-out.
@@ -313,7 +328,7 @@ is the whole toolchain, and it also runs the extension's tests (`test/ext-*`).
       `perBacked`, the cost over backed in the same pool and mode.
     - **`[tracely] lookup-tags pool=…`**: per label the extension sends with
       a lookup (`lookupTags`, never text), `n/backed/refuted/unverified`.
-      The labels are `rank` (lookupRank 0-3), `pick` (1-5), `doc`
+      The labels are `rank` (lookupRank 0-4; 4 a general statement, since 2.21.105), `pick` (1-5), `doc`
       (none/some/related: whether the Doc already had sources) and
       `elsewhere` (looked/checked/no: another Doc on that computer).
       Anything else is kept as `?`.

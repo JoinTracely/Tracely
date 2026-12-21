@@ -476,7 +476,9 @@ should be blue instead of orange."
   cursor tour.
 - **No writing tips:** `FEATURES.essayFeedback`, `resumeTips` and `offTopic`
   are false. No `/api/review` call is made, and no essay notes, resume tips,
-  off-topic lines or leftover-correction notes are shown. `detectGenre` still
+  off-topic lines or leftover-correction notes are shown. (Since 2.21.105 the
+  model's off-topic lines are shaded, the owner's exception: "A line that
+  doesn't fit", below.) `detectGenre` still
   runs on every read, since the kind of writing decides what is checked.
   There is no "Writing note" in the legend.
 - **"Needs evidence" is blue** (`#2563eb`): its underline, icon, dot and card
@@ -602,9 +604,25 @@ quiet cite button) for a claim that checks out but cites nothing. The
     we recommend deleting it…". Replace with evidence is offered only for a
     study. A source that backs all of it but one detail still offers to
     remove that detail.
-  - **It found sources but could open none, or the lookup failed:** no flag,
-    nothing said. A failure is tried again after `LOOKUP.retryMs` (10
-    minutes); out of lookups stops them until the page loads again.
+  - **It found sources but could open none, or the lookup failed:** until
+    2.21.105, no flag and nothing said. Since then (owner, 2026-12-20: a
+    claim "was never flagged as false"), a claim no lookup can reach is
+    drawn as the check called it, blue, with a line saying why (`HELD_NOTE`,
+    `heldNote`): signed out ("Sign in and Tracely looks this up for you"),
+    out of lookups, a failed lookup, or pages it couldn't open. The hold is
+    kept with the verdict (`held`, `holdLookups`, `lookupStuck` in
+    `lookupHides`), and a lookup that decides takes it off. A failure is
+    tried again after `LOOKUP.retryMs` (10 minutes); out of lookups stops
+    them until the page loads again.
+  - **A general statement** (`isGeneralStatement`, which never counts the
+    first word as a name) is looked up too since 2.21.105, last
+    (`lookupRank` 4), and drawn only when a source says otherwise:
+    nothing found, a page it couldn't open or a hold draws nothing
+    (`generalClaim` in `flagShown`). The owner's "Fortnite readded the
+    pirate token in its latest update.", alone in a Doc, had never been
+    looked up: its one name is its first word. In the saved production
+    checks (`eval/models/results/prod-2026-10-30`, 178 sentences) the check
+    called nothing "Needs evidence", so these lookups should be rare.
 - **Off:** Settings → Checking → "Look for evidence automatically"
   (`prefs.autoEvidence`) brings back the marks as they were, unsearched, and
   `FEATURES.lookupFirst` switches the whole of it.
@@ -617,7 +635,7 @@ quiet cite button) for a claim that checks out but cites nothing. The
 - **Its labels** (2.21.74, the cost counters): each lookup also sends
   `lookupTags` (`lookupTagsFor`), never text, which the server counts
   (server/CLAUDE.md, "The cost counters"):
-  - `rank` (lookupRank 0-3) and `pick` (its place among the check's picks, 1-5);
+  - `rank` (lookupRank 0-4; 4 is a general statement, since 2.21.105) and `pick` (its place among the check's picks, 1-5);
   - `doc` (`docSourcesTag`: none, some, or related when another sentence
     with sources shares a figure and a longer word, or three longer words);
   - `elsewhere` (Docs only, `elsewhereTag`: whether another Doc on this
@@ -626,10 +644,53 @@ quiet cite button) for a claim that checks out but cites nothing. The
   sources a document already has, and remembering lookups across documents,
   are worth building. Tests: `server/test/ext-cost-counters.test.js`.
 
-Not covered: a signed-out writer is never looked up (`needsSignIn`), so
-their "Needs evidence" claims are simply not flagged. Not checked in a
-browser: the mock server's search always returns a source it couldn't open
+Not covered: a signed-out writer is never looked up (`needsSignIn`); since
+2.21.105 their "Needs evidence" claims show blue with "Sign in and Tracely
+looks this up for you" (above). Not checked in a browser: the mock server's search always returns a source it couldn't open
 (an "unread" outcome, no flag). Tests: `server/test/ext-lookup-first.test.js`.
+
+## A line that doesn't fit
+
+Since 2.21.105. Owner, 2026-12-20, on a physics lab report ending "Fortnite
+readded the pirate token in its latest update.": "That line was just straight
+up never flagged. For these types of stuff that dont match, never underline
+it. highlight it with a light orange that says it doesnt fit into the rest of
+the doc." Asked whether to measure it first, he chose "On right away", so
+`FEATURES.fitCheck` is on, unmeasured. It reverses the 2026-10-13 "no
+off-topic notes" for these lines only; the old word-overlap rule
+(`offTopicTips`, `FEATURES.offTopic`) stays off.
+- **Who decides: the model** (`askFit`, server `/api/off-topic`,
+  `lib/offTopic.js`, prompt `lib/prompts/offTopic.js`, SHA-pinned). In a
+  Doc of 60 words and 3 sentences or more, in a kind that is checked
+  (`isArgumentGenre`), after each read (beside `requestReview`). It sends
+  the document's first 9,000 and last 3,000 characters, its kind's title,
+  and the sentences of four words or more not asked about yet, at most 40,
+  never the reference list (`fitCandidates`). At most one ask every 20 s
+  (`FIT_ASK_GAP_MS`). An older server (404) or a spent day stops the asks
+  on that page. The prompt keeps titles, headings, form fields, the
+  assignment's own words, hooks, examples, asides, transitions, citations,
+  data and notes, "When in doubt, it fits", and an answer that names more
+  than five lines is dropped whole.
+- **Kept with the Doc** (`tracely.widget.fit.<DOC_ID>`, `keepFit`,
+  `seedFit`, `fitSaved`): each sentence asked about, by hash, and each
+  shaded line's reason, so a sentence is asked about once while it stands.
+- **The shade** (`SHADE_KINDS`, `SHADE_ALPHA` 0.22, lit 0.38): the line's
+  wash is always on in light orange `#ff7a1a` (`MARK_COLORS.offtopic`), and
+  its bar is clear, so nothing is underlined. Hovering it and its card work
+  as for any mark (the bar is still its hit area). The canvas fallback draws
+  a band over the words. Not red: it is not an error.
+- **Its card and tab:** "Doesn't fit the rest of your document", the model's
+  reason, "If it doesn't belong, delete it.", and Delete this line (the
+  two-click delete) or Dismiss, which brings back the line's usual checks.
+  It has its own tab, "Doesn't fit", with its own icon (`TALLY_ICON.fit`),
+  and counts under it (`tipCat`).
+- **A shaded line is nothing else:** no fact verdict is drawn or carded
+  on it (`currentIssues`), it is never looked up (`lookupCandidates`), and
+  no other note is drawn inside it (`requestDocsMarks`, `allTips`).
+- **Text boxes:** not asked (Docs only).
+
+Not checked in real Docs or a browser. Tests:
+`server/test/ext-fit-check.test.js`, `server/test/off-topic.test.js`.
 
 ## Each document's own citations switch
 

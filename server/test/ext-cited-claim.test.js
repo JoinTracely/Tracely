@@ -57,7 +57,7 @@ test("wired: both panels' titles, the Docs card's title and hint, and no evidenc
 });
 
 test("writing notes are blue: the line, the chip, the dot", () => {
-  assert.match(SRC, /note_tip: "#2563eb" \};/);
+  assert.match(SRC, /note_tip: "#2563eb"(?:, offtopic: "#ff7a1a")? \};/);
   assert.match(SRC, /\.d-note \{ background: \$\{MARK_COLORS\.note_tip\}; \}/);
   assert.match(SRC, /ESSAY_NOTE_KINDS\.includes\(t\.kind\) \? "d-note"/);
 });

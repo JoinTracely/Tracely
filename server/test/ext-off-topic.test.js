@@ -73,14 +73,15 @@ test("the tip: dismissable by id, in its own section, and only when there is one
   assert.equal(X.offTopicTips(PAPER, new Set([tips[0].id])).length, 0, "dismissed");
   // In the Writing feedback group since the panel restructure (2026-10-08).
   assert.match(X.essayFeedbackHtml(tips, false, null), /Writing feedback \(1\)/);
-  assert.match(X.essayFeedbackHtml(tips, false, null), /Doesn't seem to belong/);
+  assert.match(X.essayFeedbackHtml(tips, false, null), /Doesn't fit the rest of your document/);
   assert.equal(X.essayFeedbackHtml([], false, null), "");
 });
 
 test("off (no writing tips); still wired for essays and papers only, in both panels, and counted on the launcher", () => {
   // Off since 2026-10-13: a writing tip, and Tracely gives none (owner: "remove writing tips in general"). The wiring stays for a switch back on.
   assert.match(SRC, /offTopic: false,/);
-  assert.equal((SRC.match(/const offTopic = FEATURES\.offTopic && isArgumentGenre\(docGenre\) \? offTopicTips\((?:docText|fieldText), dismissed\) : \[\];/g) || []).length, 2, "never on a resume or a letter");
+  assert.match(SRC, /const offTopic = \[\.\.\.\(FEATURES\.offTopic && isArgumentGenre\(docGenre\) \? offTopicTips\(docText, dismissed\) : \[\]\), \.\.\.\(typeof fitTipsNow === "function" \? fitTipsNow\(\) : \[\]\)\];/, "never on a resume or a letter; the model's stray lines beside them (ext-fit-check.test.js)");
+  assert.match(SRC, /const offTopic = FEATURES\.offTopic && isArgumentGenre\(docGenre\) \? offTopicTips\(fieldText, dismissed\) : \[\];/, "a text box: the rules' lines only");
   assert.equal((SRC.match(/const flagged = issues\.length \+ offTopic\.length \+ refTips\.length \+ essayNotes\.length \+ citeTips\.length;/g) || []).length, 2, "a ✓ never sits over a stray line");
 });
 

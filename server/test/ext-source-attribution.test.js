@@ -50,7 +50,7 @@ test("the owner's paper: named sources are citation issues, the rest need eviden
 
 test("they count, colour and group as their kind", () => {
   const all = notes(PAPER);
-  assert.deepEqual({ ...X.tallyOf([], all) }, { wrong: 0, check: 5, cite: 2, writing: 0 });
+  assert.deepEqual({ ...X.tallyOf([], all) }, { wrong: 0, check: 5, cite: 2, fit: 0, writing: 0 });
   const marks = Array.from(X.citationMarks(PAPER, "apa", new Set(), "research")).filter((m) => m.kind === "vague" || m.kind === "uncited");
   assert.ok(marks.every((m) => (m.kind === "vague") === (m.markKind === "questionable")), "a source nobody could find is drawn blue, a named one amber");
   const html = X.citationTipsHtml(all, null);

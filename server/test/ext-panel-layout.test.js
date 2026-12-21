@@ -85,12 +85,12 @@ test("the header: the mark, then one row of tabs that counts each kind with its 
     [{ kind: "vague" }, { kind: "uncited" }, { kind: "refdup" }, { kind: "evidence" }, { kind: "offtopic" }, { kind: "bullet" }]));
   // Owner, 2026-10-14: a source nobody could find needs evidence; a named one not cited is a citation issue.
   // Since 2.21.91 a claim with no citation is blue and counts under Evidence (owner, 2026-12-14).
-  assert.deepEqual(c, { wrong: 4, check: 3, cite: 2, writing: 3 }, "an unnamed source and a claim with no citation need evidence; the citation notes are citations; stray lines and resume tips are writing");
+  assert.deepEqual(c, { wrong: 4, check: 3, cite: 2, fit: 1, writing: 2 }, "an unnamed source and a claim with no citation need evidence; the citation notes are citations; a stray line doesn't fit (2.21.105); resume tips are writing");
   X.setFilter(null);
   const h = X.panelHeadHtml(c, "6 issues found", false);
   assert.deepEqual(tabsOf(h), [
     "all|All 12||Show every finding|on",
-    "wrong|Errors 4|wrong|4 factual errors", "check|Evidence 3|check|3 need evidence", "cite|Citations 2|cite|2 citation issues", "writing|Writing 3|writing|3 writing notes",
+    "wrong|Errors 4|wrong|4 factual errors", "check|Evidence 3|check|3 need evidence", "cite|Citations 2|cite|2 citation issues", "fit|Doesn't fit 1|fit|1 line doesn't fit", "writing|Writing 2|writing|2 writing notes",
   ], "the owner's '4 wrong factual pieces' with a red icon, '2 wrong citations' with its own — the long words on hover");
   assert.match(h, /^<div class="head" id="dragHead"[^>]*>\s*<svg class="head-mark" viewBox="0 0 399\.44 405\.46" aria-hidden="true"><path fill="currentColor" d="M399/, "the mark first, in one colour");
   assert.match(h, /<button class="hbtn" id="panelSettings"[\s\S]*<button class="hbtn close" id="panelClose" title="Close" aria-label="Close"><svg/);
@@ -146,7 +146,7 @@ test("one list, most serious first: Claims, Citations, Writing feedback, then ev
     { id: "tip:2", kind: "evidence", quote: "q", message: "m", suggestion: "" },
     { id: "tip:3", kind: "offtopic", quote: "q", message: "m", suggestion: "" },
   ], "", null);
-  assert.deepEqual(html.match(/class="kico [^"]*"/g), ['class="kico k-cite"', 'class="kico k-writing"'], "a writing note's icon is the writing one (blue, owner, 2026-10-13)");
+  assert.deepEqual(html.match(/class="kico [^"]*"/g), ['class="kico k-cite"', 'class="kico k-writing"', 'class="kico k-fit"'], "a writing note's icon is the writing one (blue, owner, 2026-10-13); a stray line is shaded, so it has its kind's icon (2.21.105)");
   assert.equal(X.kindIcoHtml("nope"), "", "no icon for a kind the header doesn't count");
 });
 
