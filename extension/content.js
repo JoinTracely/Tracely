@@ -4682,6 +4682,30 @@
     const start = hit.left + Math.min(lineIn, ((hit.right ?? hit.left) - hit.left) / 2);
     return Math.max(start, Math.min(px, hit.right ?? px) - reach);
   }
+  /* The whole line a mark's piece is on. Docs draws a line as several runs
+     (a citation, a link, a change of style), so one sentence's line is
+     several bars. A card was hung from the piece under the pointer, and the
+     underlines are rebuilt every second or so; the follow loop then found its
+     anchor again as the line's FIRST piece, and the card jumped sideways by
+     the distance between the two, away from a pointer on its way to it (owner,
+     2026-12-21: "why is the overlay jumping again when I drag my mouse to
+     click something on the overlay?"; on a stand-in drawing lines in runs, it
+     opened at x=658 under the pointer and was at x=184 a frame later). Hung
+     from the line, the card is where it was whichever piece holds it. `rects`
+     are the sentence's pieces; the line is the run of them level with `at`
+     that touch it (a gap of up to `gap` px), so the same sentence twice on one
+     line stays two lines. */
+  function lineSpanOf(rects, at, gap = 12) {
+    const level = rects.filter((r) => Math.abs(r.top - at.top) <= 2 && Math.abs(r.bottom - at.bottom) <= 2).sort((p, q) => p.left - q.left);
+    let left = at.left, right = at.right, grew = true;
+    while (grew) {
+      grew = false;
+      for (const r of level) {
+        if (r.right >= left - gap && r.left <= right + gap && (r.left < left || r.right > right)) { left = Math.min(left, r.left); right = Math.max(right, r.right); grew = true; }
+      }
+    }
+    return { left, right, top: at.top, bottom: at.bottom };
+  }
   /* Is (x, y) on the way from `apex` to the card? The region is the convex
      hull of a short segment around the apex (2·slack wide, so the first pixel
      of a move is never outside a needle-thin tip) and the whole card, widened
@@ -10321,6 +10345,16 @@
        re-locate rebuilds docsBars, the old anchor element dies — re-bind to
        the same claim's nearest bar. Anchor gone >400ms → the text left the
        viewport (or the claim resolved): let the card go. */
+    // The whole line `bar` is on (lineSpanOf): its sentence's pieces level with it. `r` is its rect, if read.
+    function markLine(bar, r = bar.el.getBoundingClientRect()) {
+      if (bar.flow) return { left: r.left, right: r.right, top: r.top, bottom: r.bottom };
+      const rects = [];
+      for (const b of docsBars) {
+        if (b === bar || b.hash !== bar.hash || b.flow || !b.el.isConnected || b.el.style.display === "none" || b.el.style.opacity === "0") continue;
+        rects.push(b.el.getBoundingClientRect());
+      }
+      return lineSpanOf(rects, r);
+    }
     function popFollowFrame() {
       popFollowRaf = 0;
       if (!popEl) return;
@@ -10343,9 +10377,11 @@
         const clip = docsScroller ? docsScroller.getBoundingClientRect() : null;
         // Carried with its line wherever it goes — the line out of view and the
         // card half out with it (owner, 2026-10-09). It is lost only once the
-        // CARD has left the view.
+        // CARD has left the view. From its line, not the piece that holds it:
+        // the re-match above may hold it by another piece (lineSpanOf).
+        const ln = markLine(popAnchor, r);
         popLastTop = r.top;
-        placeDocsPopover({ left: r.left, top: r.top, bottom: r.bottom, size: popAnchor.size, centerX: r.left + Math.min(popAnchorDx, r.width) });
+        placeDocsPopover({ left: ln.left, top: r.top, bottom: r.bottom, size: popAnchor.size, centerX: ln.left + Math.min(popAnchorDx, ln.right - ln.left) });
         const pb = popEl.getBoundingClientRect();
         if (!clip || (pb.bottom > clip.top + 8 && pb.top < clip.bottom - 8)) {
           popLostAt = 0;
@@ -11352,7 +11388,8 @@
       if (typeof popMark === "function") popMark(); // the mark in its corner, after every paint
       if (!popAnchor?.el?.isConnected) return;
       const r = popAnchor.el.getBoundingClientRect();
-      placeDocsPopover({ left: r.left, top: r.top, bottom: r.bottom, size: popAnchor.size, centerX: r.left + Math.min(popAnchorDx, r.width) });
+      const ln = markLine(popAnchor, r);
+      placeDocsPopover({ left: ln.left, top: r.top, bottom: r.bottom, size: popAnchor.size, centerX: ln.left + Math.min(popAnchorDx, ln.right - ln.left) });
     }
 
     /* Hover intent (hoverIntent, inSafeTriangle). One pending decision at a
@@ -11405,6 +11442,8 @@
       // Not while pinned: an edit from this card is still settling. And not
       // through Tracely's own panel or suggestions.
       if ((popEl && popPinned) || (bar && overTracelyUi(x, y))) bar = null;
+      // The card hangs from the start of the LINE, not of the piece under the pointer (lineSpanOf).
+      if (bar && hit) { const ln = markLine(bar, hit); hit = { ...hit, left: ln.left, right: ln.right, centerX: (ln.left + ln.right) / 2 }; }
       return { open: Boolean(popEl), popHash, onCard, onOwn, inTri, under: bar?.hash ?? null, bar, hit };
     }
     function runHoverDecision(d, st) {
