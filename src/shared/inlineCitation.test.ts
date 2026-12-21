@@ -199,6 +199,63 @@ describe('hasInlineCitation — does not fire on ordinary prose', () => {
   }
 })
 
+describe('hasInlineCitation — a work the writer names outright', () => {
+  // Owner, 2026-12-20, over a flagged sentence of exactly the first shape:
+  // “note how this is giving it a source when the first part of the sentence is
+  // already explaining the source of where the sentence was gotten.” The card
+  // offered an ABC News article as the citation for a sentence quoting the
+  // Washington Post, so accepting it would have put the wrong byline beside
+  // the Post’s words.
+  const cited = [
+    'The article titled, “Don’t fall for a conspiracy theory; here’s how to protect yourself” by the Washington Post states, “the pandemic has generated more than 2,000 rumors.”',
+    'In the article “The Case Against Homework” the author argues assignments crowd out sleep.',
+    'The book “Thinking, Fast and Slow” describes two systems of reasoning.',
+    'Her essay, "Shooting an Elephant", records the same unease.',
+    'The report titled “World Happiness 2024” ranks Finland first.',
+    // A named publication, a reporting verb, and that publication’s own words.
+    'The Washington Post states, “misinformation spread faster than the virus.”',
+    'The New York Times reported, “the policy was quietly reversed.”',
+    'Carson writes, “the sudden silencing of the song of birds is bewildering.”',
+    'The World Health Organization noted: “transmission is now community-wide.”'
+  ]
+  for (const sentence of cited) {
+    it(`treats as cited: ${sentence.slice(0, 52)}…`, () => {
+      strictEqual(inlineCitationKind(sentence), 'attributed')
+    })
+  }
+
+  it('still asks for a citation when the quotation is credited to nobody', () => {
+    // NAMES_NOBODY, and the lookbehind that stops the match starting at
+    // “Americans”. A quotation with no source named is the case the whole
+    // missing-citation flag exists for.
+    strictEqual(hasInlineCitation('Many Americans said, “we are tired of being lied to.”'), false)
+    strictEqual(hasInlineCitation('Several parents complained, “the homework never ends.”'), false)
+    strictEqual(hasInlineCitation('Critics said, “the plan was doomed from the start.”'), false)
+  })
+
+  it('does not read a source noun used as a VERB as a named work', () => {
+    // Without the determiner in front, “report” here is what the students do.
+    strictEqual(hasInlineCitation('Most students report, “I cannot focus for ten minutes.”'), false)
+  })
+
+  it('needs the work to be NAMED, not merely mentioned', () => {
+    strictEqual(hasInlineCitation('The report said the plan was “a disaster” for the region.'), false)
+    strictEqual(
+      hasInlineCitation('The study concluded that students who said “I can’t do this” did worse.'),
+      false
+    )
+  })
+
+  it('does not treat naming a SPEAKER as naming a source', () => {
+    // A quotation still has to say where it was found, which is why REPORTING
+    // holds states/reports/writes — said of a publication — and not said/says.
+    strictEqual(hasInlineCitation('President Roosevelt said, “the only thing we have to fear is fear itself.”'), false)
+    strictEqual(hasInlineCitation('Lincoln said, “four score and seven years ago.”'), false)
+    strictEqual(hasInlineCitation('Einstein found that light bends around mass.'), false)
+    strictEqual(hasInlineCitation('The Allies reported heavy losses that winter.'), false)
+  })
+})
+
 describe('inlineCitationKind', () => {
   it('names which pattern matched, for the debug log', () => {
     strictEqual(inlineCitationKind('Laptops lower grades (Smith, 2020).'), 'parenthetical')
