@@ -124,6 +124,13 @@ report), and shades such a line. It sends the document's first 9,000 and last
 time), to our server, which forwards them to **OpenAI**. It asks about each
 sentence once, and at most once every 20 seconds.
 
+**Fixing a claim from a source.** When you click Fix claim or Better claim and
+Tracely finds a source on the point, it asks for the smallest change to your
+sentence that the source backs, so the rest of your words stay as you wrote
+them. It sends the sentence, its paragraph (at most 1,500 characters) and that
+source's title, publisher and the passage it quotes to our server, which
+forwards them to **OpenAI**, and never the rest of the document.
+
 **Citing a pasted URL.** A URL you paste into the widget is fetched by **our
 server** (not your browser) to read its title, author and date. The site you
 pasted sees our server's address, not yours. Private and local addresses are
@@ -224,7 +231,7 @@ On our server:
 
 | what | keyed by | kept |
 |---|---|---|
-| Usage counts (checks, source searches, automatic lookups, flow checks, resume reviews, kinds of writing read and cited works checked per day and month; spend against your plan's allowance) | account id, or the hashed install id | 13 months, then deleted automatically |
+| Usage counts (checks, source searches, automatic lookups, flow checks, resume reviews, kinds of writing read, cited works checked and claims fixed from a source per day and month; spend against your plan's allowance) | account id, or the hashed install id | 13 months, then deleted automatically |
 | Try-out counts (checks, source searches and reviews used on the try-out page that day) | a hash of the try-out cookie's random id | 13 months, then deleted automatically |
 | Account link: Stripe customer id, plan, the email used to pay | account id | while the account exists |
 | Payment events from Stripe: event id, type, plan, outcome | account id | while the account exists; the payer's name, address and phone are removed before the event is stored |
