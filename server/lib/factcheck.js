@@ -636,7 +636,7 @@ async function judgeSources(merged, { claim, correction = null, context = null, 
     for (let i = merged.length - 1; i >= 0; i--) if (gone.has(merged[i])) merged.splice(i, 1);
     const retracted = (retractedByRecord ?? 0) + gone.size;
     return { sources: merged, usage: verified.usage ?? null, enriched, dropped, retracted,
-      verified: { checked: verified.checked, changed: verified.changed, quoted: verified.quoted ?? 0, unquoted: verified.unquoted ?? 0, figures: verified.figures ?? 0, scope: verified.scope ?? 0, partial: verified.partial ?? 0, unread: verified.unread ?? 0 },
+      verified: { checked: verified.checked, changed: verified.changed, quoted: verified.quoted ?? 0, unquoted: verified.unquoted ?? 0, figures: verified.figures ?? 0, scope: verified.scope ?? 0, stale: verified.stale ?? 0, partial: verified.partial ?? 0, unread: verified.unread ?? 0 },
       stages: { complete, read: verified.stages?.read ?? 0, judge: verified.stages?.judge ?? 0, trim: verified.stages?.trim ?? 0 }, reads: verified.reads ?? {},
       pages: { fetched: pages?.counts.fetched ?? 0, reads: pages?.counts.reads ?? 0 } };
   } finally {

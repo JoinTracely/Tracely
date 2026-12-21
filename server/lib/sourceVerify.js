@@ -45,6 +45,7 @@ import { decodeEntities, looksBlocked, sharedPages, pageBody } from "./citeMeta.
 import { doiOf } from "./sourceEnrich.js";
 import { structuredCall } from "./llm.js";
 import { figuresShown } from "./claimFigures.js";
+import { staleFor } from "./claimRecency.js";
 import { trimSentence } from "./claimTrim.js";
 
 export const OPENALEX_WORK = "https://api.openalex.org/works/doi:";
@@ -534,10 +535,13 @@ export function markUnverified(s) {
  * becomes the snippet. A quote that is not there drops the verdict to
  * "topic", and so does a "backs" whose quote does not show the figure the
  * sentence states (`claim` given; claimFigures.js figuresShown), and so does
+ * a "backs" for a sentence about what is latest or current from a source
+ * older than 30 days (claimRecency.js staleFor; `now`, the day to count from),
+ * and so does
  * a "contradicts" the judge did not say is about the same thing (`scope`,
  * below). A source the judge skipped is unverified. Pure, so it is tested
  * without a model. Returns { changed, quoted, unquoted, figures, scope,
- * unjudged }.
+ * stale, unjudged }.
  *
  * Owner, 2026-10-30: a lookup called "the global matcha market will grow from
  * $5.5 billion in 2026 to $8.9 billion in 2033 (Grand View Research)" a False
@@ -549,9 +553,9 @@ export function markUnverified(s) {
  * entity, definition, measure, place and period (`scope`), and a contradicts
  * stands only on "same". Different or unsure is "topic": a lookup with
  * nothing else then ends unverified, not false. Backs are untouched (#327). */
-export function applyVerdicts(sources, evidence, verdicts, claim = null) {
+export function applyVerdicts(sources, evidence, verdicts, claim = null, now = new Date()) {
   const byId = new Map((Array.isArray(verdicts) ? verdicts : []).map((v) => [v?.id, v]));
-  const tally = { changed: 0, quoted: 0, unquoted: 0, figures: 0, scope: 0, unjudged: 0 };
+  const tally = { changed: 0, quoted: 0, unquoted: 0, figures: 0, scope: 0, stale: 0, unjudged: 0 };
   for (const e of evidence) {
     const s = sources[e.i];
     if (!s) continue;
@@ -569,6 +573,12 @@ export function applyVerdicts(sources, evidence, verdicts, claim = null) {
       if (m && v.verdict === "backs" && claim && !figuresShown(claim, m.text).ok) {
         m = null;
         tally.figures++;
+      }
+      // "Fortnite's latest update" backed by an article of six weeks ago: what
+      // was current then is not what the sentence says is current now.
+      if (m && v.verdict === "backs" && claim && staleFor(claim, s, now)) {
+        m = null;
+        tally.stale++;
       }
       // "The matcha tea market … USD 1.03 billion" against "the matcha market
       // … $5.5 billion": a figure for something else contradicts nothing.
@@ -757,10 +767,11 @@ export async function verifySources({ claim, correction, sources, model, call = 
   // not (fell to topic) — the number that says whether the rule is too strict.
   // figures: backs dropped because the quote does not show the sentence's figure.
   // scope: contradicts dropped because the judge did not call them the same thing.
+  // stale: backs dropped because the sentence is about now and the source is older than 30 days.
   // partial: sources that back all but one small detail (coverDetail).
   // reads and stages (milliseconds: reading, the judge call, the detail
   // check) are for the hourly stage lines (lib/stageTally.js), never a response.
-  const out = { checked: 0, changed: 0, quoted: 0, unquoted: 0, figures: 0, scope: 0, partial: 0, unread: 0, retracted: [], usage: null, reads: {}, stages: { read: 0, judge: 0, trim: 0 } };
+  const out = { checked: 0, changed: 0, quoted: 0, unquoted: 0, figures: 0, scope: 0, stale: 0, partial: 0, unread: 0, retracted: [], usage: null, reads: {}, stages: { read: 0, judge: 0, trim: 0 } };
   const since = (t) => Math.round(performance.now() - t);
   const unverify = (s) => {
     if (!s || typeof s !== "object") return;
@@ -799,6 +810,7 @@ export async function verifySources({ claim, correction, sources, model, call = 
     out.unquoted = t.unquoted;
     out.figures = t.figures;
     out.scope = t.scope;
+    out.stale = t.stale;
     out.unread += t.unjudged;
     out.usage = raw?.usage ?? null;
     if (partial && !correction) {

@@ -623,6 +623,12 @@ quiet cite button) for a claim that checks out but cites nothing. The
     looked up: its one name is its first word. In the saved production
     checks (`eval/models/results/prod-2026-10-30`, 178 sentences) the check
     called nothing "Needs evidence", so these lookups should be rare.
+  - **A claim about the latest of something** ("latest", "newest", "this
+    season") is backed only by a source from the last 30 days, since
+    2026-12-21 (server `lib/claimRecency.js`, no build needed). The owner's
+    "The pirate token was added in Fortnite's latest update." had been
+    backed by an article six weeks old; now it is "Not found online", or
+    "False claim" when a fresher source says otherwise.
 - **Off:** Settings → Checking → "Look for evidence automatically"
   (`prefs.autoEvidence`) brings back the marks as they were, unsearched, and
   `FEATURES.lookupFirst` switches the whole of it.
