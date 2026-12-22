@@ -742,6 +742,7 @@ $("clearChecks").addEventListener("click", () => {
 /* ── Help ──────────────────────────────────────────────────────────────── */
 // What changed lately, in the words the testers' notes used (newest first).
 const WHATS_NEW = [
+  ["2.21.115", "A sentence you delete and type back gets its underline again, instead of staying unmarked."],
   ["2.21.114", "A document with more than 40 mistakes has every one underlined, not only the first 40."],
   ["2.21.113","Facts in a bulleted or numbered list are underlined in the doc, like any other sentence."],
   ["2.21.112", "Cite in doc on a sentence that already cites that source now says so on the card, instead of doing nothing."],

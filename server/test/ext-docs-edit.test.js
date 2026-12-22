@@ -1020,7 +1020,7 @@ function loadWiring({ harness = null, respond = () => undefined, clipboard = "ok
     ${contentSlice("  function esc(s) {", "  /* ── transport")}
     ${contentSlice("    /* ── editing the document ──", "    // (the bridge \"highlight in doc\" feature was removed")}
     ({
-      docsEdit, probeInDoc, canEditDoc, docApply, docFix, docCite, docReplaceCitation, docCompleteEntry, addTransition, undoLastDocEdit, editView, editBtnHtml, segHint, hashText, settleEditStates,
+      docsEdit, probeInDoc, canEditDoc, docApply, docFix, docCite, docReplaceCitation, docCompleteEntry, addTransition, undoLastDocEdit, editView, editBtnHtml, segHint, hashText, settleEditStates, docDeleteSentence,
       docAddWorksCited, noListTip, listBuilds, tipsById, lookups, setGenre: (g) => { docGenre = g; },
       setBridge: (v) => { bridgeReady = v; },
       setDoc: (text, segs) => { docText = text; segments = segs; },
@@ -1164,6 +1164,36 @@ test("content.js: an edit's old sentence, and every note inside it, is unmarked 
   answer = { ok: false, reason: "not-found" };
   await w.docFix(h);
   assert.equal(w.quietMark(S), false, "a refused edit leaves the marks as they were");
+});
+
+/* Owner, 2026-12-21, from a tester who deleted a flagged sentence with Delete
+ * claim and typed it back: no underline, though the panel listed it. Typed
+ * back before a read saw it gone, the doc reads as it did when the edit was
+ * sent, so no read ever "showed the doc changed" and the quiet never ended.
+ * Reproduced on the Docs stand-in with its export held back: on main, neither
+ * sentence of that paragraph had an underline a minute later. */
+test("content.js: an edit's quiet ends after 30 s even when every read shows the doc as it was (deleted, then typed back)", async () => {
+  const A = "Bugha has 4 FNCS trophies.";
+  const B = "He won the 2019 Fortnite World Cup at age sixteen.";
+  const T = `${A} ${B}`;
+  const { w, ctx } = loadWiring({ respond: (m) => (m.op === "ping" ? okPing(m) : m.op === "replace" ? { ok: true, undoToken: "u1" } : undefined), body: T });
+  await w.probeInDoc();
+  const realNow = vm.runInContext("Date.now", ctx);
+  let shift = 0;
+  vm.runInContext("Date", ctx).now = () => realNow() + shift;
+  const h = w.hashText(A);
+  w.setDoc(T, [{ ...seg(A), hash: h }, { ...seg(B, A.length + 1), hash: w.hashText(B) }]);
+  w.cache.set(h, { verdict: "false", revision: "" });
+  assert.equal(await w.docDeleteSentence(h), true);
+  assert.equal(w.quietMark(A), true, "the deleted sentence draws nothing");
+  assert.equal(w.quietMark(B), true, "nor the one the delete took along");
+  // Every read since shows the doc as it was: the sentence was typed back.
+  w.setDoc(T, [{ ...seg(A), hash: h }, { ...seg(B, A.length + 1), hash: w.hashText(B) }]);
+  shift = 29_000;
+  assert.equal(w.quietMark(A), true, "for up to 30 s, the export may still be behind");
+  shift = 30_001;
+  assert.equal(w.quietMark(A), false, "then its marks come back, as the panel lets it back in");
+  assert.equal(w.quietMark(B), false);
 });
 
 test("content.js: a sentence in the doc twice keeps its other copy's marks while one copy is edited", async () => {

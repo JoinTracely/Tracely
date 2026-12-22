@@ -12931,17 +12931,28 @@
        sentences (`find`) stay unmarked from the moment it is sent until a read
        shows the doc changed (`base`). A failed edit, or its Undo, brings the
        marks straight back. A sentence that is in the doc more than once is
-       left alone: its other copy keeps its underline. */
-    let editQuiet = []; // { key, texts: the replaced sentences, base: docText when it was sent }
+       left alone: its other copy keeps its underline.
+       And never longer than EDIT_QUIET_MS (2.21.115). Owner, 2026-12-21, from
+       a tester who deleted a flagged sentence and typed it back: no underline,
+       though the panel listed it. Typed back before a read showed it gone (the
+       export runs seconds behind, longer while Google limits the reads), the
+       doc reads exactly as it did when the edit was sent, so `base` never
+       changed and the sentence, and the one beside it the delete took along,
+       stayed unmarked until something else in the doc changed. Now the quiet
+       ends after 30 s whatever the reads say, as `editedHashes` lets the old
+       sentence back into the panel (`cycle`). */
+    const EDIT_QUIET_MS = 30_000;
+    let editQuiet = []; // { key, texts: the replaced sentences, base: docText when it was sent, at: when }
     function quietEdit(key, job) {
       const texts = (job.steps ?? []).filter((st) => st.action === "replace" && st.find && !(st.hint?.occurrences > 1)).map((st) => String(st.find));
       editQuiet = editQuiet.filter((q) => q.key !== key && q.base === docText);
-      if (texts.length) editQuiet.push({ key, texts, base: docText });
+      if (texts.length) editQuiet.push({ key, texts, base: docText, at: Date.now() });
     }
     function unquietEdit(key) { editQuiet = editQuiet.filter((q) => q.key !== key); }
     function quietMark(text) {
       if (!editQuiet.length || !text) return false;
-      editQuiet = editQuiet.filter((q) => q.base === docText); // read since: the marks are the new text's
+      // Read since, the marks are the new text's; and after EDIT_QUIET_MS, whatever the reads say.
+      editQuiet = editQuiet.filter((q) => q.base === docText && Date.now() - q.at < EDIT_QUIET_MS);
       return editQuiet.some((q) => q.texts.some((t) => t.includes(text) || text.includes(t)));
     }
 
