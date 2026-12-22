@@ -484,6 +484,24 @@ marker (`LIST_MARK`, after any indent) out of its sentences, in both modes.
 
 Tests: `server/test/ext-splitter.test.js`.
 
+**More than 40 findings** (2.21.114). The same day, a longer list: "why
+didnt it flag the rest of the stuff?", and a tester: "i put a bullet point
+of 50 fake facts and it highlighted like 45 and left 5 out … they were all
+the bottom ones". The owner's Doc's saved checks had every wrong fact as
+"false", high confidence, so the check had found them all. Drawing stopped
+at 40: `requestDocsMarks` sent the first 40 findings to be placed, because
+`docs-hook.js` took at most 40 wants, and the notes shared what was left of
+the same 40.
+- **One cap on both sides, 400** (`DOC_MARKS_MAX` in `requestDocsMarks`, the
+  hook's wants). `svgLocate` places only the lines Docs has on screen, so
+  more marks cost little.
+- **Checked on the Docs stand-in,** 50 bulleted facts all answered false,
+  scrolled to the bottom: on main the last ten ("Wrong food") had no
+  underline and the 24 above them did; after, every fact line on screen had
+  one, and no long task ran. Not checked in real Docs.
+
+Tests: `server/test/ext-long-docs.test.js`.
+
 ## Let Tracely fix these, and the panel's header
 
 Since 2.21.33 (owner, 2026-10-08: "it waits a while when it clicks find

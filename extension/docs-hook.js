@@ -576,8 +576,10 @@
   window.addEventListener("message", (ev) => {
     if (ev.source !== window || ev.data?.type !== "tracely-docs-locate") return;
     try {
+      // content.js sends at most DOC_MARKS_MAX (400); a lower cap here left
+      // every finding past the 40th without an underline (2.21.114).
       const wants = (Array.isArray(ev.data.wants) ? ev.data.wants : [])
-        .slice(0, 40)
+        .slice(0, 400)
         .map((w) => ({ hash: String(w.hash ?? ""), n: norm(String(w.text ?? "")) }));
       // An empty wants list is a maintenance ping: locate() still prunes
       // detached canvases, so clean documents don't accumulate ledgers.
