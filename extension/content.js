@@ -5863,7 +5863,7 @@
     leftOut: (whys) => `${whys.length === 1 ? "Left out one record that can't be this source." : `Left out ${whys.length} records that can't be this source.`} ${whys[0] ?? ""}`.trim(),
     noEntry: "Nothing in your reference list matches this citation.",
     fallback: "Sources for the sentence instead:",
-    yours: "YOUR CITATION",
+    yours: "Your citation",
     replace: "Replace citation", replacing: "Replacing…", complete: "Complete entry", completing: "Completing…",
     copyRef: "Copy reference", different: "Find a different source",
     replacedTitle: "Citation replaced", completedTitle: "Entry completed",
@@ -6759,7 +6759,7 @@
   // TEST ANCHOR (server/test/ext-*) — do not rename or re-indent the next line.
   function wireChrome(shadow, close, rerender) {
     shadow.getElementById("panelClose")?.addEventListener("click", close);
-    shadow.getElementById("panelSettings")?.addEventListener("click", () => openSettings());
+    shadow.getElementById("panelSettings")?.addEventListener("click", () => showSettings(shadow)); // in the panel's place (2.21.117)
     // A tab in the header shows its kind only, its first card open; All, or the same tab again, shows every kind.
     for (const tab of shadow.querySelectorAll("[data-filter]")) {
       tab.addEventListener("click", () => {
@@ -7165,7 +7165,8 @@
   function pausedWire(shadow, toggle, resume = resumeTracely, section = "general") {
     shadow.getElementById("pill")?.addEventListener("click", toggle);
     shadow.getElementById("tracelyResume")?.addEventListener("click", () => resume());
-    shadow.getElementById("tracelyPausedSettings")?.addEventListener("click", () => openSettings(section));
+    // A Doc's own settings are on the Settings page (Documents); the rest open in the panel.
+    shadow.getElementById("tracelyPausedSettings")?.addEventListener("click", () => (section === "documents" ? openSettings(section) : showSettings(shadow, section)));
   }
 
   /* ── motion ──────────────────────────────────────────────────────────────
@@ -7752,6 +7753,17 @@
       box-shadow: 0 12px 32px rgba(0,0,0,.12), 0 2px 6px rgba(0,0,0,.06);
       display: flex; flex-direction: column; overflow: hidden;
     }
+    /* Settings in the panel's place (showSettings): its frame, the same size on every page, over the panel it hides. */
+    .set-root { position: fixed; right: 22px; bottom: 22px; z-index: 2147483647; }
+    .set-root.left { right: auto; left: 22px; }
+    .set-frame {
+      position: absolute; right: 0; bottom: 70px; width: min(440px, calc(100vw - 44px)); height: min(560px, calc(100vh - 120px));
+      background: var(--surface); border: 1px solid var(--w-frame); border-radius: 24px; overflow: hidden;
+      box-shadow: 0 12px 32px rgba(0,0,0,.12), 0 2px 6px rgba(0,0,0,.06);
+    }
+    .set-root.left .set-frame { right: auto; left: 0; }
+    .set-ghost { position: absolute; inset: 0; display: flex; flex-direction: column; background: var(--surface); pointer-events: none; }
+    .root.under-settings .panel { visibility: hidden; animation: none; }
     /* The header is the panel's handle (wireDrag). */
     .head {
       display: flex; align-items: center; gap: 8px; flex-shrink: 0;
@@ -8282,6 +8294,460 @@
     shadow.__press = pressGuard(shadow);
     return { host, shadow, root };
   }
+
+  /* ── Settings in the panel (2.21.117) ────────────────────────────────────
+     Owner, 2026-12-21: "when I click the little settings icon, it opens a new
+     little tab. I don't like that ... when I click settings on the big widget
+     overlay? It brings me to that on the widget". The design: Figma "Tracely
+     extension UI", Proposals 2026-12-21, section B.
+     - The gear slides the findings out and Settings in, in the panel's place:
+       a list of sections, each one a page. Back, Esc or the gear's place
+       returns; the findings are where they were.
+     - One size on every page (.set-frame), so nothing changes shape as the
+       writer moves about. It is a layer of its own beside the widget's root:
+       the panel under it is redrawn with every check, and a redraw under an
+       open menu or a half-typed site would lose it. Its own rows are updated
+       in place (sync), never rebuilt under the pointer.
+     - It writes the same `prefs`, `docsEnabled` and `enabledSites` the Settings
+       page does, so each shows the other's changes.
+     - Inside a CLOSED shadow root: the widget's own root is open, and a site's
+       scripts have no business reading which sites the writer turned Tracely
+       on for. For the same reason (security review, 2026-12-20) it never shows
+       the account's email, and signing out, deleting the account and exporting
+       stay on the Settings page, one button away: a page Tracely runs in must
+       never be able to reach them.
+     - Documents and Memory stay on that page too, where there is room. */
+  const SETTINGS_ICON = (d) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+  const SET_BACK_SVG = SETTINGS_ICON(`<path d="M15 5l-7 7 7 7"/>`), SET_CHEV_SVG = SETTINGS_ICON(`<path d="M9 6l6 6-6 6"/>`), SET_OUT_SVG = SETTINGS_ICON(`<path d="M8 16L17 7M9 7h8v8"/>`);
+  const SETTINGS_PAGES = [
+    ["general", "General", "On or paused, where it checks, the button", `<path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/>`],
+    ["checking", "Checking", "What it flags and how fixes go in", `<path d="M20 6 9 17l-5-5"/>`],
+    ["citations", "Citations", "Style, list heading, which sources", `<path d="M10 7H6a2 2 0 0 0-2 2v3a2 2 0 0 0 2 2h3v1a3 3 0 0 1-3 3"/><path d="M20 7h-4a2 2 0 0 0-2 2v3a2 2 0 0 0 2 2h3v1a3 3 0 0 1-3 3"/>`],
+    ["account", "Account and billing", "", `<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>`],
+    ["privacy", "Privacy and data", "What leaves your browser, clearing it", `<path d="M12 3 5 6v5c0 4.5 3 8.5 7 10 4-1.5 7-5.5 7-10V6z"/>`],
+    ["help", "Help", "Keys, what's new, report a problem", `<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6v.6"/><path d="M12 17h.01"/>`],
+  ];
+  const SETTINGS_DOCS_ICON = `<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/>`;
+  const PRIVACY_URL = "https://github.com/JoinTracely/Tracely/blob/main/PRIVACY.md";
+  const SETTINGS_MAIL = "info@jointracely.com";
+  // options.js STRICT_LINE and KIND_CHOICES, word for word (ext-settings-panel.test.js keeps them equal).
+  const SET_STRICT_LINE = {
+    clear: "Shows only what Tracely is sure of, so you may miss a real mistake.",
+    balanced: "Shows everything Tracely finds.",
+    thorough: "Also asks for a source for general statements, and for a figure a later citation in its paragraph might cover.",
+  };
+  const SET_KINDS = ["essay", "argumentative", "informative", "literary", "rhetorical", "research", "lab", "dbq", "synthesis", "speech", "news", "blog", "personal", "college"];
+  // A site as it is compared (options.js siteOf): the host, lower case, without "www.". Null when it isn't one.
+  function siteOf(input) {
+    const raw = String(input ?? "").trim().toLowerCase();
+    if (!raw) return null;
+    let host = raw;
+    try { host = new URL(/^[a-z]+:\/\//.test(raw) ? raw : `https://${raw}`).hostname; } catch { return null; }
+    host = host.replace(/^www\./, "");
+    return /^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(host) ? host : null;
+  }
+  const SETTINGS_CSS = `
+    :host { display: block; position: absolute; inset: 0; }
+    * { margin: 0; padding: 0; box-sizing: border-box; font-family: ${JAKARTA}; -webkit-font-smoothing: antialiased; }
+    [hidden] { display: none !important; }
+    .view { position: absolute; inset: 0; display: flex; flex-direction: column; background: var(--surface); color: var(--w-ink); }
+    .top { flex-shrink: 0; height: 60px; display: flex; align-items: center; gap: 6px; padding: 0 14px 0 12px; border-bottom: 1px solid var(--w-line); }
+    .top h2 { flex: 1; min-width: 0; font-size: 16px; font-weight: 600; outline: none; }
+    .ib { flex-shrink: 0; width: 32px; height: 32px; display: inline-flex; align-items: center; justify-content: center; border: none; border-radius: 8px; background: none; color: var(--w-muted); cursor: pointer; transition: background .15s ease, color .15s ease; }
+    .ib svg { width: 16px; height: 16px; display: block; }
+    .ib:hover { background: var(--w-hover); color: var(--w-ink); }
+    .body { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 14px 16px 18px; display: flex; flex-direction: column; gap: 10px; }
+    .body > * { flex-shrink: 0; }
+    .intro { font-size: 12.5px; line-height: 1.45; color: var(--w-muted); padding: 0 2px 2px; }
+    h3 { font-size: 13px; font-weight: 600; padding: 6px 2px 0; }
+    .tile { border: 1px solid var(--w-edge); border-radius: 12px; overflow: hidden; }
+    .tile > * + * { border-top: 1px solid var(--w-line); }
+    .row { display: flex; align-items: center; gap: 14px; padding: 11px 14px; width: 100%; text-align: left; }
+    label.row { cursor: pointer; }
+    .row.stack { flex-direction: column; align-items: stretch; gap: 9px; }
+    .grow { flex: 1; min-width: 0; }
+    .t { display: block; font-size: 13px; font-weight: 600; line-height: 1.35; }
+    .s { display: block; margin-top: 2px; font-size: 12px; line-height: 1.42; color: var(--w-muted); }
+    .nav { min-height: 56px; border: none; background: none; color: inherit; cursor: pointer; transition: background .15s ease; }
+    .tile > .nav + .nav { border-top: 1px solid var(--w-line); }
+    .nav:hover { background: var(--w-soft); }
+    .nav > svg { width: 16px; height: 16px; flex-shrink: 0; color: var(--w-ink); }
+    .nav > svg:last-child { width: 14px; height: 14px; color: var(--w-hint); }
+    .sw { appearance: none; -webkit-appearance: none; flex-shrink: 0; position: relative; width: 36px; height: 20px; border-radius: 999px; background: var(--w-ctl); cursor: pointer; transition: background .15s ease; }
+    .sw::after { content: ""; position: absolute; left: 2px; top: 2px; width: 16px; height: 16px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.2); transition: transform .15s cubic-bezier(.22,1,.36,1); }
+    .sw:checked { background: var(--w-primary); }
+    .sw:checked::after { transform: translateX(16px); background: var(--w-on-primary); }
+    .sw:disabled { opacity: .45; cursor: default; }
+    .seg { display: flex; gap: 2px; padding: 2px; border-radius: 9px; background: var(--w-fill); }
+    .seg button { flex: 1; height: 28px; padding: 0 10px; border: none; border-radius: 7px; background: none; color: var(--w-muted); font-size: 12.5px; font-weight: 500; white-space: nowrap; cursor: pointer; transition: background .15s ease, color .15s ease; }
+    .seg button:hover { color: var(--w-ink); }
+    .seg button[aria-pressed="true"] { background: var(--surface); color: var(--w-ink); box-shadow: 0 1px 2px rgba(0,0,0,.12); }
+    .row > .seg { flex-shrink: 0; }
+    .btn { flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 28px; padding: 0 11px; border: 1px solid var(--w-ctl); border-radius: 8px; background: var(--surface); color: var(--w-ink); font-size: 12.5px; font-weight: 500; text-decoration: none; white-space: nowrap; cursor: pointer; transition: background .15s ease, border-color .15s ease; }
+    .btn:hover { background: var(--w-hover); border-color: var(--w-ctl-hover); }
+    .btn svg { width: 12px; height: 12px; color: var(--w-muted); }
+    .btn.main { background: var(--w-primary); border-color: var(--w-primary); color: var(--w-on-primary); }
+    .btn.main:hover { background: var(--w-primary-hover); }
+    .btns { display: flex; flex-wrap: wrap; gap: 8px; padding: 0 14px 12px; }
+    .tile > .btns { border-top: none; }
+    select, input[type="text"] { width: 100%; height: 34px; padding: 0 10px; border: 1px solid var(--w-ctl); border-radius: 8px; background: var(--surface); color: var(--w-ink); font-size: 13px; }
+    select { cursor: pointer; }
+    input[type="text"]::placeholder { color: var(--w-hint); }
+    form { display: flex; gap: 8px; padding: 0 14px 12px; }
+    .tile > form { border-top: none; }
+    form .btn { height: 34px; }
+    ul { list-style: none; display: flex; flex-direction: column; gap: 6px; padding: 0 14px 12px; }
+    .tile > ul { border-top: none; }
+    ul:empty { display: none; }
+    li { display: flex; align-items: center; gap: 10px; min-height: 34px; padding: 0 6px 0 11px; border-radius: 8px; background: var(--w-soft); font-size: 12.5px; }
+    li span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    li button { border: none; background: none; padding: 5px 7px; border-radius: 6px; color: var(--w-muted); font-size: 12.5px; cursor: pointer; }
+    li button:hover { background: var(--w-hover); color: var(--w-ink); }
+    .note { font-size: 12px; line-height: 1.45; color: var(--w-muted); padding: 0 2px; }
+    .tile > .note { padding: 11px 14px; }
+    .say { min-height: 17px; font-size: 12px; line-height: 1.4; color: var(--w-muted); padding: 0 2px; }
+    a.link { color: var(--w-ink); }
+    .plan { font-size: 20px; font-weight: 500; line-height: 1.25; }
+    .use { padding: 11px 14px; font-size: 12.5px; }
+    .use > span:first-child { display: flex; justify-content: space-between; gap: 10px; }
+    .use b { font-weight: 500; color: var(--w-muted); }
+    .bar { display: block; height: 4px; margin-top: 8px; border-radius: 999px; background: var(--w-fill-hover); overflow: hidden; }
+    .bar i { display: block; height: 100%; border-radius: 999px; background: var(--w-primary); }
+    kbd { flex-shrink: 0; padding: 3px 8px; border: 1px solid var(--w-ctl); border-radius: 6px; font-size: 12px; color: var(--w-ink); }
+    .ver { padding: 2px 2px 0; font-size: 11px; color: var(--w-hint); }
+    :focus-visible { outline: 2px solid var(--w-ink); outline-offset: 2px; }
+    .top h2:focus-visible { outline: none; }
+    .row.nav:focus-visible { outline-offset: -2px; border-radius: 12px; }
+    @media (prefers-reduced-motion: reduce) { .sw, .sw::after, .seg button, .btn, .nav, .ib { transition: none; } }
+  `;
+  const setT = (title, sub, id = "") => `<span class="grow"><span class="t">${title}</span>${sub || id ? `<span class="s"${id ? ` data-line="${id}"` : ""}>${sub}</span>` : ""}</span>`;
+  const setSwitch = (key, title, sub, line = "") => `<label class="row">${setT(title, sub, line)}<input type="checkbox" class="sw" data-switch="${key}"></label>`;
+  const setSeg = (key, label, choices) => `<div class="seg" role="group" aria-label="${label}">${choices.map(([v, w]) => `<button type="button" data-seg="${key}" data-value="${v}" aria-pressed="false">${w}</button>`).join("")}</div>`;
+  const setSelect = (key, label, choices) => `<select data-select="${key}" aria-label="${label}">${choices.map(([v, w]) => `<option value="${v}">${esc(w)}</option>`).join("")}</select>`;
+  const setBtn = (act, words, cls = "", out = false) => `<button type="button" class="btn${cls ? ` ${cls}` : ""}" data-act="${act}">${words}${out ? SET_OUT_SVG : ""}</button>`;
+  // A section's page, or the list ("list"). Its state is filled in by sync, so a page is built once.
+  function settingsPageHtml(page) {
+    const head = (title, list = false) => `<div class="top"><button type="button" class="ib" data-act="back" aria-label="${list ? "Back to your findings" : "Back to Settings"}" title="Back">${SET_BACK_SVG}</button><h2 tabindex="-1">${title}</h2><button type="button" class="ib" data-act="close" aria-label="Close" title="Close">${CLOSE_SVG}</button></div>`;
+    if (page === "list") {
+      return `${head("Settings", true)}<div class="body"><div class="tile">${SETTINGS_PAGES.map(([id, name, sub, d]) =>
+        `<button type="button" class="row nav" data-page="${id}">${SETTINGS_ICON(d)}${setT(name, sub, id === "account" ? "planLine" : "")}${SET_CHEV_SVG}</button>`).join("")}${
+        `<button type="button" class="row nav" data-act="documents" title="Opens in a new tab">${SETTINGS_ICON(SETTINGS_DOCS_ICON)}${setT("Documents and memory", "Each Doc's own settings, and what's saved. Opens a tab")}${SET_OUT_SVG}</button>`
+      }</div><p class="ver">Tracely ${esc(EXT_VERSION)}</p></div>`;
+    }
+    const name = SETTINGS_PAGES.find(([id]) => id === page)?.[1] ?? "Settings";
+    return `${head(name)}<div class="body">${{
+      general: () => `<p class="intro">Turn Tracely on or off, choose where it checks, and where its button sits.</p>
+        <div class="tile">${setSwitch("on", "Tracely is on", "", "pause")}
+          <div class="btns" data-when="running">${setBtn("hour", "Pause for an hour")}${setBtn("today", "Pause for today")}</div>
+          <div class="btns" data-when="paused">${setBtn("resume", "Resume now")}</div></div>
+        <h3>Where Tracely checks</h3>
+        <div class="tile">${setSwitch("docsEnabled", "Check Google Docs automatically", "Sends the document text to Tracely's server every few seconds while you write.")}</div>
+        <div class="tile"><div class="row">${setT("Sites with auto-check on", "Everywhere else, nothing leaves the page until you press Turn on for this site.")}</div><ul data-list="enabledSites"></ul></div>
+        <h3>The Tracely button</h3>
+        <div class="tile">
+          <div class="row">${setT("Corner", "")}${setSeg("launcherSide", "Corner", [["left", "Bottom left"], ["right", "Bottom right"]])}</div>
+          <div class="row">${setT("Appearance", "")}${setSeg("appearance", "Appearance", [["light", "Light"], ["dark", "Dark"], ["system", "System"]])}</div>
+          ${setSwitch("panelOpen", "Open the panel when a Doc opens", "Otherwise it stays closed until you click the button.")}
+          <div class="row">${setT("Keyboard shortcut", "Opens and closes the panel.")}<kbd data-line="key">Alt+Shift+K</kbd>${setBtn("shortcut", "Change", "", true)}</div>
+        </div>`,
+      checking: () => `<p class="intro">What Tracely flags, how sure it must be, and how its fixes go in.</p>
+        <h3>What Tracely flags</h3>
+        <div class="tile">
+          <label class="row">${setT("Factual errors", "Facts stated wrongly, and sentences that contradict themselves. Always on.")}<input type="checkbox" class="sw" checked disabled></label>
+          ${setSwitch("showEvidence", "Needs evidence", "Claims and statistics nothing online backs.")}
+          ${setSwitch("showCitations", "Citation issues", "Uncited facts, quotes without a page, entries missing from your list. Each document has its own switch too.")}
+        </div>
+        <div class="tile">
+          <div class="row stack">${setT("How strict", "", "strict")}${setSeg("strictness", "How strict", [["clear", "Only clear errors"], ["balanced", "Balanced"], ["thorough", "Thorough"]])}</div>
+          <div class="row stack">${setT("My writing is usually", "What Tracely reads a document as when it can't tell.")}${setSelect("usualKind", "My writing is usually", [["", "Let Tracely tell"], ...SET_KINDS.map((k) => [k, WRITING_KINDS[k].title])])}</div>
+        </div>
+        <h3>Sources and fixes</h3>
+        <div class="tile">
+          ${setSwitch("autoEvidence", "Look for evidence automatically", "Looks a claim up before flagging it, without using your searches.")}
+          ${setSwitch("previewEdits", "Preview each edit", "Shows the change in your Doc and waits for Accept.")}
+          ${setSwitch("reviewTyping", "Show Review all typing", "Tracely's cursor types each change. Off, they appear at once.")}
+        </div>
+        <p class="note">Every plan checks with the same model. Student and Pro also recommend evidence that would make your points stronger.</p>`,
+      citations: () => `<p class="intro">How the citations Tracely writes look, and which sources it suggests.</p>
+        <div class="tile">
+          <div class="row stack">${setT("Citation style", "Matching cites each document the way it already does.")}${setSelect("citeStyle", "Citation style", [["match", "Match my document"], ["mla", "MLA"], ["apa", "APA"], ["chicago", "Chicago"]])}</div>
+          <div class="row stack">${setT("Reference list heading", "What Tracely calls the list when it adds one.")}${setSelect("listHeading", "Reference list heading", [["", "The style's own"], ["Works Cited", "Works Cited"], ["References", "References"], ["Bibliography", "Bibliography"]])}</div>
+          ${setSwitch("citeLinks", "Links in entries", "The DOI, or the page's address, at the end of each entry.")}
+          ${setSwitch("citeAccessed", "Access dates", "The day you read a web page, which some teachers ask for.")}
+        </div>
+        <h3>Sources Tracely suggests</h3>
+        <div class="tile">${setSwitch("citableOnly", "Only sources teachers usually accept", "Leaves out Wikipedia, blogs and sites Tracely can't place. A link you paste is kept.")}</div>
+        <div class="tile"><div class="row">${setT("Never suggest these sites", "")}</div>
+          <form data-form="avoid"><input type="text" placeholder="wikipedia.org" aria-label="A site to never suggest" autocomplete="off" spellcheck="false"><button class="btn" type="submit">Add</button></form>
+          <ul data-list="avoidSites"></ul></div>
+        <p class="say" role="status"></p>`,
+      account: () => `<div data-block="account"></div>`,
+      privacy: () => `<div class="tile"><p class="note">The sentences Tracely checks go to its server, which checks them and does not keep them. A source search sends the one sentence it is about.</p>
+          <p class="note">Nothing in a Google Doc is sent until you turn Docs on. <a class="link" href="${PRIVACY_URL}" target="_blank" rel="noopener noreferrer">Read the privacy policy</a></p></div>
+        <div class="tile">
+          <div class="row">${setT("Clear saved checks", "The checks, sources and dismissed notes saved on this device. Your settings and sign-in stay.")}${setBtn("clear", "Clear")}</div>
+          <div class="row">${setT("Export or delete your data", "On Tracely's own page, where a website can't reach them.")}${setBtn("privacy", "Open", "", true)}</div>
+        </div>
+        <p class="say" role="status"></p>`,
+      help: () => `<div class="tile">
+          <div class="row">${setT("Open or close the panel", "")}<kbd data-line="key">Alt+Shift+K</kbd></div>
+          <div class="row">${setT("Accept the edit being previewed", "")}<kbd>Enter</kbd></div>
+          <div class="row">${setT("Reject it, or stop Review all", "")}<kbd>Esc</kbd></div>
+        </div>
+        <div class="tile"><div class="row">${setT("What's new", "Every change, newest first.")}${setBtn("news", "Open", "", true)}</div></div>
+        <div class="tile"><div class="row">${setT("Something went wrong?", "Copy diagnostics copies Tracely's version, your settings and what its last edits answered, never your writing. Paste it in your message.")}</div>
+          <div class="btns">${setBtn("diag", "Copy diagnostics")}<a class="btn" href="mailto:${SETTINGS_MAIL}?subject=${encodeURIComponent("Tracely problem")}" target="_blank" rel="noopener noreferrer">Email us</a></div></div>
+        <p class="say" role="status"></p>`,
+    }[page]?.() ?? ""}</div>`;
+  }
+  // The plan, in the list's one line and on its page. `a`: the worker's answer (tracely-entitlement), or null before it comes.
+  const SET_PLAN = { free: "Free", student: "Student", pro: "Pro" };
+  function planLineOf(a) {
+    if (!a) return "Your plan and what you've used";
+    if (!a.signedIn) return "Not signed in";
+    const used = a.usage?.sources?.month, of = a.limits?.sources?.month;
+    return `${SET_PLAN[a.plan] ?? "Free"} plan${Number.isFinite(of) && Number.isFinite(used) && !a.unenforced ? ` · ${used} of ${of} searches this month` : ""}`;
+  }
+  function accountHtml(a) {
+    if (!a) return `<p class="note">Checking your account…</p>`;
+    const paid = a.plan === "student" || a.plan === "pro";
+    const l = a.unenforced ? null : a.limits, u = a.usage?.sources;
+    const has = [];
+    if (l) {
+      if (l.checksPerDay === null) has.push("No daily check limit");
+      else if (Number.isFinite(l.checksPerDay)) has.push(`${l.checksPerDay} checks a day`);
+      if (l.sources?.month != null) has.push(`${l.sources.month} source searches a month${l.sources.day != null ? `, up to ${l.sources.day} a day` : ""}`);
+      else if (l.sources?.day != null) has.push(`${l.sources.day} source searches a day`);
+    }
+    const bars = l && u ? [["Source searches today", u.today, l.sources?.day], ["Source searches this month", u.month, l.sources?.month]].filter(([, n, of]) => Number.isFinite(of) && Number.isFinite(n)) : [];
+    const who = a.signedIn
+      ? `<div class="row">${setT("Signed in with Google", "Sign out on Tracely's own page, where a website can't reach it.")}${setBtn("account", "Open", "", true)}</div>`
+      : `<div class="row">${setT("Not signed in", "One account and one plan, here and in the desktop app.")}${setBtn("signin", "Sign in with Google", "main")}</div>`;
+    return `<div class="body" style="padding:0;overflow:visible"><div class="tile">${who}</div>
+      <div class="tile"><div class="row"><span class="grow"><span class="plan">${SET_PLAN[a.plan] ?? "Free"}</span><span class="s">Current plan${a.beta ? " (beta)" : ""}${has.length ? ` · ${esc(has.join(" · "))}` : ""}</span></span></div>
+        ${a.fairUse?.state === "day" || a.fairUse?.state === "month" ? `<p class="note">You've reached ${a.fairUse.state === "month" ? "this month's" : "today's"} fair-use limit, so Tracely runs at the free plan's limits for now. Your plan and billing are unchanged.</p>` : ""}
+        <div class="btns">${paid && !a.beta ? setBtn("plans", "Manage subscription", "", true) : setBtn("plans", "See plans", "", true)}</div></div>
+      ${bars.length ? `<h3>Used so far</h3><div class="tile">${bars.map(([w, n, of]) => `<div class="use"><span><span>${w}</span><b>${n} of ${of}</b></span><span class="bar"><i style="width:${of > 0 ? Math.min(100, Math.round((n / of) * 100)) : 100}%"></i></span></div>`).join("")}</div>` : ""}
+      <p class="note">Receipts, your card, changing plan and cancelling are on the subscription page. Nothing here charges you.</p></div>`;
+  }
+  // What a report needs, never a word of anyone's writing (options.js diagnostics, the same shape).
+  function panelDiagnostics(cfg, a) {
+    return {
+      version: EXT_VERSION, browser: typeof navigator !== "undefined" ? navigator.userAgent : null, from: "panel",
+      plan: a?.plan ?? null, signedIn: a?.signedIn ?? null, beta: a?.beta === true,
+      docsEnabled: cfg.docsEnabled === true, autoCheckSites: (cfg.enabledSites ?? []).length, prefs: cfg.prefs ?? {},
+      lastEdits: cfg.diag?.edits ?? [], counts: cfg.diag?.counts ?? null, marks: cfg.diag?.marks ?? null,
+    };
+  }
+  const SET_MS = 200;
+  let settingsUi = null; // the Settings open in the panel: { frame, view, page, hide(), sync() }
+  /* The findings as they are, to slide past Settings: a copy, since the panel
+     itself is hidden under it and may be redrawn meanwhile. */
+  function panelGhost(panel) {
+    const g = document.createElement("div");
+    g.className = "set-ghost";
+    g.setAttribute("aria-hidden", "true");
+    for (const c of panel.children) g.appendChild(c.cloneNode(true));
+    for (const n of g.querySelectorAll("[id]")) n.removeAttribute("id");
+    return g;
+  }
+  function showSettings(shadow, first = "list") {
+    if (settingsUi) { settingsUi.go(first); return; }
+    const root = shadow.querySelector(".root"), panel = shadow.querySelector(".panel");
+    if (!root) return;
+    const motion = typeof motionOn !== "function" || motionOn();
+    const wrap = document.createElement("div");
+    wrap.className = "set-root";
+    const frame = document.createElement("div");
+    frame.className = "set-frame";
+    frame.setAttribute("role", "dialog");
+    frame.setAttribute("aria-label", "Tracely settings");
+    const host = document.createElement("div");
+    frame.appendChild(host);
+    wrap.appendChild(frame);
+    const inner = host.attachShadow({ mode: "closed" });
+    const style = document.createElement("style");
+    style.textContent = SETTINGS_CSS;
+    inner.appendChild(style);
+    const was = panel?.getBoundingClientRect() ?? null;
+    const scrolled = panel?.querySelector(".list")?.scrollTop ?? 0;
+    let account = null, sites = [], docs = false, page = "", view = null, clearing = 0;
+
+    const slide = (el, from, to, done) => {
+      if (!motion || typeof el.animate !== "function") { done?.(); return; }
+      const px = (x) => (x ? `translateX(${x * 100}%)` : "none");
+      let a = null;
+      const end = () => { const d = done; done = null; d?.(); if (!to) a?.cancel(); }; // at rest it is simply there
+      try { a = el.animate([{ transform: px(from) }, { transform: px(to) }], { duration: SET_MS, easing: MOTION_EASE, fill: "both" }); a.finished.then(end, () => {}); } catch { end(); return; }
+      setTimeout(() => { try { a.finish(); } catch { /* over already */ } }, SET_MS + 80); // a tab that paints late never stops half way
+    };
+    const go = (next, back = false) => {
+      if (next === page) return;
+      const old = view;
+      page = next;
+      view = document.createElement("div");
+      view.className = "view";
+      view.innerHTML = settingsPageHtml(next);
+      inner.appendChild(view);
+      sync();
+      if (old) {
+        old.inert = true;
+        slide(old, 0, back ? 1 : -1, () => old.remove());
+        slide(view, back ? -1 : 1, 0);
+      }
+      view.querySelector("h2").focus({ preventScroll: true }); // a screen reader reads where it is; Esc is heard here
+    };
+    const lists = { enabledSites: () => sites, avoidSites: () => prefs.avoidSites };
+    function sync() {
+      const v = view;
+      if (!v) return;
+      const off = prefs.pausedUntil === -1, paused = !off && prefs.pausedUntil > Date.now();
+      const line = (id, words) => { for (const n of v.querySelectorAll(`[data-line="${id}"]`)) if (n.textContent !== words) n.textContent = words; };
+      line("pause", off ? "Off: nothing is checked or sent until you turn it back on." : paused ? `Paused until ${untilLabel(prefs.pausedUntil)}: nothing is checked or sent until then.` : "Checking wherever you've turned it on.");
+      line("strict", SET_STRICT_LINE[prefs.strictness] ?? SET_STRICT_LINE.balanced);
+      line("planLine", planLineOf(account));
+      if (ui.key) line("key", ui.key);
+      for (const b of v.querySelectorAll("[data-when]")) b.hidden = b.dataset.when !== (off ? "off" : paused ? "paused" : "running");
+      for (const s of v.querySelectorAll("[data-switch]")) {
+        const k = s.dataset.switch;
+        s.checked = k === "on" ? !off : k === "docsEnabled" ? docs : prefs[k] === true;
+      }
+      for (const b of v.querySelectorAll("[data-seg]")) b.setAttribute("aria-pressed", String((prefs[b.dataset.seg] || PREF_DEFAULTS[b.dataset.seg]) === b.dataset.value));
+      for (const s of v.querySelectorAll("[data-select]")) if (inner.activeElement !== s) s.value = [...s.options].some((o) => o.value === prefs[s.dataset.select]) ? prefs[s.dataset.select] : s.options[0].value;
+      for (const ul of v.querySelectorAll("[data-list]")) {
+        const now = lists[ul.dataset.list]();
+        if (ul.dataset.shown === JSON.stringify(now)) continue;
+        ul.dataset.shown = JSON.stringify(now);
+        ul.innerHTML = now.map((x) => `<li><span title="${esc(x)}">${esc(x.replace(/^https?:\/\//, ""))}</span><button type="button" data-remove="${esc(x)}" aria-label="Remove ${esc(x)}">Remove</button></li>`).join("");
+      }
+      const block = v.querySelector('[data-block="account"]'), html = block ? accountHtml(account) : "";
+      if (block && block.dataset.shown !== html) { block.dataset.shown = html; block.innerHTML = html; }
+      wrap.classList.toggle("left", prefs.launcherSide === "left");
+    }
+    const say = (words) => { const p = view?.querySelector(".say"); if (p) p.textContent = words; };
+    const readAccount = () => Promise.resolve(sendMsg({ type: "tracely-entitlement" })).catch(() => null).then((r) => { if (r?.ok) { account = r; sync(); } else if (!account) { account = { ...tier, limits: null, usage: null }; sync(); } });
+    const readStore = () => storageGet({ docsEnabled: false, enabledSites: [] }, (st) => { docs = st?.docsEnabled === true; sites = Array.isArray(st?.enabledSites) ? st.enabledSites : []; sync(); });
+    const midnight = () => { const d = new Date(); d.setHours(24, 0, 0, 0); return d.getTime(); };
+    const acts = {
+      back: () => (page === "list" ? hide() : go("list", true)),
+      close: () => { hide({ instant: true }); selfPress(shadow.getElementById("panelClose")); },
+      hour: () => setPrefs({ pausedUntil: Date.now() + 3_600_000 }),
+      today: () => setPrefs({ pausedUntil: midnight() }),
+      resume: () => setPrefs({ pausedUntil: 0 }),
+      shortcut: () => sendMsg({ type: "tracely-shortcut", change: true }),
+      documents: () => openSettings("documents"), privacy: () => openSettings("privacy"), account: () => openSettings("account"), news: () => openSettings("help"),
+      plans: () => openOrderPage(),
+      signin: () => signInNow().then(readAccount),
+      // Pressed twice, so one slip of the pointer never throws the saved checks away.
+      clear: (b) => {
+        if (Date.now() - clearing > 5000) { clearing = Date.now(); b.textContent = "Clear them"; say("Press again to clear them."); return; }
+        clearing = 0;
+        b.textContent = "Clear";
+        setPrefs({ clearedAt: Date.now() });
+        extCall(() => chrome.storage.local.remove("diag"));
+        say("Cleared. An open document clears now, others when you next open them.");
+      },
+      diag: () => storageGet({ docsEnabled: false, enabledSites: [], prefs: {}, diag: null }, async (cfg) => {
+        try { await navigator.clipboard.writeText(JSON.stringify(panelDiagnostics(cfg, account), null, 2)); say("Copied. Paste it into your message."); }
+        catch { say("Your clipboard didn't open. Press it once more."); }
+      }),
+    };
+    inner.addEventListener("click", (e) => {
+      const b = e.target.closest?.("button");
+      if (!b) return;
+      if (b.dataset.page) go(b.dataset.page);
+      else if (b.dataset.act) acts[b.dataset.act]?.(b);
+      else if (b.dataset.seg) setPrefs({ [b.dataset.seg]: b.dataset.value });
+      else if (b.dataset.remove !== undefined) {
+        const x = b.dataset.remove;
+        if (b.closest("ul").dataset.list === "avoidSites") setPrefs({ avoidSites: prefs.avoidSites.filter((s) => s !== x) });
+        else storageGet({ enabledSites: [] }, (st) => storageSet({ enabledSites: (st?.enabledSites ?? []).filter((s) => s !== x) }));
+      }
+    });
+    inner.addEventListener("change", (e) => {
+      const t = e.target;
+      if (t.dataset.switch === "on") setPrefs({ pausedUntil: t.checked ? 0 : -1 });
+      else if (t.dataset.switch === "docsEnabled") { docs = t.checked; storageSet({ docsEnabled: docs }); }
+      else if (t.dataset.switch) setPrefs({ [t.dataset.switch]: t.checked });
+      else if (t.dataset.select) setPrefs({ [t.dataset.select]: t.value });
+    });
+    inner.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const input = e.target.querySelector("input"), site = siteOf(input.value);
+      if (!site) { say("That isn't a site. Try one like wikipedia.org."); return; }
+      input.value = "";
+      say("");
+      if (!prefs.avoidSites.includes(site)) setPrefs({ avoidSites: [...prefs.avoidSites, site] });
+    });
+    // Its keys are its own: nothing typed here reaches the page, and Esc goes back a step.
+    for (const type of ["keydown", "keypress", "keyup", "paste", "input"]) frame.addEventListener(type, (e) => e.stopPropagation());
+    inner.addEventListener("keydown", (e) => { if (e.key === "Escape") { e.preventDefault(); acts.back(); } });
+
+    const place = () => {
+      const r = panelPos ? panelSpot(panelPos.x, panelPos.y, frame.offsetWidth, frame.offsetHeight) : null;
+      Object.assign(frame.style, r ? { position: "fixed", left: `${r.x}px`, top: `${r.y}px`, right: "auto", bottom: "auto" } : { position: "", left: "", top: "", right: "", bottom: "" });
+    };
+    const grow = (from, to) => {
+      if (!motion || !from || !to || Math.abs(from - to) <= 1) return;
+      try { const a = frame.animate([{ height: `${from}px` }, { height: `${to}px` }], { duration: SET_MS, easing: MOTION_EASE }); setTimeout(() => { try { a.finish(); } catch { /* over already */ } }, SET_MS + 80); } catch { /* not painting */ }
+    };
+    // The launcher closes the panel, Settings with it; with no panel under it (Tracely was turned off here) it only closes Settings.
+    const onLauncher = (e) => {
+      if (!e.target.closest?.("#pill")) return;
+      if (!shadow.querySelector(".panel")) e.stopImmediatePropagation();
+      hide({ instant: true });
+    };
+    const onStore = () => sync();
+    function hide({ instant = false } = {}) {
+      if (settingsUi !== ui) return;
+      settingsUi = null;
+      prefsListeners.delete(onStore);
+      shadow.removeEventListener("click", onLauncher, true);
+      globalThis.window?.removeEventListener?.("resize", place);
+      const now = shadow.querySelector(".panel");
+      const done = () => { wrap.remove(); root.classList.remove("under-settings"); };
+      if (instant || !now || !motion) { done(); return; }
+      host.inert = true;
+      const ghost = panelGhost(now);
+      frame.prepend(ghost);
+      const from = ghost.querySelector(".list"), list = now.querySelector(".list");
+      if (from && list) from.scrollTop = list.scrollTop;
+      const h = frame.offsetHeight, to = now.offsetHeight;
+      frame.style.height = `${to}px`;
+      grow(h, to);
+      slide(ghost, -1, 0);
+      slide(host, 0, 1, done);
+    }
+    const ui = { frame, key: "", go, sync, hide, get page() { return page; }, account: readAccount, store: readStore };
+    settingsUi = ui;
+    shadow.appendChild(wrap);
+    go(first);
+    root.classList.add("under-settings");
+    place();
+    if (panel && was) {
+      grow(was.height, frame.offsetHeight);
+      if (motion) {
+        const ghost = panelGhost(panel);
+        frame.prepend(ghost);
+        const l = ghost.querySelector(".list");
+        if (l) l.scrollTop = scrolled;
+        slide(ghost, 0, -1, () => ghost.remove());
+        slide(host, 1, 0);
+      }
+    }
+    prefsListeners.add(onStore);
+    shadow.addEventListener("click", onLauncher, true);
+    globalThis.window?.addEventListener?.("resize", place);
+    readStore();
+    readAccount();
+    Promise.resolve(sendMsg({ type: "tracely-shortcut" })).catch(() => null).then((r) => { if (r?.ok) { ui.key = r.key || "Not set"; sync(); } });
+  }
+  storageOnChanged((changes, area) => {
+    if (area !== "local" || !settingsUi) return;
+    if (changes.docsEnabled || changes.enabledSites) settingsUi.store();
+    if (changes.entitlement) settingsUi.account();
+  });
+  panelTogglers.add(() => settingsUi?.hide({ instant: true })); // the keyboard shortcut closes the panel, Settings with it
 
   /* Only a person presses Tracely's buttons (security review, 2026-12-20). The widget's shadow root is open (the try-out page
      and the tests reach into it), so a site's script could press Find a source, Cite in doc or Turn on for this site with
@@ -10275,7 +10741,7 @@
     const POP_COPY = {
       suggestFix: "Fix it", findSource: "Find a source", dismiss: "Dismiss", back: "Back", done: "Done", undo: "Undo", undoing: "Undoing…",
       apply: "Apply revision", applying: "Applying…", copyRevision: "Copy revision", copied: "Copied ✓",
-      revisionLabel: "SUGGESTED REVISION",
+      revisionLabel: "Suggested fix",
       noEdit: "Paste it over the sentence yourself — this document isn't editable from here.",
       appliedTitle: "Sentence fixed", appliedBody: "Undo, or ⌘Z, puts it back.",
       // Grey, never red: an edit Docs didn't take is not a finding (owner, 2026-12-17).
@@ -10287,8 +10753,8 @@
       insert: "Cite in doc", inserting: "Citing…", name: "Name it in your sentence", copyCite: "Copy citation", openArticle: "Open article ↗", style: "Style",
       preview: "Preview", hidePreview: "Hide preview",
       copyEntry: "Copy entry",
-      willInsert: "WILL BE INSERTED", added: "ADDED TO SOURCES", citedTitle: "Citation added", resolved: "Claim resolved",
-      flowTitle: "Flow issue", bridgeLabel: "SUGGESTED BRIDGE", addBridge: "Add transition", copyBridge: "Copy transition",
+      willInsert: "Will be inserted", added: "Added to sources", citedTitle: "Citation added", resolved: "Claim resolved",
+      flowTitle: "Flow issue", bridgeLabel: "Suggested bridge", addBridge: "Add transition", copyBridge: "Copy transition",
       bridgeApplied: "Transition added", bridgeAppliedBody: "The bridge sits just before the passage. Undo — or ⌘Z — takes it out again.",
       deep: "Explain in depth", deepLabel: "In depth",
     };
@@ -10520,7 +10986,7 @@
     }
     function dmBlock(label, ...kids) {
       const b = el("div", { width: "100%", boxSizing: "border-box", background: DM.blockBg, borderRadius: "10px", padding: "12px", display: "flex", flexDirection: "column", gap: "6px", flex: "0 0 auto" });
-      if (label) b.appendChild(el("div", { fontSize: "10.5px", fontWeight: "600", color: DM.hint, letterSpacing: "0.6px" }, label));
+      if (label) b.appendChild(el("div", { fontSize: "11.5px", fontWeight: "500", color: DM.hint }, label)); // sentence case, never capitals (owner)
       for (const k of kids) if (k) b.appendChild(k);
       return b;
     }
@@ -10952,12 +11418,12 @@
        source leaves unsupported — then Dismiss. The block names what it
        quotes: the sentence for a note about one, the citation for a bracket
        that stands in for one, the entry for a reference-list note. It said
-       REFERENCE over every sentence an excuse or a hedge was found in. */
+       Reference over every sentence an excuse or a hedge was found in. */
     function citeTipBlockLabel(tip) {
-      if (tip.markKind === "note_tip" || tip.kind === "offtopic" || TIP_FIND_SOURCE.includes(tip.kind) || tip.kind === "unlisted" || tip.kind === "mixedstyle") return "SENTENCE";
-      if (tip.kind === "page") return "QUOTED";
-      if (tip.kind === "badcite") return "CITATION";
-      return "REFERENCE";
+      if (tip.markKind === "note_tip" || tip.kind === "offtopic" || TIP_FIND_SOURCE.includes(tip.kind) || tip.kind === "unlisted" || tip.kind === "mixedstyle") return "Sentence";
+      if (tip.kind === "page") return "Quoted";
+      if (tip.kind === "badcite") return "Citation";
+      return "Reference";
     }
     /* "Also here": the notes a flagged sentence carries on its own underline
        (coTipsByHash), one row each, opening that note's card in this one —
@@ -11067,7 +11533,7 @@
         return null;
       }
       if (tipRewrite(tip)) {
-        put(dmBlock("SUGGESTED REWRITE", dmBlockBody(tipRewrite(tip))));
+        put(dmBlock("Suggested rewrite", dmBlockBody(tipRewrite(tip))));
         popEditNote(`rw:${tip.id}`, put);
         const busy = editState(`rw:${tip.id}`) === "applying";
         const b = dmBtn(busy ? POP_COPY.applying : "Rewrite in doc", true, { disabled: busy || docBusy });
@@ -11134,7 +11600,7 @@
       if (done && (done.state === "applied" || done.state === "undoing")) {
         const entry = doneKey.startsWith("entry:");
         put(dmHead(DM.green, entry ? CITED_COPY.completedTitle : CITED_COPY.replacedTitle), dmBody(c.done?.message ?? (entry ? "The reference entry now gives the record's details." : "Your sentence now cites the work you meant.")));
-        if (c.done?.paste) put(dmBlock(`ADD THIS TO YOUR ${String(c.done.list || "Works Cited").toUpperCase()}`, dmBlockBody(c.done.paste)));
+        if (c.done?.paste) put(dmBlock(`Add this to your ${String(c.done.list || "Works Cited")}`, dmBlockBody(c.done.paste)));
         const ok = dmBtn(POP_COPY.done, true);
         ok.addEventListener("click", () => { if (editKey) setEditState(editKey, null); popSteps.delete(key); hideDocsPopover(); });
         const undo = dmBtn(done.state === "undoing" ? POP_COPY.undoing : POP_COPY.undo, false, { disabled: done.state === "undoing" || lastDocEdit?.key !== doneKey });
@@ -11182,14 +11648,14 @@
       list.forEach((m, i) => rows.appendChild(dmWorkRow(m, i === sel, () => { c.selected = i; paintPop(); })));
       scroll.appendChild(rows);
       const yn = citedYearNote(src.year, c.plan?.citedYear);
-      if (yn) scroll.appendChild(dmBlock("THE YEAR", dmBlockBody(yn)));
+      if (yn) scroll.appendChild(dmBlock("The year", dmBlockBody(yn)));
       scroll.appendChild(dmStyles(style, (k) => { settings.citationStyle = k; settings.styleChosen = true; saveSettings(); setPrefs({ citeStyle: k }); paintPop(); render(); }));
       const { marker, entry } = citedWorkEntry(src, style);
       const swapped = t?.kind === "sentence" && t.raw ? swapCitation(t.sentence, t.raw, marker, style) : null;
       // The sentence already cites it as the style would ("(Shiraishi)" in
       // MLA): what is missing is the entry, and that is what the button adds.
       const same = !swapped && t?.kind === "sentence" && sameCitation(t.raw, marker, style);
-      scroll.appendChild(dmBlock(swapped ? "YOUR SENTENCE WILL READ" : "REFERENCE", swapped ? dmBlockBody(swapped) : null, dmBlockBody(entry)));
+      scroll.appendChild(dmBlock(swapped ? "Your sentence will read" : "Reference", swapped ? dmBlockBody(swapped) : null, dmBlockBody(entry)));
       put(scroll);
       const repKey = `recite:${key}:${sel}`, entKey = `entry:${key}:${sel}`;
       let primary = null;
@@ -11386,7 +11852,9 @@
       const also = (coTipsByHash.get(hash) ?? []).filter((t) => !dismissed.has(t.id));
       if (also.length) put(dmAlso(also, hash, verdictLabel(f.verdict, seg.text) ?? f.verdict));
       // "Needs evidence": what Tracely's own search (EVIDENCE_FIRST) found so far.
-      const ev = isEvidenceFirst(f.verdict) ? sourcesMap.get(hash) ?? null : null;
+      // "Needs a citation" too, once a source is there: Tracely's own lookup backed it (lookedUp), so the writer is never sent to find it again.
+      const has = sourcesMap.get(hash) ?? null;
+      const ev = isEvidenceFirst(f.verdict) || (f.verdict === "needs_citation" && !has?.loading && has?.list?.some((x) => citableHere(x))) ? has : null;
       const evDone = Boolean(ev && !ev.loading);
       const evFound = evDone ? ev.list?.length ?? 0 : 0;
       const wrong = claimIsWrong(f.verdict);
@@ -11676,8 +12144,8 @@
             ? `${c ? c.marker : "The source"} replaced the old citation.`
             : `${c ? c.marker : "The citation"} is in your sentence.`));
         const listName = s.citedList || refHeadingFor(style);
-        if (paste) put(dmBlock(`ADD THIS TO YOUR ${listName.toUpperCase()}`, dmBlockBody(paste)));
-        else if (c) put(dmBlock(`ADDED TO ${listName.toUpperCase()}`, dmBlockBody(c.ref)));
+        if (paste) put(dmBlock(`Add this to your ${listName}`, dmBlockBody(paste)));
+        else if (c) put(dmBlock(`Added to ${listName}`, dmBlockBody(c.ref)));
         const left = segments.filter((x) => x.hash !== hash && flagShown(cache.get(x.hash), settings, docGenre, x.text, citedLater.has(x.hash), sourceAttr.get(x.hash)) && !dismissed.has(x.hash)).length;
         const res = el("div", { display: "flex", alignItems: "center", gap: "6px", fontSize: "12.5px", whiteSpace: "nowrap", flex: "0 0 auto" });
         res.append(el("span", { color: DM.green, fontWeight: "500" }, POP_COPY.resolved), dmHint(`· ${left === 0 ? "no flags left" : `${left} flag${left === 1 ? "" : "s"} left`}`));
@@ -11699,7 +12167,7 @@
       if (alreadyKey) {
         const as = docEditState.get(alreadyKey);
         put(dmHead(DM.green, ALREADY_COPY.head), dmBody(as.note));
-        if (as.paste) put(dmBlock(`ADD THIS TO YOUR ${String(as.listName || refHeadingFor(style)).toUpperCase()}`, dmBlockBody(as.paste)));
+        if (as.paste) put(dmBlock(`Add this to your ${String(as.listName || refHeadingFor(style))}`, dmBlockBody(as.paste)));
         const done = dmBtn(POP_COPY.done, true);
         done.addEventListener("click", () => { popSteps.delete(stepKey); hideDocsPopover(); });
         let copyEntry = null;
@@ -11832,7 +12300,7 @@
       // Naming the source rewrites the writer's words, so what the sentence
       // will say is shown without asking, not behind Preview.
       const named = citable && !replace ? nameTheSource(seg.text, src, style) : null;
-      if (named && !st.preview) scroll.appendChild(dmBlock("YOUR SENTENCE WILL READ", dmBlockBody(named), dmBlockBody(formatCitation(src, style).ref)));
+      if (named && !st.preview) scroll.appendChild(dmBlock("Your sentence will read", dmBlockBody(named), dmBlockBody(formatCitation(src, style).ref)));
       // Behind "Preview", as in Figma "Find a Source (Results)": the card is
       // usually capped to the room under the line, and the citation is the
       // part a writer checks once, not on every source they click through.
@@ -11845,7 +12313,7 @@
         open.addEventListener("click", () => { if (/^https?:\/\//i.test(src.url ?? "")) window.open(src.url, "_blank", "noopener,noreferrer"); }); // http(s) only (security review, 2026-12-20)
         const swapped = replace ? swapCitation(seg.text, replace, c.marker, style) : named;
         scroll.appendChild(swapped
-          ? dmBlock("YOUR SENTENCE WILL READ", dmBlockBody(swapped), dmBlockBody(c.ref), open)
+          ? dmBlock("Your sentence will read", dmBlockBody(swapped), dmBlockBody(c.ref), open)
           : dmBlock(POP_COPY.willInsert, dmBlockMarker(c.marker), dmBlockBody(c.ref), open));
       }
       put(scroll);
@@ -12272,6 +12740,7 @@
       window.removeEventListener("resize", scheduleDocsMarks);
       hideDocsPopover();
       clearDocsMarks();
+      if (typeof settingsUi === "object") settingsUi?.hide({ instant: true });
       // The pill goes too: a count with no underlines under it, from an
       // instance that can no longer check anything, reads as a live widget.
       orphaned = true;
@@ -15431,7 +15900,7 @@
       ];
       for (const r of rows) {
         const row = el("div", { display: "flex", flexDirection: "column", gap: "2px" });
-        row.appendChild(el("div", { fontSize: "10.5px", fontWeight: "600", color: DM.body, letterSpacing: "0.4px", textTransform: "uppercase", whiteSpace: "nowrap" }, r.label));
+        row.appendChild(el("div", { fontSize: "10.5px", fontWeight: "600", color: DM.body, whiteSpace: "nowrap" }, r.label));
         row.appendChild(el("div", { fontSize: "12.5px", lineHeight: "1.4", color: DM.ink, wordBreak: "break-word" }, tpClip(String(r.text), 220, false)));
         bubble.appendChild(row);
       }

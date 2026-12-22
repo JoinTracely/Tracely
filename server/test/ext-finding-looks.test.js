@@ -84,3 +84,18 @@ test("a source found is cited in one press, and how that went is said where ever
   assert.match(pop, /const pick = evFound \? ev\.list\.findIndex\(\(x\) => citableHere\(x\)\) : -1;/, "never one that says otherwise");
   assert.match(pop, /if \(pst\.step === "problem" && pst\.citing && \["applied", "undoing", "already", "failed"\]\.includes\(editState\(pst\.citing\)\)\)/);
 });
+
+// Found on the stand-in, 2026-12-22: a fact Tracely's own lookup had backed said "Find a source", with the source already in hand.
+test("a fact Tracely already found a source for offers that source, never another search", () => {
+  const paint = sliceBetween(SRC, "      // \"Needs evidence\": what Tracely's own search (EVIDENCE_FIRST) found so far.", "      const evDone = ");
+  const ev = (verdict, st) => vm.runInContext(`(() => { const f = { verdict: ${JSON.stringify(verdict)} }, hash = "h", sourcesMap = new Map(${JSON.stringify(st ? [["h", st]] : [])});
+    const isEvidenceFirst = (v) => v === "questionable", citableHere = (x) => x.ok !== false;
+    ${paint}
+    return Boolean(ev); })()`, vm.createContext({}));
+  assert.equal(ev("needs_citation", { loading: false, list: [{ url: "a" }] }), true);
+  assert.equal(ev("needs_citation", { loading: false, list: [{ url: "a", ok: false }] }), false, "only one that can be cited here");
+  assert.equal(ev("needs_citation", { loading: false, list: [] }), false, "nothing found: Find a source");
+  assert.equal(ev("needs_citation", { loading: true }), false);
+  assert.equal(ev("needs_citation", null), false);
+  assert.equal(ev("questionable", { loading: true }), true, "as before");
+});

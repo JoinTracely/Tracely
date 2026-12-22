@@ -1075,6 +1075,52 @@ names).
 
 Tests: `server/test/ext-one-button.test.js`.
 
+## The pill, Settings in the panel, and a look for each card
+
+Since 2.21.117. Three designs the owner approved on 2026-12-22 ("Build all
+three"; Figma "Tracely extension UI", Proposals 2026-12-21).
+
+**A look for each card.** Owner: "'Contradicted' looks weird because it's the
+same red dot as all the other ones." Each kind has its own mark, in its own
+colour, on the hover card, the panel's cards and rows; the word is always
+beside it. Contradicted alone has a solid red band across the top, and sets
+"You wrote" against what is so ("In fact", or the source by name) when both are short enough
+(`contradictedPair`; stacked when they don't fit side by side). A "Needs a
+citation" whose source Tracely already found names it and cites it in one
+press; it used to say a source backs this and send the writer to find it.
+Labels on the cards are in sentence case, never capitals.
+Tests: `server/test/ext-finding-looks.test.js`.
+
+**The pill.** Owner: "a minimized concise little strip, like a little pill
+that's next to the thing … and it tells you when it's done." A search the
+writer asked for (`live.asked`: Fix it, Find a source) that is still running
+when its card closes goes on in a pill in the margin beside its line.
+- It says what is happening with the sites' own icons, then what came of it
+  ("Fix ready", "No fix found", "Try again"). Pressing it opens the card,
+  hanging from the pill (`popAnchor.pill`); its × hides it for good.
+- A search Tracely started by itself has no pill, and neither has one whose
+  card is open. It is long, short or only an icon by the margin's room
+  (`pillFit`), whole again under the pointer. Two never overlap.
+- It rides the scroll with the text, and is hidden while its line is off
+  screen. Its shrinking from the card is its own (`shrinkToPill`); a card
+  closed any other way still only fades.
+Tests: `server/test/ext-search-pill.test.js`.
+
+**Settings in the panel.** Owner: "when I click the little settings icon, it
+opens a new little tab. I don't like that." The gear slides Settings in over
+the findings, one size on every page; back, Esc and × leave.
+- It is a layer beside the widget's root, in a CLOSED shadow root, updated in
+  place: a check redraws the panel under it without touching it.
+- It writes the same `prefs`, `docsEnabled` and `enabledSites` as the
+  Settings page. Its words are that page's (a test keeps them equal).
+- **Never move into it:** the account's email, Sign out, Export and Delete
+  account. A page the panel sits on must not be able to reach them (the
+  security review). Those, Documents, Memory and the full What's new are on
+  the Settings page, one button away.
+- The worker's `tracely-shortcut` reads the panel's key, or opens Chrome's
+  own shortcuts page; the address is never the message's.
+Tests: `server/test/ext-settings-panel.test.js`.
+
 ## "Find a source" always does something
 
 Owner, 2026-10-13: "find a source action button doesnt work properly".
@@ -2369,9 +2415,10 @@ desktop's `figma-logo.png` cut to 96px, the logo the launcher draws), not
 the paper plane (owner, 2026-10-13). So are the toolbar icons
 (`icon16/48/128.png`, owner, 2026-10-14): orange on transparent, 128 with
 Chrome's 16px of padding (`server/test/ext-icons.test.js` reads their
-pixels). The widget's header has a gear (`panelSettings` → `openSettings` →
-background.js `tracely-openSettings`): the worker opens Settings with
-`openOptionsPage`, which brings an open Settings tab forward, and a section,
+pixels). The widget's gear opens Settings in the panel since 2.21.117 ("The
+pill, Settings in the panel, and a look for each card"); its rows that need
+this page come here through `openSettings` → background.js
+`tracely-openSettings`: the worker opens Settings with `openOptionsPage`, which brings an open Settings tab forward, and a section,
 when one is named, travels through storage (`settingsOpenAt`, honoured for a
 minute, taken once). `SECTIONS` (options.js) and `SETTINGS_SECTIONS`
 (background.js) must name the same sections as the page. The widget's own
