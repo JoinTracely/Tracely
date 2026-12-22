@@ -226,6 +226,23 @@ is the whole toolchain, and it also runs the extension's tests (`test/ext-*`).
   (`FEATURES.fitCheck`), unmeasured, by the owner's choice; the mock flags a
   sentence none of whose longer words appear elsewhere. Tests:
   `test/off-topic.test.js`.
+- **`/api/source-fix`** (2026-12-21, `lib/sourceFix.js`, prompt
+  `lib/prompts/sourceFix.js`, SHA-pinned): the smallest edit to a sentence
+  that a found source's quote backs (owner: a fix should "change as little
+  as I can compared to the past writing while actually fixing it"). The
+  extension sends the sentence, its paragraph (1,500 characters) and one
+  source's quote, title and publisher (`sourceFixInput` clamps them); the
+  answer is `{ revision }`, or `""` when no small edit is possible, and
+  the extension then quotes the source as before. `validateSourceFix` makes
+  anything doubtful `""`: more than one sentence or line, fewer than half
+  the writer's words kept (two thirds under ten words, `smallEnough`), more
+  than max(4, 40%) new words, a figure neither the sentence nor the quote
+  holds, an added "according to". The model adds no citation; the extension
+  does. Fast model at low, its own daily count (`DAILY_SOURCE_FIX`,
+  30/200/200), a 2 s floor, an in-memory answer cache (`""` included). On
+  since 2.21.111 (`FEATURES.sourceFix`), unmeasured, by the owner's choice;
+  the mock swaps the sentence's first figure for the quote's. Tests:
+  `test/source-fix.test.js`.
 - **The wrong-source check** (2026-10-15, `lib/citeFit.js`, prompt
   `lib/prompts/citeFit.js`, SHA-pinned). `/api/check` runs it only when the
   request says `citeFit: true`, and never on Explain in depth or the try-out.

@@ -917,6 +917,59 @@ real card markup, Free and Pro, light and dark: the shine and the card's
 spring run. Not checked: the hover card, and real Docs. Tests:
 `server/test/ext-better-claim.test.js`.
 
+## The smallest fix
+
+Since 2.21.111. Owner, 2026-12-21: "can you try to fix tracely by having it
+so when I fix a claim or replace something I try to change as little as I
+can compared to the past writing while actually fixing it? I feel like right
+now we are switching the full sentence or deleting the whole claim which
+makes it a little annoying for users." Asked how, he chose an AI edit of only
+the wrong words over keeping the sentence and adding the quote, and "On right
+away" (`FEATURES.sourceFix`, unmeasured).
+
+Measured first, free, on the saved production checks
+(`eval/models/results/prod-2026-10-30`): the check's own fixes (Apply fix)
+were already small, a median of 4 words changed, but Fix claim and Better
+claim replaced the whole sentence with the source's quote ("According to Lee
+(2023), “…”"), and a fix whose changes sat at both ends of a sentence was
+retyped whole.
+- **The source is found as before** (`pickReplacement`, `betterPick`): a
+  read source with a one-sentence quote on the point, or the refuting source
+  the card already has.
+- **Then the smallest edit** (`smallFixFor`, the "The smallest fix" block
+  after `betterPick`; `docSmallFix` and `fieldSmallFix` in the modes):
+  `POST /api/source-fix` with the sentence, its paragraph
+  (`paragraphOf`) and that source (server/CLAUDE.md). The model changes only
+  what the quote contradicts or doesn't back: a number, a name, "all" made
+  "most", a detail it never mentions.
+- **Checked here too:** one sentence, and `smallFix`, the server's
+  `smallEnough` numbers (`ext-small-fix.test.js` holds the two equal). Then
+  it is cited as Cite in doc cites (`citedFix`: the style's marker joined
+  with any citation already there, or named aloud in a kind with no list),
+  and `breaksText` must pass. Anything doubtful, an older server (404), a
+  failure or the switch off leaves the quote, as before.
+- **The card** says "Your sentence, fixed" (`SMALL_FIX_COPY.label`) over
+  the sentence with its citation, in the panel and the hover card; the quote
+  keeps "Replace with". While the edit is asked for, the search's drawing
+  stays under "Changing only what the source doesn't back"
+  (`SMALL_FIX_COPY.fixing`, `rep.fixing`), about 2 s.
+- **Replace in doc types only what changed** (`docReplaceWithEvidence`).
+  The hook pastes one span from the first changed word to the last
+  (`planDiff`), so a fix near the start plus a citation at the end retyped
+  the whole sentence. A small fix goes in as a group: the fixed words (find
+  the sentence, replace with `plain`), then the citation on the fixed
+  sentence (`citePlan` on `{ ...seg, text: plain }`), then its entry. One
+  Undo takes the group back; a failure rolls it back. The Type preview shows
+  the words in place and the citation as "Also changes". Two changes inside
+  the words themselves (two names swapped) are still one span.
+- **Kept as checked:** the fixed sentence is Tracely's own fix
+  (`fixedVerdict`, as Apply fix's) and its source is that one, so it is
+  neither checked nor searched again.
+- **Text boxes:** the same fix, put in whole (Replace in field).
+
+Not checked in real Docs or with the real model. Tests:
+`server/test/ext-small-fix.test.js`, `server/test/source-fix.test.js`.
+
 ## "Find a source" always does something
 
 Owner, 2026-10-13: "find a source action button doesnt work properly".

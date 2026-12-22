@@ -202,7 +202,7 @@ export function clampModel(requested, plan) {
  * luna@medium on /api/check measured 100% (0 harmful verdicts) against 90% at
  * low; nothing else was measured at medium, so everything else is low (the
  * lib/llm.js default). astra was measured at low only. */
-export const ROUTES = ["check", "checkDeep", "flow", "review", "kind", "citedCheck", "offTopic", "sources", "findSources", "verifySources", "detect", "structure", "tracer", "correction", "critique", "grade"];
+export const ROUTES = ["check", "checkDeep", "flow", "review", "kind", "citedCheck", "offTopic", "sourceFix", "sources", "findSources", "verifySources", "detect", "structure", "tracer", "correction", "critique", "grade"];
 
 /* astra grading was never measured. Flip only if the grade eval shows a gain. */
 export const GRADE_ON_THOROUGH = false;
@@ -403,6 +403,18 @@ export const OFF_TOPIC_MIN_INTERVAL_MS = 5_000;
 
 export function dailyOffTopicLimit(plan) {
   return DAILY_OFF_TOPIC[normalizePlan(plan)];
+}
+
+/* Source fixes (/api/source-fix) per day, a usage kind of their own. One call
+ * makes the smallest edit to a sentence that a found source's quote backs
+ * (lib/sourceFix.js). The extension asks once per Fix claim or Better claim
+ * press that found a source, and an answer the server already has (the same
+ * sentence and quote) is free and not counted. */
+export const DAILY_SOURCE_FIX = { free: 30, student: 200, pro: 200 };
+export const SOURCE_FIX_MIN_INTERVAL_MS = 2_000;
+
+export function dailySourceFixLimit(plan) {
+  return DAILY_SOURCE_FIX[normalizePlan(plan)];
 }
 
 /**

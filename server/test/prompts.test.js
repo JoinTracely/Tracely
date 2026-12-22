@@ -37,6 +37,7 @@ import * as kind from "../lib/prompts/kind.js"; // the extension's /api/kind (2.
 import * as citeFit from "../lib/prompts/citeFit.js"; // /api/check's wrong-source check (2.21.60); no relay copy, pinned below
 import * as citedCheck from "../lib/prompts/citedCheck.js"; // the extension's /api/cited-check (2.21.103); no relay copy, pinned below
 import * as offTopic from "../lib/prompts/offTopic.js"; // the extension's /api/off-topic (2.21.105); no relay copy, pinned below
+import * as sourceFix from "../lib/prompts/sourceFix.js"; // the extension's /api/source-fix (2.21.110); no relay copy, pinned below
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 
@@ -172,6 +173,7 @@ const PINNED = {
   CITE_FIT_SYSTEM: [citeFit, "1edfda805a61c54554a6a65b2a76774f9ccb2d21e3c239249466f898c539439f"], // eval/citefit/run.mjs
   CITED_CHECK_SYSTEM: [citedCheck, "63f344f08487b4df608b198f811b51b845463afc468e57eae571ac1e90191ff8"], // eval/citedwork/run.mjs
   OFF_TOPIC_SYSTEM: [offTopic, "fdabb7133c06263acb940f06218f5de57591b5e2617e05071135f6d62a5e330c"], // eval/offtopic/run.mjs
+  SOURCE_FIX_SYSTEM: [sourceFix, "5502015a6e05cc1a47f8f4effe1e67be0c214137920f36baed1806843ae5bddc"], // unmeasured: on by the owner's choice (2026-12-21)
 };
 /* ── pinned: the prompts written inline in lib/ (Codex review R4, 2026-10-22)
  * The map above covers lib/prompts/. These were never pinned, so the

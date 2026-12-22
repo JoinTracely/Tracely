@@ -34,6 +34,7 @@ function load(plan = "pro") {
     const offlineError = () => false;
     const CHECK_MODEL = "gpt-5.6-luna", docText = ${JSON.stringify(`${S20_TEXT} ${S7_TEXT}`)};
     async function searchSources(body) { calls.push(body); if (io.fail) throw io.fail; return io.answer; }
+    const docSmallFix = async (hash, seg, pick) => pick; // the small fix (2.21.111) has its own tests: ext-small-fix.test.js
     ${sliceBetween(SRC, "    /* A wrong claim's better claim (BETTER_COPY), Student and Pro: what a", "    // Under a wrong claim's card (panel)")}
     ({ BETTER_COPY, premiseOf, betterClaimQuery, betterPick, betterBtnHtml, betterUpsell, betterUpsellHtml, betterHtml,
        findBetterClaim, segments, cache, replaceMap, sourcesMap, calls, paints, io, tier })`, vm.createContext({}));
