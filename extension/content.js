@@ -9769,14 +9769,22 @@
 
     function requestDocsMarks() {
       if (orphaned || document.hidden) return;
+      /* How many marks one pass places: every one a document can sensibly
+         have. It was 40, the page hook's old cap, so a Doc's 41st finding and
+         every one after it was listed in the panel and never underlined
+         (owner, 2026-12-21: "i put a bullet point of 50 fake facts and it
+         highlighted like 45 and left 5 out … they were all the bottom ones").
+         svgLocate draws only the lines Docs has on screen. docs-hook.js takes
+         as many. */
+      const DOC_MARKS_MAX = 400;
       if (!docsOn || docQuiet()) { if (docsBars.length) clearDocsMarks(); return; } // turned off, paused, or never checked here: nothing drawn
       lastLocateAt = Date.now();
       armAnnotationObserver();
       // Whatever re-locates the underlines (Docs re-laid out, the 900 ms timer) places the suggestions too.
       if (typeof followDocLayout === "function") followDocLayout();
-      // The hook caps at 40 wants — cap here too so nothing is silently dropped
-      // on the other side of the protocol.
-      const issues = currentIssues().filter(({ seg }) => !quietMark(seg.text)).slice(0, 40);
+      // The hook takes DOC_MARKS_MAX wants too, so nothing is dropped on the
+      // other side of the protocol.
+      const issues = currentIssues().filter(({ seg }) => !quietMark(seg.text)).slice(0, DOC_MARKS_MAX);
       const flows = activeFlowIssues();
       // Citation notes get their own marks, on the citation (citationMarks).
       const notes = FEATURES.essayFeedback && isArgumentGenre(docGenre) && review.kind === "essay"
@@ -9794,7 +9802,7 @@
         const host = issues.find(({ seg }) => tipCoversSentence(seg.text, t.mark));
         if (host && EVIDENCE_TIP_KINDS.includes(t.kind) && host.f.verdict === "questionable") continue; // the same kind, already its card (withoutCarriedNotes)
         if (host) coTipsByHash.set(host.seg.hash, [...(coTipsByHash.get(host.seg.hash) ?? []), t]);
-        else if (tips.length < Math.max(0, 40 - issues.length)) tips.push(t);
+        else if (tips.length < Math.max(0, DOC_MARKS_MAX - issues.length)) tips.push(t);
       }
       tipMarkById = new Map([...tips, ...[...coTipsByHash.values()].flat()].map((t) => [t.id, t])); // a carried note's card still opens by its id
       if (issues.length === 0 && flows.length === 0 && tips.length === 0) {
