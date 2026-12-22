@@ -105,7 +105,7 @@ test("an edit may not break text that wasn't broken; text already broken is the 
 
 test("every Docs edit and every text-box edit goes through the guard", () => {
   const run = slice("    async function runDocEdit(key, job) {", "      if (editGate.collect && key.startsWith(editGate.collect.prefix)) {");
-  assert.match(run, /job = typedJob\(job\);\n\s+\/\/[^\n]*\n\s+if \(brokenStep\(job\)\) return typeof pressRefused === "function" \? pressRefused\(key, "apply it", BROKEN_EDIT_NOTE\) : false;/, "checked after the text is cleaned, before anything is sent or collected for Review all");
+  assert.match(run, /job = typedJob\(job\);\n\s+\/\/[^\n]*\n\s+if \(brokenStep\(job\)\) return typeof pressRefused === "function" \? pressRefused\(key, "apply it", BROKEN_EDIT_NOTE, true\) : false;/, "checked after the text is cleaned, before anything is sent or collected for Review all");
   assert.match(slice("    function replaceInField(find, replacement) {", "      replacement = typedText("), /breaksText\(find, replacement\)\) return false;/);
   assert.match(slice("    function placeEntryInField(oldEntry, entry) {", "    // \"Replace citation\" for a looked-up record."), /if \(breaksText\("", entry\)\) return/, "a broken entry is not copied either");
   for (const fn of ["function fieldReplaceCitation(", "function fieldCompleteEntry(", "function fieldCiteReplace("]) {

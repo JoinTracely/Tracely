@@ -1196,6 +1196,19 @@ test("content.js: an edit's quiet ends after 30 s even when every read shows the
   assert.equal(w.quietMark(B), false);
 });
 
+/* Owner, 2026-12-21: Replace in doc on a replacement with a bracket left open
+ * said "Try again", and pressing again refused it again. An edit refused for
+ * good (pressRefused's `final`, brokenStep's) says to make it by hand, stays
+ * greyed, and isn't put back after 4 s; any other refusal still says Try again. */
+test("content.js: an edit refused for good says Change it by hand, greyed; a passing refusal still says Try again", async () => {
+  const { w } = loadWiring({ respond: (m) => (m.op === "ping" ? okPing(m) : undefined), body: "A." });
+  await w.probeInDoc();
+  w.docEditState.set("rep:x", { state: "failed", note: "it came out with a bracket or quote mark left open", final: true });
+  assert.deepEqual([w.editView("rep:x", "Replace in doc").label, w.editView("rep:x", "Replace in doc").disabled], ["Change it by hand", true]);
+  w.docEditState.set("rep:y", { state: "failed", note: "Google Docs was busy" });
+  assert.deepEqual([w.editView("rep:y", "Replace in doc").label, w.editView("rep:y", "Replace in doc").disabled], ["Try again", false]);
+});
+
 test("content.js: a sentence in the doc twice keeps its other copy's marks while one copy is edited", async () => {
   const S = "Einstein was a basketball player.";
   const { w } = loadWiring({ respond: (m) => (m.op === "ping" ? okPing(m) : m.op === "replace" ? { ok: true, undoToken: "u1" } : undefined), body: `${S} ${S}` });

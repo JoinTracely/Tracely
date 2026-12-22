@@ -22,7 +22,7 @@ const X = vm.runInContext(`const CHECK_INTERVAL_MS = 10000; const FEATURES = {};
   function hashText(s) { return "h" + s.length; }
   ${sliceBetween(SRC, "  const ISSUE_VERDICTS =", "  /* Card titles")}
   ${sliceBetween(SRC, "  // Bibliography block", "  function wireChrome(")}
-  ({ unfindableStudy, searchedEmpty, unfoundStudy, studyFinding, evidenceReplacement, pickReplacement, unfoundHtml, UNFOUND_COPY, notFoundHere, notFoundHead, notFoundBody, NOT_FOUND_COPY })`, vm.createContext({}));
+  ({ openMarks, closedQuote, brokenStep, unfindableStudy, searchedEmpty, unfoundStudy, studyFinding, evidenceReplacement, pickReplacement, unfoundHtml, UNFOUND_COPY, notFoundHere, notFoundHead, notFoundBody, NOT_FOUND_COPY })`, vm.createContext({}));
 
 const TWELVE = "A study involving 12 college students found that 10 participants reported positive experiences using AI.";
 const SURVEY = "Furthermore, a survey of 25 students at a California high school found that 22 students preferred using ChatGPT rather than traditional textbooks.";
@@ -77,6 +77,29 @@ test("the replacement: the source's own words in quotation marks, and who said t
   const pick = X.pickReplacement([{ ...PEW_SRC, quote: "" }, PAPER_SRC], "apa");
   assert.equal(pick.src.url, PAPER_SRC.url);
   assert.equal(X.pickReplacement([{ ...PEW_SRC, quote: "" }], "apa"), null);
+});
+
+/* Owner, 2026-12-21, on the SURVEY sentence: the card offered "According to
+ * Zhang et al. (2024), “… textbooks (42.2%), and lectures (31.7%.”", and
+ * Replace in doc said "Try again": brokenStep never lets a bracket left open
+ * into the Doc, so the press could never work. The receipt was cut inside its
+ * last bracket. */
+test("a quote cut short inside a bracket goes back to before it: the card never offers what Replace in doc refuses", () => {
+  const ZHANG = { url: "https://doi.org/10.2/y", title: "Exploring the Usage of ChatGPT Among Medical Students in the United States", authors: ["Jie Zhang", "A. B", "C. D"], year: 2024, kind: "article", stance: "supports", verified: true,
+    quote: "ChatGPT users report they are more likely to use ChatGPT over directly asking professors or attendings (45.3%), textbooks (42.2%), and lectures (31.7%" };
+  const text = X.evidenceReplacement(ZHANG, "apa");
+  assert.equal(text, "According to Zhang et al. (2024), “ChatGPT users report they are more likely to use ChatGPT over directly asking professors or attendings (45.3%), textbooks (42.2%), and lectures.”");
+  assert.equal(X.openMarks(text), false);
+  assert.equal(X.brokenStep({ steps: [{ action: "replace", find: SURVEY, replacement: text }] }), null, "Replace in doc takes it");
+  assert.equal(X.pickReplacement([ZHANG], "apa").text, text);
+  // Cut so near its start that little is left: no replacement from it, so the next source is tried.
+  assert.equal(X.evidenceReplacement({ ...ZHANG, quote: "Users (45.3% said they prefer it to textbooks" }, "apa"), null);
+  assert.equal(X.pickReplacement([{ ...ZHANG, quote: "Users (45.3% said they prefer it to textbooks" }, PAPER_SRC], "apa").src.url, PAPER_SRC.url);
+  // A bracket closed that opened before the quote began: the quote starts after it.
+  assert.equal(X.closedQuote("31.7%) and most students said they used it every week"), "and most students said they used it every week");
+  assert.equal(X.closedQuote("a “quoted phrase and more words"), "a");
+  assert.equal(X.closedQuote("marks (that cross] here"), "");
+  assert.equal(X.closedQuote("nothing open (here) at all"), "nothing open (here) at all");
 });
 
 test("the card: not found online, Fix claim or Delete claim (owner, 2026-12-17)", () => {

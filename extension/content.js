@@ -4445,7 +4445,12 @@
   }
   // The sentence that takes its place: the source's own words, quoted, and who said them — one sentence, never a long quote.
   function evidenceReplacement(src, style) {
-    const q = String(src?.quote ?? "").replace(/\s+/g, " ").trim().replace(/^["“]+|["”]+$/g, "").replace(/[\s.,;:]+$/, "");
+    let q = String(src?.quote ?? "").replace(/\s+/g, " ").trim().replace(/^["“]+|["”]+$/g, "").replace(/[\s.,;:]+$/, "");
+    // A quote cut short inside a bracket goes back to before it (closedQuote), never into the card half open.
+    if (openMarks(q)) {
+      q = closedQuote(q).replace(/[\s.,;:]+$/, "");
+      if (q.split(" ").length < 5 || openMarks(q)) return null;
+    }
     if (!q || q.split(" ").length > 45 || splitLineSentences(q).length > 1) return null;
     const end = /[?!]$/.test(q) ? "" : ".";
     const n = narrativeCitation(src, style);
@@ -4460,7 +4465,7 @@
   function pickReplacement(list, style) {
     for (const src of Array.isArray(list) ? list : []) {
       const text = evidenceReplacement(src, style);
-      if (text) return { src, text };
+      if (text && !openMarks(text)) return { src, text }; // never what brokenStep would refuse
     }
     return null;
   }
@@ -5279,6 +5284,32 @@
     }
     return open.length > 0 || (s.match(/"/g) ?? []).length % 2 === 1;
   }
+  /* A source's quote with a mark left open, made whole: back to before the
+     first mark it never closes, and after any it closes that opened before
+     the quote began. Still only the source's own words. Owner, 2026-12-21:
+     Zhang et al.'s receipt ended "… textbooks (42.2%), and lectures (31.7%",
+     so the card offered "(31.7%." in a replacement that brokenStep refuses,
+     under a "Try again" that could never work; it is now "… textbooks
+     (42.2%), and lectures". "" when marks cross ("(…]"). */
+  function closedQuote(q) {
+    let s = String(q ?? "");
+    const pair = { ")": "(", "]": "[", "”": "“" };
+    const open = [];
+    let from = 0;
+    for (let i = 0; i < s.length; i++) {
+      const ch = s[i];
+      if (ch === "(" || ch === "[" || ch === "“") open.push(i);
+      else if (pair[ch]) {
+        if (open.length && s[open[open.length - 1]] === pair[ch]) open.pop();
+        else if (!open.length) from = i + 1; // closes what opened before the quote began
+        else return "";
+      }
+    }
+    if (open.length) s = s.slice(0, open[0]);
+    s = s.slice(from);
+    if ((s.match(/"/g) ?? []).length % 2 === 1) s = s.slice(0, s.lastIndexOf('"'));
+    return s.replace(/^[\s,;:.—–-]+/, "").replace(/[\s,;:—–-]+$/, "").trim();
+  }
   const JUNK_TEXT = /\b(?:undefined|NaN)\b|\[object \w+\]/;
   // An edit that breaks text that wasn't broken: a mark left open, or a program's placeholder typed in.
   function breaksText(before, after) {
@@ -5295,6 +5326,7 @@
     return null;
   }
   const BROKEN_EDIT_NOTE = "it came out with a bracket or quote mark left open, so nothing was changed. Make this change by hand";
+  const FINAL_LABEL = "Change it by hand"; // the button of an edit refused for good (editView)
   /* Already cited (2.21.112). Owner, 2026-12-21, of a friend's press on the
      hover card's Cite in doc: "he tried to click this and it didnt work". His
      sentence already ended in "(Creator)", which a citation generator made
@@ -13017,7 +13049,8 @@
         case "applying": return { label: "Applying…", disabled: true, note: "" };
         case "undoing": return { label: "Undoing…", disabled: true, note: "" };
         case "applied": return { label: "Applied ✓", disabled: true, undo: lastDocEdit?.key === key, note: s.note || "" };
-        case "failed": return { label: s.copied ? "Copied instead" : "Try again", disabled: docBusy, note: s.note || "" }; // calm: what to do, not what failed (owner, 2026-12-17)
+        // A refusal a second press can't change (`final`: the edit would leave a mark open) never says "Try again" (owner, 2026-12-21).
+        case "failed": return { label: s.copied ? "Copied instead" : s.final ? FINAL_LABEL : "Try again", disabled: docBusy || Boolean(s.final), note: s.note || "" }; // calm: what to do, not what failed (owner, 2026-12-17)
         case "already": return { label: ALREADY_COPY.label, disabled: true, note: s.note || "" }; // nothing to add (2.21.112)
         default: return { label: idle, disabled: docBusy, note: "" };
       }
@@ -13078,7 +13111,7 @@
       if (docBusy) return typeof pressRefused === "function" && !editGate.collect ? pressRefused(key, "apply it", BUSY_NOTE) : false;
       job = typedJob(job);
       // Never a broken citation or fix in the Doc (brokenStep): refused before anything is sent.
-      if (brokenStep(job)) return typeof pressRefused === "function" ? pressRefused(key, "apply it", BROKEN_EDIT_NOTE) : false;
+      if (brokenStep(job)) return typeof pressRefused === "function" ? pressRefused(key, "apply it", BROKEN_EDIT_NOTE, true) : false;
       if (editGate.collect && key.startsWith(editGate.collect.prefix)) {
         editGate.collect.take(key, job); // recorded for the writer to choose; nothing is sent
         return false;
@@ -13345,13 +13378,14 @@
     const BUSY_NOTE = "another edit is still going in, so try again in a moment";
     // A refusal's note as the status line's sentence: its first letter capitalised.
     const calmLine = (note) => { const t = String(note ?? "").trim(); return t ? t[0].toUpperCase() + t.slice(1) : "Nothing was changed. Try again in a moment"; };
-    function pressRefused(key, verb, note) {
+    function pressRefused(key, verb, note, final = false) {
       if (editGate.collect) return false;
       // A second press on a button whose own change is going in: its button already says so.
       const cur = docEditState.get(key)?.state;
       if (cur === "applying" || cur === "undoing") return false;
-      setEditState(key, { state: "failed", note });
-      setTimeout(() => { if (docEditState.get(key)?.state === "failed" && !docBusy) setEditState(key, null); }, 4000);
+      setEditState(key, { state: "failed", note, final });
+      // A final refusal stays until the doc changes (settleEditStates): pressing again would only refuse again.
+      if (!final) setTimeout(() => { if (docEditState.get(key)?.state === "failed" && !docBusy) setEditState(key, null); }, 4000);
       statusKind = "idle";
       statusMsg = calmLine(note); // what happened, never "Couldn't …" (owner, 2026-12-17)
       render();
