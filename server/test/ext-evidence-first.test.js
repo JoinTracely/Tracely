@@ -106,6 +106,6 @@ test("the Docs card: what the search found, the way to it, and a second search o
   // nothing: "Find a source" is the writer asking again (ext-find-source.test.js).
   assert.match(card, /if \(ev && !evEmpty\) \{ setStep\(hash, \{ step: "sources", searched: true \}\); return; \}/);
   assert.match(card, /if \(!hasRevision && !citedHere && !ev && !wrong\) action\.addEventListener\("pointerdown"/);
-  assert.match(SRC, /if \(hasRevision && evOpen\) \{\n\s+const see = dmBtn\(EVIDENCE_COPY\.see\(evFound \|\| 1\), false, \{ wide: true \}\);/);
-  assert.match(SRC, /if \(f\?\.verdict === "unverified" \|\| list\.length === 0\) \{\n\s+put\(dmHead\(MARK_COLORS\[f\?\.verdict\] \?\? MARK_COLORS\.questionable, notFoundHead\(f, seg\.text\)\)/, "the sources step: not found online, with Fix claim and Delete claim");
+  assert.match(SRC, /if \(hasRevision && evOpen && !found\) \{\n\s+const see = dmBtn\(EVIDENCE_COPY\.see\(evFound \|\| 1\), false, \{ wide: true \}\);/);
+  assert.match(SRC, /if \(f\?\.verdict === "unverified" \|\| list\.length === 0\) \{\n\s+put\(dmHead\(MARK_COLORS\[f\?\.verdict\] \?\? MARK_COLORS\.questionable, notFoundHead\(f, seg\.text\), null, \{ look: "absent" \}\)/, "the sources step: not found online, with Fix claim and Delete claim");
 });

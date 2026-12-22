@@ -146,7 +146,7 @@ test("one list, most serious first: Claims, Citations, Writing feedback, then ev
     { id: "tip:2", kind: "evidence", quote: "q", message: "m", suggestion: "" },
     { id: "tip:3", kind: "offtopic", quote: "q", message: "m", suggestion: "" },
   ], "", null);
-  assert.deepEqual(html.match(/class="kico [^"]*"/g), ['class="kico k-cite"', 'class="kico k-writing"', 'class="kico k-fit"'], "a writing note's icon is the writing one (blue, owner, 2026-10-13); a stray line is shaded, so it has its kind's icon (2.21.105)");
+  assert.deepEqual(html.match(/class="kico [^"]*"/g), ['class="kico look k-cite"', 'class="kico k-writing"', 'class="kico look k-fit"'], "a writing note's icon is the writing one (blue, owner, 2026-10-13); a stray line is shaded, so it has its kind's icon (2.21.105)");
   assert.equal(X.kindIcoHtml("nope"), "", "no icon for a kind the header doesn't count");
 });
 

@@ -4706,6 +4706,35 @@
     const one = span ? plain.slice(span[0], span[1]).trim() : plain;
     return words(one) > WHY_WORDS && claimIsWrong(f.verdict) ? fixLine(text, f.revision) ?? one : one;
   }
+  /* Contradicted's hover card (dmVersus): the writer's words beside what is
+     so. A source its search read that says otherwise speaks for itself, by
+     name; with none, the check's own line, never put in a source's mouth.
+     Null when there is nothing to set against the sentence (its one way out
+     is deleting it: cardWhy says so). */
+  function contradictedPair(text, why, after = "", sources = []) {
+    if (!why || why === BETTER_COPY.none) return null;
+    const src = (Array.isArray(sources) ? sources : []).find((x) => x?.stance === "refutes" && x.verified !== false && x.quote);
+    const who = src ? String(src.groupAuthor || src.publisher || credHost(src.url) || "").trim() : "";
+    const quote = src ? String(src.quote).replace(/\s+/g, " ").trim().replace(/^["“]+|["”]+$/g, "") : "";
+    const wrote = aroundChange(text, after);
+    return who && quote ? { wrote, who: `${who} says`, says: aroundChange(quote, "", 120) } : { wrote, who: "In fact", says: why };
+  }
+  // A long sentence cut to about `max` characters around the first word its fix changes, whole words, "…" where it is cut.
+  function aroundChange(text, after = "", max = 90) {
+    const t = String(text ?? "").replace(/\s+/g, " ").trim();
+    if (t.length <= max) return t;
+    const A = t.split(" "), B = String(after ?? "").replace(/\s+/g, " ").trim().split(" ");
+    let p = 0;
+    while (p < A.length && p < B.length && A[p] === B[p]) p++;
+    if (!after || p >= A.length) p = 0;
+    let a = p, b = p + 1, n = A[p].length;
+    for (let grew = true; grew;) {
+      grew = false;
+      if (b < A.length && n + 1 + A[b].length <= max) { n += 1 + A[b++].length; grew = true; }
+      if (a > 0 && n + 1 + A[a - 1].length <= max) { n += 1 + A[--a].length; grew = true; }
+    }
+    return `${a > 0 ? "…" : ""}${A.slice(a, b).join(" ").replace(/[\s,;:]+$/, "")}${b < A.length ? "…" : ""}`;
+  }
   function claimAction(f, rep, paid = canRecommend()) {
     if (rep?.text) return "ready";
     if (rep?.loading) return "busy";
@@ -6080,6 +6109,33 @@
     fit: `<svg viewBox="0 0 12 12"><rect x=".8" y="1.8" width="7" height="1.9" rx=".95" fill="currentColor"/><rect x=".8" y="5.05" width="7" height="1.9" rx=".95" fill="currentColor"/><rect x="4.2" y="8.3" width="7" height="1.9" rx=".95" fill="currentColor"/></svg>`,
     clear: `<svg viewBox="0 0 12 12"><path d="M2.2 6.3l2.4 2.4 5.2-5.4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
   };
+  /* Each finding's own mark (2.21.117). Owner, 2026-12-21: "'Contradicted'
+     looks weird because it's the same red dot as all the other ones. Can you
+     … make all the different overlays different? 'Contradicted' should stand
+     out in a certain way with a certain look." Told apart by shape as well as
+     colour: ≠ your words against what is so, × a false claim, a dashed ? what
+     nobody online says, a broken line for what makes no sense, a magnifier
+     for evidence, brackets for a citation, arrows that swap for the wrong
+     source, quotation marks for the other citation notes, bars out of line
+     for what doesn't fit. The header's tabs keep their one icon a kind
+     (TALLY_ICON). `on` is what is drawn on a filled mark. */
+  const LOOK_ICON = {
+    contra: (on) => `<circle cx="8" cy="8" r="8" fill="currentColor"/><path d="M4.6 6.6h6.8M4.6 9.4h6.8M9.6 4.2 6.4 11.8" stroke="${on}" stroke-width="1.5"/>`,
+    wrong: (on) => `<circle cx="8" cy="8" r="8" fill="currentColor"/><path d="M5.5 5.5l5 5M10.5 5.5l-5 5" stroke="${on}" stroke-width="1.7"/>`,
+    absent: () => `<circle cx="8" cy="8" r="7.1" stroke="currentColor" stroke-width="1.6" stroke-dasharray="3.25 2.326" stroke-dashoffset="1.6" stroke-linecap="butt"/><path d="M6.2 6.3a1.9 1.9 0 1 1 2.7 1.7c-.6.3-.9.7-.9 1.3v.3" stroke="currentColor" stroke-width="1.5"/><circle cx="8" cy="11.6" r=".95" fill="currentColor"/>`,
+    broken: () => `<path d="M1.5 8.5h3.2l1.6-4 3.2 7.5 1.7-3.5h3.3" stroke="currentColor" stroke-width="1.7"/>`,
+    search: () => `<circle cx="7" cy="7" r="4.6" stroke="currentColor" stroke-width="1.8"/><path d="M10.4 10.4 14 14" stroke="currentColor" stroke-width="1.8"/>`,
+    cite: () => `<path d="M5.4 2.5C3.8 4 3.2 5.9 3.2 8s.6 4 2.2 5.5M10.6 2.5C12.2 4 12.8 5.9 12.8 8s-.6 4-2.2 5.5" stroke="currentColor" stroke-width="1.7"/><circle cx="8" cy="8" r="1.3" fill="currentColor"/>`,
+    swap: () => `<path d="M2.5 5.5h10M10 8l2.5-2.5L10 3M13.5 10.5h-10M6 13l-2.5-2.5L6 8" stroke="currentColor" stroke-width="1.7"/>`,
+    quotes: () => `<path d="M3 4.5h3.6v3.4c0 2.1-1 3.3-2.9 3.8M9.4 4.5H13v3.4c0 2.1-1 3.3-2.9 3.8" stroke="currentColor" stroke-width="1.7"/>`,
+    fit: () => `<rect x="1.5" y="3" width="9" height="2.4" rx="1.2" fill="currentColor"/><rect x="5.5" y="6.8" width="9" height="2.4" rx="1.2" fill="currentColor"/><rect x="1.5" y="10.6" width="6" height="2.4" rx="1.2" fill="currentColor"/>`,
+  };
+  const lookSvg = (look, on = "#fff") => `<svg viewBox="0 0 16 16" fill="none" stroke-linecap="round" stroke-linejoin="round">${LOOK_ICON[look](on)}</svg>`;
+  const VERDICT_LOOK = { false: "contra", refuted: "wrong", unverified: "absent", incoherent: "broken", questionable: "search", needs_citation: "cite", wrong_source: "swap" };
+  const lookOf = (verdict) => VERDICT_LOOK[verdict] ?? "";
+  const tipLook = (t) => (t?.kind === "offtopic" ? "fit" : EVIDENCE_TIP_KINDS.includes(t?.kind) ? "search" : CITE_TIP_KINDS.includes(t?.kind) ? "quotes" : "");
+  // The amber of a thin mark on white, dark enough to see (the underline stays MARK_COLORS').
+  const LOOK_AMBER = "#e0a100";
   // [kind, its MARK_COLORS key (read when drawn), its words]
   const TALLY = [
     ["wrong", "false", (n) => `${n} factual ${n === 1 ? "error" : "errors"}`],
@@ -6129,7 +6185,8 @@
      chip's hover; `opts.power` is the mode's off switch, beside Settings. */
   const TAB_LABEL = { wrong: "Errors", check: "Evidence", cite: "Citations", fit: "Doesn't fit", writing: "Writing" };
   // A finding's kind as its icon, in its underline's colour (.k-wrong … in WIDGET_CSS, from MARK_COLORS); a card's title says it in words.
-  const kindIcoHtml = (cat) => (TALLY.some(([k]) => k === cat) ? `<span class="kico k-${cat}" aria-hidden="true">${TALLY_ICON[cat]}</span>` : "");
+  // On a card, `look` is the finding's own mark (LOOK_ICON) in that same colour.
+  const kindIcoHtml = (cat, look = "") => (TALLY.some(([k]) => k === cat) ? `<span class="kico${look ? " look" : ""} k-${cat}" aria-hidden="true">${look ? lookSvg(look) : TALLY_ICON[cat]}</span>` : "");
   function panelHeadHtml(counts, statusMsg, statusErr, kind = "", opts = {}) {
     const c = counts ?? {};
     const total = TALLY.reduce((n, [k]) => n + (c[k] || 0), 0);
@@ -6620,7 +6677,7 @@
     // The kind's icon where the note has an underline (tipDot), none where it has not.
     const cards = tips.map((t) => `
       <div class="card tip-card" data-card="${t.id}" data-cat="${tipCat(t)}">
-        <div class="top">${tipDot(t) ? kindIcoHtml(tipCat(t)) : ""}<span class="ctitle">${t.label ?? TIP_LABEL[t.kind]}</span>${t.quote ? neverBtnHtml("data-never-tip", t.id) : ""}<button class="x" data-tip-x="${t.id}" title="Dismiss" aria-label="Dismiss">${CLOSE_SVG}</button></div>
+        <div class="top">${tipDot(t) ? kindIcoHtml(tipCat(t), tipLook(t)) : ""}<span class="ctitle">${t.label ?? TIP_LABEL[t.kind]}</span>${t.quote ? neverBtnHtml("data-never-tip", t.id) : ""}<button class="x" data-tip-x="${t.id}" title="Dismiss" aria-label="Dismiss">${CLOSE_SVG}</button></div>
         ${t.action || t.status ? `<div class="src-meta">${[NOTE_ACTION[t.action], t.status ? NOTE_STATUS[t.status] : ""].filter(Boolean).map(esc).join(" · ")}</div>` : ""}
         ${t.quote ? `<div class="quote">${t.kind === "page" ? "" : "“"}${esc(t.quote.length > 160 ? t.quote.slice(0, 159) + "…" : t.quote)}${t.kind === "page" ? "" : "”"}</div>` : ""}
         ${t.message ? `<div class="expl">${esc(t.message)}</div>` : ""}
@@ -7809,8 +7866,17 @@
     .top { display: flex; align-items: center; gap: 8px; }
     .kico { display: inline-flex; flex-shrink: 0; }
     .kico svg { width: 14px; height: 14px; display: block; }
+    .kico.look svg { width: 16px; height: 16px; }
+    .card.shut .kico.look svg { width: 15px; height: 15px; }
     /* TALLY's kinds in MARK_COLORS, so an icon matches the underline that raised it. */
     ${TALLY.map(([k, mark]) => `.k-${k} { color: ${MARK_COLORS[mark]}; }`).join("\n    ")}
+    .kico.look.k-cite { color: #e0a100; } /* LOOK_AMBER: a thin amber mark, dark enough on white */
+    :host(.tracely-dark) .kico.look.k-cite { color: ${MARK_COLORS.wrong_source}; }
+    /* Contradicted, the loudest card: its open card wears a solid red band, white on it, as its hover card does. */
+    .card:not(.shut) > .top.band { margin: -15px -15px 0; padding: 11px 14px; border-radius: 14px 14px 0 0; background: ${MARK_COLORS.false}; }
+    .card:not(.shut) > .top.band :is(.kico, .ctitle, .x) { color: #fff; }
+    .card:not(.shut) > .top.band .kico path { stroke: ${MARK_COLORS.false}; }
+    .card:not(.shut) > .top.band .x:hover { background: rgba(255,255,255,.18); color: #fff; }
     /* The dot replaces the left colour bar; the title beside it says the same
        thing in words, so colour is never the only carrier. */
     .dot { width: 9px; height: 9px; border-radius: 50%; background: #9a9ba1; flex-shrink: 0; }
@@ -10244,15 +10310,84 @@
       return n;
     }
     // `wrap`: a title too long for one line keeps all its words (the out-of-searches card's).
-    function dmHead(color, title, right = null, { wrap = false } = {}) {
+    // `look`: the finding's own mark (LOOK_ICON) for the dot. `band`: the solid red band across the card's top, Contradicted's alone.
+    function dmHead(color, title, right = null, { wrap = false, look = "", band = false } = {}) {
       const h = el("div", { display: "flex", alignItems: "center", gap: "8px", flex: "0 0 auto" });
-      h.appendChild(el("span", { width: "8px", height: "8px", borderRadius: "50%", flexShrink: "0", background: color }));
-      h.appendChild(el("span", wrap ? { fontSize: "14px", fontWeight: "600", color: DM.ink, lineHeight: "1.3" } : { fontSize: "14px", fontWeight: "600", color: DM.ink, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }, title));
+      const ink = band ? "#fff" : DM.ink;
+      if (look) {
+        const m = el("span", { width: "16px", height: "16px", flexShrink: "0", lineHeight: "0", color: band ? "#fff" : color === MARK_COLORS.wrong_source && DM.surface === DM_LIGHT.surface ? LOOK_AMBER : color });
+        m.setAttribute("aria-hidden", "true");
+        m.innerHTML = lookSvg(look, band ? color : "#fff");
+        h.appendChild(m);
+      } else h.appendChild(el("span", { width: "8px", height: "8px", borderRadius: "50%", flexShrink: "0", background: color }));
+      if (band) {
+        Object.assign(h.style, { margin: "-16px -16px 2px", padding: "12px 16px", background: color, borderRadius: "14px 14px 0 0" });
+        h.setAttribute("data-pop-band", color);
+      }
+      h.appendChild(el("span", wrap ? { fontSize: "14px", fontWeight: "600", color: ink, lineHeight: "1.3" } : { fontSize: "14px", fontWeight: "600", color: ink, lineHeight: "18px", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }, title));
       if (right) { right.style.marginLeft = "auto"; h.appendChild(right); }
       return h;
     }
     const dmBody = (text) => el("p", { margin: "0", fontSize: "13px", lineHeight: "1.4", color: DM.body, flex: "0 0 auto" }, text);
     const dmHint = (text) => el("span", { fontSize: "12px", color: DM.hint }, text);
+    // What is right, for a false claim: the card's one line, in ink.
+    const dmStrong = (text) => el("p", { margin: "0", fontSize: "14px", lineHeight: "19px", fontWeight: "500", color: DM.ink, flex: "0 0 auto" }, text);
+    /* Contradicted (contradictedPair): your words, struck, beside what is so.
+       Side by side while both are short, else one above the other. */
+    function dmVersus({ wrote, who, says }) {
+      const long = Math.max(wrote.length, says.length) > 84;
+      const grid = el("div", { display: "grid", gridTemplateColumns: long ? "1fr" : "1fr 1fr", gap: "8px", flex: "0 0 auto" });
+      grid.setAttribute("data-pop-versus", "");
+      const tile = (label, text, own) => {
+        const t = el("div", { minWidth: "0", boxSizing: "border-box", borderRadius: "10px", padding: "10px", display: "flex", flexDirection: "column", gap: "4px", ...(own ? { background: DM.blockBg, border: "1px solid transparent" } : { border: "1px solid rgba(217, 54, 54, .5)" }) });
+        t.append(
+          el("div", { fontSize: "11.5px", lineHeight: "14px", fontWeight: "500", color: DM.hint, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }, label),
+          el("div", { fontSize: "13px", lineHeight: "18px", wordBreak: "break-word", ...(own ? { color: DM.body, textDecoration: "line-through" } : { color: DM.ink, fontWeight: "500" }) }, text),
+        );
+        return t;
+      };
+      grid.append(tile("You wrote", wrote, true), tile(who, says, false));
+      return grid;
+    }
+    /* The source Tracely found, on one line: its site's icon, the site and the
+       page. A press opens the sources, where another can be picked; "2 more"
+       says there are others. */
+    function dmFound(src, more, onOpen) {
+      const b = el("button", { display: "flex", alignItems: "center", gap: "8px", width: "100%", padding: "0", border: "none", background: "none", font: "inherit", color: DM.body, cursor: "pointer", textAlign: "left", flex: "0 0 auto" });
+      b.type = "button";
+      b.title = "See the source";
+      const ico = el("span", { width: "14px", height: "14px", flexShrink: "0", lineHeight: "0" });
+      const url = faviconUrl(src.url);
+      if (url) {
+        const img = el("img", { width: "14px", height: "14px", display: "block", borderRadius: "3px" });
+        img.alt = "";
+        img.referrerPolicy = "no-referrer";
+        img.addEventListener("error", () => ico.remove(), { once: true });
+        img.src = url;
+        ico.appendChild(img);
+        b.appendChild(ico);
+      }
+      b.appendChild(el("span", { flex: "1", minWidth: "0", fontSize: "13px", lineHeight: "18px", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }, [credHost(src.url), src.title].filter(Boolean).join(" · ")));
+      if (more > 0) b.appendChild(el("span", { flexShrink: "0", fontSize: "12px", color: DM.hint }, `${more} more`));
+      b.addEventListener("mouseenter", () => { b.style.color = DM.ink; });
+      b.addEventListener("mouseleave", () => { b.style.color = DM.body; });
+      b.addEventListener("click", onOpen);
+      return b;
+    }
+    /* A finding's buttons: its one action, wide, and a quiet way out beside it
+       (Dismiss, or Back). Free's shining upgrade shares the row with Delete
+       claim; what doesn't fit drops to the next line. */
+    function dmOne(btns, quiet) {
+      const row = el("div", { display: "flex", flexWrap: "wrap", gap: "6px", alignItems: "center", flex: "0 0 auto" });
+      row.setAttribute?.("data-dm-actions", ""); // a capped card keeps it in view, as dmActions
+      const kids = btns.filter(Boolean);
+      for (const b of kids) { Object.assign(b.style, { flex: "1 1 auto", minWidth: "0", justifyContent: "center", overflow: "hidden", textOverflow: "ellipsis" }); row.appendChild(b); }
+      if (quiet) {
+        Object.assign(quiet.style, { flex: kids.length ? "0 0 auto" : "1 1 auto", padding: "8px 12px", borderColor: "transparent", background: "transparent", color: DM.body, fontWeight: "500" });
+        row.appendChild(quiet);
+      }
+      return row;
+    }
     function dmChip(text) {
       return el("span", { flexShrink: "0", borderRadius: "999px", background: DM.chipBg, padding: "3px 9px", fontSize: "11.5px", fontWeight: "500", color: DM.body }, text);
     }
@@ -10493,6 +10628,8 @@
       }
       return w;
     }
+    // The tail takes the colour of the edge it grows from: Contradicted's band, when it is on top.
+    const tailFill = (above) => (!above && popCard?.querySelector?.("[data-pop-band]")?.getAttribute("data-pop-band")) || DM.surface;
     function dmTail(pointing, above) {
       const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
       svg.setAttribute("width", String(TAIL_W)); svg.setAttribute("height", String(TAIL_H));
@@ -10502,7 +10639,7 @@
         transform: pointing === "down" ? "scaleY(-1)" : "", ...(above ? { marginTop: "-2px" } : { marginBottom: "-2px" }) });
       const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
       path.setAttribute("d", "M11.5708 6.5H2.28562L6.9282 1.47363L11.5708 6.5Z");
-      path.setAttribute("fill", DM.surface); path.setAttribute("stroke", DM.frame); path.setAttribute("stroke-width", "2"); // the card's own fill and edge
+      path.setAttribute("fill", tailFill(above)); path.setAttribute("stroke", DM.frame); path.setAttribute("stroke-width", "2"); // the card's own fill and edge
       svg.appendChild(path);
       return svg;
     }
@@ -10841,9 +10978,10 @@
         back.addEventListener("click", () => { popPinned = true; popHash = from.backTo; paintPop(); });
         put(back);
       }
-      put(dmHead(MARK_COLORS[tip.markKind ?? "cite_tip"], tip.label ?? TIP_LABEL[tip.kind] ?? "Citation"));
+      put(dmHead(MARK_COLORS[tip.markKind ?? "cite_tip"], tip.label ?? TIP_LABEL[tip.kind] ?? "Citation", null, { look: tipLook(tip) || "quotes", wrap: true }));
       if (tip.message) put(dmBody(tip.message)); // none when the title says it all (REF_MESSAGES)
-      put(dmBlock(citeTipBlockLabel(tip), dmQuote(tip.quote.length > 220 ? tip.quote.slice(0, 219) + "…" : tip.quote)));
+      // Its own words only when the card was opened from another one ("Also here"): from its underline, they are the line above it.
+      if (from.backTo) put(dmBlock(citeTipBlockLabel(tip), dmQuote(tip.quote.length > 220 ? tip.quote.slice(0, 219) + "…" : tip.quote)));
       const addEntry = canEditDoc() ? unlistedCite(tip) : null;
       const target = addEntry ? null : tipCitedTarget(tip, segments);
       // An excuse's fix is deleting it and dating the citation it excuses
@@ -10877,7 +11015,7 @@
       });
       // Two to a row: a third button would push Dismiss past the card's edge.
       const first = fix ?? cited ?? src;
-      put(dmActions(first, dismiss));
+      put(dmOne([first], dismiss));
       for (const b of [cited, src]) if (b && b !== first) { b.style.width = "100%"; put(b); }
     }
     /* The note's own fix in the hover card (paintCiteTip): Delete, the page
@@ -11124,7 +11262,9 @@
       // "Find the cited work", and a card's search for the sentence it is
       // about: painted from their own state, which outlives the underline
       // the card was opened on (an edit from here can remove it).
-      const pst = stepOf(hash);
+      let pst = stepOf(hash);
+      // Cited in one press from the first card (`citing`): how it went is the sources step's to say.
+      if (pst.step === "problem" && pst.citing && ["applied", "undoing", "already", "failed"].includes(editState(pst.citing))) { pst = { ...pst, step: "sources", searched: true, citing: null }; popSteps.set(hash, pst); }
       if (pst.step === "cited" && citedMap.has(hash)) { paintCited(hash, put); requestPlace(); return; }
       if (pst.step === "sources" && pst.claim) { paintClaimSources(hash, pst, put); requestPlace(); return; }
       if (pst.step === "tipdone") { paintTipDone(hash, pst, put); requestPlace(); return; }
@@ -11219,7 +11359,7 @@
       // A looked-up claim nothing backs ("unverified", owner 2026-10-23) is the same card, in its own words.
       // Since 2.21.97 so is any sentence whose search found nothing that backs it: "Not found online" (NOT_FOUND_COPY).
       if (f.verdict === "unverified" || notFoundHere(sourcesMap.get(hash))) {
-        put(dmHead(color, notFoundHead(f, seg.text)));
+        put(dmHead(color, notFoundHead(f, seg.text), null, { look: "absent" }));
         const row = [];
         const after = paintUnfound(hash, put, row);
         const dis = dmBtn(POP_COPY.dismiss, false);
@@ -11231,24 +11371,35 @@
           requestDocsMarks();
           render();
         });
-        row.push(dis);
-        put(dmGrid(row), ...after);
+        put(dmOne(row, dis), ...after);
         requestPlace(); return;
       }
       // The problem card — exactly the app's: dot, title; body; [action][Dismiss].
       // A sentence whose citation the verdict puts in doubt also offers to
       // find the cited work: first when there is no fix to suggest, else
       // under the row (two buttons to a row; a third pushes Dismiss off).
-      put(dmHead(color, verdictLabel(f.verdict, seg.text) ?? f.verdict));
+      put(dmHead(color, verdictLabel(f.verdict, seg.text) ?? f.verdict, null, { look: lookOf(f.verdict), band: f.verdict === "false" }));
       const also = (coTipsByHash.get(hash) ?? []).filter((t) => !dismissed.has(t.id));
       if (also.length) put(dmAlso(also, hash, verdictLabel(f.verdict, seg.text) ?? f.verdict));
-      put(dmBody(cardWhy(seg.text, f, repOf(hash)) || f.basis || seg.text));
-      if (typeof heldNote === "function" && heldNote(f)) put(dmBody(heldNote(f)));
       // "Needs evidence": what Tracely's own search (EVIDENCE_FIRST) found so far.
       const ev = isEvidenceFirst(f.verdict) ? sourcesMap.get(hash) ?? null : null;
       const evDone = Boolean(ev && !ev.loading);
       const evFound = evDone ? ev.list?.length ?? 0 : 0;
-      if (ev) put(dmHint(ev.loading ? EVIDENCE_COPY.looking : evFound ? EVIDENCE_COPY.found(evFound) : ev.partial ? TRIM_COPY.head : EVIDENCE_COPY.none(ev)));
+      const wrong = claimIsWrong(f.verdict);
+      const why = cardWhy(seg.text, f, repOf(hash)) || f.basis || seg.text;
+      /* A source found for it: the card names it and cites it in one press
+         (the design's "Needs a citation"), and its line opens them all. Naming
+         a source aloud rewrites the sentence, so that one is read first. */
+      const pick = evFound ? ev.list.findIndex((x) => citableHere(x)) : -1;
+      const found = pick >= 0 ? ev.list[pick] : null;
+      const citeNow = Boolean(found) && !hasRevision && canEditDoc() && (replaceFor(hash) || !nameTheSource(seg.text, found, settings.citationStyle || "mla"));
+      // A fix already found says it all below (paintBetter), so your words are not set against it again.
+      const pair = f.verdict === "false" && !repOf(hash)?.text ? contradictedPair(seg.text, why, f.revision, sourcesMap.get(hash)?.list) : null;
+      if (pair) put(dmVersus(pair));
+      else if (found) put(dmFound(found, evFound - 1, () => setStep(hash, { step: "sources", searched: true })));
+      else put(f.verdict === "refuted" && why !== BETTER_COPY.none ? dmStrong(why) : dmBody(why));
+      if (typeof heldNote === "function" && heldNote(f)) put(dmBody(heldNote(f)));
+      if (ev && !found) put(dmHint(ev.loading ? EVIDENCE_COPY.looking : evFound ? EVIDENCE_COPY.found(evFound) : ev.partial ? TRIM_COPY.head : EVIDENCE_COPY.none(ev)));
       else if (citedClaim(f.verdict, seg.text)) put(dmHint(EVIDENCE_COPY.cited));
       const citedHere = Boolean(flaggedCitationOf(f.verdict, seg.text));
       const evOpen = evDone && (evFound > 0 || Boolean(ev.partial));
@@ -11267,10 +11418,13 @@
         setStep(hash, { step: "sources", searched: true });
         started.then((ok) => { if (ok === false) setStep(hash, { step: "problem" }); }).catch(() => {});
       };
-      const wrong = claimIsWrong(f.verdict);
-      const action = dmBtn(hasRevision ? POP_COPY.suggestFix : citedHere ? CITED_COPY.find : evOpen ? EVIDENCE_COPY.see(evFound || 1) : POP_COPY.findSource, true);
+      const citeKey = citeNow ? `cite:${hash}:${found.url}` : "";
+      const citing = citeNow && editState(citeKey) === "applying";
+      const action = citeNow ? dmBtn(citing ? POP_COPY.inserting : replaceFor(hash) ? CITED_COPY.replace : POP_COPY.insert, true, { disabled: citing || docBusy })
+        : dmBtn(hasRevision ? POP_COPY.suggestFix : citedHere ? CITED_COPY.find : evOpen ? EVIDENCE_COPY.see(evFound || 1) : POP_COPY.findSource, true);
       if (!hasRevision && !citedHere && !ev && !wrong) action.addEventListener("pointerdown", () => { fetchSources(hash).catch(() => {}); });
       action.addEventListener("click", () => {
+        if (citeNow) { popPinned = true; popSteps.set(hash, { ...stepOf(hash), citing: citeKey, selected: found.url }); docCite(hash, pick, popAnchor, replaceFor(hash)); return; }
         /* Fix it fixes it: the fix goes straight to the doc's own preview (Accept or Reject there), with this card
            saying how it goes. Until 2.21.115 it only opened a second card to press again. */
         if (hasRevision) { popPinned = canEditDoc(); setStep(hash, { step: "fix" }); if (canEditDoc()) docFix(hash, popAnchor); return; }
@@ -11286,18 +11440,17 @@
         requestDocsMarks();
         render();
       });
-      // One grid (dmGrid): the card's one action (a wrong claim's: claimAction, paintBetter), then Dismiss.
+      // One row (dmOne): the card's one action (a wrong claim's: claimAction, paintBetter), then Dismiss.
       const row = !wrong || (hasRevision && !repOf(hash)?.text) ? [action] : [];
       const upsell = wrong && !row.length ? paintBetter(hash, put, row) : null;
-      row.push(dis);
-      put(dmGrid(row), upsell);
+      put(dmOne(row, dis), upsell);
       if (citedHere && !wrong) {
         const more = dmBtn(hasRevision ? CITED_COPY.find : POP_COPY.findSource, false, { wide: true });
         if (!hasRevision) more.addEventListener("pointerdown", () => { fetchSources(hash).catch(() => {}); });
         more.addEventListener("click", () => { if (hasRevision) findCitedWork(hash); else findSource(); });
         put(more);
       }
-      if (hasRevision && evOpen) {
+      if (hasRevision && evOpen && !found) {
         const see = dmBtn(EVIDENCE_COPY.see(evFound || 1), false, { wide: true });
         see.addEventListener("click", () => setStep(hash, { step: "sources", searched: true }));
         put(see);
@@ -11638,13 +11791,12 @@
          claim. Make it seem like tracely is right, not that tracely failed
          searching." No "Search again", no count of pages, no unread list. */
       if (f?.verdict === "unverified" || list.length === 0) {
-        put(dmHead(MARK_COLORS[f?.verdict] ?? MARK_COLORS.questionable, notFoundHead(f, seg.text)), noteEl());
+        put(dmHead(MARK_COLORS[f?.verdict] ?? MARK_COLORS.questionable, notFoundHead(f, seg.text), null, { look: "absent" }), noteEl());
         const row = [];
         const after = paintUnfound(hash, put, row);
         const out = dmBtn(POP_COPY.back, false);
         out.addEventListener("click", back);
-        row.push(out);
-        put(dmGrid(row), ...after);
+        put(dmOne(row, out), ...after);
         return;
       }
       // Results.
@@ -12828,16 +12980,18 @@
     function popMark() {
       if (!popCard || typeof MARK_SOLID_SVG !== "string" || typeof popCard.querySelector !== "function") return;
       if (popCard.querySelector("[data-pop-mark]")) return;
+      const band = Boolean(popCard.querySelector("[data-pop-band]"));
+      if (typeof tailFill === "function") popEl?.querySelector?.("[data-pop-arrow] path")?.setAttribute("fill", tailFill(popAbove));
       const m = document.createElement("span");
       m.setAttribute("data-pop-mark", "");
       m.setAttribute("aria-hidden", "true");
-      Object.assign(m.style, { position: "absolute", top: "18px", right: "16px", width: "14px", height: "14px", color: "#ff5900", pointerEvents: "none", lineHeight: "0" });
+      Object.assign(m.style, { position: "absolute", top: band ? "14px" : "18px", right: "16px", width: "14px", height: "14px", color: band ? "#fff" : "#ff5900", pointerEvents: "none", lineHeight: "0" });
       m.innerHTML = MARK_SOLID_SVG;
       const svg = m.firstElementChild;
       if (svg) Object.assign(svg.style, { width: "100%", height: "100%", display: "block" });
       popCard.style.position = "relative";
       const head = popCard.firstElementChild;
-      if (head) head.style.paddingRight = "22px";
+      if (head) head.style.paddingRight = band ? "38px" : "22px";
       popCard.appendChild(m);
     }
     // A card in the panel under the pointer washes its sentence in the Doc (section 11).
@@ -16448,8 +16602,8 @@
             ? `<button class="act icon" data-copy-fix="${seg.hash}" title="${copied ? "Copied" : "Copy fix"}" aria-label="Copy fix">${copied ? COPIED_SVG : COPY_SVG}</button>` : "";
           return { hash: seg.hash, html: `
           <div class="card" data-card="${seg.hash}" data-cat="${verdictCat(f.verdict)}">
-            <div class="top">
-              ${kindIcoHtml(verdictCat(f.verdict))}<span class="ctitle">${esc(verdictLabel(f.verdict, seg.text))}</span>
+            <div class="top${f.verdict === "false" ? " band" : ""}">
+              ${kindIcoHtml(verdictCat(f.verdict), lookOf(f.verdict))}<span class="ctitle">${esc(verdictLabel(f.verdict, seg.text))}</span>
               ${neverBtnHtml("data-never", seg.hash)}<button class="x" data-dismiss="${seg.hash}" title="Dismiss" aria-label="Dismiss">${CLOSE_SVG}</button>
             </div>
             <div class="quote">“${esc(seg.text.length > 140 ? seg.text.slice(0, 139) + "…" : seg.text)}”</div>
@@ -18210,8 +18364,8 @@
           const copyIcon = f.revision ? `<button class="act icon" data-copy-fix="${seg.hash}" title="${copied ? "Copied" : "Copy fix"}" aria-label="Copy fix">${copied ? COPIED_SVG : COPY_SVG}</button>` : "";
           return { hash: seg.hash, html: `
           <div class="card" data-card="${seg.hash}" data-cat="${verdictCat(f.verdict)}">
-            <div class="top">
-              ${kindIcoHtml(verdictCat(f.verdict))}<span class="ctitle">${esc(verdictLabel(f.verdict, seg.text))}</span>
+            <div class="top${f.verdict === "false" ? " band" : ""}">
+              ${kindIcoHtml(verdictCat(f.verdict), lookOf(f.verdict))}<span class="ctitle">${esc(verdictLabel(f.verdict, seg.text))}</span>
               ${neverBtnHtml("data-never", seg.hash)}<button class="x" data-dismiss="${seg.hash}" title="Dismiss" aria-label="Dismiss">${CLOSE_SVG}</button>
             </div>
             <div class="quote">“${esc(seg.text.length > 140 ? seg.text.slice(0, 139) + "…" : seg.text)}”</div>

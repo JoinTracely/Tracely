@@ -56,8 +56,8 @@ test("they count, colour and group as their kind", () => {
   const html = X.citationTipsHtml(all, null);
   // The groups are named for a screen reader (aria-label) since 2026-10-14; the header's tabs name the kinds.
   assert.ok(html.indexOf("Unnamed sources (5)") >= 0 && html.indexOf("Unnamed sources (5)") < html.indexOf("Citations (2)"), "its own group, before the citations");
-  assert.equal((html.match(/class="kico k-check"/g) || []).length, 5);
-  assert.equal((html.match(/class="kico k-cite"/g) || []).length, 2);
+  assert.equal((html.match(/class="kico look k-check"/g) || []).length, 5);
+  assert.equal((html.match(/class="kico look k-cite"/g) || []).length, 2);
 });
 
 test("the model's verdict gives way to the sentence's source, never when it says wrong", () => {

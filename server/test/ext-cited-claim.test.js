@@ -51,7 +51,7 @@ test("a writing note asking for a source on a sentence that cites one is dropped
 
 test("wired: both panels' titles, the Docs card's title and hint, and no evidence search", () => {
   assert.equal((SRC.match(/<span class="ctitle">\$\{esc\(verdictLabel\(f\.verdict, seg\.text\)\)\}<\/span>/g) || []).length, 2);
-  assert.match(SRC, /put\(dmHead\(color, verdictLabel\(f\.verdict, seg\.text\) \?\? f\.verdict\)\);/);
+  assert.match(SRC, /put\(dmHead\(color, verdictLabel\(f\.verdict, seg\.text\) \?\? f\.verdict, null, \{ look: lookOf\(f\.verdict\), band: f\.verdict === "false" \}\)\);/);
   assert.match(SRC, /else if \(citedClaim\(f\.verdict, seg\.text\)\) put\(dmHint\(EVIDENCE_COPY\.cited\)\);/);
   assert.equal((SRC.match(/\|\| citedClaim\(f\.verdict, segments\.find\(\(s\) => s\.hash === f\.id\)\?\.text\) \}\);/g) || []).length, 2);
 });

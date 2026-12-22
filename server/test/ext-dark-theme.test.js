@@ -78,7 +78,7 @@ test("the panel: every neutral is a token with a dark value; only the finding co
   for (const t of ["--surface", "--text", "--ink", "--border", "--chip-wash"]) assert.match(dark, new RegExp(`${t}:`), t);
   // Outside the two token blocks, no neutral is written as a colour.
   const rest = CSS.slice(CSS.indexOf("}", darkStart));
-  const fixed = new Set(["#fff", "#ff5900", "#9a9ba1", "#d93636", "#ffb800", "#7344f1", "#2563eb"]);
+  const fixed = new Set(["#fff", "#ff5900", "#9a9ba1", "#d93636", "#ffb800", "#7344f1", "#2563eb", "#e0a100"]); // (the last: LOOK_AMBER, a thin citation mark on white; dark has its own line)
   const stray = [...new Set(rest.match(/#[0-9a-fA-F]{3,8}\b/g) ?? [])].filter((c) => !fixed.has(c.toLowerCase()));
   assert.deepEqual(stray, [], "every other colour is a token");
   assert.match(CSS, /\.launcher \{[^}]*background: var\(--w-launcher\);/);
@@ -98,7 +98,8 @@ test("the cards in the page: the dark palette changes the neutrals only; the cur
   assert.match(SRC, /background: "#fff", border: `1\.5px dashed \$\{DOC_INK\}`,/, "the Type preview's card");
   assert.match(SRC, /ctx\.fillStyle = s\.ins \? DOC_INK : "#000";/, "the Type preview's words");
   assert.match(SRC, /background: primary \? DM\.ink : DM\.surface, border: `1px solid \$\{primary \? DM\.ink : DM\.ctl\}`,\n\s+color: primary \? DM\.onInk : DM\.ink,/, "the card's buttons");
-  assert.match(SRC, /path\.setAttribute\("fill", DM\.surface\); path\.setAttribute\("stroke", DM\.frame\);/, "the card's pointer, its own fill and edge");
+  assert.match(SRC, /path\.setAttribute\("fill", tailFill\(above\)\); path\.setAttribute\("stroke", DM\.frame\);/, "the card's pointer, its own fill and edge");
+  assert.match(SRC, /const tailFill = \(above\) => \(!above && popCard\?\.querySelector\?\.\("\[data-pop-band\]"\)\?\.getAttribute\("data-pop-band"\)\) \|\| DM\.surface;/, "the card's surface, or the red band it grows from");
 });
 
 test("Settings: Appearance is Light, Dark or Match system, in General", () => {

@@ -153,8 +153,8 @@ test("wired: both panels, the hover card, the edits, and the plans", () => {
   assert.equal((SRC.match(/const unfound = \(f\.verdict === "unverified" && !sourcesMap\.get\(seg\.hash\)\?\.partial\) \|\| notFoundHere\(sourcesMap\.get\(seg\.hash\)\);/g) || []).length, 2);
   assert.equal((SRC.match(/\$\{unfound \|\| \(claimIsWrong\(f\.verdict\) && !lead\) \? "" : `<div class="row">\$\{lead\}/g) || []).length, 2);
   // The hover card: the problem card and the sources step.
-  assert.match(SRC, /if \(f\.verdict === "unverified" \|\| notFoundHere\(sourcesMap\.get\(hash\)\)\) \{\n\s+put\(dmHead\(color, notFoundHead\(f, seg\.text\)\)\);\n\s+const row = \[\];\n\s+const after = paintUnfound\(hash, put, row\);/);
-  assert.match(SRC, /if \(f\?\.verdict === "unverified" \|\| list\.length === 0\) \{\n\s+put\(dmHead\(MARK_COLORS\[f\?\.verdict\] \?\? MARK_COLORS\.questionable, notFoundHead\(f, seg\.text\)\), noteEl\(\)\);/);
+  assert.match(SRC, /if \(f\.verdict === "unverified" \|\| notFoundHere\(sourcesMap\.get\(hash\)\)\) \{\n\s+put\(dmHead\(color, notFoundHead\(f, seg\.text\), null, \{ look: "absent" \}\)\);\n\s+const row = \[\];\n\s+const after = paintUnfound\(hash, put, row\);/);
+  assert.match(SRC, /if \(f\?\.verdict === "unverified" \|\| list\.length === 0\) \{\n\s+put\(dmHead\(MARK_COLORS\[f\?\.verdict\] \?\? MARK_COLORS\.questionable, notFoundHead\(f, seg\.text\), null, \{ look: "absent" \}\), noteEl\(\)\);/);
   // Delete: the note's own one-replace delete, through runDocEdit (the preview, Undo).
   assert.match(SRC, /async function docDeleteSentence\(hash\) \{[\s\S]*?deleteEditFor\(docText, seg\.text\)[\s\S]*?return runDocEdit\(`del:\$\{hash\}`/);
   // Replace: the sentence and its reference entry, one group (citePlan), only what was found.
