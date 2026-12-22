@@ -151,7 +151,7 @@ test("wired: both panels, the hover card, the edits, and the plans", () => {
   // Since 2026-12-17 any search that came back with nothing backing the sentence (notFoundHere), not only a study's.
   assert.equal((SRC.match(/\} else if \(cache\.get\(seg\.hash\)\?\.verdict === "unverified" \|\| notFoundHere\(st\)\) \{/g) || []).length, 2, "Docs and field panels");
   assert.equal((SRC.match(/const unfound = \(f\.verdict === "unverified" && !sourcesMap\.get\(seg\.hash\)\?\.partial\) \|\| notFoundHere\(sourcesMap\.get\(seg\.hash\)\);/g) || []).length, 2);
-  assert.equal((SRC.match(/\$\{unfound \|\| \(claimIsWrong\(f\.verdict\) && !lead\) \? "" : `<div class="row">\$\{lead\}/g) || []).length, 2);
+  assert.equal((SRC.match(/\$\{unfound \|\| \(\(fitted \|\| claimIsWrong\(f\.verdict\)\) && !lead\) \? "" : `<div class="row">\$\{lead\}/g) || []).length, 2);
   // The hover card: the problem card and the sources step.
   assert.match(SRC, /if \(f\.verdict === "unverified" \|\| notFoundHere\(sourcesMap\.get\(hash\)\)\) \{\n\s+put\(dmHead\(color, notFoundHead\(f, seg\.text\), null, \{ look: "absent" \}\)\);\n\s+const row = \[\];\n\s+const after = paintUnfound\(hash, put, row\);/);
   assert.match(SRC, /if \(f\?\.verdict === "unverified" \|\| list\.length === 0\) \{\n\s+put\(dmHead\(MARK_COLORS\[f\?\.verdict\] \?\? MARK_COLORS\.questionable, notFoundHead\(f, seg\.text\), null, \{ look: "absent" \}\), noteEl\(\)\);/);
@@ -160,6 +160,6 @@ test("wired: both panels, the hover card, the edits, and the plans", () => {
   // Replace: the sentence and its reference entry, one group (citePlan), only what was found.
   assert.match(SRC, /async function docReplaceWithEvidence\(hash, anchor = null\) \{[\s\S]*?citePlan\(seg, styled, rep\.src, \{ anchor, swapped: rep\.text \}\)[\s\S]*?runDocEdit\(`rep:\$\{hash\}`/);
   // The search: Student and Pro only, the point not the study, sources that back it.
-  assert.equal((SRC.match(/if \(!seg \|\| !canRecommend\(\) \|\| replaceMap\.get\(hash\)\?\.loading\) return false;\n\s+const claim = studyFinding\(seg\.text\);/g) || []).length, 2, "both modes");
+  assert.equal((SRC.match(/if \(!seg \|\| !canRecommend\(\) \|\| replaceMap\.get\(hash\)\?\.loading\) return false;\n\s+if \(typeof fitClaim === "function" && \(await fitClaim\(hash\)\)\) return true;\n\s+const claim = studyFinding\(seg\.text\);/g) || []).length, 2, "both modes");
   assert.equal((SRC.match(/pickReplacement\(backingSources\(data\.sources, "questionable"\)\.list, settings\.citationStyle \|\| "mla"\)/g) || []).length, 2);
 });

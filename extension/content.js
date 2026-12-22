@@ -381,6 +381,7 @@
     writingOnly: true,    // homework questions (detectGenre "homework"): nothing sent, nothing drawn
     modelKind: true,      // the model names the kind of writing (askKind, POST /api/kind) — on since 2.21.104: fresh set 97.4% exact, 1.3% in the wrong group, against the rules' 72.0% and 13.5% (eval/kinds/run.mjs, 2026-12-20)
     sourceFix: true,      // Fix it changes only the words the found source doesn't back (smallFixFor, POST /api/source-fix), citing it as Cite in doc does — on since 2.21.111, unmeasured (owner, 2026-12-21: "On right away"); off, or an older server, quotes the source as before
+    fitFix: true,         // Fix it is written against the whole text (fitFixRun, POST /api/fit-fix), and a wrong sentence and the one that concludes from it are one finding (joinTied) — on since 2.21.118, unmeasured (owner, 2026-12-22: "make it work within the whole context of the text"); off, or an older server, as before
     citedCheck: true,     // "Find the cited work" asks the model whether each record it found could be the one cited (citedFits, POST /api/cited-check) — on since 2.21.104: kept 29 of 29 cited works, left out 24 of the authors' 53 other works (eval/citedwork/run.mjs, 2026-12-20)
     citeFit: false,       // /api/check also asks whether each cited source could be where its claim comes from ("Wrong source cited", wrong_source) — off until measured against production (eval/citefit/run.mjs)
     essayFeedback: false, // /api/review reads an essay against its rubric (essayFeedbackTips) — off: writing tips, and no review call is made
@@ -4484,8 +4485,8 @@
   }
   // The replacement found, or the search for it, in a copy's own words (UNFOUND_COPY, BETTER_COPY).
   function repBlockHtml(rep, copy) {
-    return rep?.text ? `<div class="fix"><div class="fix-label">${esc(rep.small ? SMALL_FIX_COPY.label : copy.label)}</div><div class="fix-text">${esc(rep.text)}</div><div class="src-meta">${esc(rep.src.title || rep.src.url)} · ${sourceMetaHtml(rep.src)}</div></div>`
-      : rep?.loading ? searchAnimHtml(rep.live, rep.fixing ? SMALL_FIX_COPY.fixing : copy.finding)
+    return rep?.text ? `<div class="fix"><div class="fix-label">${esc(repLabel(rep, copy))}</div><div class="fix-text">${esc(rep.text)}</div>${rep.src ? `<div class="src-meta">${esc(rep.src.title || rep.src.url)} · ${sourceMetaHtml(rep.src)}</div>` : ""}${rep.note ? `<div class="src-meta">${esc(rep.note)}</div>` : ""}</div>`
+      : rep?.loading ? searchAnimHtml(rep.live, repBusy(rep, copy))
         : rep?.none ? `<div class="loading">${esc(copy.none)}</div>`
           : rep?.failed ? `<div class="loading">${esc(rep.failed)}</div>` : "";
   }
@@ -4552,12 +4553,12 @@
   // The sentence's own search already asked about it as written: asking again would pay for the same answer.
   const askedAsWritten = (q, st) => Boolean((q.want === "refutes" || q.same) && st && !st.loading);
   /* What Fix it found (`rep`), or, before it is pressed, that it would find
-     nothing: the card then says Delete claim from the start, not Fix it that
+     nothing (never since 2.21.118, fitOn: it writes one from the text itself): the card then says Delete claim from the start, not Fix it that
      turns into it (owner, 2026-12-21: "You choose whether to say 'Delete
      Claim' or 'Fix Claim'"). The same rule findBetterClaim goes by. */
   const NO_FIX = Object.freeze({ none: true });
   function fixState(rep, text, f, st, style) {
-    if (rep || !f || !st || !canRecommend()) return rep;
+    if (rep || !f || !st || !canRecommend() || (typeof fitOn === "function" && fitOn())) return rep;
     const notFound = f.verdict === "unverified" || notFoundHere(st);
     if (!claimIsWrong(f.verdict) && !notFound) return rep;
     return askedAsWritten(betterClaimQuery(text, f, notFound), st) && !betterPick(st.list, "refutes", style) ? NO_FIX : rep;
@@ -4753,6 +4754,215 @@
       return plain && splitLineSentences(plain).length <= 1 && smallFix(sentence, plain) ? plain : "";
     } catch { return ""; }
   }
+  /* A fix that still reads right in the whole text (2.21.118). Owner,
+     2026-12-22: "a lot of the times when Tracely fixes something, it changes
+     the meaning (like it directly reverses it) … which fixes the sentence in
+     isolation by itself, but causes it to not make sense within the majority
+     of the text … make it work within the whole context of the text, albeit
+     without making it much more expensive". And of two sentences joined by
+     "Therefore": "Instead of being two individually flagged sentences, it can
+     be one section that is fixed together".
+     - What is fixed together (tiedRun): a sentence, the one it concludes from
+       ("Therefore, …", "This suggests that …") and the one that concludes
+       from it, three at most, in one paragraph. Two of them wrong are one
+       finding (joinTied), underlined and counted once.
+     - The fix is written against the text around it (POST /api/fit-fix, about
+       a tenth of a cent): it keeps the writer's point and takes it down only
+       as far as the truth needs. The check's own fix is still put in as it is
+       when only a number or a name changes and nothing hangs on it
+       (fitNeeded): that costs nothing and can't turn a point around.
+     - Nothing online says it: the server first says what evidence would do
+       the sentence's job there, that is searched for (two searches at most,
+       the first that gives a fitting fix ends it), and with no source the
+       sentence becomes the writer's own point rather than a dead end.
+     - An older server, a failure or the switch off: as before 2.21.118. */
+  const fitOn = () => typeof FEATURES === "object" && FEATURES.fitFix === true;
+  const FIT_COPY = {
+    fitting: "Making it fit the rest of your text",
+    together: "Fixed together",
+    own: "It now reads as your own point, so it needs no source.",
+    opposite: "This says the opposite of what you wrote. Check the rest of your text still agrees with it.",
+    unsure: "Check this against the rest of your text before you accept it.",
+    moved: "the text around it changed since this fix was written, so press Fix it again",
+  };
+  // A sentence that concludes from the one before it: the server's CONCLUDES (lib/fitFix.js), held to it by ext-fit-fix.test.js.
+  const CONCLUDES = /^["“'‘(]?(?:therefore|thus|hence|consequently|accordingly|as a (?:result|consequence)|for (?:this|that|these|those) reasons?|because of (?:this|that|these|those)|due to this|(?:so|in turn)(?=,)|(?:that|this) is why|that['’]s why|which means|(?:this|that|these|those|such)\s+(?:(?:[a-z-]+\s+){0,3}?)(?:means?|shows?|suggests?|proves?|demonstrates?|indicates?|implies|imply|explains?|confirms?|highlights?|illustrates?))\b/i;
+  const FIT_RUN_MAX = 3;
+  // Whether sentence i concludes from the one before it, in the same paragraph.
+  const tiedTo = (text, list, i) => i > 0 && i < list.length && CONCLUDES.test(list[i].text) && !/\n/.test(String(text ?? "").slice(list[i - 1].end, list[i].start));
+  // `group`: hashes that are one finding with it (joinTied), always part of the run.
+  function tiedRun(text, segs, hash, group = []) {
+    const list = Array.isArray(segs) ? segs : [];
+    const at = list.findIndex((s) => s.hash === hash);
+    if (at < 0) return [];
+    let a = at, b = at;
+    while (a > 0 && group.includes(list[a - 1].hash) && tiedTo(text, list, a)) a--;
+    while (b + 1 < list.length && group.includes(list[b + 1].hash) && tiedTo(text, list, b + 1)) b++;
+    while (b - a + 1 < FIT_RUN_MAX && tiedTo(text, list, a)) a--;
+    while (b - a + 1 < FIT_RUN_MAX && tiedTo(text, list, b + 1)) b++;
+    return list.slice(a, b + 1);
+  }
+  /* Two wrong sentences, one concluding from the other: one finding, on the
+     more serious of them (the first, when they are equal), with the others'
+     hashes in `tied` and the words it covers in `span` (`start`, `end`).
+     `missing(hash)`: its search found nothing online. */
+  function joinTied(text, segs, issues, missing = () => false) {
+    if (!fitOn()) return issues;
+    const at = new Map();
+    segs.forEach((s, i) => { if (!at.has(s.hash)) at.set(s.hash, i); });
+    const rank = (x) => (claimIsWrong(x.f?.verdict) ? (x.f.revision ? 3 : 2) : x.f?.verdict === "unverified" || missing(x.seg.hash) ? 1 : 0);
+    const out = [];
+    for (const x of issues) {
+      const p = out[out.length - 1], i = at.get(x.seg.hash);
+      const all = p?.all ?? (p ? [p.seg] : []);
+      if (p && rank(p) && rank(x) && all.length < FIT_RUN_MAX && at.get(all[all.length - 1].hash) === i - 1 && tiedTo(text, segs, i)) {
+        const both = [...all, x.seg], lead = rank(x) > rank(p) ? x : p;
+        const start = both[0].start, end = x.seg.end;
+        out[out.length - 1] = { seg: lead.seg, f: lead.f, all: both, tied: both.filter((s) => s.hash !== lead.seg.hash).map((s) => s.hash), span: String(text).slice(start, end), start, end };
+        continue;
+      }
+      out.push(x);
+    }
+    return out;
+  }
+  // Only a year, a small number or a name changes: nothing the text argues can turn on it. (A share or a size can: 100% made 60%.)
+  const FIT_NUMBERS = /^(?:\d[\d,.:/–-]*(?:st|nd|rd|th|s)?|first|second|third|fourth|fifth|sixth|seventh|eighth|ninth|tenth|zero|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety)$/i;
+  const FIT_NOT_NAMES = /^(?:all|most|many|some|few|no|none|every|each|any|only|not|never|always|often|sometimes|rarely|more|less|fewer|however|although|while|this|that|these|those|it|they|there|a|an|the)$/i;
+  function plainSwap(before, after) {
+    const bare = (w) => w.replace(/^["“'‘(\[]+|["”'’)\],;:.!?]+$/g, "");
+    const A = String(before ?? "").trim().split(/\s+/).map(bare), B = String(after ?? "").trim().split(/\s+/).map(bare);
+    let p = 0, e = 0;
+    while (p < A.length && p < B.length && A[p] === B[p]) p++;
+    while (e < A.length - p && e < B.length - p && A[A.length - 1 - e] === B[B.length - 1 - e]) e++;
+    const old = A.slice(p, A.length - e), now = B.slice(p, B.length - e);
+    if (!old.length || !now.length || old.length > 5 || now.length > 5) return false;
+    return [...old, ...now].every((w) => FIT_NUMBERS.test(w) || (/^\p{Lu}/u.test(w) && !FIT_NOT_NAMES.test(w)) || /^(?:of|the|and|de|van|von)$/.test(w));
+  }
+  // Whether the check's own fix has to be read against the text before it goes in.
+  function fitNeeded(text, segs, hash, f, group = []) {
+    if (!fitOn() || !f?.revision || !(claimIsWrong(f.verdict) || f.verdict === "questionable" || f.verdict === "unverified")) return false;
+    const run = tiedRun(text, segs, hash, group);
+    const seg = run.find((s) => s.hash === hash);
+    if (!seg) return false;
+    // Alone on its line (a list of facts): there is no argument around it to break.
+    return run.length > 1 || (!plainSwap(seg.text, f.revision) && paragraphOf(text, seg).length > seg.text.length + 20);
+  }
+  // What the server is told about one sentence: fine, wrong (and why), or not found online.
+  function fitFlag(f, st, own = false) {
+    if (!f || (f.verdict === "accurate" && !own)) return { state: "ok" }; // a neighbour nothing is wrong with
+    if (claimIsWrong(f.verdict) || (f.verdict === "questionable" && f.revision && !notFoundHere(st))) return { state: "wrong", why: String(f.explanation ?? ""), fix: String(f.revision ?? "") };
+    return f.verdict === "unverified" || notFoundHere(st) ? { state: "missing", fix: String(f.revision ?? "") } : { state: "ok" };
+  }
+  // The text around the passage: how it opens, what comes before and after (never the reference list).
+  const FIT_OPENING = 800, FIT_BEFORE = 5_000, FIT_AFTER = 3_000;
+  function fitBody(text, run, flagOf) {
+    const t = String(text ?? ""), a = run[0].start, b = run[run.length - 1].end;
+    const wc = worksCitedBlock(t);
+    const end = wc && wc.headStart >= b ? wc.headStart : t.length;
+    return {
+      opening: a > FIT_BEFORE ? t.slice(0, FIT_OPENING) : "",
+      before: t.slice(Math.max(0, a - FIT_BEFORE), a), after: t.slice(b, Math.min(end, b + FIT_AFTER)),
+      passage: run.map((s) => ({ text: s.text, ...flagOf(s.hash) })),
+    };
+  }
+  /* The server's answer as Fix it's result (`rep`, as smallFixFor's), or null:
+     `text` as it will read, with its citation, `plain` without it, and `fit`,
+     what goes where. `note` is the one line the writer should read first. */
+  function fitRep(ans, run, text, list, { style = "mla", genre = "prose", missing = false } = {}) {
+    const said = (s) => (String(s ?? "").toLowerCase().match(SF_WORD) || []).join(" ");
+    const got = Array.isArray(ans?.sentences) ? ans.sentences.map((s) => (typeof s === "string" ? s.replace(/\s+/g, " ").trim() : "")) : [];
+    if (!run.length || got.length !== run.length || got.some((s) => !s || splitLineSentences(s).length > 1)) return null;
+    const src = ans.source ? list[ans.source - 1] ?? null : null;
+    const ci = src ? ans.cites - 1 : -1;
+    if (ans.source && !(src && got[ci])) return null;
+    const parts = got.map((s, i) => (said(s) === said(run[i].text) ? run[i].text : i === ci || typeof withMarkers !== "function" ? s : withMarkers(run[i].text, s)));
+    if (parts.every((s, i) => s === run[i].text)) return null;
+    const cited = src ? citedFix(parts[ci], src, style, genre) : null;
+    const join = (ps) => ps.map((s, i) => s + (i < run.length - 1 ? String(text).slice(run[i].end, run[i + 1].start) : "")).join("");
+    const before = String(text).slice(run[0].start, run[run.length - 1].end);
+    const out = join(parts.map((s, i) => (i === ci ? cited.text : s)));
+    if (breaksText(before, out)) return null;
+    return {
+      src, text: out, plain: join(parts), small: true, spoken: Boolean(cited?.spoken),
+      note: ans.direction === "opposite" ? FIT_COPY.opposite : missing && !src ? FIT_COPY.own : "",
+      fit: { run: run.map(({ hash, text: said0, start, end }) => ({ hash, text: said0, start, end })), before, parts, cites: ci, cited: cited?.text ?? "" },
+    };
+  }
+  // The check's own fix, when the server can't say how it reads in the text: offered, and said so.
+  function ownFixRep(text, segs, hash, f) {
+    const seg = (Array.isArray(segs) ? segs : []).find((s) => s.hash === hash);
+    const rep = seg && f?.revision ? fitRep({ sentences: [f.revision], source: 0, cites: 0, direction: "weaker" }, [seg], text, []) : null;
+    return rep ? { ...rep, note: FIT_COPY.unsure } : null;
+  }
+  /* Everything Fix it does, in either mode. `io`: the mode's text, sentences
+     (segs), flagOf(hash), the sources the sentence already has, `can` (its
+     plan may search), and set(rep) to show each step. Returns true once a
+     result is set (a fix, or none), false when the route can't answer: the
+     caller then goes the way it went before. Never throws. */
+  async function fitFixRun(hash, { text, segs, group = [], flagOf, sources = [], can = false, style = "mla", genre = "prose", set, current, paint }) {
+    const run = fitOn() ? tiedRun(text, segs, hash, group) : [];
+    const seg = run.find((s) => s.hash === hash);
+    if (!seg) return false;
+    const body = fitBody(text, run, flagOf);
+    const mine = body.passage[run.indexOf(seg)];
+    if (mine.state === "ok") return false;
+    const quoteOf = (s) => String(s?.quote ?? "").replace(/\s+/g, " ").trim();
+    const live = liveSearch();
+    let asking = false; // a failure of ours, or of the search
+    const post = async (extra) => {
+      asking = true;
+      const go = () => api("/api/fit-fix", { ...body, ...extra });
+      const data = await go().catch(async (err) => { // two presses at once: once more, a second later
+        if (err?.kind !== "fit_fix_rate") throw err;
+        await new Promise((r) => setTimeout(r, 1_200));
+        return go();
+      });
+      asking = false;
+      return data;
+    };
+    const write = async (list, own) => {
+      set({ loading: true, live, fixing: true, fitting: true });
+      const ans = await post({ sources: list.map((s) => ({ title: s.title || "", publisher: s.groupAuthor || s.publisher || "", quote: quoteOf(s) })), own });
+      return fitRep(ans, run, text, list, { style, genre, missing: mine.state === "missing" });
+    };
+    try {
+      if (mine.state === "wrong") {
+        // What is wrong is known, and maybe a source that says so: no search needed.
+        const have = backingSources(sources, "false").list.filter((s) => s.stance === "refutes" && quoteOf(s)).slice(0, 2);
+        const rep = await write(have, true);
+        if (rep || mine.fix || !can) { if (rep) set(rep); return Boolean(rep); }
+      }
+      if (!can) { // no search on this plan, or none wanted (Review all): its own fix, read against the text
+        const rep = mine.fix ? await write([], true) : null;
+        if (rep) set(rep);
+        return Boolean(rep);
+      }
+      set({ loading: true, live });
+      const asks = ((await post({ step: "plan" }))?.asks ?? []).filter((a) => typeof a === "string" && a.trim()).slice(0, 2);
+      const pool = [];
+      for (let i = 0; i < asks.length; i++) {
+        const look = i ? liveSearch() : live;
+        set({ loading: true, live: look });
+        // 3,000, as findReplacement: an ask is not the sentence, so the server keeps the context's head.
+        const data = await searchSources({ claim: asks[i], context: searchContext(text, seg, 3000), model: CHECK_MODEL }, liveEvents(look, () => current(look), paint));
+        pool.unshift(...backingSources(data?.sources, "questionable").list.filter((s) => s.stance === "supports" && quoteOf(s)));
+        const last = i === asks.length - 1;
+        if (!pool.length && !last) continue;
+        const rep = await write(pool.slice(0, 3), last);
+        if (rep) { set(rep); return true; }
+      }
+      const rep = asks.length ? null : await write([], true);
+      set(rep ?? { none: true });
+      return true;
+    } catch (err) {
+      if (asking) return false;
+      set({ failed: searchFailureNote(err) });
+      return true;
+    }
+  }
+  // Fix it's result, or the search for it, in words: its label, what it is doing, the source it is from.
+  const repLabel = (rep, copy) => (rep?.fit?.run.length > 1 ? FIT_COPY.together : rep?.small ? SMALL_FIX_COPY.label : copy.label);
+  const repBusy = (rep, copy) => (rep?.fitting ? FIT_COPY.fitting : rep?.fixing ? SMALL_FIX_COPY.fixing : copy.finding);
   const SPARK_PATH = "M8 1.5l1.5 4.2 4.2 1.5-4.2 1.5L8 12.9 6.5 8.7 2.3 7.2l4.2-1.5z";
   const SPARK_SVG = `<svg viewBox="0 0 16 16" aria-hidden="true"><path d="${SPARK_PATH}" fill="currentColor"/></svg>`;
   // The button: Student and Pro search (`attr` names what it finds); Free's shines and opens the plans.
@@ -9463,7 +9673,10 @@
         if (!f || dismissed.has(seg.hash) || editedHashes.has(seg.hash) || !flagShown(f, settings, docGenre, seg.text, citedLater.has(seg.hash), sourceAttr.get(seg.hash))) continue;
         out.push({ seg, f });
       }
-      return out;
+      if (typeof joinTied !== "function") return out; // (absent from server/test's slices)
+      const joined = joinTied(docText, segments, out, (h) => notFoundHere(sourcesMap.get(h)));
+      tiedOf = new Map(joined.filter((x) => x.tied).map((x) => [x.seg.hash, x.tied]));
+      return joined;
     }
 
     /* ── overlay underlines over the Docs canvas ──────────────────────────
@@ -10531,7 +10744,7 @@
       const tips = [];
       for (const t of allTips) {
         if (quietMark(t.mark)) continue; // inside a sentence an edit is replacing (quietEdit)
-        const host = issues.find(({ seg }) => tipCoversSentence(seg.text, t.mark));
+        const host = issues.find(({ seg, all }) => (all ?? [seg]).some((s) => tipCoversSentence(s.text, t.mark)));
         if (host && noteMoot(t, host.f.verdict)) continue; // its card already says it, or the claim is wrong (withoutCarriedNotes)
         if (host) coTipsByHash.set(host.seg.hash, [...(coTipsByHash.get(host.seg.hash) ?? []), t]);
         else if (tips.length < Math.max(0, DOC_MARKS_MAX - issues.length)) tips.push(t);
@@ -10556,7 +10769,7 @@
         const { start, end } = factSpanOf(seg.text, tips);
         return seg.text.slice(start, end);
       };
-      const located = [...issues.map(({ seg }) => ({ seg: { hash: seg.hash, text: factText(seg) } })), ...tips.map((t) => ({ seg: { hash: t.id, text: t.mark, lastCopy: t.lastCopy } }))];
+      const located = [...issues.map(({ seg, span }) => ({ seg: { hash: seg.hash, text: span ?? factText(seg) } })), ...tips.map((t) => ({ seg: { hash: t.id, text: t.mark, lastCopy: t.lastCopy } }))];
       // PRIMARY: the SVG annotation layer — complete and live-positioned.
       const svgBars = located.length ? svgLocate(located) : [];
       if (svgBars !== null) {
@@ -11809,7 +12022,7 @@
         let primary = null;
         if (hasRevision && canEditDoc()) {
           primary = dmBtn(applying ? POP_COPY.applying : POP_COPY.apply, true, { disabled: applying || docBusy });
-          primary.addEventListener("click", () => { popPinned = true; docFix(hash, popAnchor); });
+          primary.addEventListener("click", () => { popPinned = true; if (fitDue(hash)) setStep(hash, { step: "problem" }); docFix(hash, popAnchor); });
         } else if (hasRevision) {
           primary = dmBtn(POP_COPY.copyRevision, true);
           primary.addEventListener("click", () => { try { navigator.clipboard.writeText(f.revision); } catch { /* denied */ } primary.textContent = POP_COPY.copied; });
@@ -11834,7 +12047,7 @@
         const after = paintUnfound(hash, put, row);
         const dis = dmBtn(POP_COPY.dismiss, false);
         dis.addEventListener("click", () => {
-          dismissed.add(hash);
+          for (const h of [hash, ...(tiedOf.get(hash) ?? [])]) dismissed.add(h);
           lsSet(DISMISS_KEY, JSON.stringify([...dismissed]));
           popSteps.delete(hash);
           hideDocsPopover();
@@ -11900,13 +12113,13 @@
         if (citeNow) { popPinned = true; popSteps.set(hash, { ...stepOf(hash), citing: citeKey, selected: found.url }); docCite(hash, pick, popAnchor, replaceFor(hash)); return; }
         /* Fix it fixes it: the fix goes straight to the doc's own preview (Accept or Reject there), with this card
            saying how it goes. Until 2.21.115 it only opened a second card to press again. */
-        if (hasRevision) { popPinned = canEditDoc(); setStep(hash, { step: "fix" }); if (canEditDoc()) docFix(hash, popAnchor); return; }
+        if (hasRevision) { popPinned = canEditDoc(); if (!fitDue(hash)) setStep(hash, { step: "fix" }); if (canEditDoc()) docFix(hash, popAnchor); return; }
         if (citedHere) { findCitedWork(hash); return; }
         findSource();
       });
       const dis = dmBtn(POP_COPY.dismiss, false);
       dis.addEventListener("click", () => {
-        dismissed.add(hash);
+        for (const h of [hash, ...(tiedOf.get(hash) ?? [])]) dismissed.add(h);
         lsSet(DISMISS_KEY, JSON.stringify([...dismissed]));
         popSteps.delete(hash);
         hideDocsPopover();
@@ -11914,8 +12127,10 @@
         render();
       });
       // One row (dmOne): the card's one action (a wrong claim's: claimAction, paintBetter), then Dismiss.
-      const row = !wrong || (hasRevision && !repOf(hash)?.text) ? [action] : [];
-      const upsell = wrong && !row.length ? paintBetter(hash, put, row) : null;
+      // Its own fix being fitted to the text, or fitted (fitDue): that result is the card's action.
+      const fitted = hasRevision && Boolean(repOf(hash)?.loading || repOf(hash)?.text);
+      const row = !fitted && (!wrong || hasRevision) ? [action] : [];
+      const upsell = (wrong || fitted) && !row.length ? paintBetter(hash, put, row) : null;
       put(dmOne(row, dis), upsell);
       if (citedHere && !wrong) {
         const more = dmBtn(hasRevision ? CITED_COPY.find : POP_COPY.findSource, false, { wide: true });
@@ -12024,14 +12239,16 @@
        card, a detail to remove, and why Docs can't be edited. A study Tracely
        can't find (owner, 2026-10-15) and a looked-up claim nothing backs
        (2026-10-23) are this card too. */
+    // What Fix it found: the words, the source they are from, and what the writer should know first (FIT_COPY).
+    const repBlock = (rep, copy) => [dmBlock(repLabel(rep, copy), dmQuote(rep.text)), rep.src ? dmHint(rep.src.title || rep.src.url) : null, rep.note ? dmHint(rep.note) : null];
     function paintUnfound(hash, put, row) {
       const rep = repOf(hash);
       const f = cache.get(hash);
       const text = segments.find((s) => s.hash === hash)?.text ?? "";
       const study = unfindableStudy(text);
       if (!rep?.none) put(dmBody(notFoundBody(text))); // no fix found: its own line says it
-      if (rep?.text) put(dmBlock(rep.small ? SMALL_FIX_COPY.label : UNFOUND_COPY.label, dmQuote(rep.text)), dmHint(rep.src.title || rep.src.url));
-      else if (rep?.loading) put(dmSearchAnim(rep.live, rep.fixing ? SMALL_FIX_COPY.fixing : UNFOUND_COPY.finding));
+      if (rep?.text) put(...repBlock(rep, UNFOUND_COPY));
+      else if (rep?.loading) put(dmSearchAnim(rep.live, repBusy(rep, UNFOUND_COPY)));
       else if (rep?.none) put(dmHint(UNFOUND_COPY.none));
       else if (rep?.failed) put(dmHint(rep.failed));
       if (rep?.text && canEditDoc()) {
@@ -12043,9 +12260,9 @@
         const b = dmBtn(UNFOUND_COPY.copy, true);
         b.addEventListener("click", () => { copyText(rep.text); b.textContent = POP_COPY.copied; });
         row.push(b);
-      } else if (f?.revision) {
+      } else if (f?.revision && !rep?.loading) {
         const b = dmBtn(NOT_FOUND_COPY.fix, true);
-        b.addEventListener("click", () => { popPinned = canEditDoc(); setStep(hash, { step: "fix" }); if (canEditDoc()) docFix(hash, popAnchor); });
+        b.addEventListener("click", () => { popPinned = canEditDoc(); if (!fitDue(hash)) setStep(hash, { step: "fix" }); if (canEditDoc()) docFix(hash, popAnchor); });
         row.push(b);
       }
       // One way out (claimAction): Fix it while Tracely can look for one, else Delete claim, with Free's upgrade beside it.
@@ -12077,8 +12294,8 @@
        "Upgrade your plan", which it returns to go under the grid (dmUpsell). */
     function paintBetter(hash, put, row) {
       const rep = repOf(hash);
-      if (rep?.text) put(dmBlock(rep.small ? SMALL_FIX_COPY.label : BETTER_COPY.label, dmQuote(rep.text)), dmHint(rep.src.title || rep.src.url));
-      else if (rep?.loading) put(dmSearchAnim(rep.live, rep.fixing ? SMALL_FIX_COPY.fixing : BETTER_COPY.finding));
+      if (rep?.text) put(...repBlock(rep, BETTER_COPY));
+      else if (rep?.loading) put(dmSearchAnim(rep.live, repBusy(rep, BETTER_COPY)));
       else if (rep?.failed) put(dmHint(rep.failed)); // (nothing found: the card's own line says it, cardWhy)
       const btns = [];
       const act = claimAction(cache.get(hash), rep);
@@ -12334,7 +12551,7 @@
           if (stepKey !== hash) { popSteps.set(hash, { ...stepOf(hash), step: "fix", backTo: stepKey }); popHash = hash; popPinned = true; paintPop(); return; }
           setStep(hash, { step: "fix" });
         });
-        if (f?.revision && stepKey === hash && canEditDoc()) primary.addEventListener("click", () => { popPinned = true; docFix(hash, popAnchor); }); // its own card: straight to the doc's preview
+        if (f?.revision && stepKey === hash && canEditDoc()) primary.addEventListener("click", () => { popPinned = true; if (fitDue(hash)) setStep(hash, { step: "problem" }); docFix(hash, popAnchor); }); // its own card: straight to the doc's preview
       } else if (canEditDoc()) {
         // In place of the sentence's faulty citation when a card found one; beside it otherwise.
         primary = dmBtn(inserting ? POP_COPY.inserting : replace ? CITED_COPY.replace : named ? POP_COPY.name : POP_COPY.insert, true, { disabled: !src || inserting || docBusy });
@@ -14468,6 +14685,8 @@
       const f = cache.get(hash);
       const rev = revision || f?.revision;
       if (!rev) return false; // no fix to apply: no button offers one
+      // It says something else than the writer did: read against the text first (docFit).
+      if (seg && !revision && !key && typeof fitDue === "function" && fitDue(hash)) return repOf(hash)?.text ? docReplaceWithEvidence(hash, anchor) : docFit(hash, anchor);
       if (!seg || docBusy) return typeof pressRefused === "function" ? pressRefused(key ?? `${revision ? "deepfix" : "fix"}:${hash}`, "apply the fix", docBusy ? BUSY_NOTE : "that sentence changed since it was checked, so nothing was changed") : false;
       const hint = segHint(seg, anchor);
       // Another copy stays in the doc, flagged exactly as before: keep its
@@ -14617,9 +14836,41 @@
       renderPopSources(hash);
       return smallFixFor(seg.text, pick, { style: settings.citationStyle || "mla", genre: docGenre, paragraph: paragraphOf(docText, seg) });
     }
+    /* A fix that still reads right in the whole text (fitFixRun, "A fix that
+       still reads right in the whole text"). fitDue: this sentence's own fix
+       has to be read against the text before it goes in. fitClaim: the run
+       itself, its steps shown on the card; false when the server can't.
+       docFit: Fix it on a sentence with its own fix. The writer pressed Fix
+       it once, so the result goes straight to the doc's preview, if its card
+       is still open or nothing else is going on; else it waits on its card
+       (and its pill). */
+    let tiedOf = new Map(); // a joined finding's hash → the other sentences in it (joinTied)
+    const fitDue = (hash) => Boolean(repOf(hash)?.fit) || fitNeeded(docText, segments, hash, cache.get(hash), tiedOf.get(hash));
+    function fitClaim(hash, search = true) {
+      const paint = () => { render(); renderPopSources(hash); };
+      return fitFixRun(hash, {
+        text: docText, segs: segments, group: tiedOf.get(hash) ?? [], sources: sourcesMap.get(hash)?.list, can: search && canRecommend(),
+        flagOf: (h) => fitFlag(h !== hash && dismissed.has(h) ? null : cache.get(h), sourcesMap.get(h), h === hash),
+        style: settings.citationStyle || "mla", genre: docGenre,
+        set: (rep) => { replaceMap.set(hash, rep); paint(); }, current: (live) => replaceMap.get(hash)?.live === live, paint,
+      });
+    }
+    async function docFit(hash, anchor = null, { open = true, search = true } = {}) {
+      if (replaceMap.get(hash)?.loading) return false;
+      if (!(await fitClaim(hash, search))) {
+        const own = ownFixRep(docText, segments, hash, cache.get(hash));
+        if (own) replaceMap.set(hash, own); else replaceMap.delete(hash);
+        render();
+        renderPopSources(hash);
+      }
+      if (!open || !replaceMap.get(hash)?.text) return false;
+      if (docBusy || !canEditDoc() || (popEl && popHash !== hash)) return false; // its card has it: Replace in doc
+      return docReplaceWithEvidence(hash, anchor);
+    }
     async function findReplacement(hash) {
       const seg = segments.find((s) => s.hash === hash);
       if (!seg || !canRecommend() || replaceMap.get(hash)?.loading) return false;
+      if (typeof fitClaim === "function" && (await fitClaim(hash))) return true;
       const claim = studyFinding(seg.text);
       if (!claim) { replaceMap.set(hash, { none: true }); render(); renderPopSources(hash); return false; }
       // Its search, drawn as it runs (searchAnimHtml, dmSearchAnim), like Find a source's.
@@ -14647,6 +14898,7 @@
       const seg = segments.find((s) => s.hash === hash);
       const rep = repOf(hash);
       if (!seg || !rep?.text || docBusy) return typeof pressRefused === "function" ? pressRefused(`rep:${hash}`, "replace it", docBusy ? BUSY_NOTE : "that sentence changed since it was checked, so nothing was changed") : false;
+      if (rep.fit) return docApplyFit(hash, anchor, rep);
       const styled = formatCitation(rep.src, settings.citationStyle || "mla");
       /* A small fix (smallFixFor) goes in as two small edits, so the hook
          types only what changed: the writer's sentence fixed (`plain`), then
@@ -14688,6 +14940,51 @@
         },
       });
     }
+    /* A fix written against the text (rep.fit): the sentences it changes go
+       in as one replace, so its preview shows them together, then its
+       citation as Cite in doc adds one, all under one Undo. */
+    async function docApplyFit(hash, anchor, rep) {
+      const { run, before, parts, cites, cited } = rep.fit;
+      const at = segments.findIndex((s) => s.hash === run[0].hash && docText.startsWith(before, s.start));
+      if (at < 0) { replaceMap.delete(hash); return pressRefused(`rep:${hash}`, "replace it", FIT_COPY.moved); }
+      const first = segments[at];
+      const hintNow = () => {
+        if (run.length === 1) return segHint(first, anchor);
+        const hits = [];
+        for (let i = docText.indexOf(before); i >= 0; i = docText.indexOf(before, i + 1)) hits.push(i);
+        return { occurrence: Math.max(0, hits.indexOf(first.start)), occurrences: Math.max(1, hits.length) };
+      };
+      const hint = hintNow();
+      const styled = rep.src ? formatCitation(rep.src, settings.citationStyle || "mla") : null;
+      const planned = rep.src ? await citePlan({ ...run[cites], text: parts[cites] }, styled, rep.src, { swapped: rep.spoken ? cited : null, listOnly: rep.spoken }) : { steps: [] };
+      const { retry: citeRetry, pasteEntry, handOver, listName } = planned;
+      const head = { action: "replace", find: before, replacement: rep.plain, hint, freshHint: hintNow };
+      const did = rep.src ? "fixed it from the source" : "fixed in doc";
+      const once = !(hint.occurrences > 1);
+      const changed = run.filter((s, i) => i === cites || parts[i] !== s.text);
+      return runDocEdit(`rep:${hash}`, {
+        steps: [head, ...planned.steps],
+        retry: citeRetry ? [head, ...citeRetry] : citeRetry,
+        copy: rep.text,
+        doneMsg: pasteEntry ? `${did} — paste its reference into ${listName}` : did,
+        softMsg: `${did} — paste its reference into ${listName}`,
+        notes: once ? null : { ambiguous: anchor?.hash === hash ? "that sentence is in the doc more than once — paste the replacement over the one you mean" : REPEATED_NOTE },
+        onApplied: (j) => {
+          const paste = pasteEntry ?? (j?.softFailed ? handOver : null);
+          if (once) for (const s of changed) markEdited(s.hash);
+          // Tracely's own fix is not checked again (docFix), each sentence keyed as the next read will key it.
+          run.forEach((s, i) => {
+            if (!changed.includes(s)) return;
+            const put = hashText(typedText(i === cites ? cited : parts[i], s.text));
+            if (!cache.has(put)) cache.set(put, fixedVerdict());
+            if (i === cites && !sourcesMap.has(put)) sourcesMap.set(put, { loading: false, list: [rep.src], unbacked: 0, unread: [], partial: null, copiedUrl: null, citedUrl: rep.src.url, pasteEntry: paste });
+          });
+          if (paste) copyFallback(paste);
+          persistCaches();
+        },
+        onUndone: () => { for (const s of changed) editedHashes.delete(s.hash); },
+      });
+    }
     /* Under a not-found card (panel; NOT_FOUND_COPY): one button (claimAction). Fix it applies the card's own
        fix when it has one, else finds what a source says on the point (a study's findReplacement, else
        findBetterClaim); once found it is Replace in doc. With no fix to be had it is Delete claim, and on
@@ -14718,6 +15015,7 @@
       // Since 2.21.97 a claim not found online is fixed the same way (Fix claim, NOT_FOUND_COPY).
       const notFound = f?.verdict === "unverified" || notFoundHere(st);
       if (!seg || !(claimIsWrong(f?.verdict) || notFound) || !canRecommend() || replaceMap.get(hash)?.loading) return false;
+      if (typeof fitClaim === "function" && (await fitClaim(hash))) return true; // written against the whole text (2.21.118)
       const style = settings.citationStyle || "mla";
       const q = betterClaimQuery(seg.text, f, notFound);
       const have = betterPick(st?.list, "refutes", style);
@@ -16539,7 +16837,7 @@
       if (item.act === "delete") return docDeleteTip(item.key);
       return docCite(item.claim, item.srcIndex, null, replaceFor(item.claim));
     }
-    const fixPrefix = (item) => (item.act === "fix" ? `fix:${item.key}` : item.act === "delete" ? `del:${item.key}` : item.act === "list" ? `list:${item.key}` : `cite:${item.claim}:`);
+    const fixPrefix = (item) => (item.act === "fix" ? `${typeof fitDue === "function" && fitDue(item.key) ? "rep" : "fix"}:${item.key}` : item.act === "delete" ? `del:${item.key}` : item.act === "list" ? `list:${item.key}` : `cite:${item.claim}:`);
     // The change, recorded and not sent: { key, job }, or null when there is none to make.
     function fixCollect(item) {
       const run = async () => {
@@ -16581,6 +16879,8 @@
       if (status === "ready" && !item.dropped) fixTourPush(item);
       render();
     }
+    const FIT_EVERY_MS = 1_100;
+    let fitNextAt = 0;
     async function prepareFix(item, b) {
       if (item.act === "list") {
         fixSettle(item, "searching");
@@ -16603,6 +16903,14 @@
         item.src = top;
       }
       fixSettle(item, "working");
+      if (item.act === "fix" && typeof fitDue === "function" && fitDue(item.key) && !repOf(item.key)?.text) {
+        const at = Math.max(Date.now(), fitNextAt);
+        fitNextAt = at + FIT_EVERY_MS;
+        await tcSleep(at - Date.now());
+        if (fixBatch !== b || b.stopped) return;
+        await docFit(item.key, null, { open: false, search: false });
+        if (fixBatch !== b || b.stopped) return;
+      }
       const got = await fixCollect(item);
       if (fixBatch !== b || b.stopped) return;
       if (!got) return fixSettle(item, "none", item.src ? "already cited, or the sentence changed" : "the sentence changed");
@@ -17390,15 +17698,19 @@
            sentence, why, the suggested fix, then Apply fix · Find a source ·
            Copy. Where Docs can't be edited, Copy fix is the button. "Or paste
            a URL" waits until a search has run for the sentence. */
-        const cards = issues.map(({ seg, f }) => {
+        const cards = issues.map(({ seg, f, span }) => {
+          // Its own fix has to be read against the text first (fitDue): not shown as it is, and Fix it's result is the card's action.
+          const due = typeof fitDue === "function" && fitDue(seg.hash);
+          const fitted = Boolean(due && (repOf(seg.hash)?.loading || repOf(seg.hash)?.text));
+          const quoted = span ?? seg.text, room = span ? 260 : 140;
           const sourcesHtml = sourcesFor(seg);
           // A study nothing like it could be found, or an unverified claim: its block (sourcesFor) is the card's one set of buttons.
           const unfound = (f.verdict === "unverified" && !sourcesMap.get(seg.hash)?.partial) || notFoundHere(sourcesMap.get(seg.hash));
           const copied = copiedFixHash === seg.hash;
-          const lead = !f.revision ? ""
+          const lead = !f.revision || fitted ? ""
             : canEditDoc() ? editBtnHtml(`fix:${seg.hash}`, POP_COPY.suggestFix, `data-doc-fix="${seg.hash}"`)
             : `<button class="act primary" data-copy-fix="${seg.hash}">${copied ? "Copied ✓" : "Copy fix"}</button>`;
-          const copyIcon = f.revision && canEditDoc()
+          const copyIcon = f.revision && !due && canEditDoc()
             ? `<button class="act icon" data-copy-fix="${seg.hash}" title="${copied ? "Copied" : "Copy fix"}" aria-label="Copy fix">${copied ? COPIED_SVG : COPY_SVG}</button>` : "";
           return { hash: seg.hash, html: `
           <div class="card" data-card="${seg.hash}" data-cat="${verdictCat(f.verdict)}">
@@ -17406,18 +17718,18 @@
               ${kindIcoHtml(verdictCat(f.verdict), lookOf(f.verdict))}<span class="ctitle">${esc(verdictLabel(f.verdict, seg.text))}</span>
               ${neverBtnHtml("data-never", seg.hash)}<button class="x" data-dismiss="${seg.hash}" title="Dismiss" aria-label="Dismiss">${CLOSE_SVG}</button>
             </div>
-            <div class="quote">“${esc(seg.text.length > 140 ? seg.text.slice(0, 139) + "…" : seg.text)}”</div>
+            <div class="quote">“${esc(quoted.length > room ? quoted.slice(0, room - 1) + "…" : quoted)}”</div>
             ${cardWhy(seg.text, f, repOf(seg.hash)) ? `<div class="expl">${esc(cardWhy(seg.text, f, repOf(seg.hash)))}</div>` : "" /* one short line; no fix found: its own line says it (unfoundHtml) */}
             ${typeof heldNote === "function" && heldNote(f) ? `<div class="expl">${esc(heldNote(f))}</div>` : "" /* (absent from server/test's slices) */}
             ${deepHtml(seg.hash, f.verdict, (h) => (canEditDoc() ? editBtnHtml(`deepfix:${h}`, "Apply fix", `data-deep-fix="${h}"`) + editNoteHtml(`deepfix:${h}`) : ""))}
-            ${f.revision ? `
+            ${f.revision && !due ? `
             <div class="fix">
               <div class="fix-label">Suggested fix</div>
               <div class="fix-text">${esc(f.revision)}</div>
             </div>` : ""}
-            ${unfound || (claimIsWrong(f.verdict) && !lead) ? "" : `<div class="row">${lead}${claimIsWrong(f.verdict) ? "" : `<button class="act" data-sources="${seg.hash}">Find a source</button>`}${copyIcon}</div>`}
+            ${unfound || ((fitted || claimIsWrong(f.verdict)) && !lead) ? "" : `<div class="row">${lead}${claimIsWrong(f.verdict) ? "" : `<button class="act" data-sources="${seg.hash}">Find a source</button>`}${copyIcon}</div>`}
             ${f.revision ? editNoteHtml(`fix:${seg.hash}`) : ""}
-            ${claimIsWrong(f.verdict) && !unfound ? betterHtml(seg.hash, repOf(seg.hash), betterActionsHtml(seg.hash)) + editNoteHtml(`del:${seg.hash}`) + editNoteHtml(`rep:${seg.hash}`) : ""}
+            ${(fitted || claimIsWrong(f.verdict)) && !unfound ? betterHtml(seg.hash, repOf(seg.hash), betterActionsHtml(seg.hash)) + editNoteHtml(`del:${seg.hash}`) + editNoteHtml(`rep:${seg.hash}`) : ""}
             ${sourcesHtml}
             ${(sourcesMap.has(seg.hash) || sourceFailures.has(seg.hash)) && !claimIsWrong(f.verdict) ? `<div class="cite-url"><input type="url" placeholder="Or paste a URL you found…" data-url-input="${seg.hash}" /><button class="act" data-url-add="${seg.hash}"${docBusy ? " disabled" : ""}>Cite</button></div>` : ""}
           </div>` };
@@ -17539,6 +17851,7 @@
         for (const btn of shadow.querySelectorAll("[data-dismiss]")) {
           btn.addEventListener("click", () => {
             dismissed.add(btn.dataset.dismiss);
+            if (typeof tiedOf === "object") for (const h of tiedOf.get(btn.dataset.dismiss) ?? []) dismissed.add(h); // a joined finding goes whole (joinTied)
             lsSet(DISMISS_KEY, JSON.stringify([...dismissed]));
             render();
           });
@@ -18183,8 +18496,9 @@
         const rects = isTa ? taRects(tracked, tip.start, tip.end) : ceRects(tracked, index, tip.start, tip.end);
         if (rects.length) paintMark(layer, tip.id, rects, MARK_COLORS[tip.markKind ?? "cite_tip"], MARK_PATTERN[tip.markKind ?? "cite_tip"]);
       }
+      const tiedIn = new Set(typeof tiedOf === "object" ? [...tiedOf.values()].flat() : []); // drawn with the sentence they are one finding with (joinTied)
       for (const seg of liveSegs) {
-        if (!seg.checkable || seen.has(seg.hash) || dismissed.has(seg.hash)) continue;
+        if (!seg.checkable || seen.has(seg.hash) || dismissed.has(seg.hash) || tiedIn.has(seg.hash)) continue;
         seen.add(seg.hash);
         const f = cache.get(seg.hash);
         let color = null;
@@ -18201,7 +18515,10 @@
         }
         // Beside a note on part of it (a citation), the sentence's mark stops short of it.
         const span = factSpanOf(seg.text, tips.filter((t) => t.start >= seg.start && t.end <= seg.end));
-        const rects = isTa ? taRects(tracked, seg.start + span.start, seg.start + span.end) : ceRects(tracked, index, seg.start + span.start, seg.start + span.end);
+        let from = seg.start + span.start, to = seg.start + span.end;
+        const mates = tiedIn.size ? liveSegs.filter((s) => (tiedOf.get(seg.hash) ?? []).includes(s.hash)) : [];
+        for (const s of mates) { from = Math.min(from, s.start); to = Math.max(to, s.end); }
+        const rects = isTa ? taRects(tracked, from, to) : ceRects(tracked, index, from, to);
         if (rects.length === 0) continue;
         if (!pending) { paintMark(layer, seg.hash, rects, color, pattern); continue; }
         fieldPendingNow.add(seg.hash);
@@ -18421,7 +18738,10 @@
         if (!f || dismissed.has(seg.hash) || !flagShown(f, settings, docGenre, seg.text, citedLater.has(seg.hash), sourceAttr.get(seg.hash))) continue;
         out.push({ seg, f });
       }
-      return out;
+      if (typeof joinTied !== "function") return out; // (absent from server/test's slices)
+      const joined = joinTied(fieldText, segments, out, (h) => notFoundHere(sourcesMap.get(h)));
+      tiedOf = new Map(joined.filter((x) => x.tied).map((x) => [x.seg.hash, x.tied]));
+      return joined;
     }
 
     async function cycle() {
@@ -18518,10 +18838,30 @@
       render();
       return smallFixFor(seg.text, pick, { style: settings.citationStyle || "mla", genre: docGenre, paragraph: paragraphOf(fieldText, seg) });
     }
+    // A fix that still reads right in the whole text, as Docs mode's fitDue, fitClaim and docFit. A field has no
+    // preview to read it in, so it is shown on its card first, with Replace in field.
+    let tiedOf = new Map();
+    const fitDue = (hash) => Boolean(repOf(hash)?.fit) || fitNeeded(fieldText, segments, hash, cache.get(hash), tiedOf.get(hash));
+    function fitClaim(hash) {
+      return fitFixRun(hash, {
+        text: fieldText, segs: segments, group: tiedOf.get(hash) ?? [], sources: sourcesMap.get(hash)?.list, can: canRecommend(),
+        flagOf: (h) => fitFlag(h !== hash && dismissed.has(h) ? null : cache.get(h), sourcesMap.get(h), h === hash),
+        style: settings.citationStyle || "mla", genre: docGenre,
+        set: (rep) => { replaceMap.set(hash, rep); render(); }, current: (live) => replaceMap.get(hash)?.live === live, paint: render,
+      });
+    }
+    async function fieldFit(hash) {
+      if (replaceMap.get(hash)?.loading) return;
+      if (await fitClaim(hash)) return;
+      const own = ownFixRep(fieldText, segments, hash, cache.get(hash));
+      if (own) replaceMap.set(hash, own); else replaceMap.delete(hash);
+      render();
+    }
     // A study Tracely can't find: evidence for its point (Docs mode's findReplacement, over the field's text).
     async function findReplacement(hash) {
       const seg = segments.find((s) => s.hash === hash);
       if (!seg || !canRecommend() || replaceMap.get(hash)?.loading) return false;
+      if (typeof fitClaim === "function" && (await fitClaim(hash))) return true;
       const claim = studyFinding(seg.text);
       if (!claim) { replaceMap.set(hash, { none: true }); render(); return false; }
       const live = liveSearch(); // drawn as it runs (searchAnimHtml), as in Docs mode
@@ -18545,6 +18885,7 @@
       const st = sourcesMap.get(hash);
       const notFound = f?.verdict === "unverified" || notFoundHere(st); // Fix claim, as in Docs mode
       if (!seg || !(claimIsWrong(f?.verdict) || notFound) || !canRecommend() || replaceMap.get(hash)?.loading) return false;
+      if (typeof fitClaim === "function" && (await fitClaim(hash))) return true; // written against the whole text, as in Docs mode
       const style = settings.citationStyle || "mla";
       const q = betterClaimQuery(seg.text, f, notFound);
       const have = betterPick(st?.list, "refutes", style);
@@ -18969,11 +19310,18 @@
     }
 
     // revision: "Explain in depth"'s own fix (deepRevision), in place of the card's.
-    function fixInField(hash, revision = null) {
+    // fit: a fix written over more than its own sentence (rep.fit): the passage it replaces.
+    function fixInField(hash, revision = null, fit = null) {
       const f = cache.get(hash);
       const rev = revision || f?.revision;
       if (!rev) return false;
       const known = segments.find((s) => s.hash === hash);
+      const find = (text) => {
+        const list = segmentText(text);
+        if (!fit) return list.find((s) => s.hash === hash);
+        const s = list.find((x) => x.hash === fit.run[0].hash && text.startsWith(fit.before, x.start));
+        return s ? { text: fit.before, start: s.start, end: s.start + fit.before.length } : undefined;
+      };
 
       // Fallback when the live range can't be located (framework re-rendered,
       // field gone, execCommand refused): copy instead, and say so.
@@ -18990,7 +19338,7 @@
       try {
         if (el instanceof HTMLTextAreaElement) {
           // Recompute the sentence's range against the CURRENT value.
-          const seg = segmentText(el.value).find((s) => s.hash === hash);
+          const seg = find(el.value);
           if (!seg) { fallbackCopy(); render(); return false; }
           const replacement = typedText(withMarkers(seg.text, rev), seg.text);
           el.focus();
@@ -19004,7 +19352,7 @@
           // contenteditable: map sentence offsets onto text-node ranges, then
           // insertText over the selection so the page's own undo stack works.
           const index = buildTextIndex(el);
-          const seg = segmentText(index.text).find((s) => s.hash === hash);
+          const seg = find(index.text);
           const range = seg ? rangeForOffsets(index, seg.start, seg.end) : null;
           if (!range) { fallbackCopy(); render(); return false; }
           const replacement = typedText(withMarkers(seg.text, rev), seg.text);
@@ -19019,6 +19367,8 @@
         }
         fieldFixed.add(hash);
         cache.delete(hash); // the rewritten sentence gets re-verified on the next read
+        // But never a fix already read against the text: Tracely's own answer (fixedVerdict), as in Docs mode.
+        if (fit) fit.run.forEach((s, i) => { const put = hashText(typedText(i === fit.cites ? fit.cited : fit.parts[i], s.text)); if (put !== s.hash && !cache.has(put)) cache.set(put, fixedVerdict()); });
         statusKind = "idle";
         statusMsg = "fixed in field";
         lastCheckEnd = lastTextChangeAt = Date.now(); // the text just changed: read again in READ_INTERVAL_MS
@@ -19124,7 +19474,7 @@
             const rep = repOf(seg.hash);
             const acts = rep?.text
               ? `<button class="act primary" data-unfound-apply="${seg.hash}">${fieldFixed.has(seg.hash) ? "Replaced ✓" : esc(UNFOUND_COPY.applyField)}</button><button class="act" data-unfound-copy="${seg.hash}">${esc(UNFOUND_COPY.copy)}</button>`
-              : f?.revision ? `<button class="act primary" data-field-fix="${seg.hash}">${fieldFixed.has(seg.hash) ? "Fixed ✓" : esc(NOT_FOUND_COPY.fix)}</button>`
+              : f?.revision && !rep?.loading ? `<button class="act primary" data-field-fix="${seg.hash}">${fieldFixed.has(seg.hash) ? "Fixed ✓" : esc(NOT_FOUND_COPY.fix)}</button>`
                 : rep?.loading || rep?.none ? "" : betterBtnHtml(seg.hash, NOT_FOUND_COPY.fix, study ? "data-unfound-find" : "data-better-find", true);
             sourcesHtml = `<div class="sources">${unfoundHtml(rep, acts, !canRecommend(), { bare: unverified, head: notFoundHead(f, seg.text), body: unfindableStudy(seg.text) ? NOT_FOUND_COPY.study : NOT_FOUND_COPY.field, hash: seg.hash })}</div>`;
           } else if (st?.list?.length) {
@@ -19151,7 +19501,11 @@
         };
         cardSources = sourcesFor;
         // A card: the Docs panel's (the clean frame), with Apply fix writing into the field.
-        const cards = issues.map(({ seg, f }) => {
+        const cards = issues.map(({ seg, f, span }) => {
+          // Its own fix has to be read against the text first (fitDue): not shown as it is, and Fix it's result is the card's action.
+          const due = typeof fitDue === "function" && fitDue(seg.hash);
+          const fitted = Boolean(due && (repOf(seg.hash)?.loading || repOf(seg.hash)?.text));
+          const quoted = span ?? seg.text, room = span ? 260 : 140;
           const sourcesHtml = sourcesFor(seg);
           // A study nothing like it could be found, or an unverified claim: its block (sourcesFor) is the card's one set of buttons.
           const unfound = (f.verdict === "unverified" && !sourcesMap.get(seg.hash)?.partial) || notFoundHere(sourcesMap.get(seg.hash));
@@ -19160,24 +19514,24 @@
           const why = cardWhy(seg.text, f, repOf(seg.hash));
           const expl = [f.verdict === "unverified" ? (noFix ? "" : LOOKUP_COPY.unverifiedField) : why === BETTER_COPY.none ? BETTER_COPY.noneField : why, typeof heldNote === "function" ? heldNote(f) : ""].filter(Boolean).join(" ");
           const copied = copiedFixHash === seg.hash;
-          const lead = f.revision ? `<button class="act primary" data-field-fix="${seg.hash}">${fieldFixed.has(seg.hash) ? "Fixed ✓" : BETTER_COPY.replace}</button>` : "";
-          const copyIcon = f.revision ? `<button class="act icon" data-copy-fix="${seg.hash}" title="${copied ? "Copied" : "Copy fix"}" aria-label="Copy fix">${copied ? COPIED_SVG : COPY_SVG}</button>` : "";
+          const lead = f.revision && !fitted ? `<button class="act primary" data-field-fix="${seg.hash}">${fieldFixed.has(seg.hash) ? "Fixed ✓" : BETTER_COPY.replace}</button>` : "";
+          const copyIcon = f.revision && !due ? `<button class="act icon" data-copy-fix="${seg.hash}" title="${copied ? "Copied" : "Copy fix"}" aria-label="Copy fix">${copied ? COPIED_SVG : COPY_SVG}</button>` : "";
           return { hash: seg.hash, html: `
           <div class="card" data-card="${seg.hash}" data-cat="${verdictCat(f.verdict)}">
             <div class="top${f.verdict === "false" ? " band" : ""}">
               ${kindIcoHtml(verdictCat(f.verdict), lookOf(f.verdict))}<span class="ctitle">${esc(verdictLabel(f.verdict, seg.text))}</span>
               ${neverBtnHtml("data-never", seg.hash)}<button class="x" data-dismiss="${seg.hash}" title="Dismiss" aria-label="Dismiss">${CLOSE_SVG}</button>
             </div>
-            <div class="quote">“${esc(seg.text.length > 140 ? seg.text.slice(0, 139) + "…" : seg.text)}”</div>
+            <div class="quote">“${esc(quoted.length > room ? quoted.slice(0, room - 1) + "…" : quoted)}”</div>
             ${expl ? `<div class="expl">${esc(expl)}</div>` : ""}
             ${deepHtml(seg.hash, f.verdict, (h) => `<button class="act primary" data-deep-fix="${h}">${fieldFixed.has(h) ? "Fixed ✓" : "Apply fix"}</button>`)}
-            ${f.revision ? `
+            ${f.revision && !due ? `
             <div class="fix">
               <div class="fix-label">Suggested fix</div>
               <div class="fix-text">${esc(f.revision)}</div>
             </div>` : ""}
-            ${unfound || (claimIsWrong(f.verdict) && !lead) ? "" : `<div class="row">${lead}${claimIsWrong(f.verdict) ? "" : `<button class="act" data-sources="${seg.hash}">Find a source</button>`}${copyIcon}</div>`}
-            ${claimIsWrong(f.verdict) && !unfound ? betterHtml(seg.hash, repOf(seg.hash), betterActionsHtml(seg.hash)) : ""}
+            ${unfound || ((fitted || claimIsWrong(f.verdict)) && !lead) ? "" : `<div class="row">${lead}${claimIsWrong(f.verdict) ? "" : `<button class="act" data-sources="${seg.hash}">Find a source</button>`}${copyIcon}</div>`}
+            ${(fitted || claimIsWrong(f.verdict)) && !unfound ? betterHtml(seg.hash, repOf(seg.hash), betterActionsHtml(seg.hash)) : ""}
             ${sourcesHtml}
             ${(sourcesMap.has(seg.hash) || sourceFailures.has(seg.hash)) && !claimIsWrong(f.verdict) ? `<div class="cite-url"><input type="url" placeholder="Or paste a URL you found…" data-url-input="${seg.hash}" /><button class="act" data-url-add="${seg.hash}">Cite</button></div>` : ""}
           </div>` };
@@ -19276,6 +19630,7 @@
         for (const btn of shadow.querySelectorAll("[data-dismiss]")) {
           btn.addEventListener("click", () => {
             dismissed.add(btn.dataset.dismiss);
+            if (typeof tiedOf === "object") for (const h of tiedOf.get(btn.dataset.dismiss) ?? []) dismissed.add(h); // a joined finding goes whole (joinTied)
             lsSet(DISMISS_KEY, JSON.stringify([...dismissed]));
             render();
           });
@@ -19287,7 +19642,7 @@
         for (const btn of shadow.querySelectorAll("[data-signin]")) btn.addEventListener("click", () => signInThenSearch());
         for (const btn of shadow.querySelectorAll("[data-upgrade]")) btn.addEventListener("click", () => openOrderPage());
         for (const btn of shadow.querySelectorAll("[data-field-fix]")) {
-          btn.addEventListener("click", () => fixInField(btn.dataset.fieldFix));
+          btn.addEventListener("click", () => { if (typeof fitDue === "function" && fitDue(btn.dataset.fieldFix)) fieldFit(btn.dataset.fieldFix); else fixInField(btn.dataset.fieldFix); });
         }
         // Remove the one detail no source backs (TRIM_COPY), in place like Fix in field;
         // the source that backs what is left is then this sentence's to cite.
@@ -19322,7 +19677,7 @@
         // A study Tracely can't find: evidence for its point, put in the field, or copied.
         for (const btn of shadow.querySelectorAll("[data-unfound-find]")) btn.addEventListener("click", () => findReplacement(btn.dataset.unfoundFind));
         for (const btn of shadow.querySelectorAll("[data-unfound-apply]")) {
-          btn.addEventListener("click", () => { const r = replaceMap.get(btn.dataset.unfoundApply); if (r?.text && !fieldFixed.has(btn.dataset.unfoundApply)) fixInField(btn.dataset.unfoundApply, r.text); }); // (it marks itself replaced only when it went in)
+          btn.addEventListener("click", () => { const r = replaceMap.get(btn.dataset.unfoundApply); if (r?.text && !fieldFixed.has(btn.dataset.unfoundApply)) fixInField(btn.dataset.unfoundApply, r.text, r.fit); }); // (it marks itself replaced only when it went in)
         }
         for (const btn of shadow.querySelectorAll("[data-unfound-copy]")) {
           btn.addEventListener("click", () => { const r = replaceMap.get(btn.dataset.unfoundCopy); if (r?.text) { navigator.clipboard?.writeText(r.text).catch(() => {}); btn.textContent = "Copied ✓"; } });

@@ -996,6 +996,7 @@ function loadWiring({ harness = null, respond = () => undefined, clipboard = "ok
     let docText = ${JSON.stringify(body)};
     let segments = [], docsBars = [];
     const cache = new Map(), sourcesMap = new Map();
+    const repOf = () => null, fitNeeded = () => false; // fixes read against the text: ext-fit-fix.test.js
     const settings = { citationStyle: "apa" };
     let statusKind = "idle", statusMsg = "", lastCheckEnd = 0;
     let flowDismissed = new Set(), flowSig = "sig";
