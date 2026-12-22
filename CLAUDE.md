@@ -161,7 +161,8 @@ since 2.21.105 (owner, 2026-12-20: "For these types of stuff that dont match,
 never underline it. highlight it with a light orange"): in the extension a
 line that doesn't belong in its document is shaded light orange `#ff7a1a`,
 never underlined, and is no fact or citation finding (`extension/CLAUDE.md`,
-"A line that doesn't fit"). Colour only
+"A line that doesn't fit"); since 2.21.118 a line the rest of the text
+contradicts is shaded the same. Colour only
 ever means a finding; never colour alone — in the
 extension every underline is one solid line (owner, 2026-10-09); its card names
 the kind in words, and the panel's tabs are its one legend, with icons (the icon

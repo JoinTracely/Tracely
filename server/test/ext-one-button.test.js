@@ -198,7 +198,7 @@ test("wired: nothing moves under the pointer", () => {
   assert.match(SRC, /const again = Boolean\(popSide\) && popPlanFor === String\(popStepShown\) && Math\.abs\(cardH - popPlanH\) < 2;/);
   assert.match(SRC, /if \(!placed && popUnderPointer\(\)\) popLostAt = 0;/, "never closed from under the pointer");
   assert.match(SRC, /const popOwns = \(hash\) => hash === popHash \|\| \(popHash != null && hash != null && popSteps\.get\(popHash\)\?\.backTo === hash\);/, "a note opened from its sentence's card hangs from that sentence");
-  assert.match(SRC, /if \(markReady\(t\)\) \{ placeBubble\(t\); placeCursor\(t\); \}/, "Accept and Reject never appear and then jump");
+  assert.match(SRC, /placeBubble\(t\);\n\s+placeCursor\(t\); \/\/ after the bar[^\n]*\n\s+markReady\(t\);/, "Accept and Reject are placed before they wake, so they never appear and then jump");
   // The panel: its top holds while the pointer is on it.
   const hold = vm.runInContext(`let panelPos = null; const getComputedStyle = () => ({ bottom: "70px" });
     ${sliceBetween(SRC, "  function panelHold(shadow) {", "  function lsGet(key)")}

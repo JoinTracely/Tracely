@@ -768,6 +768,7 @@
     const undoKey = () => press("z", "KeyZ", 90, isMac() ? { meta: true } : { ctrl: true });
     const redoKey = () => (isMac() ? press("z", "KeyZ", 90, { meta: true, shift: true }) : press("y", "KeyY", 89, { ctrl: true }));
     const backspace = () => press("Backspace", "Backspace", 8);
+    const alignLeftKey = () => press("l", "KeyL", 76, isMac() ? { meta: true, shift: true } : { ctrl: true, shift: true }); // Docs' own Format → Align → Left
 
     // Synthetic mouse, only ever onto the page surface of the editor — never a
     // toolbar, dialog, comment, or our own widget over the page. kix's caret,
@@ -1734,12 +1735,51 @@
       chain = p.catch(() => {});
       return p;
     }
+    /* One paragraph set to left (2.21.118). Justified text has every line but
+       a paragraph's last stretched to the right edge, so a one-line paragraph
+       an edit made longer came out with wide spaces (owner, 2026-12-22: "it
+       makes the spaces extra large"). content.js asks only when it has seen
+       that. The caret goes to the sentence's start, Docs' own shortcut is
+       pressed, and the text must read exactly as before: a letter typed by a
+       Docs that doesn't know the shortcut is taken back. Only while editing:
+       in Suggesting mode it would be a suggestion of its own. */
+    async function doAlignLeft(op) {
+      const t0 = now();
+      const find = str(op.find);
+      if (find == null || !find.trim() || find.length > MAX_FIND) return { ok: false, reason: "bad-request" };
+      if (!target()) return { ok: false, reason: "no-editor" };
+      if (cfg().allowEdits === false) return { ok: false, reason: "edits-disabled" };
+      const mode = editorMode();
+      if (viewOnlyHint()) return { ok: false, reason: "view-only", mode };
+      if (mode === "suggesting") return { ok: false, reason: "suggesting", mode };
+      const at = await getAT();
+      if (!at) return { ok: false, reason: "no-api", mode }; // nothing to put the caret with
+      const ed = editorEl();
+      const scroll = ed ? ed.scrollTop : null;
+      const saved = readSel(at);
+      const T1 = at.getText();
+      const why = {};
+      const loc = locate(at, T1, find, hintOf(op), why, {});
+      if (!loc) return { ok: false, reason: why.reason || "not-found", mode };
+      let put = false;
+      try { at.setSelection(loc.rawS, loc.rawS); put = selIs(at, loc.rawS, loc.rawS); } catch { put = false; }
+      if (put) {
+        alignLeftKey();
+        await sleep(40);
+        const T2 = at.getText();
+        if (T2.length === T1.length + 1 && T2.slice(0, loc.rawS) === T1.slice(0, loc.rawS) && T2.slice(loc.rawS + 1) === T1.slice(loc.rawS)) { undoKey(); put = false; }
+      }
+      restoreUser(at, saved, null, scroll);
+      return put ? { ok: true, mode, ms: Math.round(now() - t0) } : { ok: false, reason: "not-applied", mode };
+    }
+
     const OPS = {
       replace: (m) => doReplace(m, "replace"),
       insertAfter: (m) => doReplace(m, "insertAfter"),
       appendLine: (m) => doAppendLine(m),
       insertLineBefore: (m) => doInsertLineBefore(m),
       undo: (m) => doUndo(m),
+      alignLeft: (m) => doAlignLeft(m),
     };
     const hasOp = (op) => typeof op === "string" && Object.prototype.hasOwnProperty.call(OPS, op);
 

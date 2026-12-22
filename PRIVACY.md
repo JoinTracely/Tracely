@@ -119,7 +119,7 @@ again only when the document's opening changes or its length changes a lot.
 
 **Lines that don't fit.** In a Google Doc, Tracely asks whether any sentence
 doesn't belong in the document (a line about a video game at the end of a lab
-report), and shades such a line. It sends the document's first 9,000 and last
+report), or contradicts the rest of it, and shades such a line. It sends the document's first 9,000 and last
 3,000 characters, and the sentences it hasn't asked about yet (at most 40 at a
 time), to our server, which forwards them to **OpenAI**. It asks about each
 sentence once, and at most once every 20 seconds.
@@ -130,6 +130,15 @@ change to your sentence that the source backs: to show what is right in one
 line, and to fix it without touching the rest of your words. It sends the sentence, its paragraph (at most 1,500 characters) and that
 source's title, publisher and the passage it quotes to our server, which
 forwards them to **OpenAI**, and never the rest of the document.
+
+**A fix that fits your text.** When you click Fix it, Tracely may write the fix
+against the text around the sentence, so it still makes sense there. It sends
+the sentence, up to two sentences linked to it ("Therefore, …"), what is wrong
+with them, the text around them (at most the document's first 800 characters,
+5,000 before and 3,000 after), and up to three sources' titles, publishers and
+quoted passages to our server, which forwards them to **OpenAI**. If nothing
+online backs the sentence, it first asks what evidence would fit there, and
+searches for that as any source search does.
 
 **Citing a pasted URL.** A URL you paste into the widget is fetched by **our
 server** (not your browser) to read its title, author and date. The site you

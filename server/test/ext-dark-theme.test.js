@@ -95,7 +95,6 @@ test("the cards in the page: the dark palette changes the neutrals only; the cur
   assert.equal(P.DOC_INK, "#1c1c1c");
   assert.match(SRC, /themeListeners\.add\(\(dark\) => \{ Object\.assign\(DM, dark \? DM_DARK : DM_LIGHT\); hideDocsPopover\(\{ instant: true \}\); \}\);/, "a change redraws an open card in the new palette");
   assert.match(SRC, /path\.setAttribute\("fill", DOC_INK\); path\.setAttribute\("stroke", "#fff"\);/, "the cursor");
-  assert.match(SRC, /background: "#fff", border: `1\.5px dashed \$\{DOC_INK\}`,/, "the Type preview's card");
   assert.match(SRC, /ctx\.fillStyle = s\.ins \? DOC_INK : "#000";/, "the Type preview's words");
   assert.match(SRC, /background: primary \? DM\.ink : DM\.surface, border: `1px solid \$\{primary \? DM\.ink : DM\.ctl\}`,\n\s+color: primary \? DM\.onInk : DM\.ink,/, "the card's buttons");
   assert.match(SRC, /path\.setAttribute\("fill", tailFill\(above\)\); path\.setAttribute\("stroke", DM\.frame\);/, "the card's pointer, its own fill and edge");

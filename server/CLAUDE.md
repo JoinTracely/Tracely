@@ -224,8 +224,12 @@ is the whole toolchain, and it also runs the extension's tests (`test/ext-*`).
   model at low, its own daily count (`DAILY_OFF_TOPIC`, 40/300/300), a 5 s
   floor per caller, an in-memory answer cache. On since 2.21.105
   (`FEATURES.fitCheck`), unmeasured, by the owner's choice; the mock flags a
-  sentence none of whose longer words appear elsewhere. Tests:
-  `test/off-topic.test.js`.
+  sentence none of whose longer words appear elsewhere. With
+  `clashes: true` (extension 2.21.118) the same call also names the
+  sentences the document contradicts, `clashes: [{ id, with }]`, where
+  `with` must be words the document has (`validateClashes`). It uses its own
+  prompt (`lib/prompts/textFit.js`, SHA-pinned) and cache key, so an older
+  build's answer is unchanged. Tests: `test/off-topic.test.js`.
 - **`/api/source-fix`** (2026-12-21, `lib/sourceFix.js`, prompt
   `lib/prompts/sourceFix.js`, SHA-pinned): the smallest edit to a sentence
   that a found source's quote backs (owner: a fix should "change as little
@@ -244,6 +248,25 @@ is the whole toolchain, and it also runs the extension's tests (`test/ext-*`).
   since 2.21.111 (`FEATURES.sourceFix`), unmeasured, by the owner's choice;
   the mock swaps the sentence's first figure for the quote's. Tests:
   `test/source-fix.test.js`.
+- **`/api/fit-fix`** (2026-12-22, `lib/fitFix.js`, prompts
+  `lib/prompts/fitFix.js`, SHA-pinned): a fix that still makes sense in the
+  whole text (owner: a fix "directly reverses" the sentence and "it just
+  doesn't make sense anymore"). Two steps, one small call each:
+  - `write`: the passage (one to three linked sentences, each `ok`,
+    `wrong` or `missing`, with why and the check's own fix), the text around
+    it (its first 800 characters, 5,000 before, 3,000 after) and up to three
+    sources' quotes. It answers `{ sentences, source, cites, direction }`:
+    one sentence for each sent, which source backs which (from 1, 0 for
+    none), and whether the point stands, is weaker or is now the opposite.
+  - `plan`: for a claim nothing online says, `{ asks }`, at most two claims
+    worth searching for that would do its job there.
+  `validateFitFix` turns anything doubtful into no answer: the model says it
+  doesn't fit, a sentence missing or doubled, a figure nothing given holds,
+  a study with no source, something "uncertain" right before a sentence that
+  concludes from it. Fast model at low, about 0.1 cent a call, its own daily
+  count (`DAILY_FIT_FIX`, 40/300/300), a 1 s floor, an in-memory answer
+  cache. On since 2.21.118 (`FEATURES.fitFix`), unmeasured. Tests:
+  `test/fit-fix.test.js`.
 - **The wrong-source check** (2026-10-15, `lib/citeFit.js`, prompt
   `lib/prompts/citeFit.js`, SHA-pinned). `/api/check` runs it only when the
   request says `citeFit: true`, and never on Explain in depth or the try-out.
