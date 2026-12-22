@@ -16450,7 +16450,7 @@
             ${f.revision ? editNoteHtml(`fix:${seg.hash}`) : ""}
             ${claimIsWrong(f.verdict) && !unfound ? betterHtml(seg.hash, replaceMap.get(seg.hash), betterActionsHtml(seg.hash)) + editNoteHtml(`del:${seg.hash}`) + editNoteHtml(`rep:${seg.hash}`) : ""}
             ${sourcesHtml}
-            ${sourcesMap.has(seg.hash) || sourceFailures.has(seg.hash) ? `<div class="cite-url"><input type="url" placeholder="Or paste a URL you found…" data-url-input="${seg.hash}" /><button class="act" data-url-add="${seg.hash}"${docBusy ? " disabled" : ""}>Cite</button></div>` : ""}
+            ${(sourcesMap.has(seg.hash) || sourceFailures.has(seg.hash)) && !claimIsWrong(f.verdict) ? `<div class="cite-url"><input type="url" placeholder="Or paste a URL you found…" data-url-input="${seg.hash}" /><button class="act" data-url-add="${seg.hash}"${docBusy ? " disabled" : ""}>Cite</button></div>` : ""}
           </div>` };
         });
         const cardsHtml = cards.length ? cardListHtml(cards) : "";
@@ -18208,7 +18208,7 @@
             ${unfound || (claimIsWrong(f.verdict) && !lead) ? "" : `<div class="row">${lead}${claimIsWrong(f.verdict) ? "" : `<button class="act" data-sources="${seg.hash}">Find a source</button>`}${copyIcon}</div>`}
             ${claimIsWrong(f.verdict) && !unfound ? betterHtml(seg.hash, replaceMap.get(seg.hash), betterActionsHtml(seg.hash)) : ""}
             ${sourcesHtml}
-            ${sourcesMap.has(seg.hash) || sourceFailures.has(seg.hash) ? `<div class="cite-url"><input type="url" placeholder="Or paste a URL you found…" data-url-input="${seg.hash}" /><button class="act" data-url-add="${seg.hash}">Cite</button></div>` : ""}
+            ${(sourcesMap.has(seg.hash) || sourceFailures.has(seg.hash)) && !claimIsWrong(f.verdict) ? `<div class="cite-url"><input type="url" placeholder="Or paste a URL you found…" data-url-input="${seg.hash}" /><button class="act" data-url-add="${seg.hash}">Cite</button></div>` : ""}
           </div>` };
         });
         const cardsHtml = cards.length ? cardListHtml(cards) : "";
