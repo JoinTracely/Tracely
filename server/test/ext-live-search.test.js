@@ -236,7 +236,7 @@ function loadLiveUi({ popOpen = false, expanded = false, motion = { on: true } }
     let expanded = ${expanded}, popEl = ${popOpen ? "{ isConnected: true }" : "null"}, popHash = "h1", popPinned = false;
     const popSteps = new Map(), docsBars = [];
     const stepOf = (h) => popSteps.get(h) ?? { step: "problem" };
-    const POP_COPY = { searchHint: "Usually 10–15 seconds" };
+    const POP_COPY = { searchHint: "Usually 10–15 seconds" }, NOT_FOUND_COPY = { head: "Not found online" };
     const DM = { ink: "#1c1c1c", hint: "#9a9ba1", body: "#737373" };
     const reducedMotion = () => true, initialsOf = () => "AB";
     let rendered = 0; const render = () => { rendered++; };

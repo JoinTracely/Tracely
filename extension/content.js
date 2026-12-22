@@ -10185,7 +10185,8 @@
       popEl.style.transition = on ? `opacity ${ms}ms cubic-bezier(0.4, 0, 1, 1)` : "opacity 150ms ease-out";
       popEl.style.opacity = on ? "0.35" : "";
     }
-    function animatePopoverOut(el) {
+    // `to`: its own frames and time (into its pill, shrinkToPill); without one it only fades, where it is.
+    function animatePopoverOut(el, to = null) {
       dropClosingPopover();
       if (reducedMotion() || typeof el.animate !== "function") { el.remove(); return; }
       // No longer the live card: nothing may click it or find it while it fades.
@@ -10199,8 +10200,8 @@
         const from = Math.min(1, Number(getComputedStyle(el).opacity) || 1);
         el.style.transition = "";
         el.animate(
-          [{ opacity: from }, { opacity: 0 }],
-          { duration: 140, easing: "cubic-bezier(0.4, 0, 1, 1)", fill: "forwards" },
+          to ? to.frames(from) : [{ opacity: from }, { opacity: 0 }],
+          to ? { duration: to.ms, easing: POP_EASE, fill: "forwards" } : { duration: 140, easing: "cubic-bezier(0.4, 0, 1, 1)", fill: "forwards" },
         ).finished.then(done, done);
       } catch { done(); return; }
       setTimeout(done, 400); // belt and braces: never leave an invisible card behind
@@ -10209,7 +10210,8 @@
     // `instant`: the caller is about to open another card in its place.
     function hideDocsPopover({ instant = false } = {}) {
       if (popEl) console.debug("[tracely] popover hide");
-      if (popEl) { if (instant) { dropClosingPopover(); popEl.remove(); } else animatePopoverOut(popEl); }
+      const pill = popEl && typeof notePill === "function" ? notePill() : null; // a search asked for from it goes on beside its line
+      if (popEl) { if (instant) { dropClosingPopover(); popEl.remove(); } else if (!(pill && shrinkToPill(pill, popEl))) animatePopoverOut(popEl); }
       else if (instant) dropClosingPopover();
       popEl = null;
       popHash = null;
@@ -10223,6 +10225,7 @@
       popEditSyncs.clear();
       if (popFollowRaf) { cancelAnimationFrame(popFollowRaf); popFollowRaf = 0; }
       paintDocsActive();
+      if (typeof syncPills === "function") syncPills();
     }
 
     /* ── the app's popover, state for state ───────────────────────────────
@@ -10660,6 +10663,7 @@
        too. Edits and searches carry on; only the step is forgotten. */
     function forgetPopStep() {
       if (!popHash) return;
+      if (typeof notePill === "function") notePill(); // its search goes on in a pill, which keeps the step
       const back = stepOf(popHash).backTo;
       popSteps.delete(popHash);
       if (back) popSteps.delete(back);
@@ -10816,7 +10820,7 @@
        viewport (or the claim resolved): let the card go. */
     // The whole line `bar` is on (lineSpanOf): its sentence's pieces level with it. `r` is its rect, if read.
     function markLine(bar, r = bar.el.getBoundingClientRect()) {
-      if (bar.flow) return { left: r.left, right: r.right, top: r.top, bottom: r.bottom };
+      if (bar.flow || bar.pill) return { left: r.left, right: r.right, top: r.top, bottom: r.bottom };
       const rects = [];
       for (const b of docsBars) {
         if (b === bar || b.hash !== bar.hash || b.flow || !b.el.isConnected || b.el.style.display === "none" || b.el.style.opacity === "0") continue;
@@ -10939,7 +10943,7 @@
         : null;
       return pagePressGuard;
     }
-    function renderPopSources(hash) { if (popEl && (popHash === hash || stepOf(popHash).claim === hash)) paintPop(); }
+    function renderPopSources(hash) { if (popEl && (popHash === hash || stepOf(popHash).claim === hash)) paintPop(); if (typeof syncPills === "function") syncPills(); }
     function renderPopDeep(hash) { if (popEl && popHash === hash) paintPop(); }
 
     /* A citation note's card: what is wrong with the citation, the passage it
@@ -11409,6 +11413,7 @@
       // "find a source action button doesnt work properly").
       const evEmpty = evDone && !evOpen;
       const findSource = () => {
+        if (ev?.loading && ev.live) ev.live.asked = true; // Tracely's own search, now the writer's too
         // Searching by itself, or found something: open it, never a second search.
         if (ev && !evEmpty) { setStep(hash, { step: "sources", searched: true }); return; }
         if (evEmpty && sourcesMap.get(hash) === ev) sourcesMap.delete(hash);
@@ -11949,7 +11954,7 @@
     // Tracely's own panel and suggestions cover the underlines beneath them.
     function overTracelyUi(x, y) {
       const t = document.elementFromPoint?.(x, y) ?? null;
-      return Boolean(t && !(popEl && popEl.contains(t)) && typeof t.closest === "function" && t.closest("#tracely-host, [data-tracely-fix-card], [data-tracely-type-bubble]"));
+      return Boolean(t && !(popEl && popEl.contains(t)) && typeof t.closest === "function" && t.closest("#tracely-host, [data-tracely-fix-card], [data-tracely-type-bubble], [data-tracely-pill]"));
     }
     function hoverState(x, y) {
       // Bars are DOM-anchored now — read their LIVE viewport rects, which
@@ -11975,6 +11980,11 @@
         if (bar) continue;
         const h = hitOf(b);
         if (h) { bar = b; hit = h; }
+      }
+      // A card hanging from its pill: the pill is its underline.
+      if (popEl && !onOwn && typeof popAnchor === "object" && popAnchor?.pill) {
+        const pr = popAnchor.el.getBoundingClientRect();
+        onOwn = x >= pr.left - 4 && x <= pr.right + 4 && y >= pr.top - 4 && y <= pr.bottom + 4;
       }
       let onCard = false, inTri = false;
       if (popEl) {
@@ -12323,6 +12333,7 @@
       // by the card while it runs (dmSearchAnim, searchAnimHtml). `shown`: the
       // sites already animated in, so a repaint never replays their entrance.
       const live = liveSearch();
+      live.asked = mine; // the writer's own: left running, it goes on in a pill (notePill)
       sourcesMap.set(hash, { loading: true, list: null, copiedUrl: null, live });
       render();
       renderPopSources(hash); // the hover card shows the search as it runs
@@ -12394,7 +12405,7 @@
     function noteSourcesReady(hash, n, auto) {
       if (auto) return;
       const watching = Boolean(popEl?.isConnected) && (popHash === hash || stepOf(popHash).claim === hash);
-      if (watching) return;
+      if (watching || (typeof pillShowing === "function" && pillShowing(hash))) return; // the pill beside its line says it
       const at = Date.now();
       readyPing = { hash, n, at };
       setTimeout(() => { if (readyPing?.at === at) { readyPing = null; render(); } }, 15_000);
@@ -12406,13 +12417,14 @@
       const enter = readyPingShown !== readyPing.hash ? " enter" : "";
       readyPingShown = readyPing.hash;
       const n = readyPing.n;
-      const what = n ? `${n} source${n === 1 ? "" : "s"} ready` : "Search finished";
+      const what = readyPing.what ?? (n ? `${n} source${n === 1 ? "" : "s"} ready` : "Search finished"); // `what`: a fix's (notePillReady)
       return `<div class="ready-ping${enter}" role="status"><span class="ready-text">${esc(what)} · “${esc(truncateClaim(seg.text, 38))}”</span><button class="act primary" data-ready-show="1">Show</button><button class="x" data-ready-x="1" aria-label="Dismiss" title="Dismiss">✕</button></div>`;
     }
     // Show: the claim's card over its underline when it is on screen, else the panel.
-    function showSourcesFor(hash) {
+    function showSourcesFor(hash, step = "sources") {
       const key = [...popSteps.entries()].find(([, st]) => st.step === "sources" && st.claim === hash)?.[0] ?? hash;
-      if (!popSteps.has(key)) popSteps.set(key, { step: "sources", searched: true });
+      if (!popSteps.has(key)) popSteps.set(key, { step, searched: true });
+      if (step === "problem") focusCard = key;
       const bar = docsBars.find((b) => b.hash === key && b.el?.isConnected);
       const rb = bar ? bar.el.getBoundingClientRect() : null;
       if (rb && rb.width > 0 && rb.top >= 0 && rb.bottom <= innerHeight) {
@@ -12563,6 +12575,325 @@
       if (!live) return POP_COPY.searchHint;
       const sec = Math.max(0, Math.round((Date.now() - live.t0) / 1000));
       return live.found.length ? `${sec} s` : `${sec} s · usually 10–15`;
+    }
+
+    /* ── the pill: a search that goes on beside its line (2.21.117) ───────
+       Owner, 2026-12-21: "when I click Fix Claim and it starts finding stuff
+       online, and I unhover off the overlay so the overlay disappears, …
+       still searching, still open, kind of a minimized concise little strip,
+       like a little pill that's next to the thing … There's a little
+       searching animation and stuff, and it tells you when it's done." The
+       design: Figma "Tracely extension UI", Proposals 2026-12-21, section A.
+       - Leaving the card of a search the writer asked for (Fix it, Find a
+         source) shrinks it into a pill in the margin, level with its line. It
+         scrolls with that line and never takes the caret.
+       - Working: the sites it found, by their icons (a ring while a page is
+         read, a check once it is). Done: "Fix ready" with the source's icon,
+         or "No fix found". It stays until its card is opened or it is hidden.
+       - A press opens the card at its answer, hanging from the pill, its
+         sentence lit; its underline opens the same card, and the pill goes.
+       - The × hides the pill only: the server finishes a search it has
+         started, and the card still says what it found.
+       - Where the margin has no room (a narrow window) it is shorter, and at
+         its shortest a mark and one icon at the window's edge, the whole pill
+         on hover. Done while its line is out of view: the note over Tracely's
+         button says so (readyPing).
+       One frame loop places them, alive only while there is a pill. */
+    const PILL_COPY = {
+      fix: { long: "Finding a source to fix it", short: "Finding a fix", small: "Making the smallest fix", ready: "Fix ready", none: "No fix found" },
+      src: { long: "Finding a source", short: "Finding a source", ready: "Source ready", none: NOT_FOUND_COPY.head },
+      again: "Try again", // the search didn't finish: its card says why and searches again
+      hide: "Hide this. Its card still says what it finds",
+    };
+    const PILL_H = 32, PILL_GAP = 6, PILL_OUT = 12, PILL_MS = 240;
+    const pills = new Map(); // the card's key → { key, hash, kind, step, el, box, sig, mode, w, y, shown, hover, seen }
+    let pillRaf = 0, pillSynced = 0;
+    // What a pill's search has come to, or null when there is nothing left to say (its sentence is gone, or fixed).
+    function pillState(p) {
+      const copy = PILL_COPY[p.kind];
+      if (!segments.some((s) => s.hash === p.hash)) return null;
+      if (p.kind === "fix") {
+        const rep = replaceMap.get(p.hash);
+        if (rep?.loading) return { mode: "working", long: rep.fixing ? copy.small : copy.long, short: copy.short, live: rep.live ?? null };
+        if (rep?.text) return { mode: "ready", long: copy.ready, short: copy.ready, src: rep.src };
+        return rep?.none ? { mode: "none", long: copy.none, short: copy.none } : rep?.failed ? { mode: "none", long: PILL_COPY.again, short: PILL_COPY.again } : null;
+      }
+      const st = sourcesMap.get(p.hash);
+      if (st?.loading) return { mode: "working", long: copy.long, short: copy.short, live: st.live ?? null };
+      if (st?.citedUrl) return null;
+      const n = st?.list?.length ?? 0;
+      if (n) return { mode: "ready", long: n === 1 ? copy.ready : `${n} sources ready`, short: n === 1 ? copy.ready : `${n} sources ready`, src: st.list[0] };
+      return st ? { mode: "none", long: copy.none, short: copy.none } : sourceFailures.has(p.hash) ? { mode: "none", long: PILL_COPY.again, short: PILL_COPY.again } : null;
+    }
+    // The open card is being left: the search the writer asked for from it goes on in a pill. Its pill, or null.
+    function notePill() {
+      const key = popHash;
+      if (!popEl || !key || popAnchor?.pill) return null;
+      const step = stepOf(key), hash = step.claim ?? key;
+      const st = sourcesMap.get(hash);
+      const kind = replaceMap.get(hash)?.loading ? "fix" : st?.loading && st.live?.asked ? "src" : "";
+      if (!kind) return null;
+      const had = pills.get(key);
+      if (had?.kind === kind) return had;
+      if (had) dropPill(had);
+      const p = { key, hash, kind, step: { ...step }, el: null, box: null, sig: "", mode: "", w: 0, y: 0, shown: false, hover: false, seen: false };
+      pills.set(key, p);
+      return p;
+    }
+    function dropPill(p) {
+      if (pills.get(p.key) === p) pills.delete(p.key);
+      if (p.hover) pillLight(p, false);
+      const gone = p.el;
+      p.el = null;
+      if (!gone) return;
+      gone.style.pointerEvents = "none";
+      if (reducedMotion() || typeof gone.animate !== "function" || !p.shown) { gone.remove(); return; }
+      try { gone.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 140, fill: "forwards" }).finished.then(() => gone.remove(), () => gone.remove()); } catch { gone.remove(); return; }
+      setTimeout(() => gone.remove(), 400);
+    }
+    function clearPills() { for (const p of [...pills.values()]) dropPill(p); }
+    // Its sentence is washed while the pointer is on its pill, as for a card in the panel.
+    function pillLight(p, on) {
+      p.hover = on;
+      docsPanelHash = on ? p.key : docsPanelHash === p.key ? null : docsPanelHash;
+      paintDocsActive();
+    }
+    /* Every pill as its search now stands: called on each of the search's
+       events (renderPopSources), when a card opens or closes, and twice a
+       second while there is one (an edit, the theme, Tracely turned off). */
+    function syncPills() {
+      if (!pills.size) return;
+      if (!docsOn || docQuiet()) { clearPills(); return; }
+      for (const p of [...pills.values()]) {
+        const st = pillState(p);
+        const hanging = Boolean(popEl) && popAnchor?.pill === p;
+        const open = Boolean(popEl) && popHash === p.key && !hanging;
+        if (hanging) { if (!st || st.mode !== "working") p.seen = true; if (st) paintPill(p, st); continue; }
+        if (!st || p.seen || (open && st.mode !== "working")) { dropPill(p); continue; }
+        if (open) { p.el?.remove(); p.el = null; p.sig = ""; continue; } // its card is up over the line: the card shows the search
+        const was = p.mode;
+        paintPill(p, st);
+        // Done with its line out of view: the note over Tracely's button says so (a source search says it itself, noteSourcesReady).
+        if (was === "working" && st.mode !== "working" && p.kind === "fix" && !p.shown) notePillReady(p, st);
+      }
+      if (pills.size && !pillRaf) pillRaf = requestAnimationFrame(pillFrame);
+    }
+    function pillFrame(now) {
+      pillRaf = 0;
+      if (!pills.size) return;
+      if (!(now - pillSynced < 500)) { pillSynced = now; syncPills(); }
+      placePills();
+      if (pills.size && !pillRaf) pillRaf = requestAnimationFrame(pillFrame);
+    }
+    const pillShowing = (hash) => [...pills.values()].some((p) => p.hash === hash && p.el && p.shown);
+    function notePillReady(p, st) {
+      const at = Date.now();
+      readyPing = { hash: p.hash, n: st.mode === "ready" ? 1 : 0, at, what: st.long };
+      setTimeout(() => { if (readyPing?.at === at) { readyPing = null; render(); } }, 15_000);
+      render();
+    }
+    function pillEl(p) {
+      const wrap = el("div", { position: "fixed", left: "0", top: "0", zIndex: "900", height: `${PILL_H}px`, visibility: "hidden", fontFamily: APP.font, WebkitFontSmoothing: "antialiased", willChange: "transform" });
+      wrap.setAttribute("data-tracely-pill", p.key);
+      const box = el("div", { height: "100%", boxSizing: "border-box", display: "inline-flex", alignItems: "center", gap: "8px", padding: "0 11px", borderRadius: "16px", whiteSpace: "nowrap", overflow: "hidden", cursor: "pointer", userSelect: "none", outlineOffset: "2px", transition: "box-shadow 120ms ease-out, transform 120ms ease-out" });
+      box.setAttribute("role", "button");
+      box.tabIndex = 0;
+      const words = el("span", { display: "contents", pointerEvents: "none" });
+      const x = el("button", { display: "none", alignItems: "center", justifyContent: "center", width: "18px", height: "18px", margin: "0 -5px 0 -2px", padding: "0", border: "none", borderRadius: "6px", background: "none", color: DM.body, cursor: "pointer", flexShrink: "0" });
+      x.type = "button";
+      x.title = PILL_COPY.hide;
+      x.setAttribute("aria-label", PILL_COPY.hide);
+      x.innerHTML = `<svg viewBox="0 0 12 12" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M3 3l6 6M9 3l-6 6"/></svg>`;
+      const said = el("span", { position: "absolute", width: "1px", height: "1px", overflow: "hidden", clipPath: "inset(50%)" });
+      said.setAttribute("role", "status");
+      box.append(words, x);
+      wrap.append(box, said);
+      const open = () => openFromPill(p);
+      box.addEventListener("click", (e) => { if (!x.contains(e.target)) open(); });
+      box.addEventListener("keydown", (e) => { e.stopPropagation(); if (e.target === box && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); open(); } });
+      x.addEventListener("click", (e) => { e.stopPropagation(); if (popAnchor?.pill === p) hideDocsPopover(); dropPill(p); });
+      wrap.addEventListener("pointerenter", () => { pillLight(p, true); x.style.display = "inline-flex"; pillFit(p); });
+      wrap.addEventListener("pointerleave", () => { pillLight(p, false); x.style.display = "none"; pillFit(p); });
+      trustedOnly(wrap);
+      Object.assign(p, { el: wrap, box, words, x, said });
+      document.documentElement.appendChild(wrap);
+    }
+    // One site: its icon in a 20px box, a ring turning round it while its page is read, a check on its corner once it is.
+    function pillTile(live, src) {
+      const kind = saKind(liveState(live, src.url)), motion = !reducedMotion();
+      const t = el("span", { position: "relative", width: "20px", height: "20px", flexShrink: "0", display: "inline-flex", alignItems: "center", justifyContent: "center" });
+      const img = pillIcon(src);
+      t.appendChild(img);
+      if (kind === "reading") {
+        const ring = el("span", { position: "absolute", inset: "0", borderRadius: "50%", border: `2px solid ${DM.line}`, borderTopColor: DM.ink, boxSizing: "border-box" });
+        t.appendChild(ring);
+        if (motion) dmLoop(ring, [{ transform: "rotate(0deg)" }, { transform: "rotate(360deg)" }], SA_RING_MS, live);
+      }
+      if (kind === "read") {
+        const check = el("span", { position: "absolute", right: "-1px", bottom: "-1px", width: "9px", height: "9px", lineHeight: "0" });
+        check.innerHTML = `<svg viewBox="0 0 12 12" width="9" height="9" aria-hidden="true"><circle cx="6" cy="6" r="5.4" fill="${DM.ink}" stroke="${DM.surface}" stroke-width="1.2"/><path d="M3.6 6.1l1.6 1.6 3.2-3.3" stroke="${DM.surface}" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+        t.appendChild(check);
+        if (motion) dmYoung(check, DM_POP, SA_POP_MS, live.readAt?.[src.url]);
+      }
+      if (motion) dmYoung(img, DM_POP, SA_POP_MS, live.at?.[src.url] ?? live.t0);
+      return t;
+    }
+    function pillIcon(src) {
+      const img = el("img", { width: "14px", height: "14px", display: "block", borderRadius: "3px", flexShrink: "0" });
+      img.alt = "";
+      img.referrerPolicy = "no-referrer"; // the domain is all Google needs; never the page the user is on
+      img.addEventListener("error", () => { img.style.visibility = "hidden"; });
+      img.src = faviconUrl(src?.url) ?? "";
+      return img;
+    }
+    /* Drawn when what it says changes. `p.sizes`: how wide it is long, short
+       and tiny, so the frame loop picks one without measuring. */
+    function paintPill(p, st) {
+      const live = st.live;
+      const sig = [st.mode, st.long, DM.surface, live ? `${live.stage}|${live.found.length}|${live.kept?.size ?? ""}|${Object.entries(live.read).join()}` : "", st.src?.url ?? ""].join("¦");
+      if (p.el?.isConnected && p.sig === sig) return;
+      if (!p.el?.isConnected) pillEl(p);
+      const turned = Boolean(p.mode) && p.mode !== st.mode;
+      const motion = !reducedMotion();
+      const wasW = p.w;
+      const sites = st.mode === "working" && live ? live.found.filter((s) => saKind(liveState(live, s.url)) !== "skipped").slice(0, 4) : [];
+      Object.assign(p, { sig, mode: st.mode });
+      p.words.textContent = "";
+      const lead = el("span", { width: "14px", height: "14px", flexShrink: "0", lineHeight: "0", color: st.mode === "working" ? DM.orange : st.mode === "ready" ? DM.ink : DM.hint });
+      lead.innerHTML = st.mode === "working" ? MARK_SOLID_SVG
+        : st.mode === "ready" ? `<svg viewBox="0 0 14 14" width="14" height="14" fill="none" aria-hidden="true"><circle cx="7" cy="7" r="7" fill="currentColor"/><path d="M4.1 7.2l2 2 3.8-4.1" stroke="${DM.surface}" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`
+          : `<svg viewBox="0 0 14 14" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="7" cy="7" r="6.2"/><path d="M4.6 7h4.8"/></svg>`;
+      if (lead.firstElementChild) Object.assign(lead.firstElementChild.style, { width: "100%", height: "100%", display: "block" });
+      const label = el("span", { fontSize: "12.5px", lineHeight: "16px", fontWeight: st.mode === "ready" ? "600" : "500", color: DM.ink }, st.long);
+      const lane = el("span", { display: "inline-flex", alignItems: "center", gap: "3px" });
+      if (st.mode === "working") {
+        if (sites.length) for (const s of sites) lane.appendChild(pillTile(live, s));
+        else for (let i = 0; i < 3; i++) { // nothing found yet: three empty places, a light passing along them
+          const slot = el("span", { width: "14px", height: "14px", margin: "3px", borderRadius: "4px", background: DM.skel, flexShrink: "0" });
+          lane.appendChild(slot);
+          if (motion) dmLoop(slot, [{ opacity: 1 }, { opacity: 0.35, offset: 0.2 + i * 0.2 }, { opacity: 1, offset: Math.min(1, 0.5 + i * 0.2) }, { opacity: 1 }], SA_LIGHT_MS, live ?? { t0: 0 });
+        }
+      } else if (st.src) lane.appendChild(pillIcon(st.src));
+      p.words.append(lead, label);
+      if (lane.childElementCount) p.words.appendChild(lane);
+      Object.assign(p, { label, lane, long: st.long, short: st.short, sizes: null });
+      const seg = segments.find((s) => s.hash === p.hash);
+      p.box.setAttribute("aria-label", `${st.long}: “${truncateClaim(seg?.text ?? "", 60)}”`);
+      p.box.title = st.long;
+      if (turned || !p.said.textContent) p.said.textContent = st.long;
+      pillSkin(p);
+      pillFit(p);
+      if (!motion) return;
+      if (turned && st.mode !== "working") {
+        dmYoung(lead, DM_POP, SA_POP_MS, Date.now());
+        if (st.mode === "ready") pillPulse(p);
+      }
+      if (wasW && Math.abs(wasW - p.w) > 1) try { p.box.animate([{ width: `${wasW}px` }, { width: `${p.w}px` }], { duration: 200, easing: POP_EASE }); } catch { /* not painting */ }
+    }
+    function pillSkin(p) {
+      const on = p.hover || popAnchor?.pill === p;
+      Object.assign(p.box.style, {
+        background: DM.surface, border: `1px solid ${DM.frame}`, transform: on ? "translateY(-1px)" : "",
+        boxShadow: on ? `0 0 0 .5px ${DM.frame}, 0 6px 16px rgba(0,0,0,.16), 0 1px 3px rgba(0,0,0,.12)` : "0 4px 12px rgba(0,0,0,.12), 0 1px 3px rgba(0,0,0,.1)",
+      });
+    }
+    // One soft ring out from it as it finishes, once.
+    function pillPulse(p) {
+      const ring = el("span", { position: "absolute", inset: "-5px", borderRadius: "21px", border: `2px solid ${DM.ink}`, pointerEvents: "none", opacity: "0" });
+      p.el.appendChild(ring);
+      try { ring.animate([{ opacity: 0.28, transform: "scale(.96)" }, { opacity: 0, transform: "scale(1.05)" }], { duration: 600, easing: "ease-out" }).finished.then(() => ring.remove(), () => ring.remove()); } catch { ring.remove(); }
+    }
+    /* Long where the margin has the room, short where it has less, and at its
+       shortest a mark and one icon. Pointed at, it is always whole. */
+    const PILL_FITS = ["long", "short", "tiny"];
+    function pillShape(p, fit) {
+      p.label.style.display = fit === "tiny" ? "none" : "";
+      p.label.textContent = fit === "long" ? p.long : p.short;
+      [...p.lane.children].forEach((t, i) => { t.style.display = i < (fit === "long" ? 4 : fit === "short" ? 2 : 1) ? "" : "none"; });
+    }
+    function pillFit(p) {
+      if (!p.el || !p.label) return;
+      if (!p.sizes) {
+        const x = p.x.style.display;
+        p.x.style.display = "none";
+        p.sizes = Object.fromEntries(PILL_FITS.map((f) => { pillShape(p, f); return [f, p.box.offsetWidth]; }));
+        p.x.style.display = x;
+      }
+      const room = pillRoom();
+      const whole = p.hover || popAnchor?.pill === p;
+      p.fit = whole ? "long" : PILL_FITS.find((f) => p.sizes[f] <= room.width) ?? "tiny";
+      pillShape(p, p.fit);
+      p.w = p.sizes[p.fit] + (p.x.style.display === "none" ? 0 : 19); // the ×, its gap and margins
+      pillSkin(p);
+    }
+    // The margin right of the page: where it starts, where the window (or the editor) ends, and what is between.
+    function pillRoom() {
+      if (!docsScroller || !docsScroller.isConnected) docsScroller = document.querySelector(".kix-appview-editor");
+      const clip = docsScroller?.getBoundingClientRect?.() ?? null;
+      const page = document.querySelector(".kix-page-paginated, .kix-page")?.getBoundingClientRect?.();
+      const end = Math.min(clip?.right ?? innerWidth, innerWidth) - 20; // clear of the scrollbar
+      const start = page && page.width > 0 ? page.right + PILL_OUT : end;
+      return { start, end, width: Math.max(0, end - start), clip };
+    }
+    function placePills() {
+      const room = pillRoom();
+      const rows = [];
+      for (const p of pills.values()) {
+        if (!p.el) continue;
+        // Level with the first line of its sentence that is drawn.
+        let top = Infinity;
+        for (const b of docsBars) {
+          if (b.hash !== p.key || !b.el.isConnected || b.el.style.display === "none") continue;
+          const r = b.el.getBoundingClientRect();
+          if (r.width > 0) top = Math.min(top, r.top - (b.size || 18) * 0.45);
+        }
+        rows.push({ p, top: top - PILL_H / 2 });
+      }
+      rows.sort((a, b) => a.top - b.top);
+      let below = -Infinity;
+      for (const { p, top } of rows) {
+        const y = Math.max(top, below);
+        // Hanging from it, a card keeps it where it is through a redraw of the underlines.
+        const lost = !Number.isFinite(top);
+        const shown = lost ? p.shown && popAnchor?.pill === p : !room.clip || (y + PILL_H > room.clip.top + 4 && y < room.clip.bottom - 4);
+        if (!lost) { below = y + PILL_H + PILL_GAP; p.y = y; }
+        if (p.room !== room.width) { p.room = room.width; pillFit(p); }
+        const x = Math.max(8, Math.min(room.start, room.end - p.w));
+        const at = `translate(${Math.round(x)}px, ${Math.round(p.y)}px)`;
+        if (p.el.style.transform !== at) p.el.style.transform = at;
+        const vis = shown ? "visible" : "hidden";
+        if (p.el.style.visibility !== vis) p.el.style.visibility = vis;
+        p.shown = shown;
+      }
+    }
+    // The card being left shrinks and slides into its pill. False when the pill has nowhere to show: the card just fades.
+    function shrinkToPill(p, card) {
+      const st = pillState(p);
+      if (!st) return false;
+      paintPill(p, st);
+      placePills();
+      if (!pillRaf) pillRaf = requestAnimationFrame(pillFrame);
+      if (!p.shown || reducedMotion() || typeof card.animate !== "function") return false;
+      const a = card.getBoundingClientRect(), b = p.el.getBoundingClientRect();
+      if (!a.width || !b.width) return false;
+      const dx = (b.left + b.right - a.left - a.right) / 2, dy = (b.top + b.bottom - a.top - a.bottom) / 2;
+      const small = Math.min(1, b.width / a.width) * 0.6;
+      animatePopoverOut(card, { ms: PILL_MS, frames: (from) => [{ opacity: from, transform: "none" }, { opacity: 0, offset: 0.7 }, { opacity: 0, transform: `translate(${dx}px, ${dy}px) scale(${small})` }] });
+      try { p.box.animate([{ opacity: 0, transform: `translate(${-dx * 0.7}px, ${-dy * 0.7}px) scale(1.12)` }, { opacity: 1, offset: 0.55 }, { opacity: 1, transform: "none" }], { duration: PILL_MS, easing: POP_EASE, fill: "backwards" }); } catch { /* not painting */ }
+      return true;
+    }
+    // A press: the card at its answer, hanging from the pill. Pressed again, it closes.
+    function openFromPill(p) {
+      if (popEl && popAnchor?.pill === p) { hideDocsPopover(); return; }
+      const st = pillState(p);
+      if (!st || !p.el || (!cache.get(p.key) && !tipMarkById.has(p.key))) { dropPill(p); return; }
+      if (popEl && popHash !== p.key) forgetPopStep();
+      popSteps.set(p.key, p.kind === "src" ? { ...p.step, step: "sources", searched: true } : { ...p.step, step: "problem" });
+      const r = p.el.getBoundingClientRect();
+      openPop(p.key, { left: r.left, top: r.top, bottom: r.bottom, size: 0, centerX: r.left + Math.min(POP_CARET, r.width / 2) }, { hash: p.key, el: p.el, size: 0, pill: p }, POP_WIDTH);
+      popApex = { x: hoverPt.x, y: hoverPt.y };
+      if (st.mode !== "working") p.seen = true;
+      pillFit(p);
     }
 
     /* The claims looked up before they are flagged (LOOKUP_FIRST): every
@@ -16703,7 +17034,7 @@
       // The notes above the launcher show while the panel is CLOSED, so they are
       // wired here, not with the panel: the live search's "Sources ready"
       // (noteSourcesReady) and Let Tracely fix these's suggestions (fixPingHtml).
-      shadow.querySelector("[data-ready-show]")?.addEventListener("click", () => { const p = readyPing; readyPing = null; if (p) showSourcesFor(p.hash); });
+      shadow.querySelector("[data-ready-show]")?.addEventListener("click", () => { const p = readyPing; readyPing = null; if (p) showSourcesFor(p.hash, p.what ? "problem" : "sources"); });
       shadow.querySelector("[data-ready-x]")?.addEventListener("click", () => { readyPing = null; render(); });
       shadow.querySelector("[data-just-show]")?.addEventListener("click", () => justShow());
       shadow.querySelector("[data-just-x]")?.addEventListener("click", () => { justNote = null; render(); });
