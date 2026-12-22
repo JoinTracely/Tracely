@@ -84,6 +84,22 @@ test("the replacement: the source's own words in quotation marks, and who said t
  * Replace in doc said "Try again": brokenStep never lets a bracket left open
  * into the Doc, so the press could never work. The receipt was cut inside its
  * last bracket. */
+/* Owner, 2026-12-21: "there are overlays that say, Not found online. No source
+ * online says this. Fix the claim or delete it. No source online backs a fix for
+ * this. Delete the claim. There are two descriptions here … That itself is
+ * enough." Once Fix claim found no fix, only its own line stays. */
+test("no fix found: the not-found block says it once, in its own line", () => {
+  const opts = { head: X.NOT_FOUND_COPY.head, body: X.NOT_FOUND_COPY.body };
+  const before = X.unfoundHtml(null, "", false, opts);
+  assert.ok(before.includes(X.NOT_FOUND_COPY.body), "while nothing is asked: what it is, and the two ways out");
+  const none = X.unfoundHtml({ none: true }, "", false, opts);
+  assert.ok(none.includes(X.NOT_FOUND_COPY.head), "its title stays");
+  assert.ok(!none.includes(X.NOT_FOUND_COPY.body), "the first line goes");
+  assert.ok(none.includes(X.UNFOUND_COPY.none), "the second says it all");
+  assert.match(SRC, /if \(!rep\?\.none\) put\(dmBody\(notFoundBody\(text\)\)\);/, "the hover card the same");
+  assert.match(SRC, /f\.explanation && !\(f\.verdict === "unverified" && replaceMap\.get\(seg\.hash\)\?\.none\)/, "and a looked-up claim's own explanation in the panel");
+});
+
 test("a quote cut short inside a bracket goes back to before it: the card never offers what Replace in doc refuses", () => {
   const ZHANG = { url: "https://doi.org/10.2/y", title: "Exploring the Usage of ChatGPT Among Medical Students in the United States", authors: ["Jie Zhang", "A. B", "C. D"], year: 2024, kind: "article", stance: "supports", verified: true,
     quote: "ChatGPT users report they are more likely to use ChatGPT over directly asking professors or attendings (45.3%), textbooks (42.2%), and lectures (31.7%" };

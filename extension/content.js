@@ -4476,7 +4476,10 @@
      Free's Fix claim is the shining upgrade button (betterBtnHtml), whose card goes under the row (`hash`),
      so there is no locked line. */
   function unfoundHtml(rep, actionsHtml, locked, { bare = false, head = UNFOUND_COPY.head, body = UNFOUND_COPY.body, hash = "" } = {}) {
-    const top = bare ? "" : `<div class="trim-head">${esc(head)}</div><div class="src-snip">${esc(body)}</div>`;
+    /* Once Fix claim found no fix (`rep.none`), its line ("No source online backs a fix for this. Delete the claim.")
+       says all of it, so "No source online says this. Fix the claim or delete it." goes (owner, 2026-12-21:
+       "There are two descriptions here … That itself is enough"). */
+    const top = bare ? "" : `<div class="trim-head">${esc(head)}</div>${rep?.none ? "" : `<div class="src-snip">${esc(body)}</div>`}`;
     const upsell = hash && typeof betterUpsellHtml === "function" ? betterUpsellHtml(hash) : "";
     return `<div class="unfound">${top}${repBlockHtml(rep, UNFOUND_COPY)}${actionsHtml ? `<div class="row">${actionsHtml}</div>` : ""}${upsell}</div>`;
   }
@@ -11208,7 +11211,7 @@
       const f = cache.get(hash);
       const text = segments.find((s) => s.hash === hash)?.text ?? "";
       const study = unfindableStudy(text);
-      put(dmBody(notFoundBody(text)));
+      if (!rep?.none) put(dmBody(notFoundBody(text))); // no fix found: its own line says it
       if (rep?.text) put(dmBlock(rep.small ? SMALL_FIX_COPY.label : UNFOUND_COPY.label, dmQuote(rep.text)), dmHint(rep.src.title || rep.src.url));
       else if (rep?.loading) put(dmSearchAnim(rep.live, rep.fixing ? SMALL_FIX_COPY.fixing : UNFOUND_COPY.finding));
       else if (rep?.none) put(dmHint(UNFOUND_COPY.none));
@@ -16202,7 +16205,7 @@
               ${neverBtnHtml("data-never", seg.hash)}<button class="x" data-dismiss="${seg.hash}" title="Dismiss" aria-label="Dismiss">${CLOSE_SVG}</button>
             </div>
             <div class="quote">“${esc(seg.text.length > 140 ? seg.text.slice(0, 139) + "…" : seg.text)}”</div>
-            ${f.explanation ? `<div class="expl">${esc(f.verdict === "unverified" ? LOOKUP_COPY.unverified : f.explanation)}</div>` : ""}
+            ${f.explanation && !(f.verdict === "unverified" && replaceMap.get(seg.hash)?.none) ? `<div class="expl">${esc(f.verdict === "unverified" ? LOOKUP_COPY.unverified : f.explanation)}</div>` : "" /* no fix found: its own line says it (unfoundHtml) */}
             ${typeof heldNote === "function" && heldNote(f) ? `<div class="expl">${esc(heldNote(f))}</div>` : "" /* (absent from server/test's slices) */}
             ${deepHtml(seg.hash, f.verdict, (h) => (canEditDoc() ? editBtnHtml(`deepfix:${h}`, "Apply fix", `data-deep-fix="${h}"`) + editNoteHtml(`deepfix:${h}`) : ""))}
             ${f.revision ? `
@@ -17903,7 +17906,8 @@
           // A study nothing like it could be found, or an unverified claim: its block (sourcesFor) is the card's one set of buttons.
           const unfound = (f.verdict === "unverified" && !sourcesMap.get(seg.hash)?.partial) || notFoundHere(sourcesMap.get(seg.hash));
           // A field can't be edited from the card: an unverified claim is the writer's to delete.
-          const expl = [f.verdict === "unverified" ? LOOKUP_COPY.unverifiedField : f.explanation, typeof heldNote === "function" ? heldNote(f) : ""].filter(Boolean).join(" ");
+          const noFix = f.verdict === "unverified" && replaceMap.get(seg.hash)?.none; // no fix found: its own line says it (unfoundHtml)
+          const expl = [f.verdict === "unverified" ? (noFix ? "" : LOOKUP_COPY.unverifiedField) : f.explanation, typeof heldNote === "function" ? heldNote(f) : ""].filter(Boolean).join(" ");
           const copied = copiedFixHash === seg.hash;
           const lead = f.revision ? `<button class="act primary" data-field-fix="${seg.hash}">${fieldFixed.has(seg.hash) ? "Fixed ✓" : "Apply fix"}</button>` : "";
           const copyIcon = f.revision ? `<button class="act icon" data-copy-fix="${seg.hash}" title="${copied ? "Copied" : "Copy fix"}" aria-label="Copy fix">${copied ? COPIED_SVG : COPY_SVG}</button>` : "";

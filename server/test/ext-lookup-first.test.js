@@ -392,6 +392,6 @@ test("wired: a lookup asks for verify: true, in both modes, and its failure is n
   assert.equal((SRC.match(/\} else if \(!lookupKicked && lookupFirstOn\(\)\) \{/g) || []).length, 2, "verdicts kept from an earlier visit are looked up once");
   assert.equal((SRC.match(/const couldCiteHtml = typeof lookupFirstOn === "function" && lookupFirstOn\(\)/g) || []).length, 2, "both panels offer Sources you could cite");
   assert.equal((SRC.match(/shadow\.getElementById\("couldCiteToggle"\)\?\.addEventListener/g) || []).length, 2);
-  assert.match(SRC, /const expl = \[f\.verdict === "unverified" \? LOOKUP_COPY\.unverifiedField : f\.explanation, typeof heldNote === "function" \? heldNote\(f\) : ""\]\.filter\(Boolean\)\.join\(" "\);/, "a field can't delete from the card: the writer does (and a held claim says why, ext-fit-check.test.js)");
+  assert.match(SRC, /const expl = \[f\.verdict === "unverified" \? \(noFix \? "" : LOOKUP_COPY\.unverifiedField\) : f\.explanation, typeof heldNote === "function" \? heldNote\(f\) : ""\]\.filter\(Boolean\)\.join\(" "\);/, "a field can't delete from the card: the writer does (and a held claim says why, ext-fit-check.test.js)");
   assert.match(SRC, /lookupFirst: true,/, "on");
 });
