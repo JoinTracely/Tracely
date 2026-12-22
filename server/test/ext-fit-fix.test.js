@@ -212,3 +212,72 @@ test("a card says Fix it, not Delete claim, before it is pressed", () => {
   assert.equal(load().fixState(undefined, STUDY, { verdict: "unverified" }, searched, "mla"), undefined);
   assert.equal(load({ on: false }).fixState(undefined, STUDY, { verdict: "false" }, searched, "mla").none, true, "off: as before");
 });
+
+/* ── flags for a line the rest of the text contradicts ── */
+
+function loadFit(features = { fitCheck: true, clashCheck: true }) {
+  return vm.runInContext(`const CHECK_INTERVAL_MS = 10000; const FEATURES = ${JSON.stringify(features)};
+    ${sliceBetween(SRC, "  function hashText(s) {", "  /* A Doc opened from a second")}
+    ${sliceBetween(SRC, "  const ISSUE_VERDICTS =", "  /* Card titles")}
+    ${sliceBetween(SRC, "  // Bibliography block", "  function wireChrome(")}
+    ({ askFit, fitTips, seedFit, fitSaved, segmentText, withoutCarriedNotes, tipCat, TIP_LABEL, CLASH_COPY })`, vm.createContext({ URL, console }));
+}
+const EASIER = "AI detectors are becoming very reliable and catch almost all machine writing today.";
+const CANNOT = "AI detectors cannot reliably tell machine writing from student writing today.";
+const CLASHING = `AI Is Becoming Easier to Detect\n\n${EASIER} Schools across the country have started to use them in every subject. Teachers say that this saves them many hours of grading each week. ${CANNOT} Students are also learning to cite the tools they use when they write. Most districts plan to keep paying for the software next year, and parents have been told about it at meetings.`;
+
+test("a sentence the rest of the text contradicts is flagged, saying which one, and goes when either is gone", async () => {
+  const X = loadFit();
+  const segs = X.segmentText(CLASHING);
+  const bad = segs.find((s) => s.text === CANNOT);
+  const asked = [];
+  await X.askFit(CLASHING, segs, async (route, body) => { asked.push({ route, body }); return { lines: [], clashes: [{ id: bad.hash, reason: "says the opposite", with: EASIER }, { id: "nope", reason: "x", with: "y" }] }; });
+  assert.equal(asked[0].route, "/api/off-topic");
+  assert.equal(asked[0].body.clashes, true, "the reading it already makes, one more question in it");
+  const [tip, ...rest] = X.fitTips(segs, new Set());
+  assert.equal(rest.length, 0);
+  assert.equal(tip.kind, "clash");
+  assert.equal(tip.markKind, "offtopic", "shaded light orange, never underlined");
+  assert.equal(tip.quote, CANNOT);
+  assert.equal(tip.message, `You also say “${EASIER}”`);
+  assert.equal(X.TIP_LABEL.clash, "Contradicts your text");
+  assert.equal(X.tipCat(tip), "fit");
+  assert.equal(X.fitTips(X.segmentText(CLASHING.replace(EASIER, "AI detectors are new.")), new Set()).length, 0, "the other sentence changed");
+  assert.equal(X.fitTips(segs, new Set([tip.id])).length, 0, "dismissed");
+  assert.equal(X.withoutCarriedNotes([tip], [{ seg: bad, f: { verdict: "false" } }]).length, 0, "a wrong claim says only that it is wrong");
+  assert.equal(X.withoutCarriedNotes([tip], [{ seg: bad, f: { verdict: "needs_citation" } }]).length, 1);
+  // Kept with the Doc; one read before 2.21.118 is read once more.
+  const saved = JSON.parse(JSON.stringify(X.fitSaved()));
+  const again = loadFit();
+  again.seedFit(saved);
+  assert.equal(again.fitTips(segs, new Set()).length, 1);
+  const old = loadFit();
+  old.seedFit({ judged: saved.judged, off: [] });
+  assert.equal(old.fitSaved().judged.length, 0);
+  // Off: asked, kept and drawn as before.
+  const off = loadFit({ fitCheck: true, clashCheck: false });
+  let body = null;
+  await off.askFit(CLASHING, segs, async (r, b) => { body = b; return { lines: [], clashes: [{ id: bad.hash, reason: "x", with: EASIER }] }; });
+  assert.equal("clashes" in body, false);
+  assert.equal(off.fitTips(segs, new Set()).length, 0);
+});
+
+test("wired: Fix it reads the text first in every place it is pressed, and applies as one edit with one Undo", () => {
+  assert.match(SRC, /^ {4}fitFix: true, /m);
+  assert.match(SRC, /^ {4}clashCheck: true, /m);
+  const docs = SRC.slice(SRC.indexOf("function docsMode()"), SRC.indexOf("function fieldMode()"));
+  const field = SRC.slice(SRC.indexOf("function fieldMode()"));
+  for (const [name, part] of [["Docs", docs], ["fields", field]]) {
+    assert.equal((part.match(/if \(typeof fitClaim === "function" && \(await fitClaim\(hash\)\)\) return true;/g) || []).length, 2, `${name}: a study's fix and a claim's`);
+    assert.match(part, /const joined = joinTied\((?:docText|fieldText), segments, out, \(h\) => notFoundHere\(sourcesMap\.get\(h\)\)\);/, name);
+    assert.match(part, /for \(const h of tiedOf\.get\(btn\.dataset\.dismiss\) \?\? \[\]\) dismissed\.add\(h\);/, `${name}: dismissed whole`);
+    assert.match(part, /\$\{f\.revision && !due \?/, `${name}: a fix not read against the text yet is not shown as the fix`);
+  }
+  const apply = sliceBetween(SRC, "    async function docApplyFit(hash, anchor, rep) {", "    /* Under a not-found card (panel; NOT_FOUND_COPY)");
+  assert.match(apply, /const head = \{ action: "replace", find: before, replacement: rep\.plain, hint, freshHint: hintNow \};/, "one replace over every sentence it changes");
+  assert.match(apply, /pressRefused\(`rep:\$\{hash\}`, "replace it", FIT_COPY\.moved\)/, "the text moved on: it says so");
+  assert.match(apply, /cache\.set\(put, fixedVerdict\(\)\);\n\s+fitAsked\.judged\.add\(put\);/, "Tracely doesn't flag its own fix");
+  assert.match(docs, /new Set\(fitTipsNow\(\)\.filter\(\(t\) => t\.kind === "offtopic"\)/, "a clash never hides a wrong claim's underline");
+  assert.match(docs, /can: search && canRecommend\(\) && !clash,/, "a clash is fixed from the text, never by a search");
+  assert.match(docs, /await docFit\(item\.key, null, \{ open: false, search: false \}\);/, "Review all never searches for it");
+});

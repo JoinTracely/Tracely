@@ -378,6 +378,7 @@
     quoteTips: true,      // on an essay or paper: a direct quote cited without its page (quoteCitationTips)
     offTopic: false,      // a line that shares no word with the rest, and a correction left in (offTopicSentences, correctionResidue) — off: writing tips
     fitCheck: true,       // the model names the lines that don't belong in a Doc at all (askFit, POST /api/off-topic); each is shaded light orange, never underlined (SHADE_KINDS) — on since 2.21.105, unmeasured (owner, 2026-12-20: "On right away"; eval/offtopic/run.mjs)
+    clashCheck: true,     // that same reading also names a sentence the rest of the text contradicts: "Contradicts your text", shaded light orange, with Fix it (clash) — on since 2.21.118, unmeasured (owner, 2026-12-22: "add flags that say whenever something doesn't make sense within the whole text")
     writingOnly: true,    // homework questions (detectGenre "homework"): nothing sent, nothing drawn
     modelKind: true,      // the model names the kind of writing (askKind, POST /api/kind) — on since 2.21.104: fresh set 97.4% exact, 1.3% in the wrong group, against the rules' 72.0% and 13.5% (eval/kinds/run.mjs, 2026-12-20)
     sourceFix: true,      // Fix it changes only the words the found source doesn't back (smallFixFor, POST /api/source-fix), citing it as Cite in doc does — on since 2.21.111, unmeasured (owner, 2026-12-21: "On right away"); off, or an older server, quotes the source as before
@@ -2279,6 +2280,12 @@
      shaded light orange (SHADE_KINDS), and nothing else is drawn on it or
      looked up for it. What was asked and answered is kept with the Doc
      (seedFit, fitSaved), so a sentence is asked about once while it stands.
+     Since 2.21.118 the same reading names clashes too (FEATURES.clashCheck):
+     a sentence that can't be true together with another one in the text, or
+     argues against its title. A clash is a note of kind "clash", shaded the
+     same, saying the other sentence (`with`), and goes when either of the
+     two does. A claim that is wrong keeps its red underline and says nothing
+     of it (noteMoot).
      Only in writing that argues or reports (isArgumentGenre), from
      FIT_MIN_WORDS words and FIT_MIN_SENTENCES sentences, at most one ask
      every FIT_ASK_GAP_MS. Docs only: a text box is not asked about. */
@@ -2289,14 +2296,17 @@
     const t = String(text ?? "");
     return t.length <= FIT_DOC_HEAD + FIT_DOC_TAIL ? t : `${t.slice(0, FIT_DOC_HEAD)}\n[…]\n${t.slice(-FIT_DOC_TAIL)}`;
   };
-  let fitAsked = { judged: new Set(), off: new Map(), at: 0, inflight: false, stop: false };
+  const clashOn = () => FEATURES.clashCheck === true;
+  let fitAsked = { judged: new Set(), off: new Map(), clash: new Map(), at: 0, inflight: false, stop: false };
   function seedFit(raw) {
     const k = raw && typeof raw === "object" ? raw : null;
     const judged = Array.isArray(k?.judged) ? k.judged.filter((h) => typeof h === "string") : [];
     const off = Array.isArray(k?.off) ? k.off.filter((e) => Array.isArray(e) && typeof e[0] === "string" && typeof e[1] === "string") : [];
-    fitAsked = { ...fitAsked, judged: new Set(judged.slice(-FIT_KEEP)), off: new Map(off.map(([h, r]) => [h, r.slice(0, 200)])) };
+    const clash = Array.isArray(k?.clash) ? k.clash.filter((e) => Array.isArray(e) && typeof e[0] === "string" && typeof e[1] === "string") : null;
+    // Read before clashes were asked about (2.21.118): read once more.
+    fitAsked = { ...fitAsked, judged: new Set(clash || !clashOn() ? judged.slice(-FIT_KEEP) : []), off: new Map(off.map(([h, r]) => [h, r.slice(0, 200)])), clash: new Map((clash ?? []).map(([h, w]) => [h, w.slice(0, 400)])) };
   }
-  const fitSaved = () => ({ judged: [...fitAsked.judged].slice(-FIT_KEEP), off: [...fitAsked.off].filter(([h]) => fitAsked.judged.has(h)) });
+  const fitSaved = () => ({ judged: [...fitAsked.judged].slice(-FIT_KEEP), off: [...fitAsked.off].filter(([h]) => fitAsked.judged.has(h)), ...(clashOn() ? { clash: [...fitAsked.clash].filter(([h]) => fitAsked.judged.has(h)) } : {}) });
   // The sentences not asked about yet: four words or more, in the body (not the reference list), in reading order.
   function fitCandidates(segs, text) {
     const t = String(text ?? "");
@@ -2322,8 +2332,11 @@
     if (!sentences.length) return;
     fitAsked = { ...fitAsked, inflight: true, at: Date.now() };
     try {
-      const data = await ask("/api/off-topic", { text: fitExcerptOf(t), sentences, ...(kind ? { kind } : {}) });
+      const data = await ask("/api/off-topic", { text: fitExcerptOf(t), sentences, ...(kind ? { kind } : {}), ...(clashOn() ? { clashes: true } : {}) });
       for (const sg of sentences) fitAsked.judged.add(sg.id);
+      for (const x of clashOn() && Array.isArray(data?.clashes) ? data.clashes : []) {
+        if (sentences.some((sg) => sg.id === x?.id) && typeof x.with === "string" && x.with.trim()) fitAsked.clash.set(x.id, x.with.trim().slice(0, 400));
+      }
       for (const l of Array.isArray(data?.lines) ? data.lines : []) {
         if (sentences.some((sg) => sg.id === l?.id) && typeof l.reason === "string" && l.reason.trim()) fitAsked.off.set(l.id, l.reason.trim().slice(0, 200));
       }
@@ -2335,12 +2348,27 @@
       fitAsked.inflight = false;
     }
   }
-  // The stray lines as notes: kind "offtopic", one per sentence, by the sentence's own hash (`hash`).
+  const CLASH_COPY = {
+    also: (s) => `You also say “${s.length > 150 ? `${s.slice(0, 149).replace(/\s+\S*$/, "")}…` : s}”`,
+    none: "Change one of the two so they agree.",
+    why: (s) => `The text also says: "${s}". The two can't both stand.`,
+  };
+  // The stray lines as notes: kind "offtopic", one per sentence, by the sentence's own hash (`hash`); the clashes, kind "clash".
   function fitTips(segs, dismissed) {
     if (!FEATURES.fitCheck) return [];
     const out = [], seen = new Set();
+    let said = null; // the text's sentences, read only when there is a clash to hold against them
     for (const sg of Array.isArray(segs) ? segs : []) {
       const reason = sg?.hash ? fitAsked.off.get(sg.hash) : null;
+      const other = !reason && clashOn() && sg?.hash ? fitAsked.clash.get(sg.hash) : null;
+      if (other && !seen.has(sg.hash)) {
+        said ??= segs.map((s) => plainWords(s.text)).join(" | ");
+        const id = "tip:" + hashText(sg.text + "|clash");
+        if (!said.includes(plainWords(other)) || dismissed?.has?.(id) || (typeof neverFlagged === "function" && neverFlagged(sg.text))) continue;
+        seen.add(sg.hash);
+        out.push({ id, hash: sg.hash, quote: sg.text, mark: sg.text, lastCopy: false, kind: "clash", markKind: "offtopic", other, message: CLASH_COPY.also(other), suggestion: "" });
+        continue;
+      }
       if (!reason || seen.has(sg.hash)) continue;
       seen.add(sg.hash);
       const id = "tip:" + hashText(sg.text + "|fit");
@@ -4783,6 +4811,7 @@
     own: "It now reads as your own point, so it needs no source.",
     opposite: "This says the opposite of what you wrote. Check the rest of your text still agrees with it.",
     unsure: "Check this against the rest of your text before you accept it.",
+    failed: "That didn't go through. Press Fix it again in a moment.",
     moved: "the text around it changed since this fix was written, so press Fix it again",
   };
   // A sentence that concludes from the one before it: the server's CONCLUDES (lib/fitFix.js), held to it by ext-fit-fix.test.js.
@@ -4930,7 +4959,9 @@
         // What is wrong is known, and maybe a source that says so: no search needed.
         const have = backingSources(sources, "false").list.filter((s) => s.stance === "refutes" && quoteOf(s)).slice(0, 2);
         const rep = await write(have, true);
-        if (rep || mine.fix || !can) { if (rep) set(rep); return Boolean(rep); }
+        if (rep) { set(rep); return true; }
+        if (mine.fix) return false; // the check's own fix, then, and the writer is told to read it in place (ownFixRep)
+        if (!can) { set({ none: true }); return true; }
       }
       if (!can) { // no search on this plan, or none wanted (Review all): its own fix, read against the text
         const rep = mine.fix ? await write([], true) : null;
@@ -6343,7 +6374,7 @@
   const lookSvg = (look, on = "#fff") => `<svg viewBox="0 0 16 16" fill="none" stroke-linecap="round" stroke-linejoin="round">${LOOK_ICON[look](on)}</svg>`;
   const VERDICT_LOOK = { false: "contra", refuted: "wrong", unverified: "absent", incoherent: "broken", questionable: "search", needs_citation: "cite", wrong_source: "swap" };
   const lookOf = (verdict) => VERDICT_LOOK[verdict] ?? "";
-  const tipLook = (t) => (t?.kind === "offtopic" ? "fit" : EVIDENCE_TIP_KINDS.includes(t?.kind) ? "search" : CITE_TIP_KINDS.includes(t?.kind) ? "quotes" : "");
+  const tipLook = (t) => (t?.kind === "offtopic" || t?.kind === "clash" ? "fit" : EVIDENCE_TIP_KINDS.includes(t?.kind) ? "search" : CITE_TIP_KINDS.includes(t?.kind) ? "quotes" : "");
   // The amber of a thin mark on white, dark enough to see (the underline stays MARK_COLORS').
   const LOOK_AMBER = "#e0a100";
   // [kind, its MARK_COLORS key (read when drawn), its words]
@@ -6355,7 +6386,7 @@
     ["writing", "note_tip", (n) => `${n} writing ${n === 1 ? "note" : "notes"}`],
   ];
   const verdictCat = (v) => (v === "questionable" || v === "needs_citation" ? "check" : v === "wrong_source" ? "cite" : "wrong");
-  const tipCat = (t) => (t?.kind === "offtopic" ? "fit" : CITE_TIP_KINDS.includes(t?.kind) ? "cite" : EVIDENCE_TIP_KINDS.includes(t?.kind) ? "check" : "writing");
+  const tipCat = (t) => (t?.kind === "offtopic" || t?.kind === "clash" ? "fit" : CITE_TIP_KINDS.includes(t?.kind) ? "cite" : EVIDENCE_TIP_KINDS.includes(t?.kind) ? "check" : "writing");
   // Settings → Checking: a note of a kind the writer turned off is not listed (the verdicts' half is flagShown). No storage, no switch.
   // (`never`: the never-flag list's version, so the notes' memo lists them again when it changes.)
   const tipKindsOn = () => (typeof prefs === "object" && prefs ? { check: prefs.showEvidence !== false, cite: typeof citationsOn === "function" ? citationsOn() : prefs.showCitations !== false, never: typeof ignoreGen === "number" ? ignoreGen : 0 } : { check: true, cite: true, never: 0 });
@@ -6481,7 +6512,7 @@
      kept only if it is a different kind. A note whose quote is no longer in
      the text (the writer fixed it) drops out without waiting for the next
      review. */
-  const TIP_LABEL = { bullet: "This bullet could be stronger", format: "Formatting", typo: "Possible typo", page: "Add the page number", offtopic: "Doesn't fit the rest of your document", residue: "Correction left in the essay", refdup: "Listed twice", refuncited: "Not cited in your text",
+  const TIP_LABEL = { bullet: "This bullet could be stronger", format: "Formatting", typo: "Possible typo", page: "Add the page number", offtopic: "Doesn't fit the rest of your document", clash: "Contradicts your text", residue: "Correction left in the essay", refdup: "Listed twice", refuncited: "Not cited in your text",
     thesis: "Thesis", evidence: "Needs specific evidence", analysis: "Explain this evidence", structure: "Structure",
     documents: "Document evidence (DBQ)", sourcing: "Sourcing (DBQ)", complexity: "Complexity (DBQ)",
     relevance: "Doesn't support the argument", source: "Source problem", quotation: "Quotation problem", citation: "Citation problem",
@@ -6558,14 +6589,14 @@
   /* A sentence the model already flagged "Needs evidence" carries its own
      unnamed-source note: one card, not two of the same kind. */
   function withoutCarriedNotes(tips, issues) {
-    return tips.filter((t) => !issues.some(({ seg, f }) => noteMoot(t, f?.verdict) && tipCoversSentence(seg.text, t.quote)));
+    return tips.filter((t) => !issues.some(({ seg, f, all }) => noteMoot(t, f?.verdict) && (all ?? [seg]).some((s) => tipCoversSentence(s.text, t.quote))));
   }
   /* A note its sentence's own card makes pointless. "Needs evidence" beside
      the same verdict; and any evidence or citing note on a claim that is wrong
      or not found online. Owner, 2026-12-21: "it says 'also here needs
      evidence'. If it's contradicted, it no longer needs evidence." Fixed, the
      new sentence is read afresh and gets whichever notes it earns. */
-  const MOOT_IF_WRONG = ["vague", "uncited", "nameonly", "unlisted", "page"];
+  const MOOT_IF_WRONG = ["vague", "uncited", "nameonly", "unlisted", "page", "clash"];
   function noteMoot(tip, verdict) {
     if (EVIDENCE_TIP_KINDS.includes(tip?.kind) && verdict === "questionable") return true;
     return (claimIsWrong(verdict) || verdict === "unverified") && MOOT_IF_WRONG.includes(tip?.kind);
@@ -6882,7 +6913,7 @@
   const CITE_TIP_KINDS = ["page", "uncited", "nameonly", "excuse", "placeholder", "badcite", "refdup", "refuncited", "refincomplete", "nolist", "unlisted", "mixedstyle"];
   // A source nobody could find ("vague") needs evidence: blue, counted with the claims that do (owner, 2026-10-14).
   const EVIDENCE_TIP_KINDS = ["vague"];
-  const tipDot = (t) => (t.kind === "offtopic" ? "d-fit" : CITE_TIP_KINDS.includes(t.kind) ? "d-cite" : EVIDENCE_TIP_KINDS.includes(t.kind) ? "d-quest" : ESSAY_NOTE_KINDS.includes(t.kind) ? "d-note" : "");
+  const tipDot = (t) => (t.kind === "offtopic" || t.kind === "clash" ? "d-fit" : CITE_TIP_KINDS.includes(t.kind) ? "d-cite" : EVIDENCE_TIP_KINDS.includes(t.kind) ? "d-quest" : ESSAY_NOTE_KINDS.includes(t.kind) ? "d-note" : "");
   function tipsSectionHtml(title, tips, note, copiedId) {
     // The kind's icon where the note has an underline (tipDot), none where it has not.
     const cards = tips.map((t) => `
@@ -9418,7 +9449,7 @@
     seedFit(jsonParse(lsGet(FIT_KEY) ?? "null", null));
     const keepFit = () => lsSet(FIT_KEY, JSON.stringify(fitSaved()));
     const fitTipsNow = () => (FEATURES.fitCheck && isArgumentGenre(docGenre) ? fitTips(segments, dismissed) : []);
-    const fitHashesNow = () => new Set(fitTipsNow().map((t) => t.hash));
+    const fitHashesNow = () => new Set(fitTipsNow().filter((t) => t.kind === "offtopic").map((t) => t.hash)); // a clash is still a claim: checked and underlined as any other
     const review = { lastText: null, findings: [], at: 0, okAt: 0, inflight: false, unavailable: false, serving: null, kind: null, seen: new Map() };
     restoreReview(review, lsGet(RCACHE_KEY)); // the same text reads back the same notes, without a new review
     function persistReview() {
@@ -11633,7 +11664,7 @@
        that stands in for one, the entry for a reference-list note. It said
        Reference over every sentence an excuse or a hedge was found in. */
     function citeTipBlockLabel(tip) {
-      if (tip.markKind === "note_tip" || tip.kind === "offtopic" || TIP_FIND_SOURCE.includes(tip.kind) || tip.kind === "unlisted" || tip.kind === "mixedstyle") return "Sentence";
+      if (tip.markKind === "note_tip" || tip.kind === "offtopic" || tip.kind === "clash" || TIP_FIND_SOURCE.includes(tip.kind) || tip.kind === "unlisted" || tip.kind === "mixedstyle") return "Sentence";
       if (tip.kind === "page") return "Quoted";
       if (tip.kind === "badcite") return "Citation";
       return "Reference";
@@ -11744,6 +11775,18 @@
         put(row);
         popEditNote(key, put);
         return null;
+      }
+      if (tip.kind === "clash") {
+        const rep = repOf(tip.id);
+        if (rep?.text) put(...repBlock(rep, UNFOUND_COPY));
+        else if (rep?.loading) put(dmSearchAnim(rep.live, repBusy(rep, UNFOUND_COPY)));
+        else if (rep?.none || rep?.failed) put(dmHint(rep.failed ?? CLASH_COPY.none));
+        popEditNote(`rep:${tip.id}`, put);
+        if (rep?.loading || rep?.none) return null;
+        const v = editView(`rep:${tip.id}`, rep?.text ? UNFOUND_COPY.apply : BETTER_COPY.replace);
+        const b = dmBtn(v.label, true, { disabled: v.disabled });
+        b.addEventListener("click", () => { popPinned = true; docFit(tip.id, popAnchor); });
+        return b;
       }
       if (tipRewrite(tip)) {
         put(dmBlock("Suggested rewrite", dmBlockBody(tipRewrite(tip))));
@@ -14138,7 +14181,9 @@
         const lb = listBuilds.get(key);
         buttons.push(editBtnHtml(`list:${key}`, lb?.loading ? "Looking up the cited works…" : `Add ${refHeadingFor(settings.citationStyle)}`, `data-tip-list="${esc(key)}"${lb?.loading ? " disabled" : ""}`));
       }
-      let html = addEntry ? editNoteHtml(`cite:${addEntry.hash}:${addEntry.url}`) : tip && (fixBtn || tipDeletes(tip)) ? editNoteHtml(`del:${key}`) : "";
+      const clash = tip?.kind === "clash" && canEditDoc() ? repOf(key) ?? {} : null;
+      if (clash && !clash.loading && !clash.none) buttons.push(editBtnHtml(`rep:${key}`, clash.text ? UNFOUND_COPY.apply : BETTER_COPY.replace, `data-tip-fit="${esc(key)}"`));
+      let html = clash ? (clash.none ? `<div class="loading">${esc(CLASH_COPY.none)}</div>` : repBlockHtml(clash, UNFOUND_COPY)) + editNoteHtml(`rep:${key}`) : addEntry ? editNoteHtml(`cite:${addEntry.hash}:${addEntry.url}`) : tip && (fixBtn || tipDeletes(tip)) ? editNoteHtml(`del:${key}`) : "";
       if (tip?.kind === "nolist") html += editNoteHtml(`list:${key}`) + (listBuildNote(listBuilds.get(key)) ? `<div class="src-snip">${esc(listBuildNote(listBuilds.get(key)))}</div>` : "");
       if (c) html += citedWorkHtml(c, (i, src) => citedActionsHtml(key, c, i, src), c.resolved && c.target?.segHash ? `<div class="row"><button class="act" data-cited-more="${esc(key)}">${esc(CITED_COPY.different)}</button></div>` : "");
       const claim = st.claim ? segments.find((s) => s.hash === st.claim) : null;
@@ -14846,20 +14891,24 @@
        (and its pill). */
     let tiedOf = new Map(); // a joined finding's hash → the other sentences in it (joinTied)
     const fitDue = (hash) => Boolean(repOf(hash)?.fit) || fitNeeded(docText, segments, hash, cache.get(hash), tiedOf.get(hash));
-    function fitClaim(hash, search = true) {
-      const paint = () => { render(); renderPopSources(hash); };
+    // `key`: a sentence's hash, or a clash's note (its sentence is then what is wrong, and why is the one it clashes with).
+    function fitClaim(key, search = true) {
+      const paint = () => { render(); renderPopSources(key); };
+      const clash = clashOf(key), hash = clash?.hash ?? key;
       return fitFixRun(hash, {
-        text: docText, segs: segments, group: tiedOf.get(hash) ?? [], sources: sourcesMap.get(hash)?.list, can: search && canRecommend(),
-        flagOf: (h) => fitFlag(h !== hash && dismissed.has(h) ? null : cache.get(h), sourcesMap.get(h), h === hash),
+        text: docText, segs: segments, group: tiedOf.get(hash) ?? [], sources: sourcesMap.get(hash)?.list, can: search && canRecommend() && !clash,
+        flagOf: (h) => (clash && h === hash ? { state: "wrong", why: CLASH_COPY.why(clash.other), fix: "" } : fitFlag(h !== hash && dismissed.has(h) ? null : cache.get(h), sourcesMap.get(h), h === hash)),
         style: settings.citationStyle || "mla", genre: docGenre,
-        set: (rep) => { replaceMap.set(hash, rep); paint(); }, current: (live) => replaceMap.get(hash)?.live === live, paint,
+        set: (rep) => { replaceMap.set(key, rep); paint(); }, current: (live) => replaceMap.get(key)?.live === live, paint,
       });
     }
+    const clashOf = (key) => (String(key).startsWith("tip:") ? fitTipsNow().find((t) => t.id === key && t.kind === "clash") ?? null : null);
     async function docFit(hash, anchor = null, { open = true, search = true } = {}) {
       if (replaceMap.get(hash)?.loading) return false;
+      if (open && replaceMap.get(hash)?.text) return docReplaceWithEvidence(hash, anchor);
       if (!(await fitClaim(hash, search))) {
         const own = ownFixRep(docText, segments, hash, cache.get(hash));
-        if (own) replaceMap.set(hash, own); else replaceMap.delete(hash);
+        replaceMap.set(hash, own ?? { failed: FIT_COPY.failed }); // never nothing
         render();
         renderPopSources(hash);
       }
@@ -14897,8 +14946,8 @@
     async function docReplaceWithEvidence(hash, anchor = null) {
       const seg = segments.find((s) => s.hash === hash);
       const rep = repOf(hash);
+      if (rep?.fit && !docBusy) return docApplyFit(hash, anchor, rep);
       if (!seg || !rep?.text || docBusy) return typeof pressRefused === "function" ? pressRefused(`rep:${hash}`, "replace it", docBusy ? BUSY_NOTE : "that sentence changed since it was checked, so nothing was changed") : false;
-      if (rep.fit) return docApplyFit(hash, anchor, rep);
       const styled = formatCitation(rep.src, settings.citationStyle || "mla");
       /* A small fix (smallFixFor) goes in as two small edits, so the hook
          types only what changed: the writer's sentence fixed (`plain`), then
@@ -14977,12 +15026,14 @@
             if (!changed.includes(s)) return;
             const put = hashText(typedText(i === cites ? cited : parts[i], s.text));
             if (!cache.has(put)) cache.set(put, fixedVerdict());
+            fitAsked.judged.add(put); // nor asked whether it fits: it was written to
             if (i === cites && !sourcesMap.has(put)) sourcesMap.set(put, { loading: false, list: [rep.src], unbacked: 0, unread: [], partial: null, copiedUrl: null, citedUrl: rep.src.url, pasteEntry: paste });
           });
           if (paste) copyFallback(paste);
+          if (hash.startsWith("tip:")) tipDone(hash, `rep:${hash}`)(); // a clash's card stays, saying it is done
           persistCaches();
         },
-        onUndone: () => { for (const s of changed) editedHashes.delete(s.hash); },
+        onUndone: () => { for (const s of changed) editedHashes.delete(s.hash); if (hash.startsWith("tip:")) popSteps.delete(hash); },
       });
     }
     /* Under a not-found card (panel; NOT_FOUND_COPY): one button (claimAction). Fix it applies the card's own
@@ -17607,7 +17658,7 @@
         return;
       }
       const issues = currentIssues();
-      const offTopic = [...(FEATURES.offTopic && isArgumentGenre(docGenre) ? offTopicTips(docText, dismissed) : []), ...(typeof fitTipsNow === "function" ? fitTipsNow() : [])];
+      const offTopic = [...(FEATURES.offTopic && isArgumentGenre(docGenre) ? offTopicTips(docText, dismissed) : []), ...(typeof fitTipsNow === "function" ? withoutCarriedNotes(fitTipsNow(), issues) : [])];
       const refTips = FEATURES.refList && isArgumentGenre(docGenre) ? referenceTips(docText, dismissed, docGenre, settings.citationStyle) : [];
       const essayNotes = FEATURES.essayFeedback && isArgumentGenre(docGenre) && review.kind === "essay" ? essayFeedbackTips(docText, review.findings, dismissed) : [];
       const citeTips = FEATURES.quoteTips && isArgumentGenre(docGenre) ? withoutCarriedNotes(citationTips(docText, settings.citationStyle, dismissed, docGenre, styleOpts()), issues) : [];
@@ -17874,6 +17925,7 @@
         // A wrong claim: its better claim (Student, Pro), or Free's upgrade card. Delete and Replace are the buttons above.
         wireBetter(shadow, findBetterClaim, render);
         for (const btn of shadow.querySelectorAll("[data-tip-list]")) btn.addEventListener("click", () => docAddWorksCited(btn.dataset.tipList));
+        for (const btn of shadow.querySelectorAll("[data-tip-fit]")) btn.addEventListener("click", () => docFit(btn.dataset.tipFit));
         for (const btn of shadow.querySelectorAll("[data-tip-rewrite]")) btn.addEventListener("click", () => docRewriteTip(btn.dataset.tipRewrite));
         for (const btn of shadow.querySelectorAll("[data-tip-addentry]")) btn.addEventListener("click", () => { const a = unlistedCite(anyTipById(btn.dataset.tipAddentry)); if (a) docCite(a.hash, a.i); else { statusKind = "idle"; statusMsg = "That sentence changed since it was checked, so nothing was changed"; render(); } });
         for (const input of shadow.querySelectorAll("[data-page-input]")) {
@@ -18854,7 +18906,7 @@
       if (replaceMap.get(hash)?.loading) return;
       if (await fitClaim(hash)) return;
       const own = ownFixRep(fieldText, segments, hash, cache.get(hash));
-      if (own) replaceMap.set(hash, own); else replaceMap.delete(hash);
+      replaceMap.set(hash, own ?? { failed: FIT_COPY.failed });
       render();
     }
     // A study Tracely can't find: evidence for its point (Docs mode's findReplacement, over the field's text).
