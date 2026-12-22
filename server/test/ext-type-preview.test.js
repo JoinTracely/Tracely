@@ -198,6 +198,10 @@ test("walkPlan: in reading order — Apply revision, Find a source + cite, name 
   assert.deepEqual(plan.items.map((i) => [i.key, i.act]), [["s1", "cite"], ["tip:vague", "name"], ["s3", "fix"], ["tip:dup", "delete"]]);
   assert.equal(plan.left, 4);
   assert.deepEqual(plain(PURE.walkPlan([], [])), { items: [], left: 0 });
+  // One change a sentence: a wrong one is fixed or left, never cited or named too (audit, 2026-12-21).
+  const one = plain(PURE.walkPlan([{ key: "w", start: 5, verdict: "false", revision: true }, { key: "r", start: 9, verdict: "refuted", revision: false }],
+    [{ key: "tip:a", start: 5, kind: "uncited", claim: true, of: "w" }, { key: "tip:b", start: 9, kind: "vague", claim: true, of: "r" }, { key: "tip:c", start: 20, kind: "vague", claim: true, of: "z" }]));
+  assert.deepEqual(one.items.map((i) => [i.key, i.act]), [["w", "fix"], ["tip:c", "name"]]);
 });
 
 test("walkSource: the TOP source that backs the sentence — never one that only shares its topic, never one the server could not read", () => {
@@ -207,7 +211,7 @@ test("walkSource: the TOP source that backs the sentence — never one that only
   const next = { url: "d", stance: "supports" };
   assert.equal(PURE.walkSource([ctx, unread, backs, next], "needs_citation").url, "c");
   assert.equal(PURE.walkSource([ctx, { url: "e", stance: "refutes" }], "needs_citation"), null, "refuting only backs a sentence flagged wrong");
-  assert.equal(PURE.walkSource([{ url: "e", stance: "refutes" }], "false").url, "e");
+  assert.equal(PURE.walkSource([{ url: "e", stance: "refutes" }], "false"), null, "never cited for the sentence it contradicts (audit, 2026-12-21)");
   assert.equal(PURE.walkSource([ctx, { url: "m" }], "needs_citation"), null, "no stance at all is not a source that says so");
   assert.equal(PURE.walkSource(null, "needs_citation"), null);
 });

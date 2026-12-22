@@ -61,8 +61,8 @@ test("a quote cited without its page is flagged; with a page, or from a web page
   const tips = Array.from(X.quoteCitationTips(LITERARY, "mla"));
   assert.deepEqual(tips.map((t) => t.quote), ["\"Gatsby believed in the green light, the orgastic future\" (Fitzgerald)"]);
   assert.equal(tips[0].kind, "page");
-  assert.match(tips[0].message, /in MLA, like \(Fitzgerald 23\)/);
-  assert.match(tips[0].message, /If the source has no page numbers, leave it/, "never insists: some sources have none");
+  assert.match(tips[0].message, /^In MLA, like \(Fitzgerald 23\)\./);
+  assert.match(tips[0].message, /No pages in the source\? Leave it/, "never insists: some sources have none");
 });
 
 test("every common way of giving a page counts as a page", () => {
@@ -78,9 +78,9 @@ test("every common way of giving a page counts as a page", () => {
 
 test("the advice is written in the writer's citation style", () => {
   const text = "She writes \"sleep is the best medicine for memory\" (Smith, 2019).";
-  assert.match(X.quoteCitationTips(text, "apa")[0].message, /in APA, like \(Smith, 2019, p\. 23\)/);
-  assert.match(X.quoteCitationTips(text, "chicago")[0].message, /in Chicago, like \(Smith 2019, 23\)/);
-  assert.match(X.quoteCitationTips(text, "mla")[0].message, /in MLA, like \(Smith 23\)/);
+  assert.match(X.quoteCitationTips(text, "apa")[0].message, /^In APA, like \(Smith, 2019, p\. 23\)\./);
+  assert.match(X.quoteCitationTips(text, "chicago")[0].message, /^In Chicago, like \(Smith 2019, 23\)/);
+  assert.match(X.quoteCitationTips(text, "mla")[0].message, /^In MLA, like \(Smith 23\)\./);
 });
 
 test("not a citation, not a quote: left alone", () => {

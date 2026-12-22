@@ -72,7 +72,7 @@ test("an organisation credited by name with no citation is \"Source not cited\":
   for (const n of [1, 6, 10, 13, 4, 8, 14, 19]) assert.ok(!flagged.has(n), `sentence ${n} carries a citation`);
   assert.deepEqual([...flagged].sort((a, b) => a - b), [3, 12, 16, 17], "12 and 17 name the OECD uncited too; their red card carries the note");
   assert.equal(notes.find((t) => t.quote === byN(3)).source, "Centers for Disease Control and Prevention");
-  assert.match(notes.find((t) => t.quote === byN(3)).message, /names its source \(Centers for Disease Control and Prevention\) but doesn't cite it/);
+  assert.match(notes.find((t) => t.quote === byN(3)).message, /^It names Centers for Disease Control and Prevention but doesn't cite it\.$/);
 });
 
 test("who counts as an organisation: an acronym or a body's name — never a person, and not where it sits", () => {

@@ -78,7 +78,7 @@ test("the finding as its lookup leaves it: False claim with what the source says
   assert.equal(refuted.verdict, "refuted");
   assert.equal(refuted.from, "questionable", "what the check said is kept");
   assert.equal(refuted.lookup, "refuted");
-  assert.equal(refuted.explanation, "A source says otherwise (National Education Association): “Plagiarism reports were flat across districts.”");
+  assert.equal(refuted.explanation, "National Education Association: “Plagiarism reports were flat across districts.”");
   assert.equal(refuted.revision, f.revision, "a false claim keeps the check's fix");
   assert.equal(X.lookedUp(f, "refuted", [read("refutes", { quote: "", publisher: "" })]).explanation, "A source says otherwise.");
 
@@ -88,7 +88,7 @@ test("the finding as its lookup leaves it: False claim with what the source says
   assert.equal(unverified.explanation, X.LOOKUP_COPY.unverified);
   // Assertive, never "Tracely couldn't find a source" (owner: "dont act like tracely just didnt find it").
   // Since 2026-12-17: "say not found on internet, fix claim or delete claim. Make it seem like tracely is right".
-  assert.equal(X.LOOKUP_COPY.unverified, "No source online says this. Fix the claim or delete it.");
+  assert.equal(X.LOOKUP_COPY.unverified, "No source online says this.");
   for (const copy of [X.LOOKUP_COPY.unverified, X.LOOKUP_COPY.unverifiedStudy, X.LOOKUP_COPY.unverifiedField]) {
     assert.doesNotMatch(copy, /couldn't find|could not find|can't find|unable to/i, copy);
   }
@@ -392,6 +392,6 @@ test("wired: a lookup asks for verify: true, in both modes, and its failure is n
   assert.equal((SRC.match(/\} else if \(!lookupKicked && lookupFirstOn\(\)\) \{/g) || []).length, 2, "verdicts kept from an earlier visit are looked up once");
   assert.equal((SRC.match(/const couldCiteHtml = typeof lookupFirstOn === "function" && lookupFirstOn\(\)/g) || []).length, 2, "both panels offer Sources you could cite");
   assert.equal((SRC.match(/shadow\.getElementById\("couldCiteToggle"\)\?\.addEventListener/g) || []).length, 2);
-  assert.match(SRC, /const expl = \[f\.verdict === "unverified" \? LOOKUP_COPY\.unverifiedField : f\.explanation, typeof heldNote === "function" \? heldNote\(f\) : ""\]\.filter\(Boolean\)\.join\(" "\);/, "a field can't delete from the card: the writer does (and a held claim says why, ext-fit-check.test.js)");
+  assert.match(SRC, /const expl = \[f\.verdict === "unverified" \? \(noFix \? "" : LOOKUP_COPY\.unverifiedField\) : why === BETTER_COPY\.none \? BETTER_COPY\.noneField : why, typeof heldNote === "function" \? heldNote\(f\) : ""\]\.filter\(Boolean\)\.join\(" "\);/, "a field can't delete from the card: the writer does (and a held claim says why, ext-fit-check.test.js)");
   assert.match(SRC, /lookupFirst: true,/, "on");
 });

@@ -88,7 +88,7 @@ test("the ask: the document and the sentences not asked about yet, once each, an
   const tips = X.fitTips(segs, new Set());
   assert.equal(tips.length, 1);
   assert.deepEqual([tips[0].hash, tips[0].kind, tips[0].markKind, tips[0].mark], ["s6", "offtopic", "offtopic", LAB_LINES[6]]);
-  assert.match(tips[0].message, /^This is about a Fortnite update; the rest is a physics lab on collisions\. If it doesn't belong, delete it\.$/);
+  assert.match(tips[0].message, /^This is about a Fortnite update; the rest is a physics lab on collisions\.$/);
   assert.equal(X.fitTips(segs, new Set([tips[0].id])).length, 0, "dismissed: it belongs");
   // Asked once: nothing new, nothing sent; a new sentence is the only one asked about, after the gap.
   clock.t += X.FIT_ASK_GAP_MS + 1;
@@ -205,7 +205,7 @@ test("a claim no lookup could decide is drawn as the check called it, and says w
   const unread = X.lookedUp(f, "unread", []);
   assert.equal(unread.lookup, "unread");
   assert.equal(X.flagShown(unread, {}, "prose", text), true, "its pages wouldn't open: drawn");
-  assert.match(X.heldNote(unread), /couldn't open them/);
+  assert.match(X.heldNote(unread), /wouldn't open/);
   // A lookup that decides takes the hold off.
   const backed = X.lookedUp({ ...f, held: "signin" }, "backed", []);
   assert.ok(!("held" in backed));

@@ -332,13 +332,15 @@ function widgetContext(tier) {
       turnDocsOff: () => {}, // the Turn off button's handler (ext-off-switch.test.js)
       unfoundStudy: () => false, // a study Tracely can't find (ext-unfound-study.test.js)
       notFoundHere: () => false, notFoundHead: () => "", notFoundBody: () => "", // "Not found online" (ext-unfound-study.test.js)
-      NOT_FOUND_COPY: { fix: "Fix claim", del: "Delete claim", body: "", field: "", study: "" },
+      cardWhy: (_text, f) => f?.explanation ?? "", // its one line (ext-one-button.test.js)
+      BETTER_COPY: { replace: "Fix it", none: "", noneField: "" },
+      NOT_FOUND_COPY: { fix: "Fix it", del: "Delete claim", body: "", field: "", study: "" },
       // A wrong sentence's refuting sources, shown and never cited (ext-backing-sources.test.js).
       claimIsWrong: (v) => v === "false" || v === "incoherent",
       citableHere: (s) => s?.stance !== "refutes",
       DISAGREE_COPY: { find: "See what sources say", title: "Sources that disagree with your sentence", fix: "", noFix: "" },
       // Its way out: Delete claim and a better claim (ext-better-claim.test.js).
-      replaceMap: new Map(),
+      replaceMap: new Map(), repOf: () => undefined,
       betterHtml: () => "",
       betterActionsHtml: () => "",
       wireBetter: () => {},

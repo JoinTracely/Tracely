@@ -113,8 +113,9 @@ test("no list, or a one-line list: nothing to check", () => {
 test("the tips: in the Citations group, dismissable, the duplicate's note says which copy to delete", () => {
   const tips = Array.from(X.referenceTips(PAPER, new Set()));
   assert.deepEqual(tips.map((t) => t.kind), ["refdup", "refuncited"]);
-  assert.match(tips[0].message, /listed twice/i);
-  assert.match(tips[1].message, /Nothing in your text cites this source/);
+  // Owner, 2026-12-21, of "Not cited in your text": "They know what that means. You don't need to add another little subcaption".
+  assert.deepEqual(tips.map((t) => t.message), ["", ""], "the title says it all");
+  assert.doesNotMatch(X.citationTipsHtml(tips, null), /class="expl"/, "and no empty line is drawn");
   assert.equal(X.referenceTips(PAPER, new Set([tips[0].id])).length, 1, "dismissed");
   assert.match(X.citationTipsHtml(tips, null), /Citations \(2\)/, "the reference list's notes are citation notes (panel restructure, 2026-10-08)");
   assert.equal(X.citationTipsHtml([], null), "");

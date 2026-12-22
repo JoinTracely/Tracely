@@ -146,13 +146,13 @@ test("a poem is quoted by line, a play by act, scene and line, a novel by page",
   assert.equal(X.literaryForm(novel), "prose");
   const [p] = plain(X.quoteCitationTips(poem, "mla"));
   assert.equal(p.label, "Add the line numbers");
-  assert.match(p.message, /A quoted line of a poem needs its line numbers — in MLA, like \(Frost, lines 5–8\)\./);
+  assert.match(p.message, /^In MLA, like \(Frost, lines 5–8\)\.$/);
   const [q] = plain(X.quoteCitationTips(play, "mla"));
   assert.equal(q.label, "Add act, scene and line");
   assert.match(q.message, /\(Shakespeare 3\.1\.56–58\)/);
   const [n] = plain(X.quoteCitationTips(novel, "mla"));
   assert.equal(n.label, undefined);
-  assert.match(n.message, /A direct quote needs the page it came from — in MLA, like \(Fitzgerald 23\)/);
+  assert.match(n.message, /^In MLA, like \(Fitzgerald 23\)\. No pages in the source\? Leave it\.$/);
 });
 
 test("Tracely cites the way the document already does — and MLA when it says nothing", () => {
@@ -203,7 +203,7 @@ test("a speech or a news story names its source in the sentence", () => {
 test("wired: quiet kinds send nothing; the note's button and its place in Let Tracely fix these", () => {
   assert.match(SRC, /const GENRE_QUIET = new Set\(\["homework", "poem", "story", "script"\]\);/);
   assert.match(SRC, /const GENRE_OWN = new Set\(\["resume", "letter", "email", "coverletter", "personal", "notes", "annotated"\]\);/);
-  assert.match(SRC, /listOnly: !same && !genreWantsList\(docGenre\) \}\);/, "Replace citation starts a list where the writing keeps one");
+  assert.match(SRC, /listOnly: !same && !genreWantsList\(docGenre\), entryOnly: same \}\);/, "Replace citation starts a list where the writing keeps one");
   assert.match(SRC, /const spoken = swapped \|\| named \|\| genreWantsList\(docGenre\) \? null : attributeAloud\(seg\.text, src\);/);
   assert.match(SRC, /for \(const btn of shadow\.querySelectorAll\("\[data-tip-list\]"\)\) btn\.addEventListener\("click", \(\) => docAddWorksCited\(btn\.dataset\.tipList\)\);/);
   assert.match(SRC, /n\.kind === "nolist" \? "list" : null;/);

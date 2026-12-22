@@ -124,10 +124,10 @@ report), and shades such a line. It sends the document's first 9,000 and last
 time), to our server, which forwards them to **OpenAI**. It asks about each
 sentence once, and at most once every 20 seconds.
 
-**Fixing a claim from a source.** When you click Fix claim or Better claim and
-Tracely finds a source on the point, it asks for the smallest change to your
-sentence that the source backs, so the rest of your words stay as you wrote
-them. It sends the sentence, its paragraph (at most 1,500 characters) and that
+**Fixing a claim from a source.** When a source contradicts a sentence, or you
+click Fix it and Tracely finds a source on the point, it asks for the smallest
+change to your sentence that the source backs: to show what is right in one
+line, and to fix it without touching the rest of your words. It sends the sentence, its paragraph (at most 1,500 characters) and that
 source's title, publisher and the passage it quotes to our server, which
 forwards them to **OpenAI**, and never the rest of the document.
 

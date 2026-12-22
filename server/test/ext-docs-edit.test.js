@@ -1196,6 +1196,19 @@ test("content.js: an edit's quiet ends after 30 s even when every read shows the
   assert.equal(w.quietMark(B), false);
 });
 
+/* Owner, 2026-12-21: Replace in doc on a replacement with a bracket left open
+ * said "Try again", and pressing again refused it again. An edit refused for
+ * good (pressRefused's `final`, brokenStep's) says to make it by hand, stays
+ * greyed, and isn't put back after 4 s; any other refusal still says Try again. */
+test("content.js: an edit refused for good says Change it by hand, greyed; a passing refusal still says Try again", async () => {
+  const { w } = loadWiring({ respond: (m) => (m.op === "ping" ? okPing(m) : undefined), body: "A." });
+  await w.probeInDoc();
+  w.docEditState.set("rep:x", { state: "failed", note: "it came out with a bracket or quote mark left open", final: true });
+  assert.deepEqual([w.editView("rep:x", "Replace in doc").label, w.editView("rep:x", "Replace in doc").disabled], ["Change it by hand", true]);
+  w.docEditState.set("rep:y", { state: "failed", note: "Google Docs was busy" });
+  assert.deepEqual([w.editView("rep:y", "Replace in doc").label, w.editView("rep:y", "Replace in doc").disabled], ["Try again", false]);
+});
+
 test("content.js: a sentence in the doc twice keeps its other copy's marks while one copy is edited", async () => {
   const S = "Einstein was a basketball player.";
   const { w } = loadWiring({ respond: (m) => (m.op === "ping" ? okPing(m) : m.op === "replace" ? { ok: true, undoToken: "u1" } : undefined), body: `${S} ${S}` });
@@ -1947,7 +1960,7 @@ test("content.js: Add Works Cited — each cited work looked up, the ones a reco
   const tip = w.noListTip(BODY, "prose", "apa")[0];
   assert.equal(tip.kind, "nolist");
   assert.equal(tip.label, "No References");
-  assert.match(tip.message, /You cite \(Weatherford, 2004\), \(Shiraishi\), \(Allsen, 2001\), but there is no References\./);
+  assert.match(tip.message, /^You cite \(Weatherford, 2004\), \(Shiraishi\), \(Allsen, 2001\)\.$/);
   w.tipsById.set(tip.id, tip);
   // Weatherford: one work of his from 2004. Allsen: two from 2001 — no telling which. Shiraishi: none about the claim.
   w.lookups.set("Weatherford", { resolved: true, matches: [RECORD, { ...RECORD, title: "The Secret History of the Mongol Queens", year: 2010 }], byAuthor: { name: "Weatherford", offClaim: [] } });
@@ -2115,7 +2128,7 @@ test("content.js: a repeated sentence — the popover edits the copy it hangs fr
   assert.equal(await w.docFix(h), false);
   const fromPanel = ops().filter((o) => o.op === "replace").pop();
   assert.deepEqual(plain(fromPanel.hint), { occurrences: 2 });
-  assert.match(w.editView(`fix:${h}`, "Fix in doc").note, /appears more than once — use Fix in doc on the underline/);
+  assert.match(w.editView(`fix:${h}`, "Fix in doc").note, /is in the doc more than once, so use the card on the underline you mean/);
 });
 
 test("content.js: one edit at a time — a second click while one is in flight does nothing", async () => {

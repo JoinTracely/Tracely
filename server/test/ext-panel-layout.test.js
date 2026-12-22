@@ -42,7 +42,7 @@ test("(Shiraishi): a citation that names a person, not a work — and the card l
   const tips = Array.from(X.citationTips(DOC, "mla", new Set()));
   const tip = tips.find((t) => t.quote === SENT);
   assert.equal(tip?.kind, "nameonly", "not 'Unnamed source': it names Shiraishi");
-  assert.match(tip.message, /^\(Shiraishi\) names a person, not which of their works you mean\. Find the cited work lists what Shiraishi has published on this subject/);
+  assert.match(tip.message, /^\(Shiraishi\) names a person, not a work\.$/);
   const segs = X.segmentText(DOC);
   const target = X.tipCitedTarget(tip, segs);
   assert.deepEqual(plain({ raw: target.raw, inner: target.inner, sentence: target.sentence }), { raw: "(Shiraishi)", inner: "Shiraishi", sentence: SENT });

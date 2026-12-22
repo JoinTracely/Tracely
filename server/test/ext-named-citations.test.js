@@ -83,7 +83,7 @@ test("a citation the Works Cited doesn't list says so, on its sentence, amber", 
     assert.equal(got[0].quote, CDC_SENTENCE);
     assert.equal(got[0].cite, "(CDC)");
     assert.equal(got[0].label, "Not in your Works Cited");
-    assert.equal(got[0].message, "(CDC) isn't in your Works Cited. Add its entry.");
+    assert.equal(got[0].message, "(CDC) has no entry there.");
     assert.equal(X.tipCat(got[0]), "cite");
     const mark = Array.from(X.citationMarks(text, "mla", new Set(), "prose")).find((m) => m.kind === "unlisted");
     assert.ok(mark && text.slice(mark.start, mark.end) === CDC_SENTENCE, "underlined on its sentence");
@@ -154,13 +154,13 @@ test("two styles: one note, its recommendation from the kind of writing", () => 
   assert.equal(essay.length, 1);
   assert.equal(essay[0].label, "Two citation styles");
   assert.equal(essay[0].style, "mla");
-  assert.equal(essay[0].message, "You're using two citation styles: MLA, as in (CDC), and APA, as in (Dunster et al., 2018). Use one style throughout. An argumentative essay is usually cited in MLA.");
+  assert.equal(essay[0].message, "You use MLA, as in (CDC), and APA, as in (Dunster et al., 2018). An argumentative essay is usually cited in MLA.");
   assert.match(essay[0].quote, /\(Dunster et al\., 2018\)\.$/, "on the citation in the other style");
   assert.match(essay[0].suggestion, /a night \(Dunster et al\.\)\.$/, "rewritten in MLA");
 
   const lab = ofKind(text, "mixedstyle", { kind: "lab" })[0];
   assert.equal(lab.style, "apa");
-  assert.match(lab.message, /APA, as in \(Dunster et al\., 2018\), and MLA, as in \(CDC\)\. Use one style throughout\. A lab report is usually cited in APA\.$/);
+  assert.match(lab.message, /APA, as in \(Dunster et al\., 2018\), and MLA, as in \(CDC\)\. A lab report is usually cited in APA\.$/);
   assert.equal(lab.quote, CDC_SENTENCE);
   assert.match(lab.suggestion, /school nights \(CDC, 2020\)\.$/, "the year from its entry, never guessed");
 

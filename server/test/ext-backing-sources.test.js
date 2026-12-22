@@ -65,7 +65,7 @@ test("a source the writer pasted is theirs (no stance, or /api/cite-url's 'manua
 
 test("nothing backs it: 'No source online says this', never how the search went (2026-12-17)", () => {
   // Owner, 2026-12-17: "instead of saying nothing backs this as written, say not found on internet, fix claim or delete claim. Make it seem like tracely is right, not that tracely failed searching", and of "Couldn't read these": "people dont need to know that".
-  assert.equal(X.UNBACKED_NOTE(1), "No source online says this. Fix the claim or delete it.");
+  assert.equal(X.UNBACKED_NOTE(1), "No source online says this.");
   assert.equal(X.UNBACKED_NOTE(3), X.UNBACKED_NOTE(1), "no count of pages");
   assert.doesNotMatch(X.UNBACKED_NOTE(2), /couldn't|found \d|search|fabricat|fake|invented/i);
 });
@@ -114,7 +114,7 @@ test("the unread sources are not listed, and none is ever offered to cite (2026-
   // Until 2.21.97 they sat under "Couldn't read these — check them yourself", which read as an error.
   assert.equal(X.unreadSourcesHtml("h1", [UNREAD], false), "");
   assert.equal(X.unreadSourcesHtml("h1", [UNREAD], true), "");
-  assert.equal(X.RECEIPT_COPY.unreadOnly(2), "No source online says this. Fix the claim or delete it.", "only unread pages: not found online, like nothing at all");
+  assert.equal(X.RECEIPT_COPY.unreadOnly(2), "No source online says this.", "only unread pages: not found online, like nothing at all");
   assert.equal(X.backingSources([UNREAD], "needs_citation").list.length, 0, "still never backing");
 });
 
@@ -171,18 +171,19 @@ test("a refuting source is never citable for the sentence it contradicts; the ca
   assert.equal(X.citableHere(AGAINST), false);
   for (const s of [BACKS, PASTED, { ...PASTED, stance: "manual" }, READ]) assert.equal(X.citableHere(s), true, s.title);
   assert.equal(X.DISAGREE_COPY.find, "See what sources say", "a wrong sentence's button does not promise something to cite");
-  assert.match(X.DISAGREE_COPY.fix, /can't be cited for it as written\. Apply the fix/);
-  assert.match(X.DISAGREE_COPY.noFix, /Rewrite it to match what they say/);
+  assert.equal(X.DISAGREE_COPY.title, "Sources that disagree with your sentence", "its title says it: the line under it went (owner, 2026-12-21)");
+  assert.equal(X.DISAGREE_COPY.fix, undefined);
 });
 
-test("every surface hides Cite in doc and Copy cite on a refuting source, and renames the wrong sentence's search", () => {
+test("every surface hides Cite in doc and Copy cite on a refuting source, and a wrong sentence has no search button", () => {
   const count = (needle) => SRC.split(needle).length - 1;
   // The Docs panel and the field panel draw a source's actions only when it is citable.
   assert.equal(count('${citableHere(src) ? `<div class="src-actions">'), 2, "both panels gate their source actions");
-  assert.equal(count('claimIsWrong(f.verdict) ? DISAGREE_COPY.find : "Find a source"'), 2, "both panels rename the button");
+  // Owner, 2026-12-21: one button, "Fix it". The "See what sources say" beside it went.
+  assert.equal(count('${claimIsWrong(f.verdict) ? "" : `<button class="act" data-sources="${seg.hash}">Find a source</button>`}'), 2, "both panels");
   // The Docs hover card: a refuting source's primary is the fix (or Open), never Cite in doc.
   assert.equal(count("primary = dmBtn(f?.revision ? POP_COPY.suggestFix : POP_COPY.openArticle, true);"), 1);
   assert.equal(count("if (src && !citable) {"), 1);
   assert.equal(count("const named = citable && !replace ? nameTheSource(seg.text, src, style) : null;"), 1, "nor is a refuting source named in the sentence");
-  assert.equal(count("claimIsWrong(f.verdict) ? DISAGREE_COPY.find : POP_COPY.findSource"), 1, "the hover card renames its search too");
+  assert.equal(count("const row = !wrong || (hasRevision && !repOf(hash)?.text) ? [action] : [];"), 1, "the hover card: Fix it, or paintBetter's one button");
 });
