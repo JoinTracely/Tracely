@@ -1785,12 +1785,26 @@
       const base = lm.index;
       if (block && base >= block.headStart && base < block.end) continue; // skip the bibliography
       if (wc && base >= wc.headStart) continue; // and the writer's Works Cited / References
-      for (const [s0, e0] of splitLineSentences(line)) {
-        const raw = line.slice(s0, e0);
+      /* A list item's marker is not part of its sentence (2.21.113). Owner,
+         2026-12-21, with a Doc of twenty bulleted facts, twenty errors in the
+         panel and not one underline: "make sure anything on tracely the
+         errors always come with underline". Docs' text export writes a
+         bullet as "* ", so each item's sentence began "* World War II …",
+         which the page never shows: its line is "World War II …", or the
+         bullet's own glyph and the words, so neither contained the other and
+         svgLocate drew nothing. The check also echoed the "* " in its fix,
+         and Apply fix looked for it in a text that has none. The marker
+         (LIST_MARK, after any indent) is now left out of the line before it
+         is split. */
+      const indent = line.match(/^\s*/)[0].length;
+      const mark = line.slice(indent).match(LIST_MARK);
+      const skip = mark ? indent + mark[0].length : 0;
+      for (const [s0, e0] of splitLineSentences(line.slice(skip))) {
+        const raw = line.slice(skip + s0, skip + e0);
         const lead = raw.match(/^\s*/)[0].length;
         const trimmed = raw.trim();
         if (!trimmed) continue;
-        const start = base + s0 + lead;
+        const start = base + skip + s0 + lead;
         segs.push({ text: trimmed, start, end: start + trimmed.length, hash: hashText(trimmed) });
       }
     }
