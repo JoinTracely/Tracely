@@ -1183,6 +1183,17 @@ applies the edits (main against this branch):
   from the moment it is sent until a read shows the doc changed. A refused
   edit, or Undo, brings them back at once. A sentence in the doc twice is
   left alone. Branch: no underline on it until the new text's own.
+  Since 2.21.115 the quiet also ends 30 s after the paste, whatever the
+  reads say (`EDIT_QUIET_MS`, the same 30 s `editedHashes` keeps the old
+  sentence out of the panel). Owner, 2026-12-21, from a tester who deleted a
+  flagged sentence and typed it back: no underline, though the panel listed
+  it. Typed back before a read saw it gone (the export runs behind, longer
+  while Google answers 429), the doc read as it did when the edit was sent,
+  so no read "showed the doc changed" and the sentence, with the one Delete
+  took along, stayed unmarked until anything else in the doc changed. On the
+  stand-in with its export held back: on main neither sentence was
+  underlined a minute later; with the fix the neighbour was underlined
+  within 10 s and the retyped one by 54 s, when the panel lists it again.
 - **Tracely's own fix is not checked again.** It went back to the check,
   which answered differently. The fix is kept as `accurate` under the hash
   the next read gives it (`fixedVerdict`, from what was sent, spaces
