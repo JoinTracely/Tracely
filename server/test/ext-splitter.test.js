@@ -87,3 +87,25 @@ test("a bare single-letter word before a period is never a boundary, even at a r
   assert.deepEqual(splitLineSentences("We chose plan B. Then we left.").length, 1);
   assert.deepEqual(splitSentences("We chose plan B. Then we left.").length, 1, "and the server agrees");
 });
+
+test("a list item's marker is not part of its sentence, so its underline can land (2.21.113)", () => {
+  // Owner, 2026-12-21: a Doc of twenty bulleted facts showed twenty errors in
+  // the panel and no underline. Docs' export writes a bullet as "* ", which
+  // the page never shows, so "* World War II ended in 1944." matched no line.
+  const doc = "Facts\n* World War II ended in 1944.\n* The Titanic sank in 1913. It was April.\n  - Mars has three moons.\n1. Gold's atomic number is 78.\n(2) Carbon has eight protons.\n• Octopuses have two hearts.";
+  assert.deepEqual(texts(doc), [
+    "Facts",
+    "World War II ended in 1944.",
+    "The Titanic sank in 1913.",
+    "It was April.",
+    "Mars has three moons.",
+    "Gold's atomic number is 78.",
+    "Carbon has eight protons.",
+    "Octopuses have two hearts.",
+  ]);
+  for (const s of segmentText(doc)) assert.equal(doc.slice(s.start, s.end), s.text, "offsets still point at the words");
+  // A bullet with nothing after it is no sentence; a dash inside a line, a
+  // year and a line that only looks like a list stay as they were.
+  assert.deepEqual(texts("* \nIn 1999. the year ended."), ["In 1999.", "the year ended."]);
+  assert.deepEqual(texts("Costs rose - a lot - in 2020."), ["Costs rose - a lot - in 2020."]);
+});

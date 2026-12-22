@@ -467,6 +467,23 @@ against a real export, so every common one is taken off. Across 240
 documents in the repo (16 with a reference list), no flags changed. Tests:
 `server/test/ext-reference-list-markers.test.js`.
 
+**A list in the writing** (2.21.113). Owner, 2026-12-21, with a Doc of
+twenty bulleted facts: twenty errors in the panel and not one underline
+("make sure anything on tracely the errors always come with underline").
+Each item reached `segmentText` with its marker, so its sentence was
+"* World War II ended in 1944.", which no line on the page holds, and
+`svgLocate` drew nothing. The check also echoed the "* " into its fix, which
+Apply fix would have looked for in vain. Now `segmentText` leaves a line's
+marker (`LIST_MARK`, after any indent) out of its sentences, in both modes.
+- **A sentence's hash changes with it,** so a list item checked before
+  2.21.113 is checked once more.
+- **Checked on the Docs stand-in,** whose export writes "* " and whose page
+  draws "●" before the words: before, no item was underlined and the cards
+  quoted "* The Great Wall…"; after, every flagged item was, and Apply fix
+  replaced the words and kept the bullet. Not checked in real Docs.
+
+Tests: `server/test/ext-splitter.test.js`.
+
 ## Let Tracely fix these, and the panel's header
 
 Since 2.21.33 (owner, 2026-10-08: "it waits a while when it clicks find

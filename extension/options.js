@@ -742,6 +742,7 @@ $("clearChecks").addEventListener("click", () => {
 /* ── Help ──────────────────────────────────────────────────────────────── */
 // What changed lately, in the words the testers' notes used (newest first).
 const WHATS_NEW = [
+  ["2.21.113", "Facts in a bulleted or numbered list are underlined in the doc, like any other sentence."],
   ["2.21.112", "Cite in doc on a sentence that already cites that source now says so on the card, instead of doing nothing."],
   ["2.21.111", "Fix claim and Better claim now change only the words a source doesn't back, and cite it, instead of replacing your whole sentence with the source's words."],
   ["2.21.110", "The card over an underline now stays put while you move your mouse to it, instead of jumping sideways, and stays open when you press one of its buttons."],
