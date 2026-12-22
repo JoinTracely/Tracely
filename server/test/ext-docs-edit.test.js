@@ -1473,6 +1473,65 @@ test("content.js: a Doc whose end the hook can't place a line at keeps the marke
   assert.deepEqual(copied, [st.pasteEntry]);
 });
 
+/* Already cited (2.21.112). Owner, 2026-12-21: a friend pressed the hover
+   card's Cite in doc "and it didnt work". His sentence already ended in the
+   page's citation, "(Creator)", and his Works Cited listed the page, so the plan
+   was empty: docCite said so in the panel's status line only. */
+function alreadySetup(dry = () => ({ ok: true, dryRun: true }), list = true) {
+  const S = "The Great Wall is visible from space (NASA, n.d.).";
+  const body = list ? `${S} It is long.\nReferences\nNASA. (n.d.). Can you see the Great Wall? https://example.com/wall` : `${S} It is long.`;
+  let n = 0;
+  const env = loadWiring({ respond: (m) => (m.dryRun ? dry(m) : m.op === "ping" ? okPing(m) : { ok: true, undoToken: `t${++n}` }), body });
+  const h = env.w.hashText(S);
+  env.w.setDoc(body, [{ ...seg(S), hash: h }]);
+  env.w.cache.set(h, { verdict: "accurate" });
+  env.w.sourcesMap.set(h, { loading: false, list: [{ title: "Can you see the Great Wall?", url: "https://example.com/wall", publisher: "NASA" }], citedUrl: null });
+  const allOps = env.ops;
+  return { ...env, ops: () => allOps().filter((o) => !o.dryRun && o.op !== "ping"), S, h, body, key: `cite:${h}:https://example.com/wall` };
+}
+
+test("content.js: Cite in doc on a sentence that already cites the source, and a list that lists it, says so on its button and card (2.21.112)", async () => {
+  const { w, ops, h, key, body } = alreadySetup();
+  await w.probeInDoc();
+  assert.equal(await w.docCite(h, 0), true);
+  assert.deepEqual(ops(), [], "nothing to add, nothing sent");
+  assert.equal(w.docEditState.get(key)?.state, "already", "the press's answer, kept where the card reads it");
+  const v = w.editView(key, "Cite in doc");
+  assert.equal(v.label, "Already cited ✓");
+  assert.equal(v.disabled, true);
+  assert.equal(v.note, "(NASA, n.d.) is already in this sentence, and your References lists this source.");
+  assert.equal(w.sourcesMap.get(h).citedUrl, "https://example.com/wall");
+  // The doc changes (the writer took the entry out, say): the press is the writer's again.
+  w.setDoc(body.replace(/\nNASA\. .*$/, ""), [{ ...seg("The Great Wall is visible from space (NASA, n.d.)."), hash: h }]);
+  w.settleEditStates(Date.now() + 1);
+  assert.equal(w.docEditState.has(key), false);
+  assert.notEqual(w.editView(key, "Cite in doc").label, "Already cited ✓");
+});
+
+test("content.js: already cited with its entry nowhere to go says the entry is copied, on the card (2.21.112)", async () => {
+  const { w, ops, h, key, copied } = alreadySetup(() => ({ ok: false, reason: "doc-end-unknown", endShape: "len 99 … ·\\u0003" }), false);
+  await w.probeInDoc();
+  assert.equal(await w.docCite(h, 0), true);
+  assert.deepEqual(ops(), [], "the citation is there: no edit");
+  const st = w.docEditState.get(key);
+  assert.equal(st.state, "already");
+  assert.equal(st.paste, w.sourcesMap.get(h).pasteEntry);
+  assert.match(st.paste, /NASA\. \(n\.d\.\)\. Can you see the Great Wall\?/);
+  assert.equal(st.note, "(NASA, n.d.) is already in this sentence. Its entry is copied: paste it into your References.");
+  assert.deepEqual(copied, [st.paste]);
+});
+
+test("content.js: the hover card draws the already-cited answer before the sources (2.21.112)", () => {
+  const src = read("content.js");
+  const fn = src.slice(src.indexOf("    function paintSources("), src.indexOf("    /* ── the flow card"));
+  assert.ok(fn.length > 1000, "paintSources found");
+  const already = fn.indexOf('docEditState.get(k)?.state === "already"');
+  const failed = fn.indexOf('docEditState.get(k)?.state === "failed"');
+  assert.ok(already > 0 && already < failed, "after Citation added, before the failed and source states");
+  assert.match(fn, /put\(dmHead\(DM\.green, ALREADY_COPY\.head\), dmBody\(as\.note\)\)/);
+  assert.match(fn, /put\(dmActions\(done, copyEntry, sources\)\)/);
+});
+
 test("content.js: Cite in doc is ONE group — marker, heading, entry — and a failure part-way rolls it all back", async () => {
   let n = 0;
   const { w, ops, copied, S, h } = citeSetup((m) => {
@@ -1918,7 +1977,9 @@ test("content.js: a click that changes nothing neither claims an edit nor wipes 
   assert.equal(ops().length, before, "nothing sent to the doc");
   assert.equal(w.state().statusMsg, "already cited (Wall, n.d.) in the doc");
   assert.deepEqual(plain(w.state().lastDocEdit.tokens), ["u1"], "the fix keeps its Undo");
-  assert.equal(w.editView(`cite:${hs}:https://example.com/wall`, "Cited ✓").label, "Cited ✓", "no Applied ✓ for nothing");
+  // No Applied ✓ for nothing: it says what is so, already cited (2.21.112), and claims no edit.
+  assert.equal(w.editView(`cite:${hs}:https://example.com/wall`, "Cited ✓").label, "Already cited ✓", "no Applied ✓ for nothing");
+  assert.equal(w.state().lastDocEdit.key === `cite:${hs}:https://example.com/wall`, false, "and no Undo of its own");
 
   // An edit the hook found already made (a no-op) keeps the Undo too.
   w.cache.set(hf, { verdict: "false", revision: "Einstein was a physicist." });
