@@ -16052,7 +16052,8 @@
       const desc = met.fontBoundingBoxDescent ?? met.actualBoundingBoxDescent ?? size * scale * 0.2;
       const h = box.height || lines[0].height;
       const left = lines.length > 1 ? lines[1].left : tpRowLeft(lines[0]);
-      const right = Math.max(...lines.map((l) => l.right), tpColumnRight(left, h, lines, node));
+      const runs = [...new Set(whole.pieces.map((p) => p.node))];
+      const right = Math.max(...lines.map((l) => tpWordsRight(l, runs)), tpColumnRight(left, h, lines, node));
       const diffs = lines.slice(1).map((l, i) => l.top - lines[i].top).sort((x, y) => x - y);
       const pitch = diffs.length ? diffs[Math.floor(diffs.length / 2)] : tpPitch(h);
       const spaceW = m.measureText(" ").width;
@@ -16099,6 +16100,20 @@
       return out;
     }
     const tpRunRects = () => svgLineNodes().map((n) => n.getBoundingClientRect()).filter((r) => r.width > 0);
+    /* How much of a run's box is the space its line broke at. Docs' boxes hold
+       it, past the margin, so an edge read off them let a line of the preview
+       run a space too far. */
+    function tpTail(node) {
+      const t = node.getAttribute("aria-label") || "", bare = t.trimEnd();
+      if (!bare || bare === t) return 0;
+      const m = tpMeasurer();
+      m.font = node.getAttribute("data-font-css") || "";
+      const all = m.measureText(t).width;
+      return all > 0 ? node.getBoundingClientRect().width * (1 - m.measureText(bare).width / all) : 0;
+    }
+    // Where a line's words end: its box's right, less that space when a run of its ends there.
+    const tpWordsRight = (l, nodes) => Math.min(l.right, ...nodes.map((n) => [n, n.getBoundingClientRect()])
+      .filter(([, r]) => Math.abs(r.top - l.top) <= 3 && Math.abs(r.left + r.width - l.right) <= 1).map(([n]) => l.right - tpTail(n)));
     // Where the row a line is on starts: the line's own left, or that of the words right before it.
     function tpRowLeft(line) {
       let left = line.left;
@@ -16115,7 +16130,8 @@
        or a table's next cell. */
     function tpColumnRight(left, h, lines = [], node = null) {
       const rects = tpRunRects();
-      const seen = tpLines(rects).filter((l) => Math.abs(l.left - left) <= 4 && l.height <= h * 1.5).map((l) => l.right);
+      const nodes = svgLineNodes();
+      const seen = tpLines(rects).filter((l) => Math.abs(l.left - left) <= 4 && l.height <= h * 1.5).map((l) => tpWordsRight(l, nodes));
       const page = tpPageBox(node);
       const beside = lines.some((l) => rects.some((r) => Math.abs(r.top - l.top) <= 3 && r.left > l.right + 2.5 * h));
       const margin = page && !beside ? page.right - (Math.min(...rects.map((r) => r.left).filter((x) => x >= page.left)) - page.left) : 0;

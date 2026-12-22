@@ -746,6 +746,18 @@ test("Reject with motion: what moved down slides back up, then nothing is left",
   assert.ok(!t.layer());
 });
 
+test("the space a line broke at is not part of the column: no line of a fix runs past the words around it", async () => {
+  // On the stand-in a new line ran 8px past the margin: Docs' boxes hold the space at each line's end.
+  const t = loadPreview({ lines: PARA_LINES.map((l, i) => (i < 3 && !/ $/.test(l.text) ? { ...l, text: `${l.text} ` } : l)), docText: PARA_DOC });
+  const words = Math.max(...PARA_LINES.map((l) => l.text.trimEnd().length)) * CHAR_W;
+  const p = t.w.showTypePreview("fix:a", fixJob());
+  const ends = t.drawn().filter((x) => x.op === "text").map((x) => x.x + x.text.trimEnd().length * CHAR_W);
+  assert.ok(ends.length > 0);
+  assert.ok(Math.max(...ends) <= 100 + words + 0.6, `${Math.max(...ends)} is within ${100 + words}`);
+  t.fire("keydown", { key: "Escape" });
+  assert.equal(await p, false);
+});
+
 test("inline, justified: the font is the line's true size, and each re-flowed line but the last reaches the right edge (2026-12-17)", async () => {
   // Owner, 2026-12-17: "the justified alignment issue that streches spaces". The run the flow continues in
   // ("famously short, …", 40 characters) is stretched to the 336px of its neighbours; measured alone it gave
