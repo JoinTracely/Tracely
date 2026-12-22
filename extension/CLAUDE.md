@@ -1206,6 +1206,27 @@ entry listed twice: on main the card opened under the panel; on the branch
 it opened beside it, Accept deleted the second copy, and its card and count
 went. Not checked in real Docs.
 
+**Already cited** (2.21.112). Owner, 2026-12-21, of a friend's press on the
+hover card's Cite in doc: "he tried to click this and it didnt work". His
+sentence already ended in "(Creator)", and his Works Cited listed the page.
+A citation generator had read Giggle Academy's author tag ("Giggle Academy |
+Giggle Creator") as a person named Creator, and Tracely reads it the same
+way, so its MLA marker was "(Creator)" too. With the marker in the sentence
+and the page's address in the list, `citePlan` plans nothing. `docCite` then
+said "already cited" in the panel's status line only, and the hover card
+redrew the same Cite in doc. Now that press sets the cite's edit state to
+`already` (`ALREADY_COPY`, `alreadyCitedNote`, beside `citeIntoSentence`):
+- **The hover card** says "Already cited" over "(Creator) is already in this
+  sentence, and your Works Cited lists this source.", with Done and Back.
+- **The panel's button** reads "Already cited ✓", greyed, with the same line.
+- **When the entry can't go in,** the line says it is copied, to paste, and
+  the card shows it with Copy entry.
+- It holds while the doc is as it was (`settleEditStates`). Once the doc
+  changes, the button is the writer's again.
+
+The author tag itself was not changed: "Name | Site" or "Site | Role" is
+still read as one person.
+
 Then the audit the owner asked for, of every button in both modes and the
 hover card (an agent's read of the code, each finding checked before it was
 fixed):

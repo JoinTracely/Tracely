@@ -5281,6 +5281,22 @@
     return null;
   }
   const BROKEN_EDIT_NOTE = "it came out with a bracket or quote mark left open, so nothing was changed. Make this change by hand";
+  /* Already cited (2.21.112). Owner, 2026-12-21, of a friend's press on the
+     hover card's Cite in doc: "he tried to click this and it didnt work". His
+     sentence already ended in "(Creator)", which a citation generator made
+     from the same page (Giggle Academy's author tag reads "Giggle Academy |
+     Giggle Creator", and Tracely reads it the same way), and his Works Cited
+     listed the page. So there was nothing to add: docCite said so in the
+     panel's status line only, and the hover card stayed as it was. Now the
+     press answers where it was made: docCite's "already" state, which the
+     hover card (paintSources) and the panel's button (editView) show. */
+  const ALREADY_COPY = { head: "Already cited", label: "Already cited ✓" };
+  function alreadyCitedNote({ marker = null, listName = "Works Cited", paste = null, copied = false, hasList = true } = {}) {
+    const what = marker ? `${marker} is already in this sentence` : "This sentence already cites this source";
+    if (paste) return copied ? `${what}. Its entry is copied: paste it into your ${listName}.` : `${what}. Add its entry to your ${listName}.`;
+    return hasList ? `${what}, and your ${listName} lists this source.` : `${what}.`;
+  }
+
   function citeIntoSentence(sentence, marker, others = [], { join = true } = {}) {
     const s = String(sentence ?? ""), m = String(marker ?? "");
     if (!m || s.includes(m)) return null;
@@ -11264,6 +11280,24 @@
         put(dmActions(done, copyEntry, undo));
         return;
       }
+      // Already cited (2.21.112): the press had nothing to add, and says so here, where it was made.
+      const alreadyKey = [...docEditState.keys()].find((k) => k.startsWith(`cite:${hash}:`) && docEditState.get(k)?.state === "already");
+      if (alreadyKey) {
+        const as = docEditState.get(alreadyKey);
+        put(dmHead(DM.green, ALREADY_COPY.head), dmBody(as.note));
+        if (as.paste) put(dmBlock(`ADD THIS TO YOUR ${String(as.listName || refHeadingFor(style)).toUpperCase()}`, dmBlockBody(as.paste)));
+        const done = dmBtn(POP_COPY.done, true);
+        done.addEventListener("click", () => { popSteps.delete(stepKey); hideDocsPopover(); });
+        let copyEntry = null;
+        if (as.paste) {
+          copyEntry = dmBtn(POP_COPY.copyEntry, false);
+          copyEntry.addEventListener("click", () => { copyFallback(as.paste).then((ok) => { copyEntry.textContent = ok ? POP_COPY.copied : POP_COPY.copyEntry; }); });
+        }
+        const sources = dmBtn(POP_COPY.back, false);
+        sources.addEventListener("click", () => { setEditState(alreadyKey, null); paintPop(); });
+        put(dmActions(done, copyEntry, sources));
+        return;
+      }
       const failedKey = [...docEditState.keys()].find((k) => k.startsWith(`cite:${hash}:`) && docEditState.get(k)?.state === "failed");
       if (failedKey) {
         const fs = docEditState.get(failedKey);
@@ -12935,6 +12969,8 @@
     function settleEditStates(readAt) {
       let changed = false;
       for (const [key, st] of docEditState) {
+        // "Already cited" holds while the doc is as it was; once it changes, the press is the writer's again.
+        if (st.state === "already") { if (docText !== st.base) { docEditState.delete(key); changed = true; } continue; }
         if (st.state !== "applied" || !(readAt > st.at)) continue;
         if (docText !== st.base || readAt - st.at > 30_000) { docEditState.delete(key); changed = true; }
       }
@@ -12949,6 +12985,7 @@
         case "undoing": return { label: "Undoing…", disabled: true, note: "" };
         case "applied": return { label: "Applied ✓", disabled: true, undo: lastDocEdit?.key === key, note: s.note || "" };
         case "failed": return { label: s.copied ? "Copied instead" : "Try again", disabled: docBusy, note: s.note || "" }; // calm: what to do, not what failed (owner, 2026-12-17)
+        case "already": return { label: ALREADY_COPY.label, disabled: true, note: s.note || "" }; // nothing to add (2.21.112)
         default: return { label: idle, disabled: docBusy, note: "" };
       }
     }
@@ -13551,13 +13588,18 @@
         if (st.citedUrl !== src.url) { st.citedUrl = src.url; persistCaches(); }
         statusKind = "idle";
         statusMsg = `already cited ${marker} in the doc`;
+        let copied = false;
         if (pasteEntry) {
           // The marker was already there; the entry still is not.
           st.pasteEntry = pasteEntry;
-          const copied = await copyFallback(pasteEntry);
+          copied = await copyFallback(pasteEntry);
           statusMsg = copied ? `${marker} is in the doc — its reference is copied, paste it into ${listName}` : `${marker} is in the doc — add its reference to ${listName}`;
         }
-        refreshEditViews();
+        // Said where the press was made, not in the status line alone (ALREADY_COPY, 2.21.112).
+        setEditState(`cite:${hash}:${src.url}`, {
+          state: "already", at: Date.now(), base: docText, paste: pasteEntry ?? null, listName,
+          note: alreadyCitedNote({ marker: swapped || named || spoken ? null : marker, listName, paste: pasteEntry ?? null, copied, hasList: Boolean(worksCitedBlock(docText)) }),
+        });
         return true;
       }
       const prevCited = st.citedUrl ?? null;
