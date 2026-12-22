@@ -1024,7 +1024,10 @@ sit before `SPARK_PATH`; both panels and the hover card read them.
   source's name and quote.
 - **The button** (`claimAction`): **Fix it** when the card has a fix, or can
   look for one; **Delete claim**, with "Claim is false and unneeded in the
-  text.", once there is none. Delete is offered only when it can go through
+  text.", once there is none. A sentence whose own search already asked about
+  it as written says Delete claim from the start (`fixState`, read through
+  `repOf`), by the rule the press goes by (`askedAsWritten`): Fix it used to
+  turn into Delete claim as it was pressed. Delete is offered only when it can go through
   (`canDeleteSentence`). In a Doc, Fix it on the hover card goes straight to
   the preview, with no card in between. "See what sources say" and "Find the
   cited work" are gone from a wrong claim. On Free, where Tracely can't look

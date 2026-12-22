@@ -185,5 +185,5 @@ test("every surface hides Cite in doc and Copy cite on a refuting source, and a 
   assert.equal(count("primary = dmBtn(f?.revision ? POP_COPY.suggestFix : POP_COPY.openArticle, true);"), 1);
   assert.equal(count("if (src && !citable) {"), 1);
   assert.equal(count("const named = citable && !replace ? nameTheSource(seg.text, src, style) : null;"), 1, "nor is a refuting source named in the sentence");
-  assert.equal(count("const row = !wrong || (hasRevision && !replaceMap.get(hash)?.text) ? [action] : [];"), 1, "the hover card: Fix it, or paintBetter's one button");
+  assert.equal(count("const row = !wrong || (hasRevision && !repOf(hash)?.text) ? [action] : [];"), 1, "the hover card: Fix it, or paintBetter's one button");
 });

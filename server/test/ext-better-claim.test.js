@@ -170,7 +170,7 @@ test("never pays twice for the same answer, and never runs for Free or a claim t
 
 test("wired: both panels, the hover card, Delete claim through the delete that exists, and the plans", () => {
   // Panels: under a wrong claim's card that isn't the unfound study's.
-  assert.equal((SRC.match(/\$\{claimIsWrong\(f\.verdict\) && !unfound \? betterHtml\(seg\.hash, replaceMap\.get\(seg\.hash\), betterActionsHtml\(seg\.hash/g) || []).length, 2, "Docs and field");
+  assert.equal((SRC.match(/\$\{claimIsWrong\(f\.verdict\) && !unfound \? betterHtml\(seg\.hash, repOf\(seg\.hash\), betterActionsHtml\(seg\.hash/g) || []).length, 2, "Docs and field");
   assert.equal((SRC.match(/wireBetter\(shadow, findBetterClaim, render\);/g) || []).length, 2);
   assert.equal((SRC.match(/async function findBetterClaim\(hash\) \{/g) || []).length, 2, "both modes");
   // Docs: Delete claim is the study's one-replace delete (docDeleteSentence), offered only when it is the way out (claimAction) and can go through.

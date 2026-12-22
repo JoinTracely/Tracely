@@ -24,7 +24,7 @@ const X = vm.runInContext(`const CHECK_INTERVAL_MS = 10000; const FEATURES = { r
   ${sliceBetween(SRC, "  const ISSUE_VERDICTS =", "  /* Card titles")}
   ${sliceBetween(SRC, "  // Bibliography block", "  function wireChrome(")}
   ${sliceBetween(SRC, "  function keepTyped(shadow) {", "  function lsGet(key)")}
-  ({ fixLine, cardWhy, claimAction, askCorrection, noteMoot, deleteEditFor, pageFor, pageAsk, PAGE_INPUT, pageEditFor, usableRevision, keepTyped, clearTyped,
+  ({ fixLine, cardWhy, claimAction, fixState, askCorrection, noteMoot, deleteEditFor, pageFor, pageAsk, PAGE_INPUT, pageEditFor, usableRevision, keepTyped, clearTyped,
      BETTER_COPY, LOOKUP_COPY, NOT_FOUND_COPY, REF_MESSAGES, setPlan: (p) => { tier = { plan: p }; } })`, vm.createContext({ URL, io }));
 const plain = (v) => JSON.parse(JSON.stringify(v));
 
@@ -70,6 +70,29 @@ test("the one button: Tracely decides between Fix it and Delete claim", () => {
   assert.equal(X.BETTER_COPY.replace, "Fix it");
   assert.equal(X.NOT_FOUND_COPY.fix, "Fix it");
   assert.doesNotMatch(SRC, /"Better claim"|"Suggest fix"|"Fix claim"/, "no surface keeps an old name");
+});
+
+test("Delete claim from the start when Fix it could only come back empty, never Fix it that turns into it", () => {
+  X.setPlan("pro");
+  const S = "Atlantis was home to trained dolphins.";
+  const act = (text, f, st, rep) => X.claimAction(f, X.fixState(rep, text, f, st, "mla"));
+  const searched = { list: [] };
+  assert.equal(act(S, { verdict: "unverified" }, searched), "delete", "its lookup asked about it as written");
+  assert.equal(X.fixState(undefined, S, { verdict: "unverified" }, searched, "mla").none, true, "so its line says there is no fix");
+  assert.equal(act(S, { verdict: "false" }, searched), "delete");
+  assert.equal(act(S, { verdict: "false" }, undefined), "find", "never searched: Fix it looks");
+  assert.equal(act(S, { verdict: "false" }, { loading: true }), "find");
+  const study = "Furthermore, a survey of 25 students at a California high school found that 22 students preferred using ChatGPT rather than traditional textbooks.";
+  assert.equal(act(study, { verdict: "unverified" }, searched), "find", "its point, without the study, was never asked");
+  const src = { stance: "refutes", verified: true, quote: "Atlantis is a legend told by Plato.", title: "Atlantis", publisher: "Britannica", url: "https://www.britannica.com/topic/Atlantis" };
+  assert.equal(act(S, { verdict: "refuted" }, { list: [src] }), "find", "a source in hand makes the fix");
+  const found = { text: "T." };
+  assert.equal(X.fixState(found, S, { verdict: "false" }, searched, "mla"), found, "what a press found stands");
+  assert.equal(act(S, { verdict: "false", revision: "R." }, searched), "fix", "the check's own fix is offered as before");
+  X.setPlan("free");
+  assert.equal(X.fixState(undefined, S, { verdict: "false" }, searched, "mla"), undefined, "Free: the button is the plan's");
+  X.setPlan("pro");
+  assert.equal((SRC.match(/if \(have \|\| askedAsWritten\(q, st\)\)/g) || []).length, 2, "the press goes by the same rule, both modes");
 });
 
 test("a refuted claim's correction: one small question from the source that says otherwise, and never a failure", async () => {

@@ -4549,6 +4549,19 @@
     }
     return { claim: said, want: "refutes" };
   }
+  // The sentence's own search already asked about it as written: asking again would pay for the same answer.
+  const askedAsWritten = (q, st) => Boolean((q.want === "refutes" || q.same) && st && !st.loading);
+  /* What Fix it found (`rep`), or, before it is pressed, that it would find
+     nothing: the card then says Delete claim from the start, not Fix it that
+     turns into it (owner, 2026-12-21: "You choose whether to say 'Delete
+     Claim' or 'Fix Claim'"). The same rule findBetterClaim goes by. */
+  const NO_FIX = Object.freeze({ none: true });
+  function fixState(rep, text, f, st, style) {
+    if (rep || !f || !st || !canRecommend()) return rep;
+    const notFound = f.verdict === "unverified" || notFoundHere(st);
+    if (!claimIsWrong(f.verdict) && !notFound) return rep;
+    return askedAsWritten(betterClaimQuery(text, f, notFound), st) && !betterPick(st.list, "refutes", style) ? NO_FIX : rep;
+  }
   // "More than 70 percent of high school students fall short …" gives "High school students fall short …".
   function withoutFigures(text) {
     const s = String(text ?? "").trim().replace(/[\s.!?"”’)]+$/, "");
@@ -8630,6 +8643,8 @@
     const sourceFailures = new Map(); // hash → why its last search failed (searchFailureNote), until the next one
     let searchesOut = false; // the last search was refused for the plan's allowance (plan_limit): Review all says so
     const replaceMap = new Map(); // hash → the evidence an unfound study can be replaced with (findReplacement): { loading } | { src, text } | { none } | { failed }
+    // Read for what a card shows; the press reads replaceMap itself.
+    const repOf = (hash) => fixState(replaceMap.get(hash), segments.find((x) => x.hash === hash)?.text ?? "", cache.get(hash), sourcesMap.get(hash), settings.citationStyle || "mla");
     let lastCheckEnd = Date.now();
     let lastTextChangeAt = Date.now(); // drives nextReadGap: read fast while the doc is changing
     let lastCheckFailed = false;
@@ -11227,7 +11242,7 @@
       put(dmHead(color, verdictLabel(f.verdict, seg.text) ?? f.verdict));
       const also = (coTipsByHash.get(hash) ?? []).filter((t) => !dismissed.has(t.id));
       if (also.length) put(dmAlso(also, hash, verdictLabel(f.verdict, seg.text) ?? f.verdict));
-      put(dmBody(cardWhy(seg.text, f, replaceMap.get(hash)) || f.basis || seg.text));
+      put(dmBody(cardWhy(seg.text, f, repOf(hash)) || f.basis || seg.text));
       if (typeof heldNote === "function" && heldNote(f)) put(dmBody(heldNote(f)));
       // "Needs evidence": what Tracely's own search (EVIDENCE_FIRST) found so far.
       const ev = isEvidenceFirst(f.verdict) ? sourcesMap.get(hash) ?? null : null;
@@ -11272,7 +11287,7 @@
         render();
       });
       // One grid (dmGrid): the card's one action (a wrong claim's: claimAction, paintBetter), then Dismiss.
-      const row = !wrong || (hasRevision && !replaceMap.get(hash)?.text) ? [action] : [];
+      const row = !wrong || (hasRevision && !repOf(hash)?.text) ? [action] : [];
       const upsell = wrong && !row.length ? paintBetter(hash, put, row) : null;
       row.push(dis);
       put(dmGrid(row), upsell);
@@ -11384,7 +11399,7 @@
        can't find (owner, 2026-10-15) and a looked-up claim nothing backs
        (2026-10-23) are this card too. */
     function paintUnfound(hash, put, row) {
-      const rep = replaceMap.get(hash);
+      const rep = repOf(hash);
       const f = cache.get(hash);
       const text = segments.find((s) => s.hash === hash)?.text ?? "";
       const study = unfindableStudy(text);
@@ -11435,7 +11450,7 @@
        claim (claimAction). Free's Fix it shines beside Delete claim and opens
        "Upgrade your plan", which it returns to go under the grid (dmUpsell). */
     function paintBetter(hash, put, row) {
-      const rep = replaceMap.get(hash);
+      const rep = repOf(hash);
       if (rep?.text) put(dmBlock(rep.small ? SMALL_FIX_COPY.label : BETTER_COPY.label, dmQuote(rep.text)), dmHint(rep.src.title || rep.src.url));
       else if (rep?.loading) put(dmSearchAnim(rep.live, rep.fixing ? SMALL_FIX_COPY.fixing : BETTER_COPY.finding));
       else if (rep?.failed) put(dmHint(rep.failed)); // (nothing found: the card's own line says it, cardWhy)
@@ -13676,7 +13691,7 @@
     }
     async function docReplaceWithEvidence(hash, anchor = null) {
       const seg = segments.find((s) => s.hash === hash);
-      const rep = replaceMap.get(hash);
+      const rep = repOf(hash);
       if (!seg || !rep?.text || docBusy) return typeof pressRefused === "function" ? pressRefused(`rep:${hash}`, "replace it", docBusy ? BUSY_NOTE : "that sentence changed since it was checked, so nothing was changed") : false;
       const styled = formatCitation(rep.src, settings.citationStyle || "mla");
       /* A small fix (smallFixFor) goes in as two small edits, so the hook
@@ -13724,7 +13739,7 @@
        findBetterClaim); once found it is Replace in doc. With no fix to be had it is Delete claim, and on
        Free the shining upgrade sits beside it. */
     function unfoundActionsHtml(hash, study = true) {
-      const rep = replaceMap.get(hash);
+      const rep = repOf(hash);
       const rev = cache.get(hash)?.revision;
       const act = claimAction(cache.get(hash), rep);
       const find = act === "find" || (act === "delete" && !rep?.none) ? betterBtnHtml(hash, NOT_FOUND_COPY.fix, study ? "data-unfound-find" : "data-better-find", true) : "";
@@ -13753,7 +13768,7 @@
       const q = betterClaimQuery(seg.text, f, notFound);
       const have = betterPick(st?.list, "refutes", style);
       // The sentence's own search already asked about it as written: asking again would pay for the same answer.
-      if (have || ((q.want === "refutes" || q.same) && st && !st.loading)) {
+      if (have || askedAsWritten(q, st)) {
         replaceMap.set(hash, have ? await docSmallFix(hash, seg, have, null) : { none: true });
         render();
         renderPopSources(hash);
@@ -13780,7 +13795,7 @@
     // Under a wrong claim's card (panel): Delete claim, and the better claim — found, being found, or the button that finds it.
     // One button (claimAction): the card's own Fix it is in its row above, so with one there is nothing here.
     function betterActionsHtml(hash) {
-      const rep = replaceMap.get(hash);
+      const rep = repOf(hash);
       const act = claimAction(cache.get(hash), rep);
       if (act === "ready") return canEditDoc() ? editBtnHtml(`rep:${hash}`, UNFOUND_COPY.apply, `data-unfound-apply="${hash}"`) : `<button class="act primary" data-unfound-copy="${hash}">${esc(UNFOUND_COPY.copy)}</button>`;
       if (act === "find") return betterBtnHtml(hash, BETTER_COPY.replace, "data-better-find", true);
@@ -16392,7 +16407,7 @@
             const f = cache.get(seg.hash);
             const unverified = f?.verdict === "unverified";
             const study = unfindableStudy(seg.text);
-            sourcesHtml = `<div class="sources">${unfoundHtml(replaceMap.get(seg.hash), unfoundActionsHtml(seg.hash, study), !canRecommend(), { bare: unverified, head: notFoundHead(f, seg.text), body: notFoundBody(seg.text), hash: seg.hash })}${editNoteHtml(`del:${seg.hash}`)}${editNoteHtml(`rep:${seg.hash}`)}</div>`;
+            sourcesHtml = `<div class="sources">${unfoundHtml(repOf(seg.hash), unfoundActionsHtml(seg.hash, study), !canRecommend(), { bare: unverified, head: notFoundHead(f, seg.text), body: notFoundBody(seg.text), hash: seg.hash })}${editNoteHtml(`del:${seg.hash}`)}${editNoteHtml(`rep:${seg.hash}`)}</div>`;
           } else if (st?.list?.length) {
             // A wrong sentence's refuting sources: shown, never cited for it (claimIsWrong).
             const f = cache.get(seg.hash);
@@ -16438,7 +16453,7 @@
               ${neverBtnHtml("data-never", seg.hash)}<button class="x" data-dismiss="${seg.hash}" title="Dismiss" aria-label="Dismiss">${CLOSE_SVG}</button>
             </div>
             <div class="quote">“${esc(seg.text.length > 140 ? seg.text.slice(0, 139) + "…" : seg.text)}”</div>
-            ${cardWhy(seg.text, f, replaceMap.get(seg.hash)) ? `<div class="expl">${esc(cardWhy(seg.text, f, replaceMap.get(seg.hash)))}</div>` : "" /* one short line; no fix found: its own line says it (unfoundHtml) */}
+            ${cardWhy(seg.text, f, repOf(seg.hash)) ? `<div class="expl">${esc(cardWhy(seg.text, f, repOf(seg.hash)))}</div>` : "" /* one short line; no fix found: its own line says it (unfoundHtml) */}
             ${typeof heldNote === "function" && heldNote(f) ? `<div class="expl">${esc(heldNote(f))}</div>` : "" /* (absent from server/test's slices) */}
             ${deepHtml(seg.hash, f.verdict, (h) => (canEditDoc() ? editBtnHtml(`deepfix:${h}`, "Apply fix", `data-deep-fix="${h}"`) + editNoteHtml(`deepfix:${h}`) : ""))}
             ${f.revision ? `
@@ -16448,7 +16463,7 @@
             </div>` : ""}
             ${unfound || (claimIsWrong(f.verdict) && !lead) ? "" : `<div class="row">${lead}${claimIsWrong(f.verdict) ? "" : `<button class="act" data-sources="${seg.hash}">Find a source</button>`}${copyIcon}</div>`}
             ${f.revision ? editNoteHtml(`fix:${seg.hash}`) : ""}
-            ${claimIsWrong(f.verdict) && !unfound ? betterHtml(seg.hash, replaceMap.get(seg.hash), betterActionsHtml(seg.hash)) + editNoteHtml(`del:${seg.hash}`) + editNoteHtml(`rep:${seg.hash}`) : ""}
+            ${claimIsWrong(f.verdict) && !unfound ? betterHtml(seg.hash, repOf(seg.hash), betterActionsHtml(seg.hash)) + editNoteHtml(`del:${seg.hash}`) + editNoteHtml(`rep:${seg.hash}`) : ""}
             ${sourcesHtml}
             ${(sourcesMap.has(seg.hash) || sourceFailures.has(seg.hash)) && !claimIsWrong(f.verdict) ? `<div class="cite-url"><input type="url" placeholder="Or paste a URL you found…" data-url-input="${seg.hash}" /><button class="act" data-url-add="${seg.hash}"${docBusy ? " disabled" : ""}>Cite</button></div>` : ""}
           </div>` };
@@ -16872,6 +16887,8 @@
     const sourceFailures = new Map(); // hash → why its last search failed (searchFailureNote)
     let searchesOut = false; // the last search was refused for the plan's allowance (plan_limit)
     const replaceMap = new Map(); // hash → the evidence an unfound study can be replaced with (findReplacement): { loading } | { src, text } | { none } | { failed }
+    // Read for what a card shows; the press reads replaceMap itself.
+    const repOf = (hash) => fixState(replaceMap.get(hash), segments.find((x) => x.hash === hash)?.text ?? "", cache.get(hash), sourcesMap.get(hash), settings.citationStyle || "mla");
     let lastCheckEnd = Date.now();
     let lastTextChangeAt = Date.now(); // see nextReadGap
     let lastCheckFailed = false;
@@ -17577,7 +17594,7 @@
       const style = settings.citationStyle || "mla";
       const q = betterClaimQuery(seg.text, f, notFound);
       const have = betterPick(st?.list, "refutes", style);
-      if (have || ((q.want === "refutes" || q.same) && st && !st.loading)) { replaceMap.set(hash, have ? await fieldSmallFix(hash, seg, have, null) : { none: true }); render(); return true; }
+      if (have || askedAsWritten(q, st)) { replaceMap.set(hash, have ? await fieldSmallFix(hash, seg, have, null) : { none: true }); render(); return true; }
       const live = liveSearch(); // drawn as it runs (searchAnimHtml), as in Docs mode
       replaceMap.set(hash, { loading: true, live });
       render();
@@ -17594,7 +17611,7 @@
     }
     // Its buttons under the card: a field can't delete a sentence, so Replace in field or Copy once found.
     function betterActionsHtml(hash) {
-      const rep = replaceMap.get(hash);
+      const rep = repOf(hash);
       if (rep?.text) return `<button class="act primary" data-unfound-apply="${hash}">${fieldFixed.has(hash) ? "Replaced ✓" : esc(UNFOUND_COPY.applyField)}</button><button class="act" data-unfound-copy="${hash}">${esc(UNFOUND_COPY.copy)}</button>`;
       const act = claimAction(cache.get(hash), rep); // the card's own Fix it is in its row; a field can't delete
       return act === "find" || (act === "delete" && !rep?.none) ? betterBtnHtml(hash, BETTER_COPY.replace, "data-better-find", act === "find") : "";
@@ -18150,7 +18167,7 @@
             const f = cache.get(seg.hash);
             const unverified = f?.verdict === "unverified";
             const study = unfindableStudy(seg.text);
-            const rep = replaceMap.get(seg.hash);
+            const rep = repOf(seg.hash);
             const acts = rep?.text
               ? `<button class="act primary" data-unfound-apply="${seg.hash}">${fieldFixed.has(seg.hash) ? "Replaced ✓" : esc(UNFOUND_COPY.applyField)}</button><button class="act" data-unfound-copy="${seg.hash}">${esc(UNFOUND_COPY.copy)}</button>`
               : f?.revision ? `<button class="act primary" data-field-fix="${seg.hash}">${fieldFixed.has(seg.hash) ? "Fixed ✓" : esc(NOT_FOUND_COPY.fix)}</button>`
@@ -18185,8 +18202,8 @@
           // A study nothing like it could be found, or an unverified claim: its block (sourcesFor) is the card's one set of buttons.
           const unfound = (f.verdict === "unverified" && !sourcesMap.get(seg.hash)?.partial) || notFoundHere(sourcesMap.get(seg.hash));
           // A field can't be edited from the card: an unverified claim is the writer's to delete.
-          const noFix = f.verdict === "unverified" && replaceMap.get(seg.hash)?.none; // no fix found: its own line says it (unfoundHtml)
-          const why = cardWhy(seg.text, f, replaceMap.get(seg.hash));
+          const noFix = f.verdict === "unverified" && repOf(seg.hash)?.none; // no fix found: its own line says it (unfoundHtml)
+          const why = cardWhy(seg.text, f, repOf(seg.hash));
           const expl = [f.verdict === "unverified" ? (noFix ? "" : LOOKUP_COPY.unverifiedField) : why === BETTER_COPY.none ? BETTER_COPY.noneField : why, typeof heldNote === "function" ? heldNote(f) : ""].filter(Boolean).join(" ");
           const copied = copiedFixHash === seg.hash;
           const lead = f.revision ? `<button class="act primary" data-field-fix="${seg.hash}">${fieldFixed.has(seg.hash) ? "Fixed ✓" : BETTER_COPY.replace}</button>` : "";
@@ -18206,7 +18223,7 @@
               <div class="fix-text">${esc(f.revision)}</div>
             </div>` : ""}
             ${unfound || (claimIsWrong(f.verdict) && !lead) ? "" : `<div class="row">${lead}${claimIsWrong(f.verdict) ? "" : `<button class="act" data-sources="${seg.hash}">Find a source</button>`}${copyIcon}</div>`}
-            ${claimIsWrong(f.verdict) && !unfound ? betterHtml(seg.hash, replaceMap.get(seg.hash), betterActionsHtml(seg.hash)) : ""}
+            ${claimIsWrong(f.verdict) && !unfound ? betterHtml(seg.hash, repOf(seg.hash), betterActionsHtml(seg.hash)) : ""}
             ${sourcesHtml}
             ${(sourcesMap.has(seg.hash) || sourceFailures.has(seg.hash)) && !claimIsWrong(f.verdict) ? `<div class="cite-url"><input type="url" placeholder="Or paste a URL you found…" data-url-input="${seg.hash}" /><button class="act" data-url-add="${seg.hash}">Cite</button></div>` : ""}
           </div>` };

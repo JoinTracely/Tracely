@@ -340,7 +340,7 @@ function widgetContext(tier) {
       citableHere: (s) => s?.stance !== "refutes",
       DISAGREE_COPY: { find: "See what sources say", title: "Sources that disagree with your sentence", fix: "", noFix: "" },
       // Its way out: Delete claim and a better claim (ext-better-claim.test.js).
-      replaceMap: new Map(),
+      replaceMap: new Map(), repOf: () => undefined,
       betterHtml: () => "",
       betterActionsHtml: () => "",
       wireBetter: () => {},
