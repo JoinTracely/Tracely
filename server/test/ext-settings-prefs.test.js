@@ -124,7 +124,7 @@ test("paused: the launcher says so, and opened, one card with Resume (or Turn on
     let prefs = { pausedUntil: -1 };
     const pausedLine = () => prefs.pausedUntil === -1 ? "Tracely is off until you turn it back on." : "Tracely is paused until 4:30 PM.";
     const tracelyPaused = () => prefs.pausedUntil === -1 || prefs.pausedUntil > Date.now();
-    const resumeTracely = () => { log.push("resume"); }, openSettings = (s) => { log.push("settings:" + s); };
+    const resumeTracely = () => { log.push("resume"); }, openSettings = (s) => { log.push("settings:" + s); }, showSettings = (_, s) => { log.push("settings:" + s); };
     const MARK_SOLID_SVG = "<svg/>", PILL_MARK = "<img/>";
     const esc = (s) => String(s);
     const log = [];

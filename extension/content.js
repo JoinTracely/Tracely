@@ -4706,6 +4706,35 @@
     const one = span ? plain.slice(span[0], span[1]).trim() : plain;
     return words(one) > WHY_WORDS && claimIsWrong(f.verdict) ? fixLine(text, f.revision) ?? one : one;
   }
+  /* Contradicted's hover card (dmVersus): the writer's words beside what is
+     so. A source its search read that says otherwise speaks for itself, by
+     name; with none, the check's own line, never put in a source's mouth.
+     Null when there is nothing to set against the sentence (its one way out
+     is deleting it: cardWhy says so). */
+  function contradictedPair(text, why, after = "", sources = []) {
+    if (!why || why === BETTER_COPY.none) return null;
+    const src = (Array.isArray(sources) ? sources : []).find((x) => x?.stance === "refutes" && x.verified !== false && x.quote);
+    const who = src ? String(src.groupAuthor || src.publisher || credHost(src.url) || "").trim() : "";
+    const quote = src ? String(src.quote).replace(/\s+/g, " ").trim().replace(/^["“]+|["”]+$/g, "") : "";
+    const wrote = aroundChange(text, after);
+    return who && quote ? { wrote, who: `${who} says`, says: aroundChange(quote, "", 120) } : { wrote, who: "In fact", says: why };
+  }
+  // A long sentence cut to about `max` characters around the first word its fix changes, whole words, "…" where it is cut.
+  function aroundChange(text, after = "", max = 90) {
+    const t = String(text ?? "").replace(/\s+/g, " ").trim();
+    if (t.length <= max) return t;
+    const A = t.split(" "), B = String(after ?? "").replace(/\s+/g, " ").trim().split(" ");
+    let p = 0;
+    while (p < A.length && p < B.length && A[p] === B[p]) p++;
+    if (!after || p >= A.length) p = 0;
+    let a = p, b = p + 1, n = A[p].length;
+    for (let grew = true; grew;) {
+      grew = false;
+      if (b < A.length && n + 1 + A[b].length <= max) { n += 1 + A[b++].length; grew = true; }
+      if (a > 0 && n + 1 + A[a - 1].length <= max) { n += 1 + A[--a].length; grew = true; }
+    }
+    return `${a > 0 ? "…" : ""}${A.slice(a, b).join(" ").replace(/[\s,;:]+$/, "")}${b < A.length ? "…" : ""}`;
+  }
   function claimAction(f, rep, paid = canRecommend()) {
     if (rep?.text) return "ready";
     if (rep?.loading) return "busy";
@@ -5834,7 +5863,7 @@
     leftOut: (whys) => `${whys.length === 1 ? "Left out one record that can't be this source." : `Left out ${whys.length} records that can't be this source.`} ${whys[0] ?? ""}`.trim(),
     noEntry: "Nothing in your reference list matches this citation.",
     fallback: "Sources for the sentence instead:",
-    yours: "YOUR CITATION",
+    yours: "Your citation",
     replace: "Replace citation", replacing: "Replacing…", complete: "Complete entry", completing: "Completing…",
     copyRef: "Copy reference", different: "Find a different source",
     replacedTitle: "Citation replaced", completedTitle: "Entry completed",
@@ -6080,6 +6109,33 @@
     fit: `<svg viewBox="0 0 12 12"><rect x=".8" y="1.8" width="7" height="1.9" rx=".95" fill="currentColor"/><rect x=".8" y="5.05" width="7" height="1.9" rx=".95" fill="currentColor"/><rect x="4.2" y="8.3" width="7" height="1.9" rx=".95" fill="currentColor"/></svg>`,
     clear: `<svg viewBox="0 0 12 12"><path d="M2.2 6.3l2.4 2.4 5.2-5.4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
   };
+  /* Each finding's own mark (2.21.117). Owner, 2026-12-21: "'Contradicted'
+     looks weird because it's the same red dot as all the other ones. Can you
+     … make all the different overlays different? 'Contradicted' should stand
+     out in a certain way with a certain look." Told apart by shape as well as
+     colour: ≠ your words against what is so, × a false claim, a dashed ? what
+     nobody online says, a broken line for what makes no sense, a magnifier
+     for evidence, brackets for a citation, arrows that swap for the wrong
+     source, quotation marks for the other citation notes, bars out of line
+     for what doesn't fit. The header's tabs keep their one icon a kind
+     (TALLY_ICON). `on` is what is drawn on a filled mark. */
+  const LOOK_ICON = {
+    contra: (on) => `<circle cx="8" cy="8" r="8" fill="currentColor"/><path d="M4.6 6.6h6.8M4.6 9.4h6.8M9.6 4.2 6.4 11.8" stroke="${on}" stroke-width="1.5"/>`,
+    wrong: (on) => `<circle cx="8" cy="8" r="8" fill="currentColor"/><path d="M5.5 5.5l5 5M10.5 5.5l-5 5" stroke="${on}" stroke-width="1.7"/>`,
+    absent: () => `<circle cx="8" cy="8" r="7.1" stroke="currentColor" stroke-width="1.6" stroke-dasharray="3.25 2.326" stroke-dashoffset="1.6" stroke-linecap="butt"/><path d="M6.2 6.3a1.9 1.9 0 1 1 2.7 1.7c-.6.3-.9.7-.9 1.3v.3" stroke="currentColor" stroke-width="1.5"/><circle cx="8" cy="11.6" r=".95" fill="currentColor"/>`,
+    broken: () => `<path d="M1.5 8.5h3.2l1.6-4 3.2 7.5 1.7-3.5h3.3" stroke="currentColor" stroke-width="1.7"/>`,
+    search: () => `<circle cx="7" cy="7" r="4.6" stroke="currentColor" stroke-width="1.8"/><path d="M10.4 10.4 14 14" stroke="currentColor" stroke-width="1.8"/>`,
+    cite: () => `<path d="M5.4 2.5C3.8 4 3.2 5.9 3.2 8s.6 4 2.2 5.5M10.6 2.5C12.2 4 12.8 5.9 12.8 8s-.6 4-2.2 5.5" stroke="currentColor" stroke-width="1.7"/><circle cx="8" cy="8" r="1.3" fill="currentColor"/>`,
+    swap: () => `<path d="M2.5 5.5h10M10 8l2.5-2.5L10 3M13.5 10.5h-10M6 13l-2.5-2.5L6 8" stroke="currentColor" stroke-width="1.7"/>`,
+    quotes: () => `<path d="M3 4.5h3.6v3.4c0 2.1-1 3.3-2.9 3.8M9.4 4.5H13v3.4c0 2.1-1 3.3-2.9 3.8" stroke="currentColor" stroke-width="1.7"/>`,
+    fit: () => `<rect x="1.5" y="3" width="9" height="2.4" rx="1.2" fill="currentColor"/><rect x="5.5" y="6.8" width="9" height="2.4" rx="1.2" fill="currentColor"/><rect x="1.5" y="10.6" width="6" height="2.4" rx="1.2" fill="currentColor"/>`,
+  };
+  const lookSvg = (look, on = "#fff") => `<svg viewBox="0 0 16 16" fill="none" stroke-linecap="round" stroke-linejoin="round">${LOOK_ICON[look](on)}</svg>`;
+  const VERDICT_LOOK = { false: "contra", refuted: "wrong", unverified: "absent", incoherent: "broken", questionable: "search", needs_citation: "cite", wrong_source: "swap" };
+  const lookOf = (verdict) => VERDICT_LOOK[verdict] ?? "";
+  const tipLook = (t) => (t?.kind === "offtopic" ? "fit" : EVIDENCE_TIP_KINDS.includes(t?.kind) ? "search" : CITE_TIP_KINDS.includes(t?.kind) ? "quotes" : "");
+  // The amber of a thin mark on white, dark enough to see (the underline stays MARK_COLORS').
+  const LOOK_AMBER = "#e0a100";
   // [kind, its MARK_COLORS key (read when drawn), its words]
   const TALLY = [
     ["wrong", "false", (n) => `${n} factual ${n === 1 ? "error" : "errors"}`],
@@ -6129,7 +6185,8 @@
      chip's hover; `opts.power` is the mode's off switch, beside Settings. */
   const TAB_LABEL = { wrong: "Errors", check: "Evidence", cite: "Citations", fit: "Doesn't fit", writing: "Writing" };
   // A finding's kind as its icon, in its underline's colour (.k-wrong … in WIDGET_CSS, from MARK_COLORS); a card's title says it in words.
-  const kindIcoHtml = (cat) => (TALLY.some(([k]) => k === cat) ? `<span class="kico k-${cat}" aria-hidden="true">${TALLY_ICON[cat]}</span>` : "");
+  // On a card, `look` is the finding's own mark (LOOK_ICON) in that same colour.
+  const kindIcoHtml = (cat, look = "") => (TALLY.some(([k]) => k === cat) ? `<span class="kico${look ? " look" : ""} k-${cat}" aria-hidden="true">${look ? lookSvg(look) : TALLY_ICON[cat]}</span>` : "");
   function panelHeadHtml(counts, statusMsg, statusErr, kind = "", opts = {}) {
     const c = counts ?? {};
     const total = TALLY.reduce((n, [k]) => n + (c[k] || 0), 0);
@@ -6620,7 +6677,7 @@
     // The kind's icon where the note has an underline (tipDot), none where it has not.
     const cards = tips.map((t) => `
       <div class="card tip-card" data-card="${t.id}" data-cat="${tipCat(t)}">
-        <div class="top">${tipDot(t) ? kindIcoHtml(tipCat(t)) : ""}<span class="ctitle">${t.label ?? TIP_LABEL[t.kind]}</span>${t.quote ? neverBtnHtml("data-never-tip", t.id) : ""}<button class="x" data-tip-x="${t.id}" title="Dismiss" aria-label="Dismiss">${CLOSE_SVG}</button></div>
+        <div class="top">${tipDot(t) ? kindIcoHtml(tipCat(t), tipLook(t)) : ""}<span class="ctitle">${t.label ?? TIP_LABEL[t.kind]}</span>${t.quote ? neverBtnHtml("data-never-tip", t.id) : ""}<button class="x" data-tip-x="${t.id}" title="Dismiss" aria-label="Dismiss">${CLOSE_SVG}</button></div>
         ${t.action || t.status ? `<div class="src-meta">${[NOTE_ACTION[t.action], t.status ? NOTE_STATUS[t.status] : ""].filter(Boolean).map(esc).join(" · ")}</div>` : ""}
         ${t.quote ? `<div class="quote">${t.kind === "page" ? "" : "“"}${esc(t.quote.length > 160 ? t.quote.slice(0, 159) + "…" : t.quote)}${t.kind === "page" ? "" : "”"}</div>` : ""}
         ${t.message ? `<div class="expl">${esc(t.message)}</div>` : ""}
@@ -6702,7 +6759,7 @@
   // TEST ANCHOR (server/test/ext-*) — do not rename or re-indent the next line.
   function wireChrome(shadow, close, rerender) {
     shadow.getElementById("panelClose")?.addEventListener("click", close);
-    shadow.getElementById("panelSettings")?.addEventListener("click", () => openSettings());
+    shadow.getElementById("panelSettings")?.addEventListener("click", () => showSettings(shadow)); // in the panel's place (2.21.117)
     // A tab in the header shows its kind only, its first card open; All, or the same tab again, shows every kind.
     for (const tab of shadow.querySelectorAll("[data-filter]")) {
       tab.addEventListener("click", () => {
@@ -7108,7 +7165,8 @@
   function pausedWire(shadow, toggle, resume = resumeTracely, section = "general") {
     shadow.getElementById("pill")?.addEventListener("click", toggle);
     shadow.getElementById("tracelyResume")?.addEventListener("click", () => resume());
-    shadow.getElementById("tracelyPausedSettings")?.addEventListener("click", () => openSettings(section));
+    // A Doc's own settings are on the Settings page (Documents); the rest open in the panel.
+    shadow.getElementById("tracelyPausedSettings")?.addEventListener("click", () => (section === "documents" ? openSettings(section) : showSettings(shadow, section)));
   }
 
   /* ── motion ──────────────────────────────────────────────────────────────
@@ -7695,6 +7753,17 @@
       box-shadow: 0 12px 32px rgba(0,0,0,.12), 0 2px 6px rgba(0,0,0,.06);
       display: flex; flex-direction: column; overflow: hidden;
     }
+    /* Settings in the panel's place (showSettings): its frame, the same size on every page, over the panel it hides. */
+    .set-root { position: fixed; right: 22px; bottom: 22px; z-index: 2147483647; }
+    .set-root.left { right: auto; left: 22px; }
+    .set-frame {
+      position: absolute; right: 0; bottom: 70px; width: min(440px, calc(100vw - 44px)); height: min(560px, calc(100vh - 120px));
+      background: var(--surface); border: 1px solid var(--w-frame); border-radius: 24px; overflow: hidden;
+      box-shadow: 0 12px 32px rgba(0,0,0,.12), 0 2px 6px rgba(0,0,0,.06);
+    }
+    .set-root.left .set-frame { right: auto; left: 0; }
+    .set-ghost { position: absolute; inset: 0; display: flex; flex-direction: column; background: var(--surface); pointer-events: none; }
+    .root.under-settings .panel { visibility: hidden; animation: none; }
     /* The header is the panel's handle (wireDrag). */
     .head {
       display: flex; align-items: center; gap: 8px; flex-shrink: 0;
@@ -7809,8 +7878,17 @@
     .top { display: flex; align-items: center; gap: 8px; }
     .kico { display: inline-flex; flex-shrink: 0; }
     .kico svg { width: 14px; height: 14px; display: block; }
+    .kico.look svg { width: 16px; height: 16px; }
+    .card.shut .kico.look svg { width: 15px; height: 15px; }
     /* TALLY's kinds in MARK_COLORS, so an icon matches the underline that raised it. */
     ${TALLY.map(([k, mark]) => `.k-${k} { color: ${MARK_COLORS[mark]}; }`).join("\n    ")}
+    .kico.look.k-cite { color: #e0a100; } /* LOOK_AMBER: a thin amber mark, dark enough on white */
+    :host(.tracely-dark) .kico.look.k-cite { color: ${MARK_COLORS.wrong_source}; }
+    /* Contradicted, the loudest card: its open card wears a solid red band, white on it, as its hover card does. */
+    .card:not(.shut) > .top.band { margin: -15px -15px 0; padding: 11px 14px; border-radius: 14px 14px 0 0; background: ${MARK_COLORS.false}; }
+    .card:not(.shut) > .top.band :is(.kico, .ctitle, .x) { color: #fff; }
+    .card:not(.shut) > .top.band .kico path { stroke: ${MARK_COLORS.false}; }
+    .card:not(.shut) > .top.band .x:hover { background: rgba(255,255,255,.18); color: #fff; }
     /* The dot replaces the left colour bar; the title beside it says the same
        thing in words, so colour is never the only carrier. */
     .dot { width: 9px; height: 9px; border-radius: 50%; background: #9a9ba1; flex-shrink: 0; }
@@ -8216,6 +8294,460 @@
     shadow.__press = pressGuard(shadow);
     return { host, shadow, root };
   }
+
+  /* ── Settings in the panel (2.21.117) ────────────────────────────────────
+     Owner, 2026-12-21: "when I click the little settings icon, it opens a new
+     little tab. I don't like that ... when I click settings on the big widget
+     overlay? It brings me to that on the widget". The design: Figma "Tracely
+     extension UI", Proposals 2026-12-21, section B.
+     - The gear slides the findings out and Settings in, in the panel's place:
+       a list of sections, each one a page. Back, Esc or the gear's place
+       returns; the findings are where they were.
+     - One size on every page (.set-frame), so nothing changes shape as the
+       writer moves about. It is a layer of its own beside the widget's root:
+       the panel under it is redrawn with every check, and a redraw under an
+       open menu or a half-typed site would lose it. Its own rows are updated
+       in place (sync), never rebuilt under the pointer.
+     - It writes the same `prefs`, `docsEnabled` and `enabledSites` the Settings
+       page does, so each shows the other's changes.
+     - Inside a CLOSED shadow root: the widget's own root is open, and a site's
+       scripts have no business reading which sites the writer turned Tracely
+       on for. For the same reason (security review, 2026-12-20) it never shows
+       the account's email, and signing out, deleting the account and exporting
+       stay on the Settings page, one button away: a page Tracely runs in must
+       never be able to reach them.
+     - Documents and Memory stay on that page too, where there is room. */
+  const SETTINGS_ICON = (d) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+  const SET_BACK_SVG = SETTINGS_ICON(`<path d="M15 5l-7 7 7 7"/>`), SET_CHEV_SVG = SETTINGS_ICON(`<path d="M9 6l6 6-6 6"/>`), SET_OUT_SVG = SETTINGS_ICON(`<path d="M8 16L17 7M9 7h8v8"/>`);
+  const SETTINGS_PAGES = [
+    ["general", "General", "On or paused, where it checks, the button", `<path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/>`],
+    ["checking", "Checking", "What it flags and how fixes go in", `<path d="M20 6 9 17l-5-5"/>`],
+    ["citations", "Citations", "Style, list heading, which sources", `<path d="M10 7H6a2 2 0 0 0-2 2v3a2 2 0 0 0 2 2h3v1a3 3 0 0 1-3 3"/><path d="M20 7h-4a2 2 0 0 0-2 2v3a2 2 0 0 0 2 2h3v1a3 3 0 0 1-3 3"/>`],
+    ["account", "Account and billing", "", `<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>`],
+    ["privacy", "Privacy and data", "What leaves your browser, clearing it", `<path d="M12 3 5 6v5c0 4.5 3 8.5 7 10 4-1.5 7-5.5 7-10V6z"/>`],
+    ["help", "Help", "Keys, what's new, report a problem", `<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6v.6"/><path d="M12 17h.01"/>`],
+  ];
+  const SETTINGS_DOCS_ICON = `<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/>`;
+  const PRIVACY_URL = "https://github.com/JoinTracely/Tracely/blob/main/PRIVACY.md";
+  const SETTINGS_MAIL = "info@jointracely.com";
+  // options.js STRICT_LINE and KIND_CHOICES, word for word (ext-settings-panel.test.js keeps them equal).
+  const SET_STRICT_LINE = {
+    clear: "Shows only what Tracely is sure of, so you may miss a real mistake.",
+    balanced: "Shows everything Tracely finds.",
+    thorough: "Also asks for a source for general statements, and for a figure a later citation in its paragraph might cover.",
+  };
+  const SET_KINDS = ["essay", "argumentative", "informative", "literary", "rhetorical", "research", "lab", "dbq", "synthesis", "speech", "news", "blog", "personal", "college"];
+  // A site as it is compared (options.js siteOf): the host, lower case, without "www.". Null when it isn't one.
+  function siteOf(input) {
+    const raw = String(input ?? "").trim().toLowerCase();
+    if (!raw) return null;
+    let host = raw;
+    try { host = new URL(/^[a-z]+:\/\//.test(raw) ? raw : `https://${raw}`).hostname; } catch { return null; }
+    host = host.replace(/^www\./, "");
+    return /^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(host) ? host : null;
+  }
+  const SETTINGS_CSS = `
+    :host { display: block; position: absolute; inset: 0; }
+    * { margin: 0; padding: 0; box-sizing: border-box; font-family: ${JAKARTA}; -webkit-font-smoothing: antialiased; }
+    [hidden] { display: none !important; }
+    .view { position: absolute; inset: 0; display: flex; flex-direction: column; background: var(--surface); color: var(--w-ink); }
+    .top { flex-shrink: 0; height: 60px; display: flex; align-items: center; gap: 6px; padding: 0 14px 0 12px; border-bottom: 1px solid var(--w-line); }
+    .top h2 { flex: 1; min-width: 0; font-size: 16px; font-weight: 600; outline: none; }
+    .ib { flex-shrink: 0; width: 32px; height: 32px; display: inline-flex; align-items: center; justify-content: center; border: none; border-radius: 8px; background: none; color: var(--w-muted); cursor: pointer; transition: background .15s ease, color .15s ease; }
+    .ib svg { width: 16px; height: 16px; display: block; }
+    .ib:hover { background: var(--w-hover); color: var(--w-ink); }
+    .body { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 14px 16px 18px; display: flex; flex-direction: column; gap: 10px; }
+    .body > * { flex-shrink: 0; }
+    .intro { font-size: 12.5px; line-height: 1.45; color: var(--w-muted); padding: 0 2px 2px; }
+    h3 { font-size: 13px; font-weight: 600; padding: 6px 2px 0; }
+    .tile { border: 1px solid var(--w-edge); border-radius: 12px; overflow: hidden; }
+    .tile > * + * { border-top: 1px solid var(--w-line); }
+    .row { display: flex; align-items: center; gap: 14px; padding: 11px 14px; width: 100%; text-align: left; }
+    label.row { cursor: pointer; }
+    .row.stack { flex-direction: column; align-items: stretch; gap: 9px; }
+    .grow { flex: 1; min-width: 0; }
+    .t { display: block; font-size: 13px; font-weight: 600; line-height: 1.35; }
+    .s { display: block; margin-top: 2px; font-size: 12px; line-height: 1.42; color: var(--w-muted); }
+    .nav { min-height: 56px; border: none; background: none; color: inherit; cursor: pointer; transition: background .15s ease; }
+    .tile > .nav + .nav { border-top: 1px solid var(--w-line); }
+    .nav:hover { background: var(--w-soft); }
+    .nav > svg { width: 16px; height: 16px; flex-shrink: 0; color: var(--w-ink); }
+    .nav > svg:last-child { width: 14px; height: 14px; color: var(--w-hint); }
+    .sw { appearance: none; -webkit-appearance: none; flex-shrink: 0; position: relative; width: 36px; height: 20px; border-radius: 999px; background: var(--w-ctl); cursor: pointer; transition: background .15s ease; }
+    .sw::after { content: ""; position: absolute; left: 2px; top: 2px; width: 16px; height: 16px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.2); transition: transform .15s cubic-bezier(.22,1,.36,1); }
+    .sw:checked { background: var(--w-primary); }
+    .sw:checked::after { transform: translateX(16px); background: var(--w-on-primary); }
+    .sw:disabled { opacity: .45; cursor: default; }
+    .seg { display: flex; gap: 2px; padding: 2px; border-radius: 9px; background: var(--w-fill); }
+    .seg button { flex: 1; height: 28px; padding: 0 10px; border: none; border-radius: 7px; background: none; color: var(--w-muted); font-size: 12.5px; font-weight: 500; white-space: nowrap; cursor: pointer; transition: background .15s ease, color .15s ease; }
+    .seg button:hover { color: var(--w-ink); }
+    .seg button[aria-pressed="true"] { background: var(--surface); color: var(--w-ink); box-shadow: 0 1px 2px rgba(0,0,0,.12); }
+    .row > .seg { flex-shrink: 0; }
+    .btn { flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 28px; padding: 0 11px; border: 1px solid var(--w-ctl); border-radius: 8px; background: var(--surface); color: var(--w-ink); font-size: 12.5px; font-weight: 500; text-decoration: none; white-space: nowrap; cursor: pointer; transition: background .15s ease, border-color .15s ease; }
+    .btn:hover { background: var(--w-hover); border-color: var(--w-ctl-hover); }
+    .btn svg { width: 12px; height: 12px; color: var(--w-muted); }
+    .btn.main { background: var(--w-primary); border-color: var(--w-primary); color: var(--w-on-primary); }
+    .btn.main:hover { background: var(--w-primary-hover); }
+    .btns { display: flex; flex-wrap: wrap; gap: 8px; padding: 0 14px 12px; }
+    .tile > .btns { border-top: none; }
+    select, input[type="text"] { width: 100%; height: 34px; padding: 0 10px; border: 1px solid var(--w-ctl); border-radius: 8px; background: var(--surface); color: var(--w-ink); font-size: 13px; }
+    select { cursor: pointer; }
+    input[type="text"]::placeholder { color: var(--w-hint); }
+    form { display: flex; gap: 8px; padding: 0 14px 12px; }
+    .tile > form { border-top: none; }
+    form .btn { height: 34px; }
+    ul { list-style: none; display: flex; flex-direction: column; gap: 6px; padding: 0 14px 12px; }
+    .tile > ul { border-top: none; }
+    ul:empty { display: none; }
+    li { display: flex; align-items: center; gap: 10px; min-height: 34px; padding: 0 6px 0 11px; border-radius: 8px; background: var(--w-soft); font-size: 12.5px; }
+    li span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    li button { border: none; background: none; padding: 5px 7px; border-radius: 6px; color: var(--w-muted); font-size: 12.5px; cursor: pointer; }
+    li button:hover { background: var(--w-hover); color: var(--w-ink); }
+    .note { font-size: 12px; line-height: 1.45; color: var(--w-muted); padding: 0 2px; }
+    .tile > .note { padding: 11px 14px; }
+    .say { min-height: 17px; font-size: 12px; line-height: 1.4; color: var(--w-muted); padding: 0 2px; }
+    a.link { color: var(--w-ink); }
+    .plan { font-size: 20px; font-weight: 500; line-height: 1.25; }
+    .use { padding: 11px 14px; font-size: 12.5px; }
+    .use > span:first-child { display: flex; justify-content: space-between; gap: 10px; }
+    .use b { font-weight: 500; color: var(--w-muted); }
+    .bar { display: block; height: 4px; margin-top: 8px; border-radius: 999px; background: var(--w-fill-hover); overflow: hidden; }
+    .bar i { display: block; height: 100%; border-radius: 999px; background: var(--w-primary); }
+    kbd { flex-shrink: 0; padding: 3px 8px; border: 1px solid var(--w-ctl); border-radius: 6px; font-size: 12px; color: var(--w-ink); }
+    .ver { padding: 2px 2px 0; font-size: 11px; color: var(--w-hint); }
+    :focus-visible { outline: 2px solid var(--w-ink); outline-offset: 2px; }
+    .top h2:focus-visible { outline: none; }
+    .row.nav:focus-visible { outline-offset: -2px; border-radius: 12px; }
+    @media (prefers-reduced-motion: reduce) { .sw, .sw::after, .seg button, .btn, .nav, .ib { transition: none; } }
+  `;
+  const setT = (title, sub, id = "") => `<span class="grow"><span class="t">${title}</span>${sub || id ? `<span class="s"${id ? ` data-line="${id}"` : ""}>${sub}</span>` : ""}</span>`;
+  const setSwitch = (key, title, sub, line = "") => `<label class="row">${setT(title, sub, line)}<input type="checkbox" class="sw" data-switch="${key}"></label>`;
+  const setSeg = (key, label, choices) => `<div class="seg" role="group" aria-label="${label}">${choices.map(([v, w]) => `<button type="button" data-seg="${key}" data-value="${v}" aria-pressed="false">${w}</button>`).join("")}</div>`;
+  const setSelect = (key, label, choices) => `<select data-select="${key}" aria-label="${label}">${choices.map(([v, w]) => `<option value="${v}">${esc(w)}</option>`).join("")}</select>`;
+  const setBtn = (act, words, cls = "", out = false) => `<button type="button" class="btn${cls ? ` ${cls}` : ""}" data-act="${act}">${words}${out ? SET_OUT_SVG : ""}</button>`;
+  // A section's page, or the list ("list"). Its state is filled in by sync, so a page is built once.
+  function settingsPageHtml(page) {
+    const head = (title, list = false) => `<div class="top"><button type="button" class="ib" data-act="back" aria-label="${list ? "Back to your findings" : "Back to Settings"}" title="Back">${SET_BACK_SVG}</button><h2 tabindex="-1">${title}</h2><button type="button" class="ib" data-act="close" aria-label="Close" title="Close">${CLOSE_SVG}</button></div>`;
+    if (page === "list") {
+      return `${head("Settings", true)}<div class="body"><div class="tile">${SETTINGS_PAGES.map(([id, name, sub, d]) =>
+        `<button type="button" class="row nav" data-page="${id}">${SETTINGS_ICON(d)}${setT(name, sub, id === "account" ? "planLine" : "")}${SET_CHEV_SVG}</button>`).join("")}${
+        `<button type="button" class="row nav" data-act="documents" title="Opens in a new tab">${SETTINGS_ICON(SETTINGS_DOCS_ICON)}${setT("Documents and memory", "Each Doc's own settings, and what's saved. Opens a tab")}${SET_OUT_SVG}</button>`
+      }</div><p class="ver">Tracely ${esc(EXT_VERSION)}</p></div>`;
+    }
+    const name = SETTINGS_PAGES.find(([id]) => id === page)?.[1] ?? "Settings";
+    return `${head(name)}<div class="body">${{
+      general: () => `<p class="intro">Turn Tracely on or off, choose where it checks, and where its button sits.</p>
+        <div class="tile">${setSwitch("on", "Tracely is on", "", "pause")}
+          <div class="btns" data-when="running">${setBtn("hour", "Pause for an hour")}${setBtn("today", "Pause for today")}</div>
+          <div class="btns" data-when="paused">${setBtn("resume", "Resume now")}</div></div>
+        <h3>Where Tracely checks</h3>
+        <div class="tile">${setSwitch("docsEnabled", "Check Google Docs automatically", "Sends the document text to Tracely's server every few seconds while you write.")}</div>
+        <div class="tile"><div class="row">${setT("Sites with auto-check on", "Everywhere else, nothing leaves the page until you press Turn on for this site.")}</div><ul data-list="enabledSites"></ul></div>
+        <h3>The Tracely button</h3>
+        <div class="tile">
+          <div class="row">${setT("Corner", "")}${setSeg("launcherSide", "Corner", [["left", "Bottom left"], ["right", "Bottom right"]])}</div>
+          <div class="row">${setT("Appearance", "")}${setSeg("appearance", "Appearance", [["light", "Light"], ["dark", "Dark"], ["system", "System"]])}</div>
+          ${setSwitch("panelOpen", "Open the panel when a Doc opens", "Otherwise it stays closed until you click the button.")}
+          <div class="row">${setT("Keyboard shortcut", "Opens and closes the panel.")}<kbd data-line="key">Alt+Shift+K</kbd>${setBtn("shortcut", "Change", "", true)}</div>
+        </div>`,
+      checking: () => `<p class="intro">What Tracely flags, how sure it must be, and how its fixes go in.</p>
+        <h3>What Tracely flags</h3>
+        <div class="tile">
+          <label class="row">${setT("Factual errors", "Facts stated wrongly, and sentences that contradict themselves. Always on.")}<input type="checkbox" class="sw" checked disabled></label>
+          ${setSwitch("showEvidence", "Needs evidence", "Claims and statistics nothing online backs.")}
+          ${setSwitch("showCitations", "Citation issues", "Uncited facts, quotes without a page, entries missing from your list. Each document has its own switch too.")}
+        </div>
+        <div class="tile">
+          <div class="row stack">${setT("How strict", "", "strict")}${setSeg("strictness", "How strict", [["clear", "Only clear errors"], ["balanced", "Balanced"], ["thorough", "Thorough"]])}</div>
+          <div class="row stack">${setT("My writing is usually", "What Tracely reads a document as when it can't tell.")}${setSelect("usualKind", "My writing is usually", [["", "Let Tracely tell"], ...SET_KINDS.map((k) => [k, WRITING_KINDS[k].title])])}</div>
+        </div>
+        <h3>Sources and fixes</h3>
+        <div class="tile">
+          ${setSwitch("autoEvidence", "Look for evidence automatically", "Looks a claim up before flagging it, without using your searches.")}
+          ${setSwitch("previewEdits", "Preview each edit", "Shows the change in your Doc and waits for Accept.")}
+          ${setSwitch("reviewTyping", "Show Review all typing", "Tracely's cursor types each change. Off, they appear at once.")}
+        </div>
+        <p class="note">Every plan checks with the same model. Student and Pro also recommend evidence that would make your points stronger.</p>`,
+      citations: () => `<p class="intro">How the citations Tracely writes look, and which sources it suggests.</p>
+        <div class="tile">
+          <div class="row stack">${setT("Citation style", "Matching cites each document the way it already does.")}${setSelect("citeStyle", "Citation style", [["match", "Match my document"], ["mla", "MLA"], ["apa", "APA"], ["chicago", "Chicago"]])}</div>
+          <div class="row stack">${setT("Reference list heading", "What Tracely calls the list when it adds one.")}${setSelect("listHeading", "Reference list heading", [["", "The style's own"], ["Works Cited", "Works Cited"], ["References", "References"], ["Bibliography", "Bibliography"]])}</div>
+          ${setSwitch("citeLinks", "Links in entries", "The DOI, or the page's address, at the end of each entry.")}
+          ${setSwitch("citeAccessed", "Access dates", "The day you read a web page, which some teachers ask for.")}
+        </div>
+        <h3>Sources Tracely suggests</h3>
+        <div class="tile">${setSwitch("citableOnly", "Only sources teachers usually accept", "Leaves out Wikipedia, blogs and sites Tracely can't place. A link you paste is kept.")}</div>
+        <div class="tile"><div class="row">${setT("Never suggest these sites", "")}</div>
+          <form data-form="avoid"><input type="text" placeholder="wikipedia.org" aria-label="A site to never suggest" autocomplete="off" spellcheck="false"><button class="btn" type="submit">Add</button></form>
+          <ul data-list="avoidSites"></ul></div>
+        <p class="say" role="status"></p>`,
+      account: () => `<div data-block="account"></div>`,
+      privacy: () => `<div class="tile"><p class="note">The sentences Tracely checks go to its server, which checks them and does not keep them. A source search sends the one sentence it is about.</p>
+          <p class="note">Nothing in a Google Doc is sent until you turn Docs on. <a class="link" href="${PRIVACY_URL}" target="_blank" rel="noopener noreferrer">Read the privacy policy</a></p></div>
+        <div class="tile">
+          <div class="row">${setT("Clear saved checks", "The checks, sources and dismissed notes saved on this device. Your settings and sign-in stay.")}${setBtn("clear", "Clear")}</div>
+          <div class="row">${setT("Export or delete your data", "On Tracely's own page, where a website can't reach them.")}${setBtn("privacy", "Open", "", true)}</div>
+        </div>
+        <p class="say" role="status"></p>`,
+      help: () => `<div class="tile">
+          <div class="row">${setT("Open or close the panel", "")}<kbd data-line="key">Alt+Shift+K</kbd></div>
+          <div class="row">${setT("Accept the edit being previewed", "")}<kbd>Enter</kbd></div>
+          <div class="row">${setT("Reject it, or stop Review all", "")}<kbd>Esc</kbd></div>
+        </div>
+        <div class="tile"><div class="row">${setT("What's new", "Every change, newest first.")}${setBtn("news", "Open", "", true)}</div></div>
+        <div class="tile"><div class="row">${setT("Something went wrong?", "Copy diagnostics copies Tracely's version, your settings and what its last edits answered, never your writing. Paste it in your message.")}</div>
+          <div class="btns">${setBtn("diag", "Copy diagnostics")}<a class="btn" href="mailto:${SETTINGS_MAIL}?subject=${encodeURIComponent("Tracely problem")}" target="_blank" rel="noopener noreferrer">Email us</a></div></div>
+        <p class="say" role="status"></p>`,
+    }[page]?.() ?? ""}</div>`;
+  }
+  // The plan, in the list's one line and on its page. `a`: the worker's answer (tracely-entitlement), or null before it comes.
+  const SET_PLAN = { free: "Free", student: "Student", pro: "Pro" };
+  function planLineOf(a) {
+    if (!a) return "Your plan and what you've used";
+    if (!a.signedIn) return "Not signed in";
+    const used = a.usage?.sources?.month, of = a.limits?.sources?.month;
+    return `${SET_PLAN[a.plan] ?? "Free"} plan${Number.isFinite(of) && Number.isFinite(used) && !a.unenforced ? ` · ${used} of ${of} searches this month` : ""}`;
+  }
+  function accountHtml(a) {
+    if (!a) return `<p class="note">Checking your account…</p>`;
+    const paid = a.plan === "student" || a.plan === "pro";
+    const l = a.unenforced ? null : a.limits, u = a.usage?.sources;
+    const has = [];
+    if (l) {
+      if (l.checksPerDay === null) has.push("No daily check limit");
+      else if (Number.isFinite(l.checksPerDay)) has.push(`${l.checksPerDay} checks a day`);
+      if (l.sources?.month != null) has.push(`${l.sources.month} source searches a month${l.sources.day != null ? `, up to ${l.sources.day} a day` : ""}`);
+      else if (l.sources?.day != null) has.push(`${l.sources.day} source searches a day`);
+    }
+    const bars = l && u ? [["Source searches today", u.today, l.sources?.day], ["Source searches this month", u.month, l.sources?.month]].filter(([, n, of]) => Number.isFinite(of) && Number.isFinite(n)) : [];
+    const who = a.signedIn
+      ? `<div class="row">${setT("Signed in with Google", "Sign out on Tracely's own page, where a website can't reach it.")}${setBtn("account", "Open", "", true)}</div>`
+      : `<div class="row">${setT("Not signed in", "One account and one plan, here and in the desktop app.")}${setBtn("signin", "Sign in with Google", "main")}</div>`;
+    return `<div class="body" style="padding:0;overflow:visible"><div class="tile">${who}</div>
+      <div class="tile"><div class="row"><span class="grow"><span class="plan">${SET_PLAN[a.plan] ?? "Free"}</span><span class="s">Current plan${a.beta ? " (beta)" : ""}${has.length ? ` · ${esc(has.join(" · "))}` : ""}</span></span></div>
+        ${a.fairUse?.state === "day" || a.fairUse?.state === "month" ? `<p class="note">You've reached ${a.fairUse.state === "month" ? "this month's" : "today's"} fair-use limit, so Tracely runs at the free plan's limits for now. Your plan and billing are unchanged.</p>` : ""}
+        <div class="btns">${paid && !a.beta ? setBtn("plans", "Manage subscription", "", true) : setBtn("plans", "See plans", "", true)}</div></div>
+      ${bars.length ? `<h3>Used so far</h3><div class="tile">${bars.map(([w, n, of]) => `<div class="use"><span><span>${w}</span><b>${n} of ${of}</b></span><span class="bar"><i style="width:${of > 0 ? Math.min(100, Math.round((n / of) * 100)) : 100}%"></i></span></div>`).join("")}</div>` : ""}
+      <p class="note">Receipts, your card, changing plan and cancelling are on the subscription page. Nothing here charges you.</p></div>`;
+  }
+  // What a report needs, never a word of anyone's writing (options.js diagnostics, the same shape).
+  function panelDiagnostics(cfg, a) {
+    return {
+      version: EXT_VERSION, browser: typeof navigator !== "undefined" ? navigator.userAgent : null, from: "panel",
+      plan: a?.plan ?? null, signedIn: a?.signedIn ?? null, beta: a?.beta === true,
+      docsEnabled: cfg.docsEnabled === true, autoCheckSites: (cfg.enabledSites ?? []).length, prefs: cfg.prefs ?? {},
+      lastEdits: cfg.diag?.edits ?? [], counts: cfg.diag?.counts ?? null, marks: cfg.diag?.marks ?? null,
+    };
+  }
+  const SET_MS = 200;
+  let settingsUi = null; // the Settings open in the panel: { frame, view, page, hide(), sync() }
+  /* The findings as they are, to slide past Settings: a copy, since the panel
+     itself is hidden under it and may be redrawn meanwhile. */
+  function panelGhost(panel) {
+    const g = document.createElement("div");
+    g.className = "set-ghost";
+    g.setAttribute("aria-hidden", "true");
+    for (const c of panel.children) g.appendChild(c.cloneNode(true));
+    for (const n of g.querySelectorAll("[id]")) n.removeAttribute("id");
+    return g;
+  }
+  function showSettings(shadow, first = "list") {
+    if (settingsUi) { settingsUi.go(first); return; }
+    const root = shadow.querySelector(".root"), panel = shadow.querySelector(".panel");
+    if (!root) return;
+    const motion = typeof motionOn !== "function" || motionOn();
+    const wrap = document.createElement("div");
+    wrap.className = "set-root";
+    const frame = document.createElement("div");
+    frame.className = "set-frame";
+    frame.setAttribute("role", "dialog");
+    frame.setAttribute("aria-label", "Tracely settings");
+    const host = document.createElement("div");
+    frame.appendChild(host);
+    wrap.appendChild(frame);
+    const inner = host.attachShadow({ mode: "closed" });
+    const style = document.createElement("style");
+    style.textContent = SETTINGS_CSS;
+    inner.appendChild(style);
+    const was = panel?.getBoundingClientRect() ?? null;
+    const scrolled = panel?.querySelector(".list")?.scrollTop ?? 0;
+    let account = null, sites = [], docs = false, page = "", view = null, clearing = 0;
+
+    const slide = (el, from, to, done) => {
+      if (!motion || typeof el.animate !== "function") { done?.(); return; }
+      const px = (x) => (x ? `translateX(${x * 100}%)` : "none");
+      let a = null;
+      const end = () => { const d = done; done = null; d?.(); if (!to) a?.cancel(); }; // at rest it is simply there
+      try { a = el.animate([{ transform: px(from) }, { transform: px(to) }], { duration: SET_MS, easing: MOTION_EASE, fill: "both" }); a.finished.then(end, () => {}); } catch { end(); return; }
+      setTimeout(() => { try { a.finish(); } catch { /* over already */ } }, SET_MS + 80); // a tab that paints late never stops half way
+    };
+    const go = (next, back = false) => {
+      if (next === page) return;
+      const old = view;
+      page = next;
+      view = document.createElement("div");
+      view.className = "view";
+      view.innerHTML = settingsPageHtml(next);
+      inner.appendChild(view);
+      sync();
+      if (old) {
+        old.inert = true;
+        slide(old, 0, back ? 1 : -1, () => old.remove());
+        slide(view, back ? -1 : 1, 0);
+      }
+      view.querySelector("h2").focus({ preventScroll: true }); // a screen reader reads where it is; Esc is heard here
+    };
+    const lists = { enabledSites: () => sites, avoidSites: () => prefs.avoidSites };
+    function sync() {
+      const v = view;
+      if (!v) return;
+      const off = prefs.pausedUntil === -1, paused = !off && prefs.pausedUntil > Date.now();
+      const line = (id, words) => { for (const n of v.querySelectorAll(`[data-line="${id}"]`)) if (n.textContent !== words) n.textContent = words; };
+      line("pause", off ? "Off: nothing is checked or sent until you turn it back on." : paused ? `Paused until ${untilLabel(prefs.pausedUntil)}: nothing is checked or sent until then.` : "Checking wherever you've turned it on.");
+      line("strict", SET_STRICT_LINE[prefs.strictness] ?? SET_STRICT_LINE.balanced);
+      line("planLine", planLineOf(account));
+      if (ui.key) line("key", ui.key);
+      for (const b of v.querySelectorAll("[data-when]")) b.hidden = b.dataset.when !== (off ? "off" : paused ? "paused" : "running");
+      for (const s of v.querySelectorAll("[data-switch]")) {
+        const k = s.dataset.switch;
+        s.checked = k === "on" ? !off : k === "docsEnabled" ? docs : prefs[k] === true;
+      }
+      for (const b of v.querySelectorAll("[data-seg]")) b.setAttribute("aria-pressed", String((prefs[b.dataset.seg] || PREF_DEFAULTS[b.dataset.seg]) === b.dataset.value));
+      for (const s of v.querySelectorAll("[data-select]")) if (inner.activeElement !== s) s.value = [...s.options].some((o) => o.value === prefs[s.dataset.select]) ? prefs[s.dataset.select] : s.options[0].value;
+      for (const ul of v.querySelectorAll("[data-list]")) {
+        const now = lists[ul.dataset.list]();
+        if (ul.dataset.shown === JSON.stringify(now)) continue;
+        ul.dataset.shown = JSON.stringify(now);
+        ul.innerHTML = now.map((x) => `<li><span title="${esc(x)}">${esc(x.replace(/^https?:\/\//, ""))}</span><button type="button" data-remove="${esc(x)}" aria-label="Remove ${esc(x)}">Remove</button></li>`).join("");
+      }
+      const block = v.querySelector('[data-block="account"]'), html = block ? accountHtml(account) : "";
+      if (block && block.dataset.shown !== html) { block.dataset.shown = html; block.innerHTML = html; }
+      wrap.classList.toggle("left", prefs.launcherSide === "left");
+    }
+    const say = (words) => { const p = view?.querySelector(".say"); if (p) p.textContent = words; };
+    const readAccount = () => Promise.resolve(sendMsg({ type: "tracely-entitlement" })).catch(() => null).then((r) => { if (r?.ok) { account = r; sync(); } else if (!account) { account = { ...tier, limits: null, usage: null }; sync(); } });
+    const readStore = () => storageGet({ docsEnabled: false, enabledSites: [] }, (st) => { docs = st?.docsEnabled === true; sites = Array.isArray(st?.enabledSites) ? st.enabledSites : []; sync(); });
+    const midnight = () => { const d = new Date(); d.setHours(24, 0, 0, 0); return d.getTime(); };
+    const acts = {
+      back: () => (page === "list" ? hide() : go("list", true)),
+      close: () => { hide({ instant: true }); selfPress(shadow.getElementById("panelClose")); },
+      hour: () => setPrefs({ pausedUntil: Date.now() + 3_600_000 }),
+      today: () => setPrefs({ pausedUntil: midnight() }),
+      resume: () => setPrefs({ pausedUntil: 0 }),
+      shortcut: () => sendMsg({ type: "tracely-shortcut", change: true }),
+      documents: () => openSettings("documents"), privacy: () => openSettings("privacy"), account: () => openSettings("account"), news: () => openSettings("help"),
+      plans: () => openOrderPage(),
+      signin: () => signInNow().then(readAccount),
+      // Pressed twice, so one slip of the pointer never throws the saved checks away.
+      clear: (b) => {
+        if (Date.now() - clearing > 5000) { clearing = Date.now(); b.textContent = "Clear them"; say("Press again to clear them."); return; }
+        clearing = 0;
+        b.textContent = "Clear";
+        setPrefs({ clearedAt: Date.now() });
+        extCall(() => chrome.storage.local.remove("diag"));
+        say("Cleared. An open document clears now, others when you next open them.");
+      },
+      diag: () => storageGet({ docsEnabled: false, enabledSites: [], prefs: {}, diag: null }, async (cfg) => {
+        try { await navigator.clipboard.writeText(JSON.stringify(panelDiagnostics(cfg, account), null, 2)); say("Copied. Paste it into your message."); }
+        catch { say("Your clipboard didn't open. Press it once more."); }
+      }),
+    };
+    inner.addEventListener("click", (e) => {
+      const b = e.target.closest?.("button");
+      if (!b) return;
+      if (b.dataset.page) go(b.dataset.page);
+      else if (b.dataset.act) acts[b.dataset.act]?.(b);
+      else if (b.dataset.seg) setPrefs({ [b.dataset.seg]: b.dataset.value });
+      else if (b.dataset.remove !== undefined) {
+        const x = b.dataset.remove;
+        if (b.closest("ul").dataset.list === "avoidSites") setPrefs({ avoidSites: prefs.avoidSites.filter((s) => s !== x) });
+        else storageGet({ enabledSites: [] }, (st) => storageSet({ enabledSites: (st?.enabledSites ?? []).filter((s) => s !== x) }));
+      }
+    });
+    inner.addEventListener("change", (e) => {
+      const t = e.target;
+      if (t.dataset.switch === "on") setPrefs({ pausedUntil: t.checked ? 0 : -1 });
+      else if (t.dataset.switch === "docsEnabled") { docs = t.checked; storageSet({ docsEnabled: docs }); }
+      else if (t.dataset.switch) setPrefs({ [t.dataset.switch]: t.checked });
+      else if (t.dataset.select) setPrefs({ [t.dataset.select]: t.value });
+    });
+    inner.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const input = e.target.querySelector("input"), site = siteOf(input.value);
+      if (!site) { say("That isn't a site. Try one like wikipedia.org."); return; }
+      input.value = "";
+      say("");
+      if (!prefs.avoidSites.includes(site)) setPrefs({ avoidSites: [...prefs.avoidSites, site] });
+    });
+    // Its keys are its own: nothing typed here reaches the page, and Esc goes back a step.
+    for (const type of ["keydown", "keypress", "keyup", "paste", "input"]) frame.addEventListener(type, (e) => e.stopPropagation());
+    inner.addEventListener("keydown", (e) => { if (e.key === "Escape") { e.preventDefault(); acts.back(); } });
+
+    const place = () => {
+      const r = panelPos ? panelSpot(panelPos.x, panelPos.y, frame.offsetWidth, frame.offsetHeight) : null;
+      Object.assign(frame.style, r ? { position: "fixed", left: `${r.x}px`, top: `${r.y}px`, right: "auto", bottom: "auto" } : { position: "", left: "", top: "", right: "", bottom: "" });
+    };
+    const grow = (from, to) => {
+      if (!motion || !from || !to || Math.abs(from - to) <= 1) return;
+      try { const a = frame.animate([{ height: `${from}px` }, { height: `${to}px` }], { duration: SET_MS, easing: MOTION_EASE }); setTimeout(() => { try { a.finish(); } catch { /* over already */ } }, SET_MS + 80); } catch { /* not painting */ }
+    };
+    // The launcher closes the panel, Settings with it; with no panel under it (Tracely was turned off here) it only closes Settings.
+    const onLauncher = (e) => {
+      if (!e.target.closest?.("#pill")) return;
+      if (!shadow.querySelector(".panel")) e.stopImmediatePropagation();
+      hide({ instant: true });
+    };
+    const onStore = () => sync();
+    function hide({ instant = false } = {}) {
+      if (settingsUi !== ui) return;
+      settingsUi = null;
+      prefsListeners.delete(onStore);
+      shadow.removeEventListener("click", onLauncher, true);
+      globalThis.window?.removeEventListener?.("resize", place);
+      const now = shadow.querySelector(".panel");
+      const done = () => { wrap.remove(); root.classList.remove("under-settings"); };
+      if (instant || !now || !motion) { done(); return; }
+      host.inert = true;
+      const ghost = panelGhost(now);
+      frame.prepend(ghost);
+      const from = ghost.querySelector(".list"), list = now.querySelector(".list");
+      if (from && list) from.scrollTop = list.scrollTop;
+      const h = frame.offsetHeight, to = now.offsetHeight;
+      frame.style.height = `${to}px`;
+      grow(h, to);
+      slide(ghost, -1, 0);
+      slide(host, 0, 1, done);
+    }
+    const ui = { frame, key: "", go, sync, hide, get page() { return page; }, account: readAccount, store: readStore };
+    settingsUi = ui;
+    shadow.appendChild(wrap);
+    go(first);
+    root.classList.add("under-settings");
+    place();
+    if (panel && was) {
+      grow(was.height, frame.offsetHeight);
+      if (motion) {
+        const ghost = panelGhost(panel);
+        frame.prepend(ghost);
+        const l = ghost.querySelector(".list");
+        if (l) l.scrollTop = scrolled;
+        slide(ghost, 0, -1, () => ghost.remove());
+        slide(host, 1, 0);
+      }
+    }
+    prefsListeners.add(onStore);
+    shadow.addEventListener("click", onLauncher, true);
+    globalThis.window?.addEventListener?.("resize", place);
+    readStore();
+    readAccount();
+    Promise.resolve(sendMsg({ type: "tracely-shortcut" })).catch(() => null).then((r) => { if (r?.ok) { ui.key = r.key || "Not set"; sync(); } });
+  }
+  storageOnChanged((changes, area) => {
+    if (area !== "local" || !settingsUi) return;
+    if (changes.docsEnabled || changes.enabledSites) settingsUi.store();
+    if (changes.entitlement) settingsUi.account();
+  });
+  panelTogglers.add(() => settingsUi?.hide({ instant: true })); // the keyboard shortcut closes the panel, Settings with it
 
   /* Only a person presses Tracely's buttons (security review, 2026-12-20). The widget's shadow root is open (the try-out page
      and the tests reach into it), so a site's script could press Find a source, Cite in doc or Turn on for this site with
@@ -10119,7 +10651,8 @@
       popEl.style.transition = on ? `opacity ${ms}ms cubic-bezier(0.4, 0, 1, 1)` : "opacity 150ms ease-out";
       popEl.style.opacity = on ? "0.35" : "";
     }
-    function animatePopoverOut(el) {
+    // `to`: its own frames and time (into its pill, shrinkToPill); without one it only fades, where it is.
+    function animatePopoverOut(el, to = null) {
       dropClosingPopover();
       if (reducedMotion() || typeof el.animate !== "function") { el.remove(); return; }
       // No longer the live card: nothing may click it or find it while it fades.
@@ -10133,8 +10666,8 @@
         const from = Math.min(1, Number(getComputedStyle(el).opacity) || 1);
         el.style.transition = "";
         el.animate(
-          [{ opacity: from }, { opacity: 0 }],
-          { duration: 140, easing: "cubic-bezier(0.4, 0, 1, 1)", fill: "forwards" },
+          to ? to.frames(from) : [{ opacity: from }, { opacity: 0 }],
+          to ? { duration: to.ms, easing: POP_EASE, fill: "forwards" } : { duration: 140, easing: "cubic-bezier(0.4, 0, 1, 1)", fill: "forwards" },
         ).finished.then(done, done);
       } catch { done(); return; }
       setTimeout(done, 400); // belt and braces: never leave an invisible card behind
@@ -10143,7 +10676,8 @@
     // `instant`: the caller is about to open another card in its place.
     function hideDocsPopover({ instant = false } = {}) {
       if (popEl) console.debug("[tracely] popover hide");
-      if (popEl) { if (instant) { dropClosingPopover(); popEl.remove(); } else animatePopoverOut(popEl); }
+      const pill = popEl && typeof notePill === "function" ? notePill() : null; // a search asked for from it goes on beside its line
+      if (popEl) { if (instant) { dropClosingPopover(); popEl.remove(); } else if (!(pill && shrinkToPill(pill, popEl))) animatePopoverOut(popEl); }
       else if (instant) dropClosingPopover();
       popEl = null;
       popHash = null;
@@ -10157,6 +10691,7 @@
       popEditSyncs.clear();
       if (popFollowRaf) { cancelAnimationFrame(popFollowRaf); popFollowRaf = 0; }
       paintDocsActive();
+      if (typeof syncPills === "function") syncPills();
     }
 
     /* ── the app's popover, state for state ───────────────────────────────
@@ -10206,7 +10741,7 @@
     const POP_COPY = {
       suggestFix: "Fix it", findSource: "Find a source", dismiss: "Dismiss", back: "Back", done: "Done", undo: "Undo", undoing: "Undoing…",
       apply: "Apply revision", applying: "Applying…", copyRevision: "Copy revision", copied: "Copied ✓",
-      revisionLabel: "SUGGESTED REVISION",
+      revisionLabel: "Suggested fix",
       noEdit: "Paste it over the sentence yourself — this document isn't editable from here.",
       appliedTitle: "Sentence fixed", appliedBody: "Undo, or ⌘Z, puts it back.",
       // Grey, never red: an edit Docs didn't take is not a finding (owner, 2026-12-17).
@@ -10218,8 +10753,8 @@
       insert: "Cite in doc", inserting: "Citing…", name: "Name it in your sentence", copyCite: "Copy citation", openArticle: "Open article ↗", style: "Style",
       preview: "Preview", hidePreview: "Hide preview",
       copyEntry: "Copy entry",
-      willInsert: "WILL BE INSERTED", added: "ADDED TO SOURCES", citedTitle: "Citation added", resolved: "Claim resolved",
-      flowTitle: "Flow issue", bridgeLabel: "SUGGESTED BRIDGE", addBridge: "Add transition", copyBridge: "Copy transition",
+      willInsert: "Will be inserted", added: "Added to sources", citedTitle: "Citation added", resolved: "Claim resolved",
+      flowTitle: "Flow issue", bridgeLabel: "Suggested bridge", addBridge: "Add transition", copyBridge: "Copy transition",
       bridgeApplied: "Transition added", bridgeAppliedBody: "The bridge sits just before the passage. Undo — or ⌘Z — takes it out again.",
       deep: "Explain in depth", deepLabel: "In depth",
     };
@@ -10244,15 +10779,84 @@
       return n;
     }
     // `wrap`: a title too long for one line keeps all its words (the out-of-searches card's).
-    function dmHead(color, title, right = null, { wrap = false } = {}) {
+    // `look`: the finding's own mark (LOOK_ICON) for the dot. `band`: the solid red band across the card's top, Contradicted's alone.
+    function dmHead(color, title, right = null, { wrap = false, look = "", band = false } = {}) {
       const h = el("div", { display: "flex", alignItems: "center", gap: "8px", flex: "0 0 auto" });
-      h.appendChild(el("span", { width: "8px", height: "8px", borderRadius: "50%", flexShrink: "0", background: color }));
-      h.appendChild(el("span", wrap ? { fontSize: "14px", fontWeight: "600", color: DM.ink, lineHeight: "1.3" } : { fontSize: "14px", fontWeight: "600", color: DM.ink, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }, title));
+      const ink = band ? "#fff" : DM.ink;
+      if (look) {
+        const m = el("span", { width: "16px", height: "16px", flexShrink: "0", lineHeight: "0", color: band ? "#fff" : color === MARK_COLORS.wrong_source && DM.surface === DM_LIGHT.surface ? LOOK_AMBER : color });
+        m.setAttribute("aria-hidden", "true");
+        m.innerHTML = lookSvg(look, band ? color : "#fff");
+        h.appendChild(m);
+      } else h.appendChild(el("span", { width: "8px", height: "8px", borderRadius: "50%", flexShrink: "0", background: color }));
+      if (band) {
+        Object.assign(h.style, { margin: "-16px -16px 2px", padding: "12px 16px", background: color, borderRadius: "14px 14px 0 0" });
+        h.setAttribute("data-pop-band", color);
+      }
+      h.appendChild(el("span", wrap ? { fontSize: "14px", fontWeight: "600", color: ink, lineHeight: "1.3" } : { fontSize: "14px", fontWeight: "600", color: ink, lineHeight: "18px", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }, title));
       if (right) { right.style.marginLeft = "auto"; h.appendChild(right); }
       return h;
     }
     const dmBody = (text) => el("p", { margin: "0", fontSize: "13px", lineHeight: "1.4", color: DM.body, flex: "0 0 auto" }, text);
     const dmHint = (text) => el("span", { fontSize: "12px", color: DM.hint }, text);
+    // What is right, for a false claim: the card's one line, in ink.
+    const dmStrong = (text) => el("p", { margin: "0", fontSize: "14px", lineHeight: "19px", fontWeight: "500", color: DM.ink, flex: "0 0 auto" }, text);
+    /* Contradicted (contradictedPair): your words, struck, beside what is so.
+       Side by side while both are short, else one above the other. */
+    function dmVersus({ wrote, who, says }) {
+      const long = Math.max(wrote.length, says.length) > 84;
+      const grid = el("div", { display: "grid", gridTemplateColumns: long ? "1fr" : "1fr 1fr", gap: "8px", flex: "0 0 auto" });
+      grid.setAttribute("data-pop-versus", "");
+      const tile = (label, text, own) => {
+        const t = el("div", { minWidth: "0", boxSizing: "border-box", borderRadius: "10px", padding: "10px", display: "flex", flexDirection: "column", gap: "4px", ...(own ? { background: DM.blockBg, border: "1px solid transparent" } : { border: "1px solid rgba(217, 54, 54, .5)" }) });
+        t.append(
+          el("div", { fontSize: "11.5px", lineHeight: "14px", fontWeight: "500", color: DM.hint, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }, label),
+          el("div", { fontSize: "13px", lineHeight: "18px", wordBreak: "break-word", ...(own ? { color: DM.body, textDecoration: "line-through" } : { color: DM.ink, fontWeight: "500" }) }, text),
+        );
+        return t;
+      };
+      grid.append(tile("You wrote", wrote, true), tile(who, says, false));
+      return grid;
+    }
+    /* The source Tracely found, on one line: its site's icon, the site and the
+       page. A press opens the sources, where another can be picked; "2 more"
+       says there are others. */
+    function dmFound(src, more, onOpen) {
+      const b = el("button", { display: "flex", alignItems: "center", gap: "8px", width: "100%", padding: "0", border: "none", background: "none", font: "inherit", color: DM.body, cursor: "pointer", textAlign: "left", flex: "0 0 auto" });
+      b.type = "button";
+      b.title = "See the source";
+      const ico = el("span", { width: "14px", height: "14px", flexShrink: "0", lineHeight: "0" });
+      const url = faviconUrl(src.url);
+      if (url) {
+        const img = el("img", { width: "14px", height: "14px", display: "block", borderRadius: "3px" });
+        img.alt = "";
+        img.referrerPolicy = "no-referrer";
+        img.addEventListener("error", () => ico.remove(), { once: true });
+        img.src = url;
+        ico.appendChild(img);
+        b.appendChild(ico);
+      }
+      b.appendChild(el("span", { flex: "1", minWidth: "0", fontSize: "13px", lineHeight: "18px", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }, [credHost(src.url), src.title].filter(Boolean).join(" · ")));
+      if (more > 0) b.appendChild(el("span", { flexShrink: "0", fontSize: "12px", color: DM.hint }, `${more} more`));
+      b.addEventListener("mouseenter", () => { b.style.color = DM.ink; });
+      b.addEventListener("mouseleave", () => { b.style.color = DM.body; });
+      b.addEventListener("click", onOpen);
+      return b;
+    }
+    /* A finding's buttons: its one action, wide, and a quiet way out beside it
+       (Dismiss, or Back). Free's shining upgrade shares the row with Delete
+       claim; what doesn't fit drops to the next line. */
+    function dmOne(btns, quiet) {
+      const row = el("div", { display: "flex", flexWrap: "wrap", gap: "6px", alignItems: "center", flex: "0 0 auto" });
+      row.setAttribute?.("data-dm-actions", ""); // a capped card keeps it in view, as dmActions
+      const kids = btns.filter(Boolean);
+      for (const b of kids) { Object.assign(b.style, { flex: "1 1 auto", minWidth: "0", justifyContent: "center", overflow: "hidden", textOverflow: "ellipsis" }); row.appendChild(b); }
+      if (quiet) {
+        Object.assign(quiet.style, { flex: kids.length ? "0 0 auto" : "1 1 auto", padding: "8px 12px", borderColor: "transparent", background: "transparent", color: DM.body, fontWeight: "500" });
+        row.appendChild(quiet);
+      }
+      return row;
+    }
     function dmChip(text) {
       return el("span", { flexShrink: "0", borderRadius: "999px", background: DM.chipBg, padding: "3px 9px", fontSize: "11.5px", fontWeight: "500", color: DM.body }, text);
     }
@@ -10382,7 +10986,7 @@
     }
     function dmBlock(label, ...kids) {
       const b = el("div", { width: "100%", boxSizing: "border-box", background: DM.blockBg, borderRadius: "10px", padding: "12px", display: "flex", flexDirection: "column", gap: "6px", flex: "0 0 auto" });
-      if (label) b.appendChild(el("div", { fontSize: "10.5px", fontWeight: "600", color: DM.hint, letterSpacing: "0.6px" }, label));
+      if (label) b.appendChild(el("div", { fontSize: "11.5px", fontWeight: "500", color: DM.hint }, label)); // sentence case, never capitals (owner)
       for (const k of kids) if (k) b.appendChild(k);
       return b;
     }
@@ -10493,6 +11097,8 @@
       }
       return w;
     }
+    // The tail takes the colour of the edge it grows from: Contradicted's band, when it is on top.
+    const tailFill = (above) => (!above && popCard?.querySelector?.("[data-pop-band]")?.getAttribute("data-pop-band")) || DM.surface;
     function dmTail(pointing, above) {
       const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
       svg.setAttribute("width", String(TAIL_W)); svg.setAttribute("height", String(TAIL_H));
@@ -10502,7 +11108,7 @@
         transform: pointing === "down" ? "scaleY(-1)" : "", ...(above ? { marginTop: "-2px" } : { marginBottom: "-2px" }) });
       const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
       path.setAttribute("d", "M11.5708 6.5H2.28562L6.9282 1.47363L11.5708 6.5Z");
-      path.setAttribute("fill", DM.surface); path.setAttribute("stroke", DM.frame); path.setAttribute("stroke-width", "2"); // the card's own fill and edge
+      path.setAttribute("fill", tailFill(above)); path.setAttribute("stroke", DM.frame); path.setAttribute("stroke-width", "2"); // the card's own fill and edge
       svg.appendChild(path);
       return svg;
     }
@@ -10523,6 +11129,7 @@
        too. Edits and searches carry on; only the step is forgotten. */
     function forgetPopStep() {
       if (!popHash) return;
+      if (typeof notePill === "function") notePill(); // its search goes on in a pill, which keeps the step
       const back = stepOf(popHash).backTo;
       popSteps.delete(popHash);
       if (back) popSteps.delete(back);
@@ -10679,7 +11286,7 @@
        viewport (or the claim resolved): let the card go. */
     // The whole line `bar` is on (lineSpanOf): its sentence's pieces level with it. `r` is its rect, if read.
     function markLine(bar, r = bar.el.getBoundingClientRect()) {
-      if (bar.flow) return { left: r.left, right: r.right, top: r.top, bottom: r.bottom };
+      if (bar.flow || bar.pill) return { left: r.left, right: r.right, top: r.top, bottom: r.bottom };
       const rects = [];
       for (const b of docsBars) {
         if (b === bar || b.hash !== bar.hash || b.flow || !b.el.isConnected || b.el.style.display === "none" || b.el.style.opacity === "0") continue;
@@ -10802,7 +11409,7 @@
         : null;
       return pagePressGuard;
     }
-    function renderPopSources(hash) { if (popEl && (popHash === hash || stepOf(popHash).claim === hash)) paintPop(); }
+    function renderPopSources(hash) { if (popEl && (popHash === hash || stepOf(popHash).claim === hash)) paintPop(); if (typeof syncPills === "function") syncPills(); }
     function renderPopDeep(hash) { if (popEl && popHash === hash) paintPop(); }
 
     /* A citation note's card: what is wrong with the citation, the passage it
@@ -10811,12 +11418,12 @@
        source leaves unsupported — then Dismiss. The block names what it
        quotes: the sentence for a note about one, the citation for a bracket
        that stands in for one, the entry for a reference-list note. It said
-       REFERENCE over every sentence an excuse or a hedge was found in. */
+       Reference over every sentence an excuse or a hedge was found in. */
     function citeTipBlockLabel(tip) {
-      if (tip.markKind === "note_tip" || tip.kind === "offtopic" || TIP_FIND_SOURCE.includes(tip.kind) || tip.kind === "unlisted" || tip.kind === "mixedstyle") return "SENTENCE";
-      if (tip.kind === "page") return "QUOTED";
-      if (tip.kind === "badcite") return "CITATION";
-      return "REFERENCE";
+      if (tip.markKind === "note_tip" || tip.kind === "offtopic" || TIP_FIND_SOURCE.includes(tip.kind) || tip.kind === "unlisted" || tip.kind === "mixedstyle") return "Sentence";
+      if (tip.kind === "page") return "Quoted";
+      if (tip.kind === "badcite") return "Citation";
+      return "Reference";
     }
     /* "Also here": the notes a flagged sentence carries on its own underline
        (coTipsByHash), one row each, opening that note's card in this one —
@@ -10841,9 +11448,10 @@
         back.addEventListener("click", () => { popPinned = true; popHash = from.backTo; paintPop(); });
         put(back);
       }
-      put(dmHead(MARK_COLORS[tip.markKind ?? "cite_tip"], tip.label ?? TIP_LABEL[tip.kind] ?? "Citation"));
+      put(dmHead(MARK_COLORS[tip.markKind ?? "cite_tip"], tip.label ?? TIP_LABEL[tip.kind] ?? "Citation", null, { look: tipLook(tip) || "quotes", wrap: true }));
       if (tip.message) put(dmBody(tip.message)); // none when the title says it all (REF_MESSAGES)
-      put(dmBlock(citeTipBlockLabel(tip), dmQuote(tip.quote.length > 220 ? tip.quote.slice(0, 219) + "…" : tip.quote)));
+      // Its own words only when the card was opened from another one ("Also here"): from its underline, they are the line above it.
+      if (from.backTo) put(dmBlock(citeTipBlockLabel(tip), dmQuote(tip.quote.length > 220 ? tip.quote.slice(0, 219) + "…" : tip.quote)));
       const addEntry = canEditDoc() ? unlistedCite(tip) : null;
       const target = addEntry ? null : tipCitedTarget(tip, segments);
       // An excuse's fix is deleting it and dating the citation it excuses
@@ -10877,7 +11485,7 @@
       });
       // Two to a row: a third button would push Dismiss past the card's edge.
       const first = fix ?? cited ?? src;
-      put(dmActions(first, dismiss));
+      put(dmOne([first], dismiss));
       for (const b of [cited, src]) if (b && b !== first) { b.style.width = "100%"; put(b); }
     }
     /* The note's own fix in the hover card (paintCiteTip): Delete, the page
@@ -10925,7 +11533,7 @@
         return null;
       }
       if (tipRewrite(tip)) {
-        put(dmBlock("SUGGESTED REWRITE", dmBlockBody(tipRewrite(tip))));
+        put(dmBlock("Suggested rewrite", dmBlockBody(tipRewrite(tip))));
         popEditNote(`rw:${tip.id}`, put);
         const busy = editState(`rw:${tip.id}`) === "applying";
         const b = dmBtn(busy ? POP_COPY.applying : "Rewrite in doc", true, { disabled: busy || docBusy });
@@ -10992,7 +11600,7 @@
       if (done && (done.state === "applied" || done.state === "undoing")) {
         const entry = doneKey.startsWith("entry:");
         put(dmHead(DM.green, entry ? CITED_COPY.completedTitle : CITED_COPY.replacedTitle), dmBody(c.done?.message ?? (entry ? "The reference entry now gives the record's details." : "Your sentence now cites the work you meant.")));
-        if (c.done?.paste) put(dmBlock(`ADD THIS TO YOUR ${String(c.done.list || "Works Cited").toUpperCase()}`, dmBlockBody(c.done.paste)));
+        if (c.done?.paste) put(dmBlock(`Add this to your ${String(c.done.list || "Works Cited")}`, dmBlockBody(c.done.paste)));
         const ok = dmBtn(POP_COPY.done, true);
         ok.addEventListener("click", () => { if (editKey) setEditState(editKey, null); popSteps.delete(key); hideDocsPopover(); });
         const undo = dmBtn(done.state === "undoing" ? POP_COPY.undoing : POP_COPY.undo, false, { disabled: done.state === "undoing" || lastDocEdit?.key !== doneKey });
@@ -11040,14 +11648,14 @@
       list.forEach((m, i) => rows.appendChild(dmWorkRow(m, i === sel, () => { c.selected = i; paintPop(); })));
       scroll.appendChild(rows);
       const yn = citedYearNote(src.year, c.plan?.citedYear);
-      if (yn) scroll.appendChild(dmBlock("THE YEAR", dmBlockBody(yn)));
+      if (yn) scroll.appendChild(dmBlock("The year", dmBlockBody(yn)));
       scroll.appendChild(dmStyles(style, (k) => { settings.citationStyle = k; settings.styleChosen = true; saveSettings(); setPrefs({ citeStyle: k }); paintPop(); render(); }));
       const { marker, entry } = citedWorkEntry(src, style);
       const swapped = t?.kind === "sentence" && t.raw ? swapCitation(t.sentence, t.raw, marker, style) : null;
       // The sentence already cites it as the style would ("(Shiraishi)" in
       // MLA): what is missing is the entry, and that is what the button adds.
       const same = !swapped && t?.kind === "sentence" && sameCitation(t.raw, marker, style);
-      scroll.appendChild(dmBlock(swapped ? "YOUR SENTENCE WILL READ" : "REFERENCE", swapped ? dmBlockBody(swapped) : null, dmBlockBody(entry)));
+      scroll.appendChild(dmBlock(swapped ? "Your sentence will read" : "Reference", swapped ? dmBlockBody(swapped) : null, dmBlockBody(entry)));
       put(scroll);
       const repKey = `recite:${key}:${sel}`, entKey = `entry:${key}:${sel}`;
       let primary = null;
@@ -11124,7 +11732,9 @@
       // "Find the cited work", and a card's search for the sentence it is
       // about: painted from their own state, which outlives the underline
       // the card was opened on (an edit from here can remove it).
-      const pst = stepOf(hash);
+      let pst = stepOf(hash);
+      // Cited in one press from the first card (`citing`): how it went is the sources step's to say.
+      if (pst.step === "problem" && pst.citing && ["applied", "undoing", "already", "failed"].includes(editState(pst.citing))) { pst = { ...pst, step: "sources", searched: true, citing: null }; popSteps.set(hash, pst); }
       if (pst.step === "cited" && citedMap.has(hash)) { paintCited(hash, put); requestPlace(); return; }
       if (pst.step === "sources" && pst.claim) { paintClaimSources(hash, pst, put); requestPlace(); return; }
       if (pst.step === "tipdone") { paintTipDone(hash, pst, put); requestPlace(); return; }
@@ -11219,7 +11829,7 @@
       // A looked-up claim nothing backs ("unverified", owner 2026-10-23) is the same card, in its own words.
       // Since 2.21.97 so is any sentence whose search found nothing that backs it: "Not found online" (NOT_FOUND_COPY).
       if (f.verdict === "unverified" || notFoundHere(sourcesMap.get(hash))) {
-        put(dmHead(color, notFoundHead(f, seg.text)));
+        put(dmHead(color, notFoundHead(f, seg.text), null, { look: "absent" }));
         const row = [];
         const after = paintUnfound(hash, put, row);
         const dis = dmBtn(POP_COPY.dismiss, false);
@@ -11231,24 +11841,37 @@
           requestDocsMarks();
           render();
         });
-        row.push(dis);
-        put(dmGrid(row), ...after);
+        put(dmOne(row, dis), ...after);
         requestPlace(); return;
       }
       // The problem card — exactly the app's: dot, title; body; [action][Dismiss].
       // A sentence whose citation the verdict puts in doubt also offers to
       // find the cited work: first when there is no fix to suggest, else
       // under the row (two buttons to a row; a third pushes Dismiss off).
-      put(dmHead(color, verdictLabel(f.verdict, seg.text) ?? f.verdict));
+      put(dmHead(color, verdictLabel(f.verdict, seg.text) ?? f.verdict, null, { look: lookOf(f.verdict), band: f.verdict === "false" }));
       const also = (coTipsByHash.get(hash) ?? []).filter((t) => !dismissed.has(t.id));
       if (also.length) put(dmAlso(also, hash, verdictLabel(f.verdict, seg.text) ?? f.verdict));
-      put(dmBody(cardWhy(seg.text, f, repOf(hash)) || f.basis || seg.text));
-      if (typeof heldNote === "function" && heldNote(f)) put(dmBody(heldNote(f)));
       // "Needs evidence": what Tracely's own search (EVIDENCE_FIRST) found so far.
-      const ev = isEvidenceFirst(f.verdict) ? sourcesMap.get(hash) ?? null : null;
+      // "Needs a citation" too, once a source is there: Tracely's own lookup backed it (lookedUp), so the writer is never sent to find it again.
+      const has = sourcesMap.get(hash) ?? null;
+      const ev = isEvidenceFirst(f.verdict) || (f.verdict === "needs_citation" && !has?.loading && has?.list?.some((x) => citableHere(x))) ? has : null;
       const evDone = Boolean(ev && !ev.loading);
       const evFound = evDone ? ev.list?.length ?? 0 : 0;
-      if (ev) put(dmHint(ev.loading ? EVIDENCE_COPY.looking : evFound ? EVIDENCE_COPY.found(evFound) : ev.partial ? TRIM_COPY.head : EVIDENCE_COPY.none(ev)));
+      const wrong = claimIsWrong(f.verdict);
+      const why = cardWhy(seg.text, f, repOf(hash)) || f.basis || seg.text;
+      /* A source found for it: the card names it and cites it in one press
+         (the design's "Needs a citation"), and its line opens them all. Naming
+         a source aloud rewrites the sentence, so that one is read first. */
+      const pick = evFound ? ev.list.findIndex((x) => citableHere(x)) : -1;
+      const found = pick >= 0 ? ev.list[pick] : null;
+      const citeNow = Boolean(found) && !hasRevision && canEditDoc() && (replaceFor(hash) || !nameTheSource(seg.text, found, settings.citationStyle || "mla"));
+      // A fix already found says it all below (paintBetter), so your words are not set against it again.
+      const pair = f.verdict === "false" && !repOf(hash)?.text ? contradictedPair(seg.text, why, f.revision, sourcesMap.get(hash)?.list) : null;
+      if (pair) put(dmVersus(pair));
+      else if (found) put(dmFound(found, evFound - 1, () => setStep(hash, { step: "sources", searched: true })));
+      else put(f.verdict === "refuted" && why !== BETTER_COPY.none ? dmStrong(why) : dmBody(why));
+      if (typeof heldNote === "function" && heldNote(f)) put(dmBody(heldNote(f)));
+      if (ev && !found) put(dmHint(ev.loading ? EVIDENCE_COPY.looking : evFound ? EVIDENCE_COPY.found(evFound) : ev.partial ? TRIM_COPY.head : EVIDENCE_COPY.none(ev)));
       else if (citedClaim(f.verdict, seg.text)) put(dmHint(EVIDENCE_COPY.cited));
       const citedHere = Boolean(flaggedCitationOf(f.verdict, seg.text));
       const evOpen = evDone && (evFound > 0 || Boolean(ev.partial));
@@ -11258,6 +11881,7 @@
       // "find a source action button doesnt work properly").
       const evEmpty = evDone && !evOpen;
       const findSource = () => {
+        if (ev?.loading && ev.live) ev.live.asked = true; // Tracely's own search, now the writer's too
         // Searching by itself, or found something: open it, never a second search.
         if (ev && !evEmpty) { setStep(hash, { step: "sources", searched: true }); return; }
         if (evEmpty && sourcesMap.get(hash) === ev) sourcesMap.delete(hash);
@@ -11267,10 +11891,13 @@
         setStep(hash, { step: "sources", searched: true });
         started.then((ok) => { if (ok === false) setStep(hash, { step: "problem" }); }).catch(() => {});
       };
-      const wrong = claimIsWrong(f.verdict);
-      const action = dmBtn(hasRevision ? POP_COPY.suggestFix : citedHere ? CITED_COPY.find : evOpen ? EVIDENCE_COPY.see(evFound || 1) : POP_COPY.findSource, true);
+      const citeKey = citeNow ? `cite:${hash}:${found.url}` : "";
+      const citing = citeNow && editState(citeKey) === "applying";
+      const action = citeNow ? dmBtn(citing ? POP_COPY.inserting : replaceFor(hash) ? CITED_COPY.replace : POP_COPY.insert, true, { disabled: citing || docBusy })
+        : dmBtn(hasRevision ? POP_COPY.suggestFix : citedHere ? CITED_COPY.find : evOpen ? EVIDENCE_COPY.see(evFound || 1) : POP_COPY.findSource, true);
       if (!hasRevision && !citedHere && !ev && !wrong) action.addEventListener("pointerdown", () => { fetchSources(hash).catch(() => {}); });
       action.addEventListener("click", () => {
+        if (citeNow) { popPinned = true; popSteps.set(hash, { ...stepOf(hash), citing: citeKey, selected: found.url }); docCite(hash, pick, popAnchor, replaceFor(hash)); return; }
         /* Fix it fixes it: the fix goes straight to the doc's own preview (Accept or Reject there), with this card
            saying how it goes. Until 2.21.115 it only opened a second card to press again. */
         if (hasRevision) { popPinned = canEditDoc(); setStep(hash, { step: "fix" }); if (canEditDoc()) docFix(hash, popAnchor); return; }
@@ -11286,18 +11913,17 @@
         requestDocsMarks();
         render();
       });
-      // One grid (dmGrid): the card's one action (a wrong claim's: claimAction, paintBetter), then Dismiss.
+      // One row (dmOne): the card's one action (a wrong claim's: claimAction, paintBetter), then Dismiss.
       const row = !wrong || (hasRevision && !repOf(hash)?.text) ? [action] : [];
       const upsell = wrong && !row.length ? paintBetter(hash, put, row) : null;
-      row.push(dis);
-      put(dmGrid(row), upsell);
+      put(dmOne(row, dis), upsell);
       if (citedHere && !wrong) {
         const more = dmBtn(hasRevision ? CITED_COPY.find : POP_COPY.findSource, false, { wide: true });
         if (!hasRevision) more.addEventListener("pointerdown", () => { fetchSources(hash).catch(() => {}); });
         more.addEventListener("click", () => { if (hasRevision) findCitedWork(hash); else findSource(); });
         put(more);
       }
-      if (hasRevision && evOpen) {
+      if (hasRevision && evOpen && !found) {
         const see = dmBtn(EVIDENCE_COPY.see(evFound || 1), false, { wide: true });
         see.addEventListener("click", () => setStep(hash, { step: "sources", searched: true }));
         put(see);
@@ -11518,8 +12144,8 @@
             ? `${c ? c.marker : "The source"} replaced the old citation.`
             : `${c ? c.marker : "The citation"} is in your sentence.`));
         const listName = s.citedList || refHeadingFor(style);
-        if (paste) put(dmBlock(`ADD THIS TO YOUR ${listName.toUpperCase()}`, dmBlockBody(paste)));
-        else if (c) put(dmBlock(`ADDED TO ${listName.toUpperCase()}`, dmBlockBody(c.ref)));
+        if (paste) put(dmBlock(`Add this to your ${listName}`, dmBlockBody(paste)));
+        else if (c) put(dmBlock(`Added to ${listName}`, dmBlockBody(c.ref)));
         const left = segments.filter((x) => x.hash !== hash && flagShown(cache.get(x.hash), settings, docGenre, x.text, citedLater.has(x.hash), sourceAttr.get(x.hash)) && !dismissed.has(x.hash)).length;
         const res = el("div", { display: "flex", alignItems: "center", gap: "6px", fontSize: "12.5px", whiteSpace: "nowrap", flex: "0 0 auto" });
         res.append(el("span", { color: DM.green, fontWeight: "500" }, POP_COPY.resolved), dmHint(`· ${left === 0 ? "no flags left" : `${left} flag${left === 1 ? "" : "s"} left`}`));
@@ -11541,7 +12167,7 @@
       if (alreadyKey) {
         const as = docEditState.get(alreadyKey);
         put(dmHead(DM.green, ALREADY_COPY.head), dmBody(as.note));
-        if (as.paste) put(dmBlock(`ADD THIS TO YOUR ${String(as.listName || refHeadingFor(style)).toUpperCase()}`, dmBlockBody(as.paste)));
+        if (as.paste) put(dmBlock(`Add this to your ${String(as.listName || refHeadingFor(style))}`, dmBlockBody(as.paste)));
         const done = dmBtn(POP_COPY.done, true);
         done.addEventListener("click", () => { popSteps.delete(stepKey); hideDocsPopover(); });
         let copyEntry = null;
@@ -11638,13 +12264,12 @@
          claim. Make it seem like tracely is right, not that tracely failed
          searching." No "Search again", no count of pages, no unread list. */
       if (f?.verdict === "unverified" || list.length === 0) {
-        put(dmHead(MARK_COLORS[f?.verdict] ?? MARK_COLORS.questionable, notFoundHead(f, seg.text)), noteEl());
+        put(dmHead(MARK_COLORS[f?.verdict] ?? MARK_COLORS.questionable, notFoundHead(f, seg.text), null, { look: "absent" }), noteEl());
         const row = [];
         const after = paintUnfound(hash, put, row);
         const out = dmBtn(POP_COPY.back, false);
         out.addEventListener("click", back);
-        row.push(out);
-        put(dmGrid(row), ...after);
+        put(dmOne(row, out), ...after);
         return;
       }
       // Results.
@@ -11675,7 +12300,7 @@
       // Naming the source rewrites the writer's words, so what the sentence
       // will say is shown without asking, not behind Preview.
       const named = citable && !replace ? nameTheSource(seg.text, src, style) : null;
-      if (named && !st.preview) scroll.appendChild(dmBlock("YOUR SENTENCE WILL READ", dmBlockBody(named), dmBlockBody(formatCitation(src, style).ref)));
+      if (named && !st.preview) scroll.appendChild(dmBlock("Your sentence will read", dmBlockBody(named), dmBlockBody(formatCitation(src, style).ref)));
       // Behind "Preview", as in Figma "Find a Source (Results)": the card is
       // usually capped to the room under the line, and the citation is the
       // part a writer checks once, not on every source they click through.
@@ -11688,7 +12313,7 @@
         open.addEventListener("click", () => { if (/^https?:\/\//i.test(src.url ?? "")) window.open(src.url, "_blank", "noopener,noreferrer"); }); // http(s) only (security review, 2026-12-20)
         const swapped = replace ? swapCitation(seg.text, replace, c.marker, style) : named;
         scroll.appendChild(swapped
-          ? dmBlock("YOUR SENTENCE WILL READ", dmBlockBody(swapped), dmBlockBody(c.ref), open)
+          ? dmBlock("Your sentence will read", dmBlockBody(swapped), dmBlockBody(c.ref), open)
           : dmBlock(POP_COPY.willInsert, dmBlockMarker(c.marker), dmBlockBody(c.ref), open));
       }
       put(scroll);
@@ -11797,7 +12422,7 @@
     // Tracely's own panel and suggestions cover the underlines beneath them.
     function overTracelyUi(x, y) {
       const t = document.elementFromPoint?.(x, y) ?? null;
-      return Boolean(t && !(popEl && popEl.contains(t)) && typeof t.closest === "function" && t.closest("#tracely-host, [data-tracely-fix-card], [data-tracely-type-bubble]"));
+      return Boolean(t && !(popEl && popEl.contains(t)) && typeof t.closest === "function" && t.closest("#tracely-host, [data-tracely-fix-card], [data-tracely-type-bubble], [data-tracely-pill]"));
     }
     function hoverState(x, y) {
       // Bars are DOM-anchored now — read their LIVE viewport rects, which
@@ -11823,6 +12448,11 @@
         if (bar) continue;
         const h = hitOf(b);
         if (h) { bar = b; hit = h; }
+      }
+      // A card hanging from its pill: the pill is its underline.
+      if (popEl && !onOwn && typeof popAnchor === "object" && popAnchor?.pill) {
+        const pr = popAnchor.el.getBoundingClientRect();
+        onOwn = x >= pr.left - 4 && x <= pr.right + 4 && y >= pr.top - 4 && y <= pr.bottom + 4;
       }
       let onCard = false, inTri = false;
       if (popEl) {
@@ -12110,6 +12740,7 @@
       window.removeEventListener("resize", scheduleDocsMarks);
       hideDocsPopover();
       clearDocsMarks();
+      if (typeof settingsUi === "object") settingsUi?.hide({ instant: true });
       // The pill goes too: a count with no underlines under it, from an
       // instance that can no longer check anything, reads as a live widget.
       orphaned = true;
@@ -12171,6 +12802,7 @@
       // by the card while it runs (dmSearchAnim, searchAnimHtml). `shown`: the
       // sites already animated in, so a repaint never replays their entrance.
       const live = liveSearch();
+      live.asked = mine; // the writer's own: left running, it goes on in a pill (notePill)
       sourcesMap.set(hash, { loading: true, list: null, copiedUrl: null, live });
       render();
       renderPopSources(hash); // the hover card shows the search as it runs
@@ -12242,7 +12874,7 @@
     function noteSourcesReady(hash, n, auto) {
       if (auto) return;
       const watching = Boolean(popEl?.isConnected) && (popHash === hash || stepOf(popHash).claim === hash);
-      if (watching) return;
+      if (watching || (typeof pillShowing === "function" && pillShowing(hash))) return; // the pill beside its line says it
       const at = Date.now();
       readyPing = { hash, n, at };
       setTimeout(() => { if (readyPing?.at === at) { readyPing = null; render(); } }, 15_000);
@@ -12254,13 +12886,14 @@
       const enter = readyPingShown !== readyPing.hash ? " enter" : "";
       readyPingShown = readyPing.hash;
       const n = readyPing.n;
-      const what = n ? `${n} source${n === 1 ? "" : "s"} ready` : "Search finished";
+      const what = readyPing.what ?? (n ? `${n} source${n === 1 ? "" : "s"} ready` : "Search finished"); // `what`: a fix's (notePillReady)
       return `<div class="ready-ping${enter}" role="status"><span class="ready-text">${esc(what)} · “${esc(truncateClaim(seg.text, 38))}”</span><button class="act primary" data-ready-show="1">Show</button><button class="x" data-ready-x="1" aria-label="Dismiss" title="Dismiss">✕</button></div>`;
     }
     // Show: the claim's card over its underline when it is on screen, else the panel.
-    function showSourcesFor(hash) {
+    function showSourcesFor(hash, step = "sources") {
       const key = [...popSteps.entries()].find(([, st]) => st.step === "sources" && st.claim === hash)?.[0] ?? hash;
-      if (!popSteps.has(key)) popSteps.set(key, { step: "sources", searched: true });
+      if (!popSteps.has(key)) popSteps.set(key, { step, searched: true });
+      if (step === "problem") focusCard = key;
       const bar = docsBars.find((b) => b.hash === key && b.el?.isConnected);
       const rb = bar ? bar.el.getBoundingClientRect() : null;
       if (rb && rb.width > 0 && rb.top >= 0 && rb.bottom <= innerHeight) {
@@ -12411,6 +13044,325 @@
       if (!live) return POP_COPY.searchHint;
       const sec = Math.max(0, Math.round((Date.now() - live.t0) / 1000));
       return live.found.length ? `${sec} s` : `${sec} s · usually 10–15`;
+    }
+
+    /* ── the pill: a search that goes on beside its line (2.21.117) ───────
+       Owner, 2026-12-21: "when I click Fix Claim and it starts finding stuff
+       online, and I unhover off the overlay so the overlay disappears, …
+       still searching, still open, kind of a minimized concise little strip,
+       like a little pill that's next to the thing … There's a little
+       searching animation and stuff, and it tells you when it's done." The
+       design: Figma "Tracely extension UI", Proposals 2026-12-21, section A.
+       - Leaving the card of a search the writer asked for (Fix it, Find a
+         source) shrinks it into a pill in the margin, level with its line. It
+         scrolls with that line and never takes the caret.
+       - Working: the sites it found, by their icons (a ring while a page is
+         read, a check once it is). Done: "Fix ready" with the source's icon,
+         or "No fix found". It stays until its card is opened or it is hidden.
+       - A press opens the card at its answer, hanging from the pill, its
+         sentence lit; its underline opens the same card, and the pill goes.
+       - The × hides the pill only: the server finishes a search it has
+         started, and the card still says what it found.
+       - Where the margin has no room (a narrow window) it is shorter, and at
+         its shortest a mark and one icon at the window's edge, the whole pill
+         on hover. Done while its line is out of view: the note over Tracely's
+         button says so (readyPing).
+       One frame loop places them, alive only while there is a pill. */
+    const PILL_COPY = {
+      fix: { long: "Finding a source to fix it", short: "Finding a fix", small: "Making the smallest fix", ready: "Fix ready", none: "No fix found" },
+      src: { long: "Finding a source", short: "Finding a source", ready: "Source ready", none: NOT_FOUND_COPY.head },
+      again: "Try again", // the search didn't finish: its card says why and searches again
+      hide: "Hide this. Its card still says what it finds",
+    };
+    const PILL_H = 32, PILL_GAP = 6, PILL_OUT = 12, PILL_MS = 240;
+    const pills = new Map(); // the card's key → { key, hash, kind, step, el, box, sig, mode, w, y, shown, hover, seen }
+    let pillRaf = 0, pillSynced = 0;
+    // What a pill's search has come to, or null when there is nothing left to say (its sentence is gone, or fixed).
+    function pillState(p) {
+      const copy = PILL_COPY[p.kind];
+      if (!segments.some((s) => s.hash === p.hash)) return null;
+      if (p.kind === "fix") {
+        const rep = replaceMap.get(p.hash);
+        if (rep?.loading) return { mode: "working", long: rep.fixing ? copy.small : copy.long, short: copy.short, live: rep.live ?? null };
+        if (rep?.text) return { mode: "ready", long: copy.ready, short: copy.ready, src: rep.src };
+        return rep?.none ? { mode: "none", long: copy.none, short: copy.none } : rep?.failed ? { mode: "none", long: PILL_COPY.again, short: PILL_COPY.again } : null;
+      }
+      const st = sourcesMap.get(p.hash);
+      if (st?.loading) return { mode: "working", long: copy.long, short: copy.short, live: st.live ?? null };
+      if (st?.citedUrl) return null;
+      const n = st?.list?.length ?? 0;
+      if (n) return { mode: "ready", long: n === 1 ? copy.ready : `${n} sources ready`, short: n === 1 ? copy.ready : `${n} sources ready`, src: st.list[0] };
+      return st ? { mode: "none", long: copy.none, short: copy.none } : sourceFailures.has(p.hash) ? { mode: "none", long: PILL_COPY.again, short: PILL_COPY.again } : null;
+    }
+    // The open card is being left: the search the writer asked for from it goes on in a pill. Its pill, or null.
+    function notePill() {
+      const key = popHash;
+      if (!popEl || !key || popAnchor?.pill) return null;
+      const step = stepOf(key), hash = step.claim ?? key;
+      const st = sourcesMap.get(hash);
+      const kind = replaceMap.get(hash)?.loading ? "fix" : st?.loading && st.live?.asked ? "src" : "";
+      if (!kind) return null;
+      const had = pills.get(key);
+      if (had?.kind === kind) return had;
+      if (had) dropPill(had);
+      const p = { key, hash, kind, step: { ...step }, el: null, box: null, sig: "", mode: "", w: 0, y: 0, shown: false, hover: false, seen: false };
+      pills.set(key, p);
+      return p;
+    }
+    function dropPill(p) {
+      if (pills.get(p.key) === p) pills.delete(p.key);
+      if (p.hover) pillLight(p, false);
+      const gone = p.el;
+      p.el = null;
+      if (!gone) return;
+      gone.style.pointerEvents = "none";
+      if (reducedMotion() || typeof gone.animate !== "function" || !p.shown) { gone.remove(); return; }
+      try { gone.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 140, fill: "forwards" }).finished.then(() => gone.remove(), () => gone.remove()); } catch { gone.remove(); return; }
+      setTimeout(() => gone.remove(), 400);
+    }
+    function clearPills() { for (const p of [...pills.values()]) dropPill(p); }
+    // Its sentence is washed while the pointer is on its pill, as for a card in the panel.
+    function pillLight(p, on) {
+      p.hover = on;
+      docsPanelHash = on ? p.key : docsPanelHash === p.key ? null : docsPanelHash;
+      paintDocsActive();
+    }
+    /* Every pill as its search now stands: called on each of the search's
+       events (renderPopSources), when a card opens or closes, and twice a
+       second while there is one (an edit, the theme, Tracely turned off). */
+    function syncPills() {
+      if (!pills.size) return;
+      if (!docsOn || docQuiet()) { clearPills(); return; }
+      for (const p of [...pills.values()]) {
+        const st = pillState(p);
+        const hanging = Boolean(popEl) && popAnchor?.pill === p;
+        const open = Boolean(popEl) && popHash === p.key && !hanging;
+        if (hanging) { if (!st || st.mode !== "working") p.seen = true; if (st) paintPill(p, st); continue; }
+        if (!st || p.seen || (open && st.mode !== "working")) { dropPill(p); continue; }
+        if (open) { p.el?.remove(); p.el = null; p.sig = ""; continue; } // its card is up over the line: the card shows the search
+        const was = p.mode;
+        paintPill(p, st);
+        // Done with its line out of view: the note over Tracely's button says so (a source search says it itself, noteSourcesReady).
+        if (was === "working" && st.mode !== "working" && p.kind === "fix" && !p.shown) notePillReady(p, st);
+      }
+      if (pills.size && !pillRaf) pillRaf = requestAnimationFrame(pillFrame);
+    }
+    function pillFrame(now) {
+      pillRaf = 0;
+      if (!pills.size) return;
+      if (!(now - pillSynced < 500)) { pillSynced = now; syncPills(); }
+      placePills();
+      if (pills.size && !pillRaf) pillRaf = requestAnimationFrame(pillFrame);
+    }
+    const pillShowing = (hash) => [...pills.values()].some((p) => p.hash === hash && p.el && p.shown);
+    function notePillReady(p, st) {
+      const at = Date.now();
+      readyPing = { hash: p.hash, n: st.mode === "ready" ? 1 : 0, at, what: st.long };
+      setTimeout(() => { if (readyPing?.at === at) { readyPing = null; render(); } }, 15_000);
+      render();
+    }
+    function pillEl(p) {
+      const wrap = el("div", { position: "fixed", left: "0", top: "0", zIndex: "900", height: `${PILL_H}px`, visibility: "hidden", fontFamily: APP.font, WebkitFontSmoothing: "antialiased", willChange: "transform" });
+      wrap.setAttribute("data-tracely-pill", p.key);
+      const box = el("div", { height: "100%", boxSizing: "border-box", display: "inline-flex", alignItems: "center", gap: "8px", padding: "0 11px", borderRadius: "16px", whiteSpace: "nowrap", overflow: "hidden", cursor: "pointer", userSelect: "none", outlineOffset: "2px", transition: "box-shadow 120ms ease-out, transform 120ms ease-out" });
+      box.setAttribute("role", "button");
+      box.tabIndex = 0;
+      const words = el("span", { display: "contents", pointerEvents: "none" });
+      const x = el("button", { display: "none", alignItems: "center", justifyContent: "center", width: "18px", height: "18px", margin: "0 -5px 0 -2px", padding: "0", border: "none", borderRadius: "6px", background: "none", color: DM.body, cursor: "pointer", flexShrink: "0" });
+      x.type = "button";
+      x.title = PILL_COPY.hide;
+      x.setAttribute("aria-label", PILL_COPY.hide);
+      x.innerHTML = `<svg viewBox="0 0 12 12" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M3 3l6 6M9 3l-6 6"/></svg>`;
+      const said = el("span", { position: "absolute", width: "1px", height: "1px", overflow: "hidden", clipPath: "inset(50%)" });
+      said.setAttribute("role", "status");
+      box.append(words, x);
+      wrap.append(box, said);
+      const open = () => openFromPill(p);
+      box.addEventListener("click", (e) => { if (!x.contains(e.target)) open(); });
+      box.addEventListener("keydown", (e) => { e.stopPropagation(); if (e.target === box && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); open(); } });
+      x.addEventListener("click", (e) => { e.stopPropagation(); if (popAnchor?.pill === p) hideDocsPopover(); dropPill(p); });
+      wrap.addEventListener("pointerenter", () => { pillLight(p, true); x.style.display = "inline-flex"; pillFit(p); });
+      wrap.addEventListener("pointerleave", () => { pillLight(p, false); x.style.display = "none"; pillFit(p); });
+      trustedOnly(wrap);
+      Object.assign(p, { el: wrap, box, words, x, said });
+      document.documentElement.appendChild(wrap);
+    }
+    // One site: its icon in a 20px box, a ring turning round it while its page is read, a check on its corner once it is.
+    function pillTile(live, src) {
+      const kind = saKind(liveState(live, src.url)), motion = !reducedMotion();
+      const t = el("span", { position: "relative", width: "20px", height: "20px", flexShrink: "0", display: "inline-flex", alignItems: "center", justifyContent: "center" });
+      const img = pillIcon(src);
+      t.appendChild(img);
+      if (kind === "reading") {
+        const ring = el("span", { position: "absolute", inset: "0", borderRadius: "50%", border: `2px solid ${DM.line}`, borderTopColor: DM.ink, boxSizing: "border-box" });
+        t.appendChild(ring);
+        if (motion) dmLoop(ring, [{ transform: "rotate(0deg)" }, { transform: "rotate(360deg)" }], SA_RING_MS, live);
+      }
+      if (kind === "read") {
+        const check = el("span", { position: "absolute", right: "-1px", bottom: "-1px", width: "9px", height: "9px", lineHeight: "0" });
+        check.innerHTML = `<svg viewBox="0 0 12 12" width="9" height="9" aria-hidden="true"><circle cx="6" cy="6" r="5.4" fill="${DM.ink}" stroke="${DM.surface}" stroke-width="1.2"/><path d="M3.6 6.1l1.6 1.6 3.2-3.3" stroke="${DM.surface}" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+        t.appendChild(check);
+        if (motion) dmYoung(check, DM_POP, SA_POP_MS, live.readAt?.[src.url]);
+      }
+      if (motion) dmYoung(img, DM_POP, SA_POP_MS, live.at?.[src.url] ?? live.t0);
+      return t;
+    }
+    function pillIcon(src) {
+      const img = el("img", { width: "14px", height: "14px", display: "block", borderRadius: "3px", flexShrink: "0" });
+      img.alt = "";
+      img.referrerPolicy = "no-referrer"; // the domain is all Google needs; never the page the user is on
+      img.addEventListener("error", () => { img.style.visibility = "hidden"; });
+      img.src = faviconUrl(src?.url) ?? "";
+      return img;
+    }
+    /* Drawn when what it says changes. `p.sizes`: how wide it is long, short
+       and tiny, so the frame loop picks one without measuring. */
+    function paintPill(p, st) {
+      const live = st.live;
+      const sig = [st.mode, st.long, DM.surface, live ? `${live.stage}|${live.found.length}|${live.kept?.size ?? ""}|${Object.entries(live.read).join()}` : "", st.src?.url ?? ""].join("¦");
+      if (p.el?.isConnected && p.sig === sig) return;
+      if (!p.el?.isConnected) pillEl(p);
+      const turned = Boolean(p.mode) && p.mode !== st.mode;
+      const motion = !reducedMotion();
+      const wasW = p.w;
+      const sites = st.mode === "working" && live ? live.found.filter((s) => saKind(liveState(live, s.url)) !== "skipped").slice(0, 4) : [];
+      Object.assign(p, { sig, mode: st.mode });
+      p.words.textContent = "";
+      const lead = el("span", { width: "14px", height: "14px", flexShrink: "0", lineHeight: "0", color: st.mode === "working" ? DM.orange : st.mode === "ready" ? DM.ink : DM.hint });
+      lead.innerHTML = st.mode === "working" ? MARK_SOLID_SVG
+        : st.mode === "ready" ? `<svg viewBox="0 0 14 14" width="14" height="14" fill="none" aria-hidden="true"><circle cx="7" cy="7" r="7" fill="currentColor"/><path d="M4.1 7.2l2 2 3.8-4.1" stroke="${DM.surface}" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`
+          : `<svg viewBox="0 0 14 14" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="7" cy="7" r="6.2"/><path d="M4.6 7h4.8"/></svg>`;
+      if (lead.firstElementChild) Object.assign(lead.firstElementChild.style, { width: "100%", height: "100%", display: "block" });
+      const label = el("span", { fontSize: "12.5px", lineHeight: "16px", fontWeight: st.mode === "ready" ? "600" : "500", color: DM.ink }, st.long);
+      const lane = el("span", { display: "inline-flex", alignItems: "center", gap: "3px" });
+      if (st.mode === "working") {
+        if (sites.length) for (const s of sites) lane.appendChild(pillTile(live, s));
+        else for (let i = 0; i < 3; i++) { // nothing found yet: three empty places, a light passing along them
+          const slot = el("span", { width: "14px", height: "14px", margin: "3px", borderRadius: "4px", background: DM.skel, flexShrink: "0" });
+          lane.appendChild(slot);
+          if (motion) dmLoop(slot, [{ opacity: 1 }, { opacity: 0.35, offset: 0.2 + i * 0.2 }, { opacity: 1, offset: Math.min(1, 0.5 + i * 0.2) }, { opacity: 1 }], SA_LIGHT_MS, live ?? { t0: 0 });
+        }
+      } else if (st.src) lane.appendChild(pillIcon(st.src));
+      p.words.append(lead, label);
+      if (lane.childElementCount) p.words.appendChild(lane);
+      Object.assign(p, { label, lane, long: st.long, short: st.short, sizes: null });
+      const seg = segments.find((s) => s.hash === p.hash);
+      p.box.setAttribute("aria-label", `${st.long}: “${truncateClaim(seg?.text ?? "", 60)}”`);
+      p.box.title = st.long;
+      if (turned || !p.said.textContent) p.said.textContent = st.long;
+      pillSkin(p);
+      pillFit(p);
+      if (!motion) return;
+      if (turned && st.mode !== "working") {
+        dmYoung(lead, DM_POP, SA_POP_MS, Date.now());
+        if (st.mode === "ready") pillPulse(p);
+      }
+      if (wasW && Math.abs(wasW - p.w) > 1) try { p.box.animate([{ width: `${wasW}px` }, { width: `${p.w}px` }], { duration: 200, easing: POP_EASE }); } catch { /* not painting */ }
+    }
+    function pillSkin(p) {
+      const on = p.hover || popAnchor?.pill === p;
+      Object.assign(p.box.style, {
+        background: DM.surface, border: `1px solid ${DM.frame}`, transform: on ? "translateY(-1px)" : "",
+        boxShadow: on ? `0 0 0 .5px ${DM.frame}, 0 6px 16px rgba(0,0,0,.16), 0 1px 3px rgba(0,0,0,.12)` : "0 4px 12px rgba(0,0,0,.12), 0 1px 3px rgba(0,0,0,.1)",
+      });
+    }
+    // One soft ring out from it as it finishes, once.
+    function pillPulse(p) {
+      const ring = el("span", { position: "absolute", inset: "-5px", borderRadius: "21px", border: `2px solid ${DM.ink}`, pointerEvents: "none", opacity: "0" });
+      p.el.appendChild(ring);
+      try { ring.animate([{ opacity: 0.28, transform: "scale(.96)" }, { opacity: 0, transform: "scale(1.05)" }], { duration: 600, easing: "ease-out" }).finished.then(() => ring.remove(), () => ring.remove()); } catch { ring.remove(); }
+    }
+    /* Long where the margin has the room, short where it has less, and at its
+       shortest a mark and one icon. Pointed at, it is always whole. */
+    const PILL_FITS = ["long", "short", "tiny"];
+    function pillShape(p, fit) {
+      p.label.style.display = fit === "tiny" ? "none" : "";
+      p.label.textContent = fit === "long" ? p.long : p.short;
+      [...p.lane.children].forEach((t, i) => { t.style.display = i < (fit === "long" ? 4 : fit === "short" ? 2 : 1) ? "" : "none"; });
+    }
+    function pillFit(p) {
+      if (!p.el || !p.label) return;
+      if (!p.sizes) {
+        const x = p.x.style.display;
+        p.x.style.display = "none";
+        p.sizes = Object.fromEntries(PILL_FITS.map((f) => { pillShape(p, f); return [f, p.box.offsetWidth]; }));
+        p.x.style.display = x;
+      }
+      const room = pillRoom();
+      const whole = p.hover || popAnchor?.pill === p;
+      p.fit = whole ? "long" : PILL_FITS.find((f) => p.sizes[f] <= room.width) ?? "tiny";
+      pillShape(p, p.fit);
+      p.w = p.sizes[p.fit] + (p.x.style.display === "none" ? 0 : 19); // the ×, its gap and margins
+      pillSkin(p);
+    }
+    // The margin right of the page: where it starts, where the window (or the editor) ends, and what is between.
+    function pillRoom() {
+      if (!docsScroller || !docsScroller.isConnected) docsScroller = document.querySelector(".kix-appview-editor");
+      const clip = docsScroller?.getBoundingClientRect?.() ?? null;
+      const page = document.querySelector(".kix-page-paginated, .kix-page")?.getBoundingClientRect?.();
+      const end = Math.min(clip?.right ?? innerWidth, innerWidth) - 20; // clear of the scrollbar
+      const start = page && page.width > 0 ? page.right + PILL_OUT : end;
+      return { start, end, width: Math.max(0, end - start), clip };
+    }
+    function placePills() {
+      const room = pillRoom();
+      const rows = [];
+      for (const p of pills.values()) {
+        if (!p.el) continue;
+        // Level with the first line of its sentence that is drawn.
+        let top = Infinity;
+        for (const b of docsBars) {
+          if (b.hash !== p.key || !b.el.isConnected || b.el.style.display === "none") continue;
+          const r = b.el.getBoundingClientRect();
+          if (r.width > 0) top = Math.min(top, r.top - (b.size || 18) * 0.45);
+        }
+        rows.push({ p, top: top - PILL_H / 2 });
+      }
+      rows.sort((a, b) => a.top - b.top);
+      let below = -Infinity;
+      for (const { p, top } of rows) {
+        const y = Math.max(top, below);
+        // Hanging from it, a card keeps it where it is through a redraw of the underlines.
+        const lost = !Number.isFinite(top);
+        const shown = lost ? p.shown && popAnchor?.pill === p : !room.clip || (y + PILL_H > room.clip.top + 4 && y < room.clip.bottom - 4);
+        if (!lost) { below = y + PILL_H + PILL_GAP; p.y = y; }
+        if (p.room !== room.width) { p.room = room.width; pillFit(p); }
+        const x = Math.max(8, Math.min(room.start, room.end - p.w));
+        const at = `translate(${Math.round(x)}px, ${Math.round(p.y)}px)`;
+        if (p.el.style.transform !== at) p.el.style.transform = at;
+        const vis = shown ? "visible" : "hidden";
+        if (p.el.style.visibility !== vis) p.el.style.visibility = vis;
+        p.shown = shown;
+      }
+    }
+    // The card being left shrinks and slides into its pill. False when the pill has nowhere to show: the card just fades.
+    function shrinkToPill(p, card) {
+      const st = pillState(p);
+      if (!st) return false;
+      paintPill(p, st);
+      placePills();
+      if (!pillRaf) pillRaf = requestAnimationFrame(pillFrame);
+      if (!p.shown || reducedMotion() || typeof card.animate !== "function") return false;
+      const a = card.getBoundingClientRect(), b = p.el.getBoundingClientRect();
+      if (!a.width || !b.width) return false;
+      const dx = (b.left + b.right - a.left - a.right) / 2, dy = (b.top + b.bottom - a.top - a.bottom) / 2;
+      const small = Math.min(1, b.width / a.width) * 0.6;
+      animatePopoverOut(card, { ms: PILL_MS, frames: (from) => [{ opacity: from, transform: "none" }, { opacity: 0, offset: 0.7 }, { opacity: 0, transform: `translate(${dx}px, ${dy}px) scale(${small})` }] });
+      try { p.box.animate([{ opacity: 0, transform: `translate(${-dx * 0.7}px, ${-dy * 0.7}px) scale(1.12)` }, { opacity: 1, offset: 0.55 }, { opacity: 1, transform: "none" }], { duration: PILL_MS, easing: POP_EASE, fill: "backwards" }); } catch { /* not painting */ }
+      return true;
+    }
+    // A press: the card at its answer, hanging from the pill. Pressed again, it closes.
+    function openFromPill(p) {
+      if (popEl && popAnchor?.pill === p) { hideDocsPopover(); return; }
+      const st = pillState(p);
+      if (!st || !p.el || (!cache.get(p.key) && !tipMarkById.has(p.key))) { dropPill(p); return; }
+      if (popEl && popHash !== p.key) forgetPopStep();
+      popSteps.set(p.key, p.kind === "src" ? { ...p.step, step: "sources", searched: true } : { ...p.step, step: "problem" });
+      const r = p.el.getBoundingClientRect();
+      openPop(p.key, { left: r.left, top: r.top, bottom: r.bottom, size: 0, centerX: r.left + Math.min(POP_CARET, r.width / 2) }, { hash: p.key, el: p.el, size: 0, pill: p }, POP_WIDTH);
+      popApex = { x: hoverPt.x, y: hoverPt.y };
+      if (st.mode !== "working") p.seen = true;
+      pillFit(p);
     }
 
     /* The claims looked up before they are flagged (LOOKUP_FIRST): every
@@ -12828,16 +13780,18 @@
     function popMark() {
       if (!popCard || typeof MARK_SOLID_SVG !== "string" || typeof popCard.querySelector !== "function") return;
       if (popCard.querySelector("[data-pop-mark]")) return;
+      const band = Boolean(popCard.querySelector("[data-pop-band]"));
+      if (typeof tailFill === "function") popEl?.querySelector?.("[data-pop-arrow] path")?.setAttribute("fill", tailFill(popAbove));
       const m = document.createElement("span");
       m.setAttribute("data-pop-mark", "");
       m.setAttribute("aria-hidden", "true");
-      Object.assign(m.style, { position: "absolute", top: "18px", right: "16px", width: "14px", height: "14px", color: "#ff5900", pointerEvents: "none", lineHeight: "0" });
+      Object.assign(m.style, { position: "absolute", top: band ? "14px" : "18px", right: "16px", width: "14px", height: "14px", color: band ? "#fff" : "#ff5900", pointerEvents: "none", lineHeight: "0" });
       m.innerHTML = MARK_SOLID_SVG;
       const svg = m.firstElementChild;
       if (svg) Object.assign(svg.style, { width: "100%", height: "100%", display: "block" });
       popCard.style.position = "relative";
       const head = popCard.firstElementChild;
-      if (head) head.style.paddingRight = "22px";
+      if (head) head.style.paddingRight = band ? "38px" : "22px";
       popCard.appendChild(m);
     }
     // A card in the panel under the pointer washes its sentence in the Doc (section 11).
@@ -14946,7 +15900,7 @@
       ];
       for (const r of rows) {
         const row = el("div", { display: "flex", flexDirection: "column", gap: "2px" });
-        row.appendChild(el("div", { fontSize: "10.5px", fontWeight: "600", color: DM.body, letterSpacing: "0.4px", textTransform: "uppercase", whiteSpace: "nowrap" }, r.label));
+        row.appendChild(el("div", { fontSize: "10.5px", fontWeight: "600", color: DM.body, whiteSpace: "nowrap" }, r.label));
         row.appendChild(el("div", { fontSize: "12.5px", lineHeight: "1.4", color: DM.ink, wordBreak: "break-word" }, tpClip(String(r.text), 220, false)));
         bubble.appendChild(row);
       }
@@ -16448,8 +17402,8 @@
             ? `<button class="act icon" data-copy-fix="${seg.hash}" title="${copied ? "Copied" : "Copy fix"}" aria-label="Copy fix">${copied ? COPIED_SVG : COPY_SVG}</button>` : "";
           return { hash: seg.hash, html: `
           <div class="card" data-card="${seg.hash}" data-cat="${verdictCat(f.verdict)}">
-            <div class="top">
-              ${kindIcoHtml(verdictCat(f.verdict))}<span class="ctitle">${esc(verdictLabel(f.verdict, seg.text))}</span>
+            <div class="top${f.verdict === "false" ? " band" : ""}">
+              ${kindIcoHtml(verdictCat(f.verdict), lookOf(f.verdict))}<span class="ctitle">${esc(verdictLabel(f.verdict, seg.text))}</span>
               ${neverBtnHtml("data-never", seg.hash)}<button class="x" data-dismiss="${seg.hash}" title="Dismiss" aria-label="Dismiss">${CLOSE_SVG}</button>
             </div>
             <div class="quote">“${esc(seg.text.length > 140 ? seg.text.slice(0, 139) + "…" : seg.text)}”</div>
@@ -16549,7 +17503,7 @@
       // The notes above the launcher show while the panel is CLOSED, so they are
       // wired here, not with the panel: the live search's "Sources ready"
       // (noteSourcesReady) and Let Tracely fix these's suggestions (fixPingHtml).
-      shadow.querySelector("[data-ready-show]")?.addEventListener("click", () => { const p = readyPing; readyPing = null; if (p) showSourcesFor(p.hash); });
+      shadow.querySelector("[data-ready-show]")?.addEventListener("click", () => { const p = readyPing; readyPing = null; if (p) showSourcesFor(p.hash, p.what ? "problem" : "sources"); });
       shadow.querySelector("[data-ready-x]")?.addEventListener("click", () => { readyPing = null; render(); });
       shadow.querySelector("[data-just-show]")?.addEventListener("click", () => justShow());
       shadow.querySelector("[data-just-x]")?.addEventListener("click", () => { justNote = null; render(); });
@@ -18210,8 +19164,8 @@
           const copyIcon = f.revision ? `<button class="act icon" data-copy-fix="${seg.hash}" title="${copied ? "Copied" : "Copy fix"}" aria-label="Copy fix">${copied ? COPIED_SVG : COPY_SVG}</button>` : "";
           return { hash: seg.hash, html: `
           <div class="card" data-card="${seg.hash}" data-cat="${verdictCat(f.verdict)}">
-            <div class="top">
-              ${kindIcoHtml(verdictCat(f.verdict))}<span class="ctitle">${esc(verdictLabel(f.verdict, seg.text))}</span>
+            <div class="top${f.verdict === "false" ? " band" : ""}">
+              ${kindIcoHtml(verdictCat(f.verdict), lookOf(f.verdict))}<span class="ctitle">${esc(verdictLabel(f.verdict, seg.text))}</span>
               ${neverBtnHtml("data-never", seg.hash)}<button class="x" data-dismiss="${seg.hash}" title="Dismiss" aria-label="Dismiss">${CLOSE_SVG}</button>
             </div>
             <div class="quote">“${esc(seg.text.length > 140 ? seg.text.slice(0, 139) + "…" : seg.text)}”</div>

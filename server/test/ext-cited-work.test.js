@@ -311,8 +311,8 @@ test("wired: the Docs card and panel, and the field panel, offer it; Cite replac
     ${slice("    function citeTipBlockLabel(tip) {", "    function paintCiteTip(tip, put) {")}
     citeTipBlockLabel`, vm.createContext({ hashText: () => "h", CHECK_INTERVAL_MS: 1 }));
   assert.deepEqual(["excuse", "placeholder", "vague", "badcite", "page", "refincomplete", "refdup"].map((kind) => label({ kind })),
-    ["SENTENCE", "SENTENCE", "SENTENCE", "CITATION", "QUOTED", "REFERENCE", "REFERENCE"]);
-  assert.equal(label({ kind: "citation", markKind: "note_tip" }), "SENTENCE");
+    ["Sentence", "Sentence", "Sentence", "Citation", "Quoted", "Reference", "Reference"]);
+  assert.equal(label({ kind: "citation", markKind: "note_tip" }), "Sentence");
 });
 
 /* ── the modes' own halves, run with stubs ──────────────────────────────── */

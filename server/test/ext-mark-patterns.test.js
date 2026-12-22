@@ -62,7 +62,7 @@ test("the lines themselves: a plain colour, 2px (3px hovered), in a div or in Do
 test("one legend: the header's tabs, each kind's icon in its line's colour", () => {
   assert.ok(!/function legendHtml|const LEGEND =/.test(SRC), "no legend row under the cards");
   assert.match(SRC, /\$\{TALLY\.map\(\(\[k, mark\]\) => `\.k-\$\{k\} \{ color: \$\{MARK_COLORS\[mark\]\}; \}`\)/, "an icon's colour is its underline's (MARK_COLORS)");
-  assert.match(SRC, /const kindIcoHtml = \(cat\) => \(TALLY\.some\(\(\[k\]\) => k === cat\) \? `<span class="kico k-\$\{cat\}" aria-hidden="true">\$\{TALLY_ICON\[cat\]\}<\/span>` : ""\);/, "the margin's own icon");
+  assert.match(SRC, /const kindIcoHtml = \(cat, look = ""\) => \(TALLY\.some\(\(\[k\]\) => k === cat\) \? `<span class="kico\$\{look \? " look" : ""\} k-\$\{cat\}" aria-hidden="true">\$\{look \? lookSvg\(look\) : TALLY_ICON\[cat\]\}<\/span>` : ""\);/, "a tab's icon is its kind's (the margin's own); a card's is the finding's (ext-finding-looks)");
 });
 
 /* drawMarginIcons over a stand-in of Docs' annotation SVG: one line's runs. */

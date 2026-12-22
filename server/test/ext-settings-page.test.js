@@ -178,7 +178,7 @@ test("the plan card: the plan's name in every state, one link, and the list is t
   assert.equal(local.$("planIncludes").hidden, true, "a server that meters nothing is not made to look as if it does");
 });
 
-test("the widget's header has a Settings gear, and it asks the worker", () => {
+test("the widget's header has a Settings gear, which opens Settings in the panel", () => {
   const X = vm.runInContext(`const CHECK_INTERVAL_MS = 10000; const FEATURES = {};
     function hashText(s) { return "h" + s.length; }
     ${sliceBetween(SRC, "  const MARK_COLORS =", "\n")}
@@ -187,7 +187,8 @@ test("the widget's header has a Settings gear, and it asks the worker", () => {
     ({ panelHeadHtml })`, vm.createContext({}));
   const head = X.panelHeadHtml({}, "checking 3…", false);
   assert.match(head, /<button class="hbtn" id="panelSettings" title="Settings" aria-label="Tracely settings"><svg[\s\S]*?<\/svg><\/button>\s*<button class="hbtn close" id="panelClose"/);
-  assert.match(SRC, /shadow\.getElementById\("panelSettings"\)\?\.addEventListener\("click", \(\) => openSettings\(\)\);/);
+  // Owner, 2026-12-21: "when I click the little settings icon, it opens a new little tab. I don't like that" (ext-settings-panel.test.js).
+  assert.match(SRC, /shadow\.getElementById\("panelSettings"\)\?\.addEventListener\("click", \(\) => showSettings\(shadow\)\);/);
   assert.match(SRC, /function openSettings\(section\) \{\n\s+return Promise\.resolve\(sendMsg\(\{ type: "tracely-openSettings", section: section \?\? null \}\)\)\.catch\(\(\) => null\);/);
   assert.match(SRC, /\.hbtn:focus-visible/, "the ink focus ring");
 });

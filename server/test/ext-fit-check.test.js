@@ -167,7 +167,7 @@ test("the shade: light orange, never a line; its own kind, tab and icon in the p
   assert.equal(X.DELETE_LABEL.offtopic, "Delete this line");
   assert.equal(X.tipCat({ kind: "offtopic" }), "fit");
   assert.deepEqual(plain(X.tallyOf(["false"], [{ kind: "offtopic" }])), { wrong: 1, check: 0, cite: 0, fit: 1, writing: 0 });
-  assert.match(X.tipsSectionHtml("T", [{ id: "tip:1", kind: "offtopic", quote: "Fortnite readded the pirate token.", message: "m", suggestion: "" }], "", null), /class="kico k-fit"/);
+  assert.match(X.tipsSectionHtml("T", [{ id: "tip:1", kind: "offtopic", quote: "Fortnite readded the pirate token.", message: "m", suggestion: "" }], "", null), /class="kico look k-fit"/);
   // Drawn in Docs: the line stays (hovering and the card work as for any mark) but is clear, and the wash is always on.
   assert.match(SRC, /const shade = SHADE_KINDS\.has\(lastVerdictByHash\.get\(sb\.hash\)\); \/\/ shaded, never underlined/);
   assert.match(SRC, /bar\.setAttribute\("fill", shade \? "transparent" : svgMarkFill\(color, pattern\)\);/);

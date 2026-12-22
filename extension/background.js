@@ -799,6 +799,22 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     return true; // async sendResponse
   }
 
+  /* The panel's Settings (content.js showSettings): the shortcut Chrome has for
+     the panel, and Chrome's own page to change it. A page script can do
+     neither, and the address is ours, never the message's. */
+  if (msg?.type === "tracely-shortcut") {
+    (async () => {
+      try {
+        if (msg.change === true) await chrome.tabs.create({ url: "chrome://extensions/shortcuts" });
+        const all = await chrome.commands.getAll();
+        sendResponse({ ok: true, key: all.find((c) => c.name === "toggle-panel")?.shortcut ?? "" });
+      } catch (err) {
+        sendResponse({ ok: false, message: err?.message });
+      }
+    })();
+    return true; // async sendResponse
+  }
+
   if (msg?.type === "tracely-signIn") {
     (async () => {
       try {

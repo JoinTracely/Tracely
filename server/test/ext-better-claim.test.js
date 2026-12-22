@@ -181,7 +181,7 @@ test("wired: both panels, the hover card, Delete claim through the delete that e
   assert.doesNotMatch(field, /data-unfound-del/);
   assert.match(field, /data-unfound-apply="\$\{hash\}"/);
   // The hover card: the problem card, and a refuting source's row on the sources step.
-  assert.match(SRC, /const upsell = wrong && !row\.length \? paintBetter\(hash, put, row\) : null;\n\s+row\.push\(dis\);\n\s+put\(dmGrid\(row\), upsell\);/);
+  assert.match(SRC, /const upsell = wrong && !row\.length \? paintBetter\(hash, put, row\) : null;\n\s+put\(dmOne\(row, dis\), upsell\);/);
   assert.match(SRC, /\} else if \(src && !citable && disagree && stepKey === hash\) \{\n\s+preview = betterBtn\(hash, \(\) => setStep\(hash, \{ step: "problem" \}\)\);/);
   const hover = sliceBetween(SRC, "    function paintBetter(hash, put, row) {", "    function paintSources(");
   assert.match(hover, /docDeleteSentence\(hash\)/);

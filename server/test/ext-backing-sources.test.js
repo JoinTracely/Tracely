@@ -127,7 +127,7 @@ test("wired: every search result and every saved list goes through it, in both m
   assert.match(SRC, /list: backingSources\(st\.list, cache\.get\(h\)\?\.verdict\)\.list, unread: backingSources\(st\.unread, cache\.get\(h\)\?\.verdict\)\.unread/, "lists saved by an older build are filtered too");
   assert.match(SRC, /\.map\(\(\[h, st\]\) => \[h, \{ list: \(st\.list \?\? \[\]\)\.slice\(0, 5\), unread: \(st\.unread \?\? \[\]\)\.slice\(0, 5\), partial: st\.partial \?\? null, citedUrl/, "and the unread ones are saved beside them, and a partial source");
   assert.equal((SRC.match(/\} else if \(cache\.get\(seg\.hash\)\?\.verdict === "unverified" \|\| notFoundHere\(st\)\) \{/g) || []).length, 2, "both panels: not found online");
-  assert.match(SRC, /if \(f\?\.verdict === "unverified" \|\| list\.length === 0\) \{\n\s+put\(dmHead\(MARK_COLORS\[f\?\.verdict\] \?\? MARK_COLORS\.questionable, notFoundHead\(f, seg\.text\)\), noteEl\(\)\);/, "the Docs card");
+  assert.match(SRC, /if \(f\?\.verdict === "unverified" \|\| list\.length === 0\) \{\n\s+put\(dmHead\(MARK_COLORS\[f\?\.verdict\] \?\? MARK_COLORS\.questionable, notFoundHead\(f, seg\.text\), null, \{ look: "absent" \}\), noteEl\(\)\);/, "the Docs card");
 });
 
 test("wired: both panels show the receipt on every listed source and the unread ones apart; the cite buttons are only on the list", () => {
