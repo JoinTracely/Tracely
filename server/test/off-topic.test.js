@@ -110,7 +110,7 @@ test("the route: an extension route, metered on its own, the fast model at low, 
     const decl = SERVER.slice(SERVER.indexOf(`const ${set} = new Set([`), SERVER.indexOf("]);", SERVER.indexOf(`const ${set} = new Set([`)));
     assert.ok(decl.includes('"/api/off-topic"'), `${set} lists /api/off-topic`);
   }
-  assert.match(SERVER, new RegExp(`"/api/off-topic": \\{ input: 7_000, output: ${OFF_TOPIC_MAX_TOKENS.toLocaleString("en-US").replace(",", "_")}, webSearchCalls: 0 \\}`), "the hold matches OFF_TOPIC_MAX_TOKENS");
+  assert.match(SERVER, new RegExp(`"/api/off-topic": \\{ input: 7_500, output: ${OFF_TOPIC_MAX_TOKENS.toLocaleString("en-US").replace(",", "_")}, webSearchCalls: 0 \\}`), "the hold matches OFF_TOPIC_MAX_TOKENS");
   assert.match(BACKGROUND, /const API_PATHS = new Set\(\[[^\]]*"\/api\/off-topic"/, "the extension's worker may relay it");
 });
 
@@ -139,4 +139,29 @@ test("over HTTP: a document and its new sentences in, the stray lines out; bad i
   assert.deepEqual(ok.body.lines.map((l) => l.id), ["s2"], "the mock's stray line");
   assert.equal((await post({ text: LAB, sentences: [] })).status, 400);
   assert.equal((await post({})).status, 400);
+});
+
+/* Sentences the document contradicts (extension 2.21.118). Owner, 2026-12-22:
+ * "maybe you could add flags that say whenever something doesn't make sense
+ * within the whole text." Asked in the same call, so it costs no second read. */
+test("clashes: asked for, and only ones the document really holds", async () => {
+  const { validateClashes, OFF_TOPIC_MAX_CLASHES } = await import("../lib/offTopic.js");
+  const { TEXT_FIT_SYSTEM, TEXT_FIT_SCHEMA } = await import("../lib/prompts/textFit.js");
+  const { assertStrictSchema } = await import("../lib/llm.js");
+  assert.doesNotThrow(() => assertStrictSchema(TEXT_FIT_SCHEMA.schema, "text_fit_lines"));
+  assert.ok(TEXT_FIT_SYSTEM.startsWith(OFF_TOPIC_SYSTEM), "the first question is the one older builds get");
+  assert.match(TEXT_FIT_SYSTEM, /a counterargument, a concession, or what critics/, "an essay may hold the other side");
+  const s = (id, text) => ({ id, text });
+  const body = { text: "Later starts help teens. Critics say buses cost more. Later starts do not help teens. A fourth line. A fifth line.", sentences: [s("a", "Later starts help teens."), s("b", "Later starts do not help teens."), s("c", "A fourth line."), s("d", "A fifth line.")] };
+  const input = offTopicInput({ ...body, clashes: true });
+  assert.equal(input.clashes, true);
+  assert.deepEqual(offTopicInput(body), { doc: body.text, kind: "", sentences: body.sentences }, "unasked, the same question and cache key as before");
+  assert.match(offTopicMessage(input), /which ones does it contradict\?$/);
+  const item = (id, type, w, reason = "They disagree.") => ({ id, type, with: w, reason });
+  assert.deepEqual(validateClashes({ items: [item("b", "clash", "Later starts help teens.")] }, input), [{ id: "b", reason: "They disagree.", with: "Later starts help teens." }]);
+  assert.deepEqual(validateClashes({ items: [item("b", "clash", "Schools should open at noon.")] }, input), [], "words the student didn't write are never quoted back");
+  assert.deepEqual(validateClashes({ items: [item("b", "clash", "Later starts do not help teens.")] }, input), [], "a sentence can't contradict itself here");
+  assert.deepEqual(validateClashes({ items: [item("b", "stray", ""), item("b", "clash", "Later starts help teens.")] }, input), [], "a stray line is only stray");
+  assert.equal(OFF_TOPIC_MAX_CLASHES, 3);
+  assert.deepEqual(validateClashes({ items: ["a", "b", "c", "d"].map((id) => item(id, "clash", "Critics say buses cost more.")) }, input), [], "more than three is a model arguing with the essay");
 });

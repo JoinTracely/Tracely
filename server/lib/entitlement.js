@@ -45,6 +45,7 @@ import {
   dailyCitedCheckLimit,
   dailyOffTopicLimit,
   dailySourceFixLimit,
+  dailyFitFixLimit,
   fairUseLimits,
   thoroughMonthlyUsd,
   wantsThorough,
@@ -266,6 +267,7 @@ const KIND_READ_KIND = "kind"; // /api/kind: what kind of writing a document is
 const CITED_CHECK_KIND = "cited_check"; // /api/cited-check: could a found work be the one cited
 const OFF_TOPIC_KIND = "off_topic"; // /api/off-topic: which sentences don't belong in a document
 const SOURCE_FIX_KIND = "source_fix"; // /api/source-fix: the smallest edit a source's quote backs
+const FIT_FIX_KIND = "fit_fix"; // /api/fit-fix: a fix that still makes sense in the whole text
 /* Micro-cent totals, not call counts (usageAdd). Kinds of their own so an
  * operator summing a pool's "spend_ucents" (lib/spend.js) never adds an
  * account's spend in twice: the pools are "__global*__" accounts, these are
@@ -610,6 +612,18 @@ export function recordSourceFix(ent, id, at = Date.now()) {
   const q = sourceFixQuota(ent, id, at);
   if (q.limit === null) return 0;
   return usageBump(id, q.day, SOURCE_FIX_KIND);
+}
+
+/* Fixes in context (/api/fit-fix), metered like kind reads (DAILY_FIT_FIX).
+ * The FIT_FIX_MIN_INTERVAL_MS floor is a rate limiter in server.js. */
+export function fitFixQuota(ent, id, at = Date.now()) {
+  return dailyQuota(ent, id, FIT_FIX_KIND, dailyFitFixLimit, at);
+}
+
+export function recordFitFix(ent, id, at = Date.now()) {
+  const q = fitFixQuota(ent, id, at);
+  if (q.limit === null) return 0;
+  return usageBump(id, q.day, FIT_FIX_KIND);
 }
 
 // ── per-account spend and the fair-use limit ───────────────────────────
