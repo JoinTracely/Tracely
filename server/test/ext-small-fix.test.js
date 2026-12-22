@@ -145,12 +145,12 @@ test("both modes: Fix claim and Better claim make the small fix after their sour
 });
 
 test("Replace in doc: the fixed words, then the citation on the fixed sentence, then its entry, one Undo", () => {
-  const fn = sliceBetween(SRC, "    async function docReplaceWithEvidence(hash) {", "    /* Under a not-found card (panel; NOT_FOUND_COPY)");
+  const fn = sliceBetween(SRC, "    async function docReplaceWithEvidence(hash, anchor = null) {", "    /* Under a not-found card (panel; NOT_FOUND_COPY)");
   assert.match(fn, /const fixed = rep\.small && rep\.plain && rep\.plain !== seg\.text \? \{ \.\.\.seg, text: rep\.plain \} : null;/);
   assert.match(fn, /await citePlan\(fixed, styled, rep\.src, \{ swapped: rep\.spoken \? rep\.text : null, listOnly: Boolean\(rep\.spoken\) \}\)/, "the citation as Cite in doc adds one");
-  assert.match(fn, /const head = fixed \? \[\{ action: "replace", find: seg\.text, replacement: rep\.plain, hint, freshHint: \(\) => segHint\(seg\) \}\] : \[\];/);
+  assert.match(fn, /const head = fixed \? \[\{ action: "replace", find: seg\.text, replacement: rep\.plain, hint, freshHint: \(\) => segHint\(seg, anchor\) \}\] : \[\];/);
   assert.match(fn, /const steps = \[\.\.\.head, \.\.\.planned\.steps\];/, "the fixed words go in first");
   assert.match(fn, /const retry = citeRetry && head\.length \? \[\.\.\.head, \.\.\.citeRetry\] : citeRetry;/);
   assert.match(fn, /if \(fixed && put && !cache\.has\(hashText\(put\)\)\) cache\.set\(hashText\(put\), fixedVerdict\(\)\);/, "Tracely's own fix is not checked again");
-  assert.match(fn, /await citePlan\(seg, styled, rep\.src, \{ swapped: rep\.text \}\)/, "the quote, as before");
+  assert.match(fn, /await citePlan\(seg, styled, rep\.src, \{ anchor, swapped: rep\.text \}\)/, "the quote, as before");
 });

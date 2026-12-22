@@ -42,6 +42,7 @@ function load({ panel = null } = {}) {
     ${sliceBetween(SRC, "    const MIN_CARD =", "\n")}
     let popEl = null, popCard = null, popAbove = false, popWidth = POP_WIDTH;
     const DM = { surface: "#fff" };
+    let popStepShown = "s|problem|"; const popSteps = new Map();
     const dmTail = () => ({ style: {}, remove() {} });
     ${sliceBetween(SRC, "    let popSide = null;", "    /* Follow loop")}
     ({ place: (r) => placeDocsPopover(r), open: (el, c) => { popEl = el; popCard = c; popSide = null; popHeld = false; popAbove = false; popPlanned = false; },
@@ -128,6 +129,10 @@ test("below when it fits there; the roomier side, over its line, when it fits on
   c.X.place(line(100));
   c.X.place(line(560)); // scrolled: 222 below now
   assert.equal(c.X.side(), "below", "a scroll carries it; it does not flip");
+  c.X.repaint();
+  c.X.place(line(560));
+  assert.equal(c.X.side(), "below", "a repaint with nothing new in it moves nothing (2.21.116)");
+  c.card.natural = 330;
   c.X.repaint();
   c.X.place(line(560));
   assert.equal(c.X.side(), "above", "its content changed and it does not fit below: now it moves");

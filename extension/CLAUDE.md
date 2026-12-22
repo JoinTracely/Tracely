@@ -1005,6 +1005,73 @@ retyped whole.
 Not checked in real Docs or with the real model. Tests:
 `server/test/ext-small-fix.test.js`, `server/test/source-fix.test.js`.
 
+## One line, one button
+
+Since 2.21.116. Owner, 2026-12-21: "people don't want to think that much …
+if it underlined something saying 'octopuses have nine feet' … just one
+little thing: 'octopuses have eight feet, not seven.' … Instead of four
+buttons ('Suggest Fix,' 'Delete Claim,' 'Better Claim'), it could literally
+just be 'Fix It' … You choose whether to say 'Delete Claim' or 'Fix Claim.' For
+'Delete Claim,' say, for the caption on the overlay, 'Claim is false and
+unneeded in text.' Make everything more concise like that." The three helpers
+sit before `SPARK_PATH`; both panels and the hover card read them.
+- **The line** (`cardWhy`): the check's first sentence, or, when that is long,
+  what the fix changed (`fixLine`: "Octopuses have eight arms, not nine.", no
+  model). A looked-up "False claim" says the correction too: `askCorrection`
+  asks `/api/source-fix` once, by itself, for the smallest fix the refuting
+  source backs, kept as `f.correct` and used for this line only. It is one
+  small call a refuted claim, on Fix it's own daily count. No correction: the
+  source's name and quote.
+- **The button** (`claimAction`): **Fix it** when the card has a fix, or can
+  look for one; **Delete claim**, with "Claim is false and unneeded in the
+  text.", once there is none. Delete is offered only when it can go through
+  (`canDeleteSentence`). In a Doc, Fix it on the hover card goes straight to
+  the preview, with no card in between. "See what sources say" and "Find the
+  cited work" are gone from a wrong claim. On Free, where Tracely can't look
+  for a fix, the shining Fix it stays beside Delete claim.
+- **No evidence asked of a wrong claim** (`noteMoot`): "If it's contradicted,
+  it no longer needs evidence". An unnamed, uncited, unlisted or pageless
+  source note is neither an "Also here" nor a card of its own on a false,
+  incoherent, refuted or not-found sentence.
+- **Titles that say it all have no line** ("Not cited in your text", "Listed
+  twice"), and the other notes are one short sentence.
+- **The card is only as tall as what is in it.** "There are big white gaps in
+  the overlay that buttons don't fill" was 2.21.110's held height. Now
+  `popKeep` remembers the box the card had when a repaint made it shorter under
+  the pointer. A pointer in that box still counts as on the card, until it is
+  on the card itself or leaves both.
+
+**The audit of the same day** ("sometimes the overlay jumps, and other times
+buttons don't really work … audit everything"): three reads of the code, 24
+findings; each fix has a test (`ext-one-button.test.js` and the files it
+names).
+- **Offers the edit then refused.** The one he saw: a source's quote cut inside
+  a bracket ("(31.7%") became the replacement, and Replace in doc won't leave a
+  mark open. The quote now goes back to before the bracket (`closedQuote`), and
+  no fix, trimmed sentence or source that leaves one open is offered
+  (`usableRevision`, `backingSources`, `pickReplacement`). A refusal nothing
+  can change says "Change it by hand", not "Try again", until the doc changes
+  (`final`). An entry whose title leaves one open is handed over to paste, and
+  its citation still goes in. Delete claim works on a bulleted item
+  (`deleteEditFor` reads its line without the marker, as `segmentText` does).
+  The page box takes "3.1.56" and a poem's lines (`pageFor`). "(Smith 45)" gets
+  only its entry, never a second citation. A sentence in the doc twice is
+  replaced where its card hangs. Review all plans one change a sentence.
+- **Presses that said nothing.** A pasted link was wiped by every redraw
+  (`keepTyped`). The hover card now says why Replace, Delete or Remove the
+  detail was refused. A second Accept in Review all waits instead of failing
+  for good (`fixBatch.applying`). ✓ and ✕ hold still while the words type. A
+  text box says "Replaced" only when it was, and its Show me where always shows
+  something or says it can't.
+- **Jumps.** The sources list keeps its scroll through a repaint. A repaint
+  with nothing new keeps the card's side. A card is not closed from under the
+  pointer when its underline is redrawn, and a note opened from "Also here"
+  hangs from its sentence (`popOwns`). The panel's top holds while the pointer
+  is on it (`panelHold`). A tab goes to its card at once: the next render
+  stopped the smooth scroll partway.
+
+Tests: `server/test/ext-one-button.test.js`.
+
 ## "Find a source" always does something
 
 Owner, 2026-10-13: "find a source action button doesnt work properly".
@@ -1472,7 +1539,9 @@ sentence's bars level with the anchor that touch it.
 - **Also:** a card now opens from the start of the line whichever piece the
   pointer entered by ("the same place every time", 2.21.37), where it used to
   start at that piece.
-- **A repaint under the pointer never makes the card shorter** (`paintPop`,
+- **Until 2.21.115, a repaint under the pointer never made the card shorter**
+  (since 2.21.116 the card fits what is in it: "One line, one button")
+  (`paintPop`,
   `popUnderPointer`; a peer session's report the same day). "Find the cited
   work" turned a 250px card into "Looking up the work you cited", 156px: its
   bottom rose 94px, the pointer on the button was below it, and it closed

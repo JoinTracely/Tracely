@@ -103,7 +103,7 @@ test("5. 'some researchers' plus 'requires verification' is not support", () => 
 test("6. institutional prestige is not a reason to omit citation details", () => {
   const t = X.citationHygieneTips(ESSAY).find((x) => x.kind === "excuse");
   assert.equal(t.quote, "The study does not need a publication date because Harvard is a famous institution.");
-  assert.match(t.message, /reputation never excuses missing citation details/);
+  assert.match(t.message, /^This is a note to yourself\. Delete it, and date the source\.$/);
 });
 
 test("7. a DBQ's document-number citation is not flagged for failing MLA", () => {
@@ -138,7 +138,7 @@ test("10. a new factual assertion added while revising is checked like the origi
 test("11. an unsuccessful source search is 'unverified', never 'fabricated'", () => {
   assert.ok(!/fabricat|fake|invented/i.test(X.UNBACKED_NOTE(3)));
   // Since 2026-12-17 it says so plainly (owner: "say not found on internet, fix claim or delete claim"), still never "made up".
-  assert.match(SRC, /body: "No source online says this\. Fix the claim or delete it\.",/);
+  assert.match(SRC, /body: "No source online says this\.",/);
   assert.match(FACTCHECK, /A source or quotation you cannot confirm is "questionable", never "false", unless impossible on its face/);
   assert.match(FACTCHECK, /a source you merely cannot place is "unverified", never "fabricated"/);
 });

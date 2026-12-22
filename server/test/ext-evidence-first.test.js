@@ -77,7 +77,7 @@ test("the words: 'N need evidence', and what to do when nothing backs it", () =>
   assert.match(SRC, /questionable: "Needs evidence"/);
   assert.doesNotMatch(SRC, /to double-check/);
   // Since 2026-12-17 one answer, whatever the search saw (owner: "say not found on internet, fix claim or delete claim").
-  for (const st of [{ unbacked: 2 }, { unread: [{}] }, { list: [] }]) assert.equal(X.EVIDENCE_COPY.none(st), "No source online says this. Fix the claim or delete it.");
+  for (const st of [{ unbacked: 2 }, { unread: [{}] }, { list: [] }]) assert.equal(X.EVIDENCE_COPY.none(st), "No source online says this.");
   assert.equal(X.EVIDENCE_COPY.found(1), "Tracely found 1 source that backs this.");
   assert.equal(X.EVIDENCE_COPY.found(3), "Tracely found 3 sources that back this.");
   assert.equal(X.unbackedNote({ unbacked: 2 }, "questionable"), X.EVIDENCE_COPY.none({ unbacked: 2 }));
@@ -105,7 +105,7 @@ test("the Docs card: what the search found, the way to it, and a second search o
   // Searching, or found something: opened, never searched again. Found
   // nothing: "Find a source" is the writer asking again (ext-find-source.test.js).
   assert.match(card, /if \(ev && !evEmpty\) \{ setStep\(hash, \{ step: "sources", searched: true \}\); return; \}/);
-  assert.match(card, /if \(!hasRevision && !citedHere && !ev\) action\.addEventListener\("pointerdown"/);
+  assert.match(card, /if \(!hasRevision && !citedHere && !ev && !wrong\) action\.addEventListener\("pointerdown"/);
   assert.match(SRC, /if \(hasRevision && evOpen\) \{\n\s+const see = dmBtn\(EVIDENCE_COPY\.see\(evFound \|\| 1\), false, \{ wide: true \}\);/);
   assert.match(SRC, /if \(f\?\.verdict === "unverified" \|\| list\.length === 0\) \{\n\s+put\(dmHead\(MARK_COLORS\[f\?\.verdict\] \?\? MARK_COLORS\.questionable, notFoundHead\(f, seg\.text\)\)/, "the sources step: not found online, with Fix claim and Delete claim");
 });

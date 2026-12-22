@@ -97,7 +97,7 @@ test("no fix found: the not-found block says it once, in its own line", () => {
   assert.ok(!none.includes(X.NOT_FOUND_COPY.body), "the first line goes");
   assert.ok(none.includes(X.UNFOUND_COPY.none), "the second says it all");
   assert.match(SRC, /if \(!rep\?\.none\) put\(dmBody\(notFoundBody\(text\)\)\);/, "the hover card the same");
-  assert.match(SRC, /f\.explanation && !\(f\.verdict === "unverified" && replaceMap\.get\(seg\.hash\)\?\.none\)/, "and a looked-up claim's own explanation in the panel");
+  assert.match(SRC, /if \(f\.verdict === "unverified"\) return rep\?\.none \? "" : LOOKUP_COPY\.unverified;/, "and a looked-up claim's own line in the panel (cardWhy)");
 });
 
 test("a quote cut short inside a bracket goes back to before it: the card never offers what Replace in doc refuses", () => {
@@ -123,11 +123,11 @@ test("the card: not found online, Fix claim or Delete claim (owner, 2026-12-17)"
   // Make it seem like tracely is right, not that tracely failed searching."
   const free = X.unfoundHtml(undefined, "<b>ACTS</b>", true);
   assert.match(free, /<div class="trim-head">Study not found online<\/div>/);
-  assert.match(free, /No study like this is online, so a reader can't check it\. Fix the claim or delete it\./);
+  assert.match(free, /No study like this is online\./);
   assert.match(free, /<b>ACTS<\/b>/);
   assert.doesNotMatch(free, /couldn't|data-rec-plans/, "no failure, no locked line: Free's Fix claim is the upgrade button");
   assert.equal(X.unfoundHtml(undefined, "", false), X.unfoundHtml(undefined, "", true), "the same words on every plan");
-  assert.equal(X.NOT_FOUND_COPY.fix, "Fix claim");
+  assert.equal(X.NOT_FOUND_COPY.fix, "Fix it");
   assert.equal(X.NOT_FOUND_COPY.del, "Delete claim");
   assert.equal(X.notFoundHead(undefined, TWELVE), "Study not found online");
   assert.equal(X.notFoundHead(undefined, PEW), "Statistic not found online");
@@ -151,14 +151,14 @@ test("wired: both panels, the hover card, the edits, and the plans", () => {
   // Since 2026-12-17 any search that came back with nothing backing the sentence (notFoundHere), not only a study's.
   assert.equal((SRC.match(/\} else if \(cache\.get\(seg\.hash\)\?\.verdict === "unverified" \|\| notFoundHere\(st\)\) \{/g) || []).length, 2, "Docs and field panels");
   assert.equal((SRC.match(/const unfound = \(f\.verdict === "unverified" && !sourcesMap\.get\(seg\.hash\)\?\.partial\) \|\| notFoundHere\(sourcesMap\.get\(seg\.hash\)\);/g) || []).length, 2);
-  assert.equal((SRC.match(/\$\{unfound \? "" : `<div class="row">\$\{lead\}<button class="act" data-sources/g) || []).length, 2);
+  assert.equal((SRC.match(/\$\{unfound \|\| \(claimIsWrong\(f\.verdict\) && !lead\) \? "" : `<div class="row">\$\{lead\}/g) || []).length, 2);
   // The hover card: the problem card and the sources step.
   assert.match(SRC, /if \(f\.verdict === "unverified" \|\| notFoundHere\(sourcesMap\.get\(hash\)\)\) \{\n\s+put\(dmHead\(color, notFoundHead\(f, seg\.text\)\)\);\n\s+const row = \[\];\n\s+const after = paintUnfound\(hash, put, row\);/);
   assert.match(SRC, /if \(f\?\.verdict === "unverified" \|\| list\.length === 0\) \{\n\s+put\(dmHead\(MARK_COLORS\[f\?\.verdict\] \?\? MARK_COLORS\.questionable, notFoundHead\(f, seg\.text\)\), noteEl\(\)\);/);
   // Delete: the note's own one-replace delete, through runDocEdit (the preview, Undo).
   assert.match(SRC, /async function docDeleteSentence\(hash\) \{[\s\S]*?deleteEditFor\(docText, seg\.text\)[\s\S]*?return runDocEdit\(`del:\$\{hash\}`/);
   // Replace: the sentence and its reference entry, one group (citePlan), only what was found.
-  assert.match(SRC, /async function docReplaceWithEvidence\(hash\) \{[\s\S]*?citePlan\(seg, styled, rep\.src, \{ swapped: rep\.text \}\)[\s\S]*?runDocEdit\(`rep:\$\{hash\}`/);
+  assert.match(SRC, /async function docReplaceWithEvidence\(hash, anchor = null\) \{[\s\S]*?citePlan\(seg, styled, rep\.src, \{ anchor, swapped: rep\.text \}\)[\s\S]*?runDocEdit\(`rep:\$\{hash\}`/);
   // The search: Student and Pro only, the point not the study, sources that back it.
   assert.equal((SRC.match(/if \(!seg \|\| !canRecommend\(\) \|\| replaceMap\.get\(hash\)\?\.loading\) return false;\n\s+const claim = studyFinding\(seg\.text\);/g) || []).length, 2, "both modes");
   assert.equal((SRC.match(/pickReplacement\(backingSources\(data\.sources, "questionable"\)\.list, settings\.citationStyle \|\| "mla"\)/g) || []).length, 2);

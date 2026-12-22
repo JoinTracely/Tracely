@@ -742,6 +742,7 @@ $("clearChecks").addEventListener("click", () => {
 /* ── Help ──────────────────────────────────────────────────────────────── */
 // What changed lately, in the words the testers' notes used (newest first).
 const WHATS_NEW = [
+  ["2.21.116", "Cards say what's wrong in one line and have one button: Fix it when Tracely can fix the claim, Delete claim when it can't. Replace in doc works on a source whose quote was cut off, cards no longer leave empty space or jump while you use them, and a link you paste stays in its box."],
   ["2.21.115", "A sentence you delete and type back gets its underline again, instead of staying unmarked."],
   ["2.21.114", "A document with more than 40 mistakes has every one underlined, not only the first 40."],
   ["2.21.113","Facts in a bulleted or numbered list are underlined in the doc, like any other sentence."],

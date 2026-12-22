@@ -238,7 +238,8 @@ is the whole toolchain, and it also runs the extension's tests (`test/ext-*`).
   the writer's words kept (two thirds under ten words, `smallEnough`), more
   than max(4, 40%) new words, a figure neither the sentence nor the quote
   holds, an added "according to". The model adds no citation; the extension
-  does. Fast model at low, its own daily count (`DAILY_SOURCE_FIX`,
+  does. Since 2.21.116 a claim a lookup refuted asks by itself (`askCorrection`,
+  for the card's one line), on the same daily count. Fast model at low, its own daily count (`DAILY_SOURCE_FIX`,
   30/200/200), a 2 s floor, an in-memory answer cache (`""` included). On
   since 2.21.111 (`FEATURES.sourceFix`), unmeasured, by the owner's choice;
   the mock swaps the sentence's first figure for the quote's. Tests:

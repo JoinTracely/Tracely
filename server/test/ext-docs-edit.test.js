@@ -1960,7 +1960,7 @@ test("content.js: Add Works Cited — each cited work looked up, the ones a reco
   const tip = w.noListTip(BODY, "prose", "apa")[0];
   assert.equal(tip.kind, "nolist");
   assert.equal(tip.label, "No References");
-  assert.match(tip.message, /You cite \(Weatherford, 2004\), \(Shiraishi\), \(Allsen, 2001\), but there is no References\./);
+  assert.match(tip.message, /^You cite \(Weatherford, 2004\), \(Shiraishi\), \(Allsen, 2001\)\.$/);
   w.tipsById.set(tip.id, tip);
   // Weatherford: one work of his from 2004. Allsen: two from 2001 — no telling which. Shiraishi: none about the claim.
   w.lookups.set("Weatherford", { resolved: true, matches: [RECORD, { ...RECORD, title: "The Secret History of the Mongol Queens", year: 2010 }], byAuthor: { name: "Weatherford", offClaim: [] } });
@@ -2128,7 +2128,7 @@ test("content.js: a repeated sentence — the popover edits the copy it hangs fr
   assert.equal(await w.docFix(h), false);
   const fromPanel = ops().filter((o) => o.op === "replace").pop();
   assert.deepEqual(plain(fromPanel.hint), { occurrences: 2 });
-  assert.match(w.editView(`fix:${h}`, "Fix in doc").note, /appears more than once — use Fix in doc on the underline/);
+  assert.match(w.editView(`fix:${h}`, "Fix in doc").note, /is in the doc more than once, so use the card on the underline you mean/);
 });
 
 test("content.js: one edit at a time — a second click while one is in flight does nothing", async () => {

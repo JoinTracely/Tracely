@@ -44,8 +44,8 @@ test("the owner's paper: named sources are citation issues, the rest need eviden
   ]);
   const harvard = notes(PAPER).find((f) => f.kind === "uncited");
   assert.equal(harvard.source, "Harvard University");
-  assert.match(harvard.message, /^This names its source \(Harvard University\) but doesn't cite it/);
-  assert.match(notes(PAPER)[3].message, /^This doesn't say who found it, so no one can check it/);
+  assert.match(harvard.message, /^It names Harvard University but doesn't cite it\.$/);
+  assert.match(notes(PAPER)[3].message, /^It doesn't say who found this\.$/);
 });
 
 test("they count, colour and group as their kind", () => {
@@ -93,7 +93,12 @@ test("one card, not two: the model's Needs evidence carries an unnamed source's 
   assert.equal(kept.length, tips.length - 1);
   assert.ok(!kept.some((t) => t.quote === s));
   const harvard = sentence("According to a 2023 study conducted by Harvard");
-  assert.equal(Array.from(X.withoutCarriedNotes(tips, [{ seg: { text: harvard }, f: { verdict: "false" } }])).length, tips.length, "a named source's note rides beside a wrong verdict");
+  // Owner, 2026-12-21: "If it's contradicted, it no longer needs evidence". A wrong claim, or one not found online, carries no evidence or citing note.
+  for (const verdict of ["false", "refuted", "incoherent", "unverified"]) {
+    assert.equal(Array.from(X.withoutCarriedNotes(tips, [{ seg: { text: harvard }, f: { verdict } }])).length, tips.length - 1, verdict);
+    assert.equal(Array.from(X.withoutCarriedNotes(tips, [{ seg: { text: s }, f: { verdict } }])).length, tips.length - 1, verdict);
+  }
+  assert.equal(Array.from(X.withoutCarriedNotes(tips, [{ seg: { text: harvard }, f: { verdict: "needs_citation" } }])).length, tips.length, "any other verdict keeps a named source's note");
 });
 
 test("who a sentence names: the study's own by or from, never a place or a kind of body", () => {

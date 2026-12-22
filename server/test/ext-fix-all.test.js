@@ -139,6 +139,7 @@ function load({ nolist = false, inline = [] } = {}) {
     ${sliceBetween(SRC, "    const DM = { // index.css .docmark-*", "    /* The app's copy")}
     ${sliceBetween(SRC, "    function el(tag, style, text) {", "    function dmHead(")}
     ${sliceBetween(SRC, "    function dmBtn(", "    /* A hint-styled control")}
+    const POP_COPY = { undo: "Undo" }; // a greyed button's label is read against it (dmBtn)
     ${sliceBetween(SRC, "    const editGate =", "\n")}
 
     // The doc, and what the batch reads of it.
@@ -255,6 +256,18 @@ test("Accept goes in without a second preview; each change is accepted on its ow
   assert.match(X.walkStripHtml(), /4 changes in your doc/);
   X.closeFixes();
   assert.equal(X.batch(), null);
+});
+
+test("a second Accept while the first goes in waits its turn: it is not failed for good (audit, 2026-12-21)", async () => {
+  const { X } = load();
+  X.prepareFixes();
+  await drain(() => !X.batch().preparing);
+  const first = X.acceptFix(0);
+  assert.equal(await X.acceptFix(1), false, "greyed while the first goes in");
+  assert.equal(X.batch().items[1].status, "ready", "still there to accept");
+  assert.equal(await first, true);
+  await X.cycle();
+  assert.equal(await X.acceptFix(1), true);
 });
 
 test("a card's own edit is never swallowed while preparing, and waits its turn", async () => {
@@ -385,7 +398,7 @@ test("Tracely's cursor makes each change in its place — struck, typed — with
   assert.equal(fix.strikes.length, 1);
   assert.deepEqual([fix.strikes[0].style.left, fix.strikes[0].style.width, fix.strikes[0].style.visibility], ["200px", "200px", "visible"], "struck where the words are");
   assert.equal(fix.words._text, "used paper money");
-  assert.equal(fix.words.style.background, "rgba(249,115,22,0.24)", "what Tracely writes is highlighted until accepted (owner, 2026-10-13)");
+  assert.equal(fix.box.style.background, "rgba(249,115,22,0.24)", "what Tracely writes is highlighted until accepted (owner, 2026-10-13)");
   assert.deepEqual(plain(allNodes(fix.chip).filter((n) => n.tagName === "button").map((b) => b._text)), ["✓ Accept", "✕ Reject"]);
   assert.equal(fix.chip.style.top, "122px", "right under the change (its line's bottom, 118, + 4)");
   // The citation only adds words: nothing struck, the marker typed in its chip.

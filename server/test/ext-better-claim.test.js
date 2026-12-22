@@ -84,15 +84,15 @@ test("the replacement: a read source on the side asked for, quoted with who said
 
 test("the button: Student and Pro find; Free's shines and opens 'Upgrade your plan', which rises in once", () => {
   const pro = load("pro");
-  assert.equal(pro.betterBtnHtml("h1"), `<button class="act" data-better-find="h1">Better claim</button>`);
+  assert.equal(pro.betterBtnHtml("h1"), `<button class="act" data-better-find="h1">Fix it</button>`);
   assert.equal(load("student").betterBtnHtml("h1").includes("data-better-find"), true);
   const free = load("free");
-  assert.match(free.betterBtnHtml("h1"), /^<button class="act shine" data-better-upsell="h1"><svg[^>]*>.*<\/svg>Better claim<\/button>$/);
+  assert.match(free.betterBtnHtml("h1"), /^<button class="act shine" data-better-upsell="h1"><svg[^>]*>.*<\/svg>Fix it<\/button>$/);
   assert.equal(free.betterUpsellHtml("h1"), "", "nothing until it is pressed");
   free.betterUpsell.set("h1", false);
   const first = free.betterUpsellHtml("h1");
   assert.match(first, /^<div class="upsell enter" role="status"><div class="upsell-head"><svg[^>]*>.*<\/svg>Upgrade your plan<\/div>/);
-  assert.match(first, /Student and Pro replace a wrong claim with what a source says, quoted and cited\./);
+  assert.match(first, /Student and Pro fix a wrong claim from a source, and cite it\./);
   assert.match(first, /<button class="act primary" data-upgrade="pro">Get Pro<\/button><button class="act" data-upgrade="student">Get Student<\/button><button class="act" data-better-later="h1">Not now<\/button>/);
   assert.match(free.betterUpsellHtml("h1"), /^<div class="upsell" role="status">/, "the panel re-renders often: only the render that brings it animates");
 });
@@ -104,7 +104,7 @@ test("the block under the card: the better claim, the search for it, or why ther
   const finding = X.betterHtml("h1", { loading: true }, "");
   assert.match(finding, /<span class="sa-title">Finding a source to fix it with<\/span>/);
   assert.match(finding, /<div class="sa-lane">(<span class="sa-tile empty"><\/span>){6}<span class="sa-mag"/, "the magnifier over empty slots until sites come back");
-  assert.match(X.betterHtml("h1", { none: true }, ""), /No source online makes a better claim here\. Delete the claim, or reword it to match what sources say\./);
+  assert.equal(X.betterHtml("h1", { none: true }, ""), "", "nothing found: the card's own line says it (cardWhy)");
   const found = X.betterHtml("h1", X.betterPick([RAND], "refutes", "apa"), "");
   assert.match(found, /<div class="fix-label">Replace with<\/div><div class="fix-text">According to RAND Corporation \(2024\), “AI tools cannot replace the relationships teachers build with students\.”<\/div>/);
   assert.match(found, /AI in K-12 classrooms · /, "and which source it is");
@@ -173,19 +173,19 @@ test("wired: both panels, the hover card, Delete claim through the delete that e
   assert.equal((SRC.match(/\$\{claimIsWrong\(f\.verdict\) && !unfound \? betterHtml\(seg\.hash, replaceMap\.get\(seg\.hash\), betterActionsHtml\(seg\.hash/g) || []).length, 2, "Docs and field");
   assert.equal((SRC.match(/wireBetter\(shadow, findBetterClaim, render\);/g) || []).length, 2);
   assert.equal((SRC.match(/async function findBetterClaim\(hash\) \{/g) || []).length, 2, "both modes");
-  // Docs: Delete claim is the study's one-replace delete (docDeleteSentence), and the card's fix stays the primary.
-  assert.match(SRC, /return editBtnHtml\(`del:\$\{hash\}`, BETTER_COPY\.delete, `data-unfound-del="\$\{hash\}"`, !lead\) \+ find;/);
+  // Docs: Delete claim is the study's one-replace delete (docDeleteSentence), offered only when it is the way out (claimAction) and can go through.
+  assert.match(SRC, /const del = canEditDoc\(\) && canDeleteSentence\(hash\) \? editBtnHtml\(`del:\$\{hash\}`, BETTER_COPY\.delete, `data-unfound-del="\$\{hash\}"`\) : "";/);
   assert.match(SRC, /function editBtnHtml\(key, idle, attrs, primary = true\) \{/);
   // A field can't delete a sentence: Replace in field or Copy, never a Delete.
   const field = sliceBetween(SRC, "    // Its buttons under the card: a field can't delete a sentence", "    // Signed in from a card");
   assert.doesNotMatch(field, /data-unfound-del/);
   assert.match(field, /data-unfound-apply="\$\{hash\}"/);
   // The hover card: the problem card, and a refuting source's row on the sources step.
-  assert.match(SRC, /const upsell = claimIsWrong\(f\.verdict\) \? paintBetter\(hash, put, row\) : null;\n\s+row\.push\(dis\);\n\s+put\(dmGrid\(row\), upsell\);/);
-  assert.match(SRC, /if \(src && !citable && disagree && stepKey === hash\) \{\n\s+preview = betterBtn\(hash, \(\) => setStep\(hash, \{ step: "problem" \}\)\);/);
+  assert.match(SRC, /const upsell = wrong && !row\.length \? paintBetter\(hash, put, row\) : null;\n\s+row\.push\(dis\);\n\s+put\(dmGrid\(row\), upsell\);/);
+  assert.match(SRC, /\} else if \(src && !citable && disagree && stepKey === hash\) \{\n\s+preview = betterBtn\(hash, \(\) => setStep\(hash, \{ step: "problem" \}\)\);/);
   const hover = sliceBetween(SRC, "    function paintBetter(hash, put, row) {", "    function paintSources(");
   assert.match(hover, /docDeleteSentence\(hash\)/);
-  assert.match(hover, /docReplaceWithEvidence\(hash\)/);
+  assert.match(hover, /docReplaceWithEvidence\(hash, popAnchor\)/);
   assert.match(hover, /return betterUpsell\.has\(hash\) \? dmUpsell\(hash\) : null;/);
   // Free's plans open the order page, as every other plan button does.
   assert.match(sliceBetween(SRC, "    function dmUpsell(hash) {", "    /* A hint-styled control"), /b\.addEventListener\("click", \(\) => openOrderPage\(\)\);/);
