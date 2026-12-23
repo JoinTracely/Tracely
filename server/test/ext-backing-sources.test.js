@@ -28,7 +28,7 @@ const FACTCHECK = readFileSync(path.join(HERE, "..", "lib", "factcheck.js"), "ut
 function load() {
   return vm.runInContext(`const CHECK_INTERVAL_MS = 10000; function hashText(s) { return s; }
     ${sliceBetween(SRC, "  // Bibliography block", "  function wireChrome(")}
-    ({ backingSources, UNBACKED_NOTE, RECEIPT_COPY, sourceSaysHtml, unreadSourcesHtml, claimIsWrong, citableHere, DISAGREE_COPY })`, vm.createContext({}));
+    ({ backingSources, citedNoteFor, UNBACKED_NOTE, RECEIPT_COPY, sourceSaysHtml, unreadSourcesHtml, claimIsWrong, citableHere, DISAGREE_COPY })`, vm.createContext({ URL }));
 }
 const X = load();
 const urls = (list) => Array.from(list, (s) => s.url);
@@ -120,9 +120,34 @@ test("the unread sources are not listed, and none is ever offered to cite (2026-
 
 // ── wiring ────────────────────────────────────────────────────────────────
 
+// Owner's essay, 2026-12-23: "(Kiger)" named no work, and the search for the
+// sentence found Patrick J. Kiger's own article under "a reader can't tell which work you mean".
+const KIGER = { title: "How the Horrific Tragedy Led to Workplace Safety Laws", url: "https://www.history.com/articles/a", authors: ["Patrick J. Kiger"], year: 2019, stance: "supports", verified: true, quote: "500 people were working in Triangle's factory" };
+const GOV = { title: "The Triangle fire", url: "https://www.osha.gov/triangle", authors: [], groupAuthor: "OSHA", kind: "institutional", year: 2011, stance: "supports", verified: true, quote: "some 500 workers" };
+
+test("a source by the person the sentence cites goes first, whatever its tier", () => {
+  const said = "About 500 people were working there that afternoon (Kiger).";
+  assert.deepEqual(urls(X.backingSources([KIGER, GOV], "needs_citation").list), [GOV.url, KIGER.url], "without a name, the more citable first");
+  assert.deepEqual(urls(X.backingSources([GOV, KIGER], "needs_citation", said).list), [KIGER.url, GOV.url]);
+  assert.deepEqual(urls(X.backingSources([{ ...KIGER, stance: "context" }, GOV], "needs_citation", said).list), [GOV.url], "it still has to back the sentence");
+  assert.deepEqual(urls(X.backingSources([KIGER, GOV], "needs_citation", "About 500 people (the day shift) were there.").list), [GOV.url, KIGER.url], "a bracket that cites nobody changes nothing");
+});
+
+test("the card says when a source it found is by the person cited, and not when the year rules it out", () => {
+  const c = (over = {}) => ({ resolved: false, matches: [], note: "only a name", plan: { author: "Kiger", ...over } });
+  assert.match(X.citedNoteFor(c(), [GOV, KIGER]), /is by Patrick J\. Kiger, so it may be the work you cited\.$/);
+  assert.equal(X.citedNoteFor(c(), [GOV]), "only a name");
+  assert.equal(X.citedNoteFor(c(), undefined), "only a name", "still searching");
+  assert.equal(X.citedNoteFor(c({ citedYear: "2004" }), [KIGER]), "only a name", "(Kiger, 2004) is not a 2019 article");
+  assert.match(X.citedNoteFor(c({ citedYear: "2019" }), [KIGER]), /Kiger/);
+  assert.equal(X.citedNoteFor({ ...c(), plan: {} }, [KIGER]), "only a name", "a citation with a title names its own work");
+  assert.equal(X.citedNoteFor({ ...c(), resolved: true }, [KIGER]), "");
+  assert.equal(X.citedNoteFor(undefined, [KIGER]), "");
+});
+
 test("wired: every search result and every saved list goes through it, in both modes", () => {
   // `verdict`: the sentence's, or what its lookup made it (lookedUp), so a refuted claim keeps its refuting sources.
-  assert.equal((SRC.match(/const \{ list, unbacked, unread, partial \} = backingSources\(data\.sources, verdict\);\n\s+sourcesMap\.set\(hash, \{ loading: false, list, unbacked, unread, partial, copiedUrl: null \}\);/g) || []).length, 2);
+  assert.equal((SRC.match(/const \{ list, unbacked, unread, partial \} = backingSources\(data\.sources, verdict, seg\.text\);\n\s+sourcesMap\.set\(hash, \{ loading: false, list, unbacked, unread, partial, copiedUrl: null \}\);/g) || []).length, 2);
   assert.equal((SRC.match(/let verdict = f\?\.verdict;\n\s+if \(lookup && cache\.has\(hash\)\) \{\n\s+const next = lookedUp\(cache\.get\(hash\), lookupOutcome\(data\.sources\), data\.sources\);/g) || []).length, 2, "both modes");
   assert.match(SRC, /list: backingSources\(st\.list, cache\.get\(h\)\?\.verdict\)\.list, unread: backingSources\(st\.unread, cache\.get\(h\)\?\.verdict\)\.unread/, "lists saved by an older build are filtered too");
   assert.match(SRC, /\.map\(\(\[h, st\]\) => \[h, \{ list: \(st\.list \?\? \[\]\)\.slice\(0, 5\), unread: \(st\.unread \?\? \[\]\)\.slice\(0, 5\), partial: st\.partial \?\? null, citedUrl/, "and the unread ones are saved beside them, and a partial source");

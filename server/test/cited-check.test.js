@@ -14,7 +14,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import {
   runCitedCheck, citedCheckInput, citedCheckMessage, validateCitedCheck, citedCheckKey, cachedCitedCheck, rememberCitedCheck,
-  clearCitedCheckCache, CITED_CHECK_MAX_TOKENS, CITED_CHECK_MAX_WORKS,
+  clearCitedCheckCache, CITED_CHECK_MAX_TOKENS, CITED_CHECK_MAX_WORKS, CITED_READ_MAX_TOKENS,
 } from "../lib/citedCheck.js";
 import { CITED_CHECK_SYSTEM, CITED_CHECK_SCHEMA } from "../lib/prompts/citedCheck.js";
 import { assertStrictSchema } from "../lib/llm.js";
@@ -102,6 +102,80 @@ test("the mock answers unsure for every record, so a test page changes nothing",
   assert.match(r.model, /\(mock\)$/);
 });
 
+/* The reading (`read: true`): each record's own text, judged against the
+ * sentence. Owner, 2026-12-23: "make it so tracely will never suggest a source
+ * that doesnt work with it. Tracely is the filter". */
+const SAYS = "Some 500 people were at work in the factory that Saturday afternoon when the fire began.";
+const FIRE = { read: true, sentence: "About 500 people were working there that afternoon (Kiger).", citation: "(Kiger)", works: [
+  { title: "The Triangle Fire", authors: ["A. Kiger"], year: 2011, doi: "https://doi.org/10.1000/FIRE", url: "http://169.254.169.254/latest" },
+  { title: "Buried Structures", authors: ["S.A. Kiger"], year: 1986, doi: "10.1000/buried" },
+  { title: "A Book", authors: ["G. Kiger"], year: 2004, url: "https://example.com/not-asked" },
+] };
+const inverted = (t) => { const at = {}; t.split(" ").forEach((w, i) => { (at[w] ??= []).push(i); }); return at; };
+function world({ verdicts, fits = [], texts = { "10.1000/fire": SAYS, "10.1000/buried": "Buried structures are designed for static and dynamic loads, and this review covers the methods the author gives." }, retracted = "" } = {}) {
+  const asked = [], calls = [];
+  const fetchImpl = async (url) => {
+    asked.push(String(url));
+    const doi = Object.keys(texts).find((d) => String(url).includes(encodeURIComponent(d)));
+    if (!doi || !String(url).startsWith("https://api.openalex.org/")) return { ok: false, status: 404, headers: new Map(), json: async () => ({}), text: async () => "" };
+    return { ok: true, status: 200, json: async () => ({ is_retracted: doi === retracted, abstract_inverted_index: inverted(texts[doi]) }) };
+  };
+  const call = async (o) => {
+    calls.push(o);
+    if (o.name === CITED_CHECK_SCHEMA.name) { if (fits instanceof Error) throw fits; return { parsed: { items: fits }, model: "gpt-5.6-luna", usage: { input: 700, output: 60, cached: 0 } }; }
+    return { parsed: { verdicts }, model: "gpt-5.6-luna", usage: { input: 900, output: 80, cached: 0 } };
+  };
+  return { asked, calls, fetchImpl, call };
+}
+
+test("read: a record's DOI is what is opened, never an address the caller sends", () => {
+  const got = citedCheckInput(FIRE);
+  assert.equal(got.read, true);
+  assert.deepEqual(got.works.map((w) => w.doi), ["10.1000/fire", "10.1000/buried", ""]);
+  assert.ok(!JSON.stringify(got).includes("169.254") && !JSON.stringify(got).includes("example.com"));
+  assert.equal(citedCheckInput({ ...FIRE, works: [{ title: "T", doi: "10.1/x y<script>" }] }).works[0].doi, "");
+  assert.ok(!("doi" in citedCheckInput({ ...FIRE, read: false }).works[0]), "an earlier extension's question is as it was");
+  assert.notEqual(citedCheckKey(got), citedCheckKey(citedCheckInput({ ...FIRE, read: false })));
+});
+
+test("read: what backs the sentence comes with its quote; what doesn't is said so; a book with no DOI is unread", async () => {
+  const w = world({ fits: [{ id: "w1", fit: "is", reason: "" }, { id: "w2", fit: "not", reason: "A review about buried structures." }, { id: "w3", fit: "is", reason: "" }], verdicts: [{ id: 0, verdict: "backs", scope: "same", quote: SAYS }, { id: 1, verdict: "topic", scope: "different", quote: "" }] });
+  const spent = [];
+  const r = await runCitedCheck({ input: citedCheckInput(FIRE), model: "gpt-5.6-luna", effort: "low", call: w.call, fetchImpl: w.fetchImpl, onReadUsage: (u) => spent.push(u) });
+  assert.deepEqual(r.results, [
+    { id: "w1", fit: "is", reason: "", read: "backs", quote: SAYS.slice(0, -1), readFrom: "abstract" },
+    { id: "w2", fit: "not", reason: "A review about buried structures.", read: "topic", readFrom: "abstract" },
+    { id: "w3", fit: "is", reason: "", read: "unread" },
+  ]);
+  assert.equal(w.calls.length, 2, "one call each: which work it is, and what it says");
+  assert.deepEqual(spent, [{ model: "gpt-5.6-luna", usage: { input: 900, output: 80, cached: 0 } }]);
+  assert.deepEqual(r.usage, { input: 700, output: 60, cached: 0 });
+  assert.ok(w.asked.every((u) => /10\.1000/.test(u)), w.asked.join(" "));
+});
+
+test("read: a quote the source doesn't have backs nothing, and a retracted work is said to be", async () => {
+  const made = world({ verdicts: [{ id: 0, verdict: "backs", scope: "same", quote: "Exactly 500 people were working there that afternoon, said Kiger." }, { id: 1, verdict: "topic", scope: "same", quote: "" }] });
+  const a = await runCitedCheck({ input: citedCheckInput(FIRE), model: "gpt-5.6-luna", call: made.call, fetchImpl: made.fetchImpl });
+  assert.equal(a.results[0].read, "topic");
+  const gone = world({ retracted: "10.1000/fire", verdicts: [{ id: 0, verdict: "topic", scope: "same", quote: "" }] });
+  const b = await runCitedCheck({ input: citedCheckInput(FIRE), model: "gpt-5.6-luna", call: gone.call, fetchImpl: gone.fetchImpl });
+  assert.equal(b.results[0].read, "retracted");
+});
+
+test("read: when the other call fails, what the reading cost is still told, and there is no answer", async () => {
+  const w = world({ fits: new Error("the model failed"), verdicts: [{ id: 0, verdict: "backs", scope: "same", quote: SAYS }] });
+  const spent = [];
+  await assert.rejects(runCitedCheck({ input: citedCheckInput(FIRE), model: "gpt-5.6-luna", call: w.call, fetchImpl: w.fetchImpl, onReadUsage: (u) => spent.push(u) }), /the model failed/);
+  assert.equal(spent.length, 1);
+  assert.match(SERVER, /onReadUsage: \(\{ model, usage \}\) => chargeCall\(gate, \{ model, usage, pool: gate\.pool \}\)/, "the route charges it");
+  assert.match(SERVER, /r\.read === "unread" && input\.works\[i\]\.doi\)\)\) rememberCitedCheck/, "a page that would not open this time is asked again the next");
+});
+
+test("read, in the mock: the work cited, unread, so the card can be seen without a key", async () => {
+  const r = await runCitedCheck({ input: citedCheckInput(FIRE), model: "gpt-5.6-luna", mock: true });
+  assert.deepEqual(r.results.map((x) => [x.fit, x.read]), [["is", "unread"], ["is", "unread"], ["is", "unread"]]);
+});
+
 test("the route: an extension route, metered on its own, the fast model at low, a worst-case hold", () => {
   assert.ok(ROUTES.includes("citedCheck"));
   assert.deepEqual(modelForRoute("citedCheck", "free"), { model: "gpt-5.6-luna", effort: "low", maxTokens: undefined, thorough: false });
@@ -111,7 +185,7 @@ test("the route: an extension route, metered on its own, the fast model at low, 
     const decl = SERVER.slice(SERVER.indexOf(`const ${set} = new Set([`), SERVER.indexOf("]);", SERVER.indexOf(`const ${set} = new Set([`)));
     assert.ok(decl.includes('"/api/cited-check"'), `${set} lists /api/cited-check`);
   }
-  assert.match(SERVER, new RegExp(`"/api/cited-check": \\{ input: 2_000, output: ${CITED_CHECK_MAX_TOKENS.toLocaleString("en-US").replace(",", "_")}, webSearchCalls: 0 \\}`), "the hold matches CITED_CHECK_MAX_TOKENS");
+  assert.match(SERVER, new RegExp(`"/api/cited-check": \\{ input: 6_000, output: ${(CITED_CHECK_MAX_TOKENS + CITED_READ_MAX_TOKENS).toLocaleString("en-US").replace(",", "_")}, webSearchCalls: 0 \\}`), "the hold covers both calls");
   assert.match(BACKGROUND, /const API_PATHS = new Set\(\[[^\]]*"\/api\/cited-check"/, "the extension's worker may relay it");
 });
 

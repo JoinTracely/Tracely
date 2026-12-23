@@ -6,19 +6,36 @@
  * compareSource returned, nothing of the document). The answer is one fit per
  * record: "not" (with a short reason the card shows), "is" or "unsure". A
  * record the answer leaves out, or a fit that is not one of the three, is
- * "unsure", so a bad answer can never take a citation away. Answers are kept
- * in memory by what was asked, so asking again costs nothing. */
+ * "unsure". Answers are kept in memory by what was asked, so asking again
+ * costs nothing.
+ *
+ * With `read: true` (extension 2.21.122+) each record is also READ, as a
+ * source search reads its results (lib/sourceVerify.js: the abstract or the
+ * open copy its DOI leads to, one call that judges it against the sentence, a
+ * quote found in its own text): `read` is "backs" (with `quote` and
+ * `readFrom`), "contradicts", "topic", "unread" or "retracted". Owner,
+ * 2026-12-23, of "(Kiger)" on a sentence about the Triangle fire, answered
+ * with a book review of "Buried Structures": "make it so tracely will never
+ * suggest a source that doesnt work with it. Tracely is the filter". Only a
+ * DOI is ever fetched, never an address the caller sends. */
 
 import { createHash } from "node:crypto";
 import { ALLOWED_MODELS, DEFAULT_MODEL, structuredCall } from "./llm.js";
 import { CITED_CHECK_SYSTEM, CITED_CHECK_SCHEMA } from "./prompts/citedCheck.js";
+import { verifySources } from "./sourceVerify.js";
+import { normalizeDoi } from "./evidence.js";
 
 // The output ceiling, reasoning included; server.js WORST_CALL["/api/cited-check"] keeps the same number.
 export const CITED_CHECK_MAX_TOKENS = 1_200;
 export const CITED_CHECK_MAX_WORKS = 3;
+// The reading's own ceiling (sourceVerify.js's one judge call); the route's worst case holds both.
+export const CITED_READ_MAX_TOKENS = 2_000;
+const DOI = /^10\.\d{4,9}\/[^\s"<>]+$/;
 const FITS = new Set(["not", "is", "unsure"]);
 
 const text = (v, max) => (typeof v === "string" ? v.replace(/\s+/g, " ").trim().slice(0, max) : "");
+
+const citedDoi = (v) => { const d = normalizeDoi(text(v, 200)); return d && DOI.test(d) ? d : ""; };
 
 /* The request, clamped: what reaches the model is only these fields, at
  * these lengths. Returns null when there is nothing to judge. */
@@ -26,6 +43,7 @@ export function citedCheckInput(body) {
   const sentence = text(body?.sentence, 1_000);
   const citation = text(body?.citation, 300);
   if (!sentence || !Array.isArray(body?.works)) return null;
+  const read = body.read === true;
   const works = [];
   for (const w of body.works) {
     if (works.length >= CITED_CHECK_MAX_WORKS) break;
@@ -40,9 +58,10 @@ export function citedCheckInput(body) {
       year: Number.isInteger(w?.year) && w.year >= 1000 && w.year <= 2100 ? w.year : null,
       venue: text(w?.venue, 200),
       type: text(w?.venueType ?? w?.type, 20),
+      ...(read ? { doi: citedDoi(w?.doi) } : {}),
     });
   }
-  return works.length ? { sentence, citation, works } : null;
+  return works.length ? { sentence, citation, works, ...(read ? { read } : {}) } : null;
 }
 
 export function citedCheckMessage({ sentence, citation, works }) {
@@ -91,12 +110,44 @@ export function clearCitedCheckCache() {
   cache.clear();
 }
 
-export async function runCitedCheck({ input, model, effort, mock = false }) {
-  const chosenModel = ALLOWED_MODELS.has(model) ? model : DEFAULT_MODEL;
-  if (mock) return { results: validateCitedCheck(null, input.works), model: `${chosenModel} (mock)`, usage: { input: 0, output: 0, cached: 0 } };
-  const raw = await structuredCall({
-    model: chosenModel, system: CITED_CHECK_SYSTEM, user: citedCheckMessage(input),
-    schema: CITED_CHECK_SCHEMA.schema, maxTokens: CITED_CHECK_MAX_TOKENS, what: "cited-work check", name: CITED_CHECK_SCHEMA.name, effort,
+/* What each record says of the sentence, one per record in the order asked:
+ * { read, quote?, readFrom? }. A record with no DOI has nothing to open and is
+ * "unread"; so is one whose text could not be read or judged. Never throws. */
+export async function readCitedWorks({ input, model, call = structuredCall, fetchImpl, deadlineMs }) {
+  const list = input.works.map((w) => ({ title: w.title, doi: w.doi || null, url: w.doi ? `https://doi.org/${w.doi}` : "", venue: w.venue, year: w.year, stance: "context" }));
+  const open = list.filter((s) => s.doi);
+  if (!open.length) return { reads: list.map(() => ({ read: "unread" })), usage: null };
+  const out = await verifySources({ claim: input.sentence, sources: open, model, call, ...(fetchImpl ? { fetchImpl } : {}), ...(deadlineMs ? { deadlineMs } : {}) });
+  const gone = new Set(out.retracted ?? []);
+  const reads = list.map((s) => {
+    if (gone.has(s)) return { read: "retracted" };
+    if (!s.doi || s.verified !== true) return { read: "unread" };
+    if (s.stance === "supports" && s.quote) return { read: "backs", quote: s.quote, readFrom: s.readFrom };
+    if (s.stance === "refutes" && s.quote) return { read: "contradicts", quote: s.quote, readFrom: s.readFrom };
+    return { read: "topic", readFrom: s.readFrom };
   });
-  return { results: validateCitedCheck(raw.parsed, input.works), model: raw.model, usage: raw.usage };
+  return { reads, usage: out.usage ?? null };
+}
+
+/* `onReadUsage`: what the reading cost, told before this returns or throws, so
+ * it is charged even when the other call fails. */
+export async function runCitedCheck({ input, model, effort, mock = false, call = structuredCall, fetchImpl, deadlineMs, onReadUsage = null }) {
+  const chosenModel = ALLOWED_MODELS.has(model) ? model : DEFAULT_MODEL;
+  if (mock) {
+    // Without `read`, unsure: a test page changes nothing. With it, offered as the cited work, unread.
+    const results = validateCitedCheck(input.read ? { items: input.works.map((w) => ({ id: w.id, fit: "is" })) } : null, input.works);
+    return { results: input.read ? results.map((r) => ({ ...r, read: "unread" })) : results, model: `${chosenModel} (mock)`, usage: { input: 0, output: 0, cached: 0 } };
+  }
+  const [fit, seen] = await Promise.allSettled([
+    call({
+      model: chosenModel, system: CITED_CHECK_SYSTEM, user: citedCheckMessage(input),
+      schema: CITED_CHECK_SCHEMA.schema, maxTokens: CITED_CHECK_MAX_TOKENS, what: "cited-work check", name: CITED_CHECK_SCHEMA.name, effort,
+    }),
+    input.read ? readCitedWorks({ input, model: chosenModel, call, fetchImpl, deadlineMs }) : null,
+  ]);
+  const reading = seen.status === "fulfilled" ? seen.value : null;
+  if (reading?.usage) onReadUsage?.({ model: chosenModel, usage: reading.usage });
+  if (fit.status === "rejected") throw fit.reason;
+  const results = validateCitedCheck(fit.value.parsed, input.works);
+  return { results: input.read ? results.map((r, i) => ({ ...r, ...(reading?.reads[i] ?? { read: "unread" }) })) : results, model: fit.value.model, usage: fit.value.usage };
 }

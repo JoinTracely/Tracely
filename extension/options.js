@@ -742,6 +742,7 @@ $("clearChecks").addEventListener("click", () => {
 /* ── Help ──────────────────────────────────────────────────────────────── */
 // What changed lately, in the words the testers' notes used (newest first).
 const WHATS_NEW = [
+  ["2.21.122", "Find the cited work only offers works that fit your sentence. Tracely reads each one it can open and shows the line that backs you up. When your citation is just a name, like (Kiger), it offers a work it can quote or finds a source that does."],
   ["2.21.121", "Underlines appear as each part of a check finishes, not all at the end. A finished sentence or a paste is checked right away, and two claims are looked up at a time."],
   ["2.21.120", "A study or survey you never name is looked up even when a later sentence has a citation, and marked if nothing online backs it, so a made-up survey no longer slips through."],
   ["2.21.119", "A new Google Doc gets its underlines from the first sentence, with no refresh. A true sentence that cites the wrong work, like a book on another subject, is underlined yellow as Wrong source cited, also when the citation is only a name such as (Wolfe), and Find a source replaces it."],
