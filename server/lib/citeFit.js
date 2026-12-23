@@ -100,12 +100,15 @@ export function citationOnlyFixes(sentences, findings, text = "") {
   });
 }
 
-// The sentences worth asking about: cited, and called accurate by the check.
+/* The sentences worth asking about: cited, and called accurate by the check.
+ * With no findings yet (null: the live check, which asks beside the check and
+ * not after it), every cited one: applyCiteFit still changes only those the
+ * check then calls accurate. */
 export function citeFitCandidates(sentences, findings, text = "") {
-  const accurate = new Set((findings ?? []).filter((f) => f?.verdict === "accurate").map((f) => f.id));
+  const accurate = findings === null ? null : new Set((findings ?? []).filter((f) => f?.verdict === "accurate").map((f) => f.id));
   const out = [];
   for (const s of sentences ?? []) {
-    if (!accurate.has(s.id)) continue;
+    if (accurate && !accurate.has(s.id)) continue;
     const cited = citedName(s.text, text);
     const entry = cited ? entryOf(cited, text) : "";
     if (cited) out.push({ id: s.id, text: s.text, cited, ...(entry ? { entry } : {}) });
@@ -168,13 +171,13 @@ function mockCiteFit(items) {
   });
 }
 
-export async function runCiteFit({ items, model, effort, mock = false }) {
+export async function runCiteFit({ items, model, effort, mock = false, timeoutMs = undefined }) {
   const chosenModel = chooseModel(model);
   if (!items?.length) return { verdicts: [], model: chosenModel, usage: null };
   if (mock) return { verdicts: mockCiteFit(items), model: `${chosenModel} (mock)`, usage: { input: 0, output: 0, cached: 0 } };
   const raw = await structuredCall({
     model: chosenModel, system: CITE_FIT_SYSTEM, user: userPrompt(items),
-    schema: CITE_FIT_SCHEMA.schema, maxTokens: CITE_FIT_MAX_TOKENS, what: "citation fit", name: CITE_FIT_SCHEMA.name, effort,
+    schema: CITE_FIT_SCHEMA.schema, maxTokens: CITE_FIT_MAX_TOKENS, what: "citation fit", name: CITE_FIT_SCHEMA.name, effort, timeoutMs,
   });
   return { verdicts: validateCiteFit(raw.parsed, items), model: raw.model, usage: raw.usage };
 }

@@ -139,7 +139,7 @@ test("churn: checked sentences gone again within 10 s, a minute or five, and loo
 
 test("wired: the counters run in the read and before the check, a lookup records its start, and Copy diagnostics carries them", () => {
   assert.match(SRC, /const todo = uncheckedSegments\(\)\.slice\(0, Math\.min\(MAX_SENTENCES_PER_CHECK, checkSize\)\);\n\s+noteChurn\(readAt\); \/\/ Copy diagnostics: checked sentences gone again since the last read\n\s+prevHashes = /);
-  assert.match(SRC, /sentencesChecked \+= todo\.length;\n\s+noteSentForCheck\(todo, readAt\);\n\s+const data = await api\("\/api\/check", \{\n\s+text: docText\.slice/);
+  assert.match(SRC, /sentencesChecked \+= todo\.length;\n\s+noteSentForCheck\(todo, readAt\);\n[\s\S]{0,1600}?\n\s+const data = await checkSentences\(\{\n\s+text: docText\.slice/);
   assert.match(SRC, /noteLookupStarted\(hash\);\n\s+await fetchSources\(hash, true, \{ lookup: true, tags: lookupTagsFor\(hash, text, at \+ 1\) \}\);/, "Docs: a lookup's start");
   assert.match(SRC, /doc: docSourcesTag\(hash, text, sourcesMap, segments\), elsewhere: elsewhereTag\(hash\) \};/, "Docs sends all four labels");
   assert.match(SRC, /return \{ rank: String\(lookupRank\(text\)\), pick: String\(pick\), doc: docSourcesTag\(hash, text, sourcesMap, segments\) \};/, "a field sends no 'elsewhere': its checks are kept per site");

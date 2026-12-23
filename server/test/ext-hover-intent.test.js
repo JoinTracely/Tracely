@@ -118,7 +118,7 @@ test("wired: one hover path, through the intent; motion only via the helpers", (
   assert.match(SRC, /popEl\.addEventListener\("pointerleave", \(e\) => \{ popHeld = false; hoverPt = \{ x: e\.clientX, y: e\.clientY \}; hoverHit\(\); \}\);/, "leaving the card is heard even if no move follows");
   assert.match(hov, /hoverPending\.rest === Boolean\(d\.rest\)/, "a wait for a rest is not a wait for a blink");
   assert.match(hov, /window\.addEventListener\("mouseout", \(e\) => \{\n\s+if \(e\.relatedTarget\) return;\n\s+hoverPt = \{ x: -1e4, y: -1e4 \};\n\s+hoverHit\(\);/, "out of the window: the card closes, no move needed");
-  assert.match(SRC, /const markActive = \(e\) => \{ lastTextChangeAt = Date\.now\(\); if \(e\?\.type === "keydown"\) typingClosesCard\(e\); \};/, "typing closes the card, as Grammarly's does");
+  assert.match(SRC, /const markActive = \(e\) => \{ lastTextChangeAt = Date\.now\(\); if \(e\?\.type === "keydown"\) \{ typingClosesCard\(e\); if \(endsSentence\(e\)\) sentenceDone\(\); \} \};/, "typing closes the card, as Grammarly's does");
   assert.ok(!/approaching|HOVER_NEAR_PX|hoverPrev/.test(SRC.replace(/\/\*[\s\S]*?\*\//g, "")), "nothing holds the card on the pointer's direction any more");
   // Hung from the START of its line — the same place every time — unless the pointer is past the card's reach (popHangX).
   assert.match(SRC, /const hit = \{ \.\.\.st\.hit, centerX: popHangX\(st\.hit, hoverPt\.x, POP_LINE_IN, \(st\.bar\.flow \? POP_WIDTH_FLOW : POP_WIDTH\) - 2 \* POP_CARET\) \};/);

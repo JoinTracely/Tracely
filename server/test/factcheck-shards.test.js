@@ -76,6 +76,39 @@ test("a long list runs as concurrent shards and the findings come back in input 
   assert.deepEqual(f1, { id: "s1", verdict: "accurate", explanation: "", revision: "", confidence: "medium" }, "a clean finding carries no basis");
 });
 
+/* The live check (POST /api/check/stream, 2026-12-23): smaller groups, each
+ * group's answers told as it finishes. */
+test("onFindings hears each group as it finishes, and what is returned is the same", async () => {
+  stubFetch({ delayFor: (ids) => (ids[0] === "s1" ? 60 : ids[0] === "s3" ? 20 : 0) });
+  const sentences = [1, 2, 3, 4, 5, 6].map(sentence);
+  const heard = [];
+  const r = await runFactCheck({ text: "doc", sentences, shardSize: 2, onFindings: (list) => heard.push(list.map((f) => f.id)) });
+  assert.deepEqual(heard, [["s5", "s6"], ["s3", "s4"], ["s1", "s2"]], "the quick ones first");
+  assert.deepEqual(r.findings.map((f) => f.id), sentences.map((s) => s.id));
+  stubFetch();
+  const angry = await runFactCheck({ text: "doc", sentences, shardSize: 2, onFindings: () => { throw new Error("reader trouble"); } });
+  assert.deepEqual(angry.findings, r.findings, "a listener that throws changes nothing");
+});
+
+test("no room for the live check's small groups: the usual ones, then one call; a group that fails is not told", async () => {
+  const sentences = [1, 2, 3, 4, 5, 6].map(sentence);
+  const asked = [];
+  let calls = stubFetch();
+  await runFactCheck({ text: "doc", sentences, shardSize: 2, admitCalls: (n) => { asked.push(n); return n < 2; } });
+  assert.deepEqual(asked, [2, 1]);
+  assert.deepEqual(calls.map((c) => c.length), [3, 3]);
+  calls = stubFetch();
+  const heard = [];
+  await runFactCheck({ text: "doc", sentences, shardSize: 2, admitCalls: () => false, onFindings: (l) => heard.push(l.length) });
+  assert.deepEqual(calls.map((c) => c.length), [6]);
+  assert.deepEqual(heard, [6]);
+  stubFetch({ fail: (ids) => ids[0] === "s3" });
+  const told = [];
+  const part = await runFactCheck({ text: "doc", sentences, shardSize: 2, shardTimeoutMs: 1000, onFindings: (l) => told.push(...l.map((f) => f.id)) });
+  assert.deepEqual(told.sort(), ["s1", "s2", "s5", "s6"]);
+  assert.deepEqual(part.findings.map((f) => f.id), ["s1", "s2", "s5", "s6"]);
+});
+
 test("admitCalls is asked once with the number of EXTRA calls; refused or throwing, the check is one call", async () => {
   const sentences = [1, 2, 3, 4, 5, 6, 7].map(sentence);
   let asked = [];

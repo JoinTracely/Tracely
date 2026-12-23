@@ -385,6 +385,7 @@
     sourceFix: true,      // Fix it changes only the words the found source doesn't back (smallFixFor, POST /api/source-fix), citing it as Cite in doc does — on since 2.21.111, unmeasured (owner, 2026-12-21: "On right away"); off, or an older server, quotes the source as before
     fitFix: true,         // Fix it is written against the whole text (fitFixRun, POST /api/fit-fix), and a wrong sentence and the one that concludes from it are one finding (joinTied) — on since 2.21.118, unmeasured (owner, 2026-12-22: "make it work within the whole context of the text"); off, or an older server, as before
     citedCheck: true,     // "Find the cited work" asks the model whether each record it found could be the one cited (citedFits, POST /api/cited-check) — on since 2.21.104: kept 29 of 29 cited works, left out 24 of the authors' 53 other works (eval/citedwork/run.mjs, 2026-12-20)
+    liveCheck: true,      // a check's answers are drawn as each part of it finishes (checkSentences, POST /api/check/stream, 2.21.121); off, or an older server, all at once
     citeFit: true,        // /api/check also asks whether each cited source could be where its claim comes from ("Wrong source cited", wrong_source) — on since 2.21.119, unmeasured (owner, 2026-12-23, of a "(Wolfe)" with no mark: "Isnt this supposed to have yellow? Please fix it"; eval/citefit/run.mjs has the bar)
     essayFeedback: false, // /api/review reads an essay against its rubric (essayFeedbackTips) — off: writing tips, and no review call is made
     citeMarks: true,      // underline the citation a note is about — the "(Fitzgerald)", the reference entry (citationMarks)
@@ -1856,7 +1857,25 @@
      after it) must read the same twice in a row first. That holds back
      fragments the 10 s timer used to catch and send. */
   const READ_INTERVAL_MS = 3_000;
-  const ACTIVE_WINDOW_MS = 30_000;
+  /* 12 s since 2.21.121 (it was 30): a finished sentence and a paste are read
+     on their own now (SENTENCE_READ_MS), so reading on every 3 s for half a
+     minute after the last key found nothing and used up Google's allowance. */
+  const ACTIVE_WINDOW_MS = 12_000;
+  /* A sentence just finished, or something was pasted: read as soon as it can
+     be there, not on the timer's next turn (owner, 2026-12-23: "is there a way
+     we could have it check faster? Like grammarly does"). In a Doc the export
+     only has it once Google has saved it, so a read that finds nothing new is
+     repeated once; a field has it at once. */
+  const SENTENCE_READ_MS = { docs: 1_500, field: 350 };
+  const READ_FLOOR_MS = 1_200; // never two reads of a Doc closer than this
+  const endsSentence = (e) => ["Enter", ".", "!", "?"].includes(e?.key) || ((e?.ctrlKey || e?.metaKey) && /^v$/i.test(e?.key ?? ""));
+  const inputEndsSentence = (e) => /^insert(?:Paragraph|LineBreak|FromPaste|FromDrop)/.test(e?.inputType ?? "") || /[.!?]["')\]”’]*\s*$/.test(e?.data ?? "");
+  // s: { inflight, blocked, lastReadEnd, wait } → how long until the read, or "after" (once the running check ends), or null (left to the timer).
+  function sentenceReadIn(now, s) {
+    if (s.blocked) return null;
+    if (s.inflight) return "after";
+    return Math.max(s.wait, s.lastReadEnd + READ_FLOOR_MS - now, 0);
+  }
   const REVIEW_IDLE_MS = 5_000;    // /api/review waits until the text has been still this long
   const REVIEW_FLOOR_MS = 60_000;  // and asks at most this often (the server's REVIEW_MIN_INTERVAL_MS) — and retries a failure after it
   const REVIEW_REPEAT_MS = 180_000; // after a review that ANSWERED, the next waits this long
@@ -4273,7 +4292,11 @@
      evidence") is not shown while this is on (tipKindShown): the lookup
      decides instead. */
   const LOOKUP_FIRST = ["questionable", "needs_citation"];
-  const LOOKUP = { perCheck: 5, perMinute: 3, retryMs: 10 * 60_000 };
+  /* Two at a time and six a minute since 2.21.121 (one, and three): five claims
+     took about 80 s to decide, most of it waiting for the minute to pass. The
+     same five a check, so the same searches, sooner. The server's window is
+     eight a minute (callerSourcesPerMinute), so the writer's own still fit. */
+  const LOOKUP = { perCheck: 5, perMinute: 6, atOnce: 2, retryMs: 10 * 60_000 };
   function lookupFirstOn() { return typeof FEATURES === "object" && FEATURES.lookupFirst === true && checkPref("autoEvidence", true) !== false; }
   function lookupHides(verdict, f = null) { return lookupFirstOn() && LOOKUP_FIRST.includes(verdict) && !(typeof citesAsked === "function" && citesAsked()) && !(typeof lookupStuck === "function" && lookupStuck(f)); }
   /* A claim no lookup could decide is drawn as the check called it, with why
@@ -4351,8 +4374,9 @@
   }
   // Statistics first, then a source the sentence names or cites, then a study, then the rest, then a general statement (drawn only if refuted); in reading order within each.
   const lookupRank = (text) => (isStatistic(text) ? 0 : hasCitationMark(text) || sourceNamedIn(text) ? 1 : STUDY_REPORTS.test(text) || WORTHY_FINDING.test(text) ? 2 : isGeneralStatement(text) ? 4 : 3);
-  function lookupPicks(items, n = LOOKUP.perCheck) {
-    return (Array.isArray(items) ? items : []).map((it, i) => ({ it, i, r: lookupRank(it.text) }))
+  // `early`: a live check is still running, so only what always comes first (rank 0, statistics) is looked up yet.
+  function lookupPicks(items, n = LOOKUP.perCheck, early = false) {
+    return (Array.isArray(items) ? items : []).filter((it) => !early || lookupRank(it.text) === 0).map((it, i) => ({ it, i, r: lookupRank(it.text) }))
       .sort((a, b) => a.r - b.r || a.i - b.i).slice(0, Math.max(0, n)).map((x) => x.it);
   }
   /* "Sources you could cite" (LOOKUP_COPY.couldCite): a looked-up sentence a
@@ -7299,6 +7323,27 @@
     return api("/api/sources", body);
   }
 
+  /* The live check (POST /api/check/stream, server 2026-12-23+): the same
+     check, plan and final answer as /api/check, with `onFindings` given each
+     part's answers as that part finishes. A later answer for the same
+     sentence replaces the earlier one (a cited source found not to fit). An
+     older server refuses the route before checking anything, and is asked the
+     old way then and from then on. A check it took on and lost is an error
+     like any other: asking again would pay twice. */
+  let liveCheckMissing = false;
+  async function checkSentences(body, onFindings) {
+    if (FEATURES.liveCheck && !liveCheckMissing) {
+      try {
+        return await apiStream("/api/check/stream", body, (ev) => { if (ev?.type === "findings" && Array.isArray(ev.findings)) onFindings?.(ev.findings); });
+      } catch (err) {
+        const missing = err?.started === false && (err.status === 404 || (err.status === 403 && err.kind === "forbidden"));
+        if (!missing) throw err;
+        liveCheckMissing = true;
+      }
+    }
+    return api("/api/check", body);
+  }
+
   /* "Find the cited work": one /api/compare-source call (citedLookupPlan
      says what is sent). Resolves { resolved, matches, note } and never
      throws. A server from before 2.21.24 refuses the route by origin (403),
@@ -9678,6 +9723,23 @@
       }
     }
 
+    /* A sentence finished or something pasted (endsSentence): read now, not on
+       the timer's next turn. During a check, once it ends. */
+    let sentenceTimer = 0;
+    let sentenceWaiting = false;
+    function sentenceDone(tries = 1, wait = SENTENCE_READ_MS.docs) {
+      clearTimeout(sentenceTimer);
+      sentenceTimer = setTimeout(async () => {
+        sentenceTimer = 0;
+        const next = sentenceReadIn(Date.now(), { inflight, blocked: orphaned || document.hidden || lastCheckFailed || Date.now() < exportPausedUntil, lastReadEnd: lastCheckEnd, wait: 0 });
+        if (next === null) return;
+        if (next === "after") { sentenceWaiting = true; return; }
+        if (next > 0) return sentenceDone(tries, next);
+        const was = docText;
+        await cycle();
+        if (tries > 0 && docText === was) sentenceDone(tries - 1);
+      }, wait);
+    }
     async function cycle() {
       if (orphaned || inflight || document.hidden) return;
       if (!docsOn || docQuiet()) return; // nothing leaves the page until Docs is turned on, while Tracely is paused, or in a Doc it never checks
@@ -9712,16 +9774,33 @@
           render();
           sentencesChecked += todo.length;
           noteSentForCheck(todo, readAt);
-          const data = await api("/api/check", {
+          lookupLeft = null; // a new check: what it may look up, over all its parts
+          // A live check answers in parts, and again in full at its end: only what is new is taken, so a
+          // lookup or a fix that has moved a sentence on since is never put back.
+          const given = new Map();
+          const take = (list) => {
+            const fresh = list.filter((f) => given.get(f.id) !== JSON.stringify(f));
+            for (const f of fresh) {
+              given.set(f.id, JSON.stringify(f));
+              cache.set(f.id, { verdict: f.verdict, explanation: f.explanation, revision: usableRevision(todo.find((x) => x.hash === f.id)?.text, f.revision), confidence: f.confidence, ...askedFit(todo.find((x) => x.hash === f.id)?.text, docText) });
+            }
+            if (fresh.length) classifyInto(todo, cache); // what each verdict is about: the citation, the reasoning, the fact (classifyFinding)
+            return fresh.length;
+          };
+          const data = await checkSentences({
             text: docText.slice(0, MAX_INPUT_CHARS),
             sentences: todo.map((s) => ({ id: s.hash, text: s.text })),
             model: CHECK_MODEL, // no effort: the server decides (the fast model at medium)
             ...(FEATURES.citeFit ? { citeFit: true } : {}), // and whether each cited source fits its claim (wrong_source)
+          }, (list) => {
+            if (orphaned || !take(list)) return;
+            const left = todo.length - given.size;
+            if (left > 0) statusMsg = `checking ${left}…`;
+            render();
+            requestDocsMarks();
+            autoFindSources(list, true); // its statistics are looked up while the rest is checked
           });
-          for (const f of data.findings ?? []) {
-            cache.set(f.id, { verdict: f.verdict, explanation: f.explanation, revision: usableRevision(todo.find((x) => x.hash === f.id)?.text, f.revision), confidence: f.confidence, ...askedFit(todo.find((x) => x.hash === f.id)?.text, docText) });
-          }
-          classifyInto(todo, cache); // what each verdict is about: the citation, the reasoning, the fact (classifyFinding)
+          take(data.findings ?? []);
           holdOmitted(heldHashes, todo, data.findings, Date.now());
           checkSize = nextCheckSize(checkSize); // it answered: the next batch may be larger again
           persistCaches();
@@ -9757,6 +9836,7 @@
         inflight = false;
         lastCheckEnd = Date.now();
         render();
+        if (sentenceWaiting) { sentenceWaiting = false; sentenceDone(0, 0); }
       }
     }
 
@@ -13713,6 +13793,8 @@
        one whose lookup failed in the last LOOKUP.retryMs. */
     let lookingUp = false;
     let lookupAgain = false; // a check asked while the lookups ran: go round once more for its claims
+    let lookupEarly = false; // the check is still answering: statistics only (lookupPicks)
+    let lookupLeft = null; // how many more the last check may look up (null: all of LOOKUP.perCheck)
     let lookupKicked = false; // the first read with nothing new to check has started the lookups once
     let lookupsOut = false; // the lookups' allowance is spent (plan_limit): none until the page loads again
     const lookupTried = new Map(); // hash → when a lookup of it last failed
@@ -13738,7 +13820,8 @@
       return { rank: String(lookupRank(text)), pick: String(pick), doc: docSourcesTag(hash, text, sourcesMap, segments), elsewhere: elsewhereTag(hash) };
     }
     // Up to LOOKUP.perCheck of them, one at a time, paced, the writer's own search always first.
-    async function lookUpClaims() {
+    async function lookUpClaims(early = false) {
+      lookupEarly = early;
       if (lookingUp) { lookupAgain = true; return; } // a check landed meanwhile: its claims are next
       if (lookupsOut || needsSignIn()) {
         if (typeof holdLookups === "function" && holdLookups(lookupCandidates(), cache, lookupsOut ? "spent" : "signin")) { persistCaches(); if (typeof scheduleDocsMarks === "function") scheduleDocsMarks(); render(); }
@@ -13748,16 +13831,17 @@
       try {
         do {
           lookupAgain = false;
-          for (const [at, { hash, text }] of lookupPicks(lookupCandidates()).entries()) {
-            if (lookupsOut || needsSignIn()) break;
+          const queue = [...lookupPicks(lookupCandidates(), lookupLeft ?? LOOKUP.perCheck, lookupEarly).entries()];
+          const lookUpOne = async ([at, { hash, text }]) => {
             for (let i = 0; sourcesInflight && i < 120; i++) await new Promise((r) => setTimeout(r, 500));
             const f = cache.get(hash);
-            if (!f || f.lookup || !LOOKUP_FIRST.includes(f.verdict) || !segments.some((s) => s.hash === hash)) continue;
+            if (!f || f.lookup || !LOOKUP_FIRST.includes(f.verdict) || !segments.some((s) => s.hash === hash)) return;
             // The writer searched it already: what that found answers the lookup.
             const had = sourcesMap.get(hash);
-            if (had?.list?.length) { cache.set(hash, lookedUp(f, "backed", had.list)); persistCaches(); continue; }
+            if (had?.list?.length) { cache.set(hash, lookedUp(f, "backed", had.list)); persistCaches(); return; }
             for (let w = lookupWaitMs(lookupStarts); w > 0; w = lookupWaitMs(lookupStarts)) await new Promise((r) => setTimeout(r, w));
             lookupStarts.push(Date.now());
+            lookupLeft = (lookupLeft ?? LOOKUP.perCheck) - 1;
             if (lookupStarts.length > 10) lookupStarts.shift();
             noteLookupStarted(hash);
             await fetchSources(hash, true, { lookup: true, tags: lookupTagsFor(hash, text, at + 1) });
@@ -13766,7 +13850,11 @@
               if (typeof holdLookups === "function" && holdLookups([{ hash }], cache, lookupsOut ? "spent" : "failed")) { persistCaches(); if (typeof scheduleDocsMarks === "function") scheduleDocsMarks(); }
             }
             render();
-          }
+          };
+          // LOOKUP.atOnce at a time, in the order picked.
+          await Promise.all(Array.from({ length: LOOKUP.atOnce }, async () => {
+            while (queue.length && !lookupsOut && !needsSignIn()) await lookUpOne(queue.shift());
+          }));
         } while (lookupAgain && !lookupsOut);
       } finally {
         lookingUp = false;
@@ -13776,9 +13864,10 @@
     // Auto-sources for flagged claims — capped per cycle and per rolling hour.
     // "Needs evidence" always (EVIDENCE_FIRST); the rest only with Auto-src on (cost).
     // With claims looked up before they are flagged (lookupFirstOn), that is all it does.
-    async function autoFindSources(findings) {
+    async function autoFindSources(findings, early = false) {
       if (prefs.autoEvidence === false) return; // Settings → Checking: the writer searches when they choose
-      if (lookupFirstOn()) return lookUpClaims();
+      if (lookupFirstOn()) return lookUpClaims(early);
+      if (early) return; // the rest is picked once, from the whole answer
       const optIn = FEATURES.autoSources && settings.autoSources === true ? AUTO_SOURCE_VERDICTS : [];
       const shown = new Set(currentIssues().map(({ seg }) => seg.hash));
       const picks = autoSearchPicks(findings, { optIn, left: searchesLeft(),
@@ -18504,7 +18593,7 @@
        a same-origin iframe (the one docs-hook.js types into), so listen there
        too; it can appear late, hence the re-scan. Nothing is read or sent
        here — this only moves the next export read earlier. */
-    const markActive = (e) => { lastTextChangeAt = Date.now(); if (e?.type === "keydown") typingClosesCard(e); };
+    const markActive = (e) => { lastTextChangeAt = Date.now(); if (e?.type === "keydown") { typingClosesCard(e); if (endsSentence(e)) sentenceDone(); } };
     document.addEventListener("keydown", markActive, true);
     document.addEventListener("input", markActive, true);
     const watchTypingFrame = () => {
@@ -19166,6 +19255,7 @@
     document.addEventListener("input", (e) => {
       if (tracked && (e.target === tracked || (tracked.contains && tracked.contains(e.target)))) {
         lastTextChangeAt = Date.now(); // typing makes the next read due in READ_INTERVAL_MS (see the Docs loop)
+        if (inputEndsSentence(e)) sentenceDone();
         scheduleMarks();
       }
     }, true);
@@ -19218,6 +19308,21 @@
       return joined;
     }
 
+    /* A sentence finished or something pasted (endsSentence): read now, not on
+       the timer's next turn. During a check, once it ends. */
+    let sentenceTimer = 0;
+    let sentenceWaiting = false;
+    function sentenceDone(tries = 0, wait = SENTENCE_READ_MS.field) {
+      clearTimeout(sentenceTimer);
+      sentenceTimer = setTimeout(async () => {
+        sentenceTimer = 0;
+        const next = sentenceReadIn(Date.now(), { inflight, blocked: orphaned || document.hidden || lastCheckFailed || !widget || !siteEnabled() || !fieldEligible(), lastReadEnd: 0, wait: 0 });
+        if (next === null) return;
+        if (next === "after") { sentenceWaiting = true; return; }
+        if (next > 0) return sentenceDone(tries, next);
+        cycle();
+      }, wait);
+    }
     async function cycle() {
       if (orphaned || inflight || document.hidden || tracelyPaused()) return; // paused from Settings: nothing read or sent
       if (!tracked || !tracked.isConnected) {
@@ -19255,17 +19360,33 @@
           statusMsg = `checking ${todo.length}…`;
           render();
           sentencesChecked += todo.length;
-          const data = await api("/api/check", {
+          lookupLeft = null; // a new check: what it may look up, over all its parts
+          // A live check answers in parts, and again in full at its end: only what is new is taken, so a
+          // lookup or a fix that has moved a sentence on since is never put back.
+          const given = new Map();
+          const take = (list) => {
+            const fresh = list.filter((f) => given.get(f.id) !== JSON.stringify(f));
+            for (const f of fresh) {
+              given.set(f.id, JSON.stringify(f));
+              cache.set(f.id, { verdict: f.verdict, explanation: f.explanation, revision: usableRevision(todo.find((x) => x.hash === f.id)?.text, f.revision), confidence: f.confidence, ...askedFit(todo.find((x) => x.hash === f.id)?.text, fieldText) });
+            }
+            if (fresh.length) classifyInto(todo, cache); // what each verdict is about: the citation, the reasoning, the fact (classifyFinding)
+            return fresh.length;
+          };
+          const data = await checkSentences({
             text: fieldText.slice(0, MAX_INPUT_CHARS),
             sentences: todo.map((s) => ({ id: s.hash, text: s.text })),
             model: CHECK_MODEL, // no effort: the server decides (the fast model at medium)
             ...(FEATURES.citeFit ? { citeFit: true } : {}), // and whether each cited source fits its claim (wrong_source)
+          }, (list) => {
+            if (orphaned || !take(list)) return;
+            const left = todo.length - given.size;
+            if (left > 0) statusMsg = `checking ${left}…`;
+            render();
+            autoFindSources(list, true); // its statistics are looked up while the rest is checked
           });
           checkedOnce = true;
-          for (const f of data.findings ?? []) {
-            cache.set(f.id, { verdict: f.verdict, explanation: f.explanation, revision: usableRevision(todo.find((x) => x.hash === f.id)?.text, f.revision), confidence: f.confidence, ...askedFit(todo.find((x) => x.hash === f.id)?.text, fieldText) });
-          }
-          classifyInto(todo, cache); // what each verdict is about: the citation, the reasoning, the fact (classifyFinding)
+          take(data.findings ?? []);
           holdOmitted(heldHashes, todo, data.findings, Date.now());
           checkSize = nextCheckSize(checkSize); // it answered: the next batch may be larger again
           persistFieldCache();
@@ -19293,6 +19414,7 @@
         inflight = false;
         lastCheckEnd = Date.now();
         render();
+        if (sentenceWaiting) { sentenceWaiting = false; sentenceDone(0, 0); }
       }
     }
 
@@ -19463,6 +19585,8 @@
     // The claims looked up before they are flagged, as in Docs mode (lookupCandidates, lookUpClaims).
     let lookingUp = false;
     let lookupAgain = false; // a check asked while the lookups ran: go round once more for its claims
+    let lookupEarly = false; // the check is still answering: statistics only (lookupPicks)
+    let lookupLeft = null; // how many more the last check may look up (null: all of LOOKUP.perCheck)
     let lookupKicked = false;
     let lookupsOut = false;
     const lookupTried = new Map();
@@ -19486,7 +19610,8 @@
     function lookupTagsFor(hash, text, pick) {
       return { rank: String(lookupRank(text)), pick: String(pick), doc: docSourcesTag(hash, text, sourcesMap, segments) };
     }
-    async function lookUpClaims() {
+    async function lookUpClaims(early = false) {
+      lookupEarly = early;
       if (lookingUp) { lookupAgain = true; return; }
       if (lookupsOut || needsSignIn()) {
         if (typeof holdLookups === "function" && holdLookups(lookupCandidates(), cache, lookupsOut ? "spent" : "signin")) { persistFieldCache(); render(); }
@@ -19496,15 +19621,16 @@
       try {
         do {
           lookupAgain = false;
-          for (const [at, { hash, text }] of lookupPicks(lookupCandidates()).entries()) {
-            if (lookupsOut || needsSignIn()) break;
+          const queue = [...lookupPicks(lookupCandidates(), lookupLeft ?? LOOKUP.perCheck, lookupEarly).entries()];
+          const lookUpOne = async ([at, { hash, text }]) => {
             for (let i = 0; sourcesInflight && i < 120; i++) await new Promise((r) => setTimeout(r, 500));
             const f = cache.get(hash);
-            if (!f || f.lookup || !LOOKUP_FIRST.includes(f.verdict) || !segments.some((s) => s.hash === hash)) continue;
+            if (!f || f.lookup || !LOOKUP_FIRST.includes(f.verdict) || !segments.some((s) => s.hash === hash)) return;
             const had = sourcesMap.get(hash);
-            if (had?.list?.length) { cache.set(hash, lookedUp(f, "backed", had.list)); persistFieldCache(); continue; }
+            if (had?.list?.length) { cache.set(hash, lookedUp(f, "backed", had.list)); persistFieldCache(); return; }
             for (let w = lookupWaitMs(lookupStarts); w > 0; w = lookupWaitMs(lookupStarts)) await new Promise((r) => setTimeout(r, w));
             lookupStarts.push(Date.now());
+            lookupLeft = (lookupLeft ?? LOOKUP.perCheck) - 1;
             if (lookupStarts.length > 10) lookupStarts.shift();
             await fetchSources(hash, true, { lookup: true, tags: lookupTagsFor(hash, text, at + 1) });
             if (!cache.get(hash)?.lookup) {
@@ -19512,7 +19638,11 @@
               if (typeof holdLookups === "function" && holdLookups([{ hash }], cache, lookupsOut ? "spent" : "failed")) persistFieldCache();
             }
             render();
-          }
+          };
+          // LOOKUP.atOnce at a time, in the order picked.
+          await Promise.all(Array.from({ length: LOOKUP.atOnce }, async () => {
+            while (queue.length && !lookupsOut && !needsSignIn()) await lookUpOne(queue.shift());
+          }));
         } while (lookupAgain && !lookupsOut);
       } finally {
         lookingUp = false;
@@ -19522,9 +19652,10 @@
     // Auto-sources — same toggle and rolling-hour guard as docs mode. Only
     // reachable after a check, which on a non-enabled site takes a click.
     // With claims looked up before they are flagged (lookupFirstOn), that is all it does.
-    async function autoFindSources(findings) {
+    async function autoFindSources(findings, early = false) {
       if (prefs.autoEvidence === false) return; // Settings → Checking: the writer searches when they choose
-      if (lookupFirstOn()) return lookUpClaims();
+      if (lookupFirstOn()) return lookUpClaims(early);
+      if (early) return; // the rest is picked once, from the whole answer
       const optIn = FEATURES.autoSources && settings.autoSources === true ? AUTO_SOURCE_VERDICTS : [];
       const shown = new Set(currentIssues().map(({ seg }) => seg.hash));
       const picks = autoSearchPicks(findings, { optIn, left: searchesLeft(),

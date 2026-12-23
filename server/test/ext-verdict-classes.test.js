@@ -240,7 +240,7 @@ test("no new searches: what it produces is never looked up, and a false it chang
 });
 
 test("wiring: both modes classify a check's findings as they arrive and saved verdicts on the next read", () => {
-  const arrivals = SRC.match(/confidence: f\.confidence, \.\.\.askedFit\([^\n]+\) \}\);\n\s+\}\n\s+classifyInto\(todo, cache\);/g) ?? [];
+  const arrivals = SRC.match(/confidence: f\.confidence, \.\.\.askedFit\([^\n]+\) \}\);\n\s+\}\n\s+if \(fresh\.length\) classifyInto\(todo, cache\);/g) ?? [];
   assert.equal(arrivals.length, 2, "Docs mode and field mode, right after the findings loop");
   const reads = SRC.match(/return n \+ classifyInto\(segments, cache\);/g) ?? [];
   assert.equal(reads.length, 2, "inside each mode's inheritVerdicts, which every read calls");

@@ -3,7 +3,7 @@ import { readFileSync, existsSync } from "node:fs";
 import { readReleaseStamp } from "./lib/release.js";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { runFactCheck, findSources, runFlowCheck, runReview, hasApiKey, CheckError, checkPromptBytes, CHECK_SHARD_TIMEOUT_MS } from "./lib/factcheck.js";
+import { runFactCheck, findSources, runFlowCheck, runReview, hasApiKey, CheckError, checkPromptBytes, CHECK_SHARD_TIMEOUT_MS, CHECK_LIVE_SHARD_SENTENCES } from "./lib/factcheck.js";
 import * as ai from "./lib/ai.js";
 import { runKind, kindExcerpt, kindCacheKey, cachedKind, rememberKind } from "./lib/kind.js";
 import { runCitedCheck, citedCheckInput, citedCheckKey, cachedCitedCheck, rememberCitedCheck } from "./lib/citedCheck.js";
@@ -292,7 +292,7 @@ function originAllowed(origin) {
  *   MODEL_ROUTES   — whose failures are logged as model failures
  * server/test/ext-api-paths.test.js keeps background.js's API_PATHS inside
  * EXTENSION_API. */
-const EXTENSION_API = new Set(["/api/status", "/api/check", "/api/flow", "/api/review", "/api/sources", "/api/cite-url", "/api/docs/apply", "/api/entitlement", "/api/account", "/api/compare-source", "/api/sources/stream", "/api/kind", "/api/cited-check", "/api/off-topic", "/api/source-fix", "/api/fit-fix"]);
+const EXTENSION_API = new Set(["/api/status", "/api/check", "/api/flow", "/api/review", "/api/sources", "/api/cite-url", "/api/docs/apply", "/api/entitlement", "/api/account", "/api/compare-source", "/api/sources/stream", "/api/kind", "/api/cited-check", "/api/off-topic", "/api/source-fix", "/api/fit-fix", "/api/check/stream"]);
 
 /* Every route that can reach a model, and therefore spend money.
  *
@@ -309,7 +309,7 @@ const EXTENSION_API = new Set(["/api/status", "/api/check", "/api/flow", "/api/r
  */
 const PAID_ROUTES = new Set([
   "/api/check", "/api/flow", "/api/review", "/api/sources", "/api/evidence", "/api/compare-source",
-  "/api/watch/critique", "/api/watch/fix", "/api/cite-url", "/api/sources/stream", "/api/kind", "/api/cited-check", "/api/off-topic", "/api/source-fix", "/api/fit-fix",
+  "/api/watch/critique", "/api/watch/fix", "/api/cite-url", "/api/sources/stream", "/api/kind", "/api/cited-check", "/api/off-topic", "/api/source-fix", "/api/fit-fix", "/api/check/stream",
 ]);
 
 /* The desktop app's AI routes. They are gated by appGate, NOT spendGate, and
@@ -336,14 +336,14 @@ const APP_AI_ROUTES = new Set([
  * handler (lib/failureLog.js): the extension's three model routes, the one
  * paid watch route, and every desktop AI route. A fixed set, so the logged
  * `route` can never be a path carrying an id. */
-const MODEL_ROUTES = new Set(["/api/check", "/api/flow", "/api/review", "/api/kind", "/api/cited-check", "/api/off-topic", "/api/source-fix", "/api/fit-fix", "/api/sources", "/api/sources/stream", "/api/watch/critique", ...APP_AI_ROUTES]);
+const MODEL_ROUTES = new Set(["/api/check", "/api/check/stream", "/api/flow", "/api/review", "/api/kind", "/api/cited-check", "/api/off-topic", "/api/source-fix", "/api/fit-fix", "/api/sources", "/api/sources/stream", "/api/watch/critique", ...APP_AI_ROUTES]);
 
 /* The extension's model routes, which record their spend into `gate.pool`.
  * A call on one of them that fails AFTER the vendor answered (truncated,
  * refused, unparseable) was still billed; the central handler records that
  * cost from the error's tag into the same pool, so the ceiling sees it. The
  * app routes keep their own accounting (appCall), untouched. */
-const EXTENSION_MODEL_ROUTES = new Set(["/api/check", "/api/flow", "/api/review", "/api/kind", "/api/cited-check", "/api/off-topic", "/api/source-fix", "/api/fit-fix", "/api/sources", "/api/sources/stream"]);
+const EXTENSION_MODEL_ROUTES = new Set(["/api/check", "/api/check/stream", "/api/flow", "/api/review", "/api/kind", "/api/cited-check", "/api/off-topic", "/api/source-fix", "/api/fit-fix", "/api/sources", "/api/sources/stream"]);
 
 // Source searches by one IDENTIFIED caller ("user:" / "install:") on a hosted
 // server: a rolling hourly window per caller, shared by the desktop's
@@ -880,6 +880,7 @@ function stampCallerRate(ent, id, kind) {
  * Every call made is recorded, including the ones that truncated. */
 const WORST_CALL = {
   "/api/check": { input: 24_000, output: 16_000, webSearchCalls: 0 },
+  "/api/check/stream": { input: 24_000, output: 16_000, webSearchCalls: 0 }, // the same check, its answers sent as each call finishes
   "/api/flow": { input: 4_000, output: 8_000, webSearchCalls: 0 },
   // 12,000 characters of document (~4k tokens in the worst script) + the
   // prompt and schema; maxTokens 6,000 in runReview.
@@ -1747,7 +1748,19 @@ const server = http.createServer(async (req, res) => {
       return;
     }
 
-    if (req.method === "POST" && api === "/api/check") {
+    /* The live check (POST /api/check/stream, extension 2.21.121+; owner,
+     * 2026-12-23: "is there a way we could have it check faster? Like
+     * grammarly does"): the same check, plan, count and final answer as
+     * /api/check, with each call's answers sent as that call finishes, and the
+     * sentences split into smaller calls (CHECK_LIVE_SHARD_SENTENCES).
+     * Measured on a 25-sentence essay: /api/check held most answers from 5 s
+     * until 17 s, for its slowest call and then the wrong-source check. Every
+     * refusal answers as plain JSON with its status before anything streams.
+     * Events: checking → findings ({ findings }, any number of times; a later
+     * one for the same id replaces it) → done ({ ...the /api/check body }) or
+     * error ({ status, error }). */
+    if (req.method === "POST" && (api === "/api/check" || api === "/api/check/stream")) {
+      const live = api === "/api/check/stream";
       loadEnvFile();
       if (!hasApiKey() && !MOCK) {
         json(res, 503, { error: { kind: "no_key", message: "No OpenAI API key configured. Add OPENAI_API_KEY to tracely/.env" } }, cors);
@@ -1776,6 +1789,7 @@ const server = http.createServer(async (req, res) => {
       if (deep && sentences.length !== 1) {
         throw new CheckError("bad_request", "deep needs exactly one sentence");
       }
+      if (deep && live) throw new CheckError("bad_request", "Explain in depth is asked of /api/check");
       if (deep && gate.ent.enforced && planRank(gate.holder.plan) < planRank("pro")) {
         throw new CheckError("plan_required", "Explain in depth comes with Pro.", { status: 403 });
       }
@@ -1816,37 +1830,71 @@ const server = http.createServer(async (req, res) => {
         maxTokens = deep && modelUsed === MODEL_TIERS.thorough ? THOROUGH_MAX_TOKENS.checkDeep : undefined;
       }
       Object.assign(trace, { model: modelUsed, effort: level });
-      const result = await runFactCheck({
-        text, sentences, model: modelUsed, effort: level, mock: MOCK, maxTokens,
-        admitSplit: () => admitSplitCalls(gate, worstRoute, modelUsed),
-        admitCalls: (extra) => admitExtraCalls(gate, worstRoute, modelUsed, extra),
-        // A hung shard gives up at 30 s instead of 120, and when the others
-        // answered the check returns theirs (factcheck.js runFactCheck). Not
-        // on "Explain in depth": the thorough model was not measured for it.
-        shardTimeoutMs: deep ? undefined : CHECK_SHARD_TIMEOUT_MS,
-        onShardFailure: (e) => console.error(modelFailureLine("/api/check", e, trace)),
-        cacheKey: promptCacheKey(gate),
-      });
+      let send = null;
+      if (live) {
+        res.on("error", () => {}); // a reader that left mid-check: it still finishes and is billed
+        res.writeHead(200, { ...cors, "Content-Type": "text/event-stream; charset=utf-8", "Cache-Control": "no-cache, no-transform", "X-Accel-Buffering": "no" });
+        send = (ev) => { if (!res.writableEnded && !res.destroyed) res.write(`data: ${JSON.stringify(ev)}\n\n`); };
+        send({ type: "checking" });
+      }
+      /* The wrong-source check (lib/citeFit.js), beside the live check rather
+       * than after it: it is asked about every cited sentence at once, and
+       * what it says is put on the ones the check calls accurate. One call
+       * either way. A failure leaves the check's own answers. */
+      const fitWanted = citeFit === true && !deep && !gate.demo;
+      const runFit = async (items) => {
+        if (!items.length || !admitExtraCalls(gate, worstRoute, modelUsed, 1)) return [];
+        try {
+          const fit = await runCiteFit({ items, model: modelUsed, effort: "low", mock: MOCK, timeoutMs: CHECK_SHARD_TIMEOUT_MS });
+          if (fit.usage) chargeCall(gate, { model: fit.model ?? modelUsed, usage: fit.usage, pool: gate.pool });
+          return fit.verdicts;
+        } catch (e) {
+          if (e?.llm?.usage) chargeCall(gate, { model: e.llm.model ?? modelUsed, usage: e.llm.usage, pool: gate.pool });
+          console.error(modelFailureLine("/api/check", e, trace));
+          return [];
+        }
+      };
+      const shown = new Map(); // live: what has been sent, id → finding
+      let fitVerdicts = [];
+      const tell = (list) => { for (const f of list) shown.set(f.id, f); if (list.length) send({ type: "findings", findings: list }); };
+      const fitAsked = live && fitWanted ? runFit(citeFitCandidates(sentences, null, text)).then((v) => {
+        fitVerdicts = v;
+        const had = [...shown.values()];
+        tell(applyCiteFit(had, v).filter((f, i) => f !== had[i]));
+      }) : null;
+      let result;
+      try {
+        result = await runFactCheck({
+          text, sentences, model: modelUsed, effort: level, mock: MOCK, maxTokens,
+          ...(live ? { shardSize: CHECK_LIVE_SHARD_SENTENCES, onFindings: (list) => tell(applyCiteFit(fitWanted ? citationOnlyFixes(sentences, list, text) : list, fitVerdicts)) } : {}),
+          admitSplit: () => admitSplitCalls(gate, worstRoute, modelUsed),
+          admitCalls: (extra) => admitExtraCalls(gate, worstRoute, modelUsed, extra),
+          // A hung shard gives up at 30 s instead of 120, and when the others
+          // answered the check returns theirs (factcheck.js runFactCheck). Not
+          // on "Explain in depth": the thorough model was not measured for it.
+          shardTimeoutMs: deep ? undefined : CHECK_SHARD_TIMEOUT_MS,
+          onShardFailure: (e) => console.error(modelFailureLine("/api/check", e, trace)),
+          cacheKey: promptCacheKey(gate),
+        });
+      } catch (err) {
+        await fitAsked; // billed on its own, before the gate lets go of its hold
+        if (!live) throw err;
+        // The headers are out: the failure goes down the stream in /api/check's own error shape, and the central handler still logs and bills it.
+        send({ type: "error", status: err instanceof CheckError ? err.status : 500, error: err instanceof CheckError ? { kind: err.kind, message: err.message, retryAfter: err.retryAfter } : { kind: "server", message: "Internal server error" } });
+        res.end();
+        throw err;
+      }
       chargeCall(gate, { model: result.model ?? modelUsed, usage: result.usage, pool: gate.pool });
+      await fitAsked;
       /* The wrong-source check (lib/citeFit.js; owner, 2026-10-15): whether a
        * cited sentence's source could be where its claim comes from. Only for
        * a build that asks (`citeFit: true`, 2.21.60), never on "Explain in
        * depth" or the try-out, as one more call admitted like a shard. A
        * failure leaves the check's own answer. */
       let findings = result.findings;
-      if (citeFit === true && !deep && !gate.demo) {
+      if (fitWanted) {
         findings = citationOnlyFixes(sentences, findings, text); // a "false" that is only about who is cited, with no made-up citation to paste
-        const items = citeFitCandidates(sentences, findings, text);
-        if (items.length && admitExtraCalls(gate, worstRoute, modelUsed, 1)) {
-          try {
-            const fit = await runCiteFit({ items, model: modelUsed, effort: "low", mock: MOCK });
-            if (fit.usage) chargeCall(gate, { model: fit.model ?? modelUsed, usage: fit.usage, pool: gate.pool });
-            findings = applyCiteFit(findings, fit.verdicts);
-          } catch (e) {
-            if (e?.llm?.usage) chargeCall(gate, { model: e.llm.model ?? modelUsed, usage: e.llm.usage, pool: gate.pool });
-            console.error(modelFailureLine("/api/check", e, trace));
-          }
-        }
+        findings = applyCiteFit(findings, live ? fitVerdicts : await runFit(citeFitCandidates(sentences, findings, text)));
       }
       // `thorough` (optional, deep only, hosted): whether this answer came from
       // the thorough model, and the allowance left — a whole percent, never
@@ -1864,7 +1912,10 @@ const server = http.createServer(async (req, res) => {
           ...(t.suspended ? { suspended: true } : {}),
         };
       }
-      json(res, 200, { ...result, findings, modelUsed, plan: ent.plan, ms: Date.now() - started, ...(thorough ? { thorough } : {}) }, cors);
+      const body = { ...result, findings, modelUsed, plan: ent.plan, ms: Date.now() - started, ...(thorough ? { thorough } : {}) };
+      if (!live) { json(res, 200, body, cors); return; }
+      send({ type: "done", ...body });
+      res.end();
       return;
     }
 

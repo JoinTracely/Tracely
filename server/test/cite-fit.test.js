@@ -188,10 +188,12 @@ test("the mock answers by keyword, so a test page shows the card", async () => {
 });
 
 test("the route asks only when the request does, never for Explain in depth or the try-out, and admits the call like a shard", () => {
-  const route = SERVER.slice(SERVER.indexOf('if (req.method === "POST" && api === "/api/check")'), SERVER.indexOf('if (req.method === "POST" && (url.pathname === "/api/sources"'));
-  assert.match(route, /citeFit === true && !deep && !gate\.demo\) \{\s*findings = citationOnlyFixes\(sentences, findings, text\);/, "an older build keeps the answer it knows");
+  const route = SERVER.slice(SERVER.indexOf('if (req.method === "POST" && (api === "/api/check" || api === "/api/check/stream"))'), SERVER.indexOf('if (req.method === "POST" && (url.pathname === "/api/sources"'));
+  assert.match(route, /const fitWanted = citeFit === true && !deep && !gate\.demo;/, "an older build keeps the answer it knows");
+  assert.match(route, /if \(fitWanted\) \{\s*findings = citationOnlyFixes\(sentences, findings, text\);/);
   assert.match(route, /admitExtraCalls\(gate, worstRoute, modelUsed, 1\)/);
-  assert.match(route, /json\(res, 200, \{ \.\.\.result, findings,/);
+  assert.match(route, /const body = \{ \.\.\.result, findings,/);
+  assert.match(route, /if \(!live\) \{ json\(res, 200, body, cors\); return; \}/);
 });
 
 // The real server, in mock mode, the way kind.test.js drives it.

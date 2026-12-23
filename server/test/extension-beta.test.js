@@ -472,7 +472,7 @@ test("every model route names the fast model and sends no effort — the server 
   assert.match(src, /const CHECK_MODEL = "gpt-5\.6-luna";/);
   // A call site sends its own object; searchSources' fallback passes the
   // Docs search's object on, so it is that object (searchSources({) that counts.
-  const sites = [...src.matchAll(/api\("\/api\/(check|flow|sources)", \{|searchSources\(\{/g)];
+  const sites = [...src.matchAll(/api\("\/api\/(check|flow|sources)", \{|searchSources\(\{|checkSentences\(\{/g)];
   assert.equal(sites.length, 11, "docs + field /api/check, Explain in depth, docs /api/flow, docs (live) + field /api/sources, docs + field evidence for a study Tracely can't find (findReplacement), docs + field a wrong claim's better claim (findBetterClaim), both modes' fix written against the text (fitFixRun)");
   for (const m of sites) {
     const body = src.slice(m.index, src.indexOf("});", m.index));
