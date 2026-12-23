@@ -13,6 +13,7 @@ import {
 import { citeFields, SOURCE_KINDS } from "./citeFields.js";
 import { isNarrowing } from "../shared/narrowing.js";
 import { trimSentence } from "./claimTrim.js";
+import { closeNumberFix } from "./claimFigures.js";
 import { searchProvider, searchQueryFor, candidateResults, strongFirst, citedNames, standardIds, namesStandard } from "./searchApi.js";
 
 // Re-exported so every existing importer (server.js, tests) is unaffected by
@@ -299,9 +300,9 @@ async function checkBatch({ text, sentences, model, effort, admitSplit, admitCal
 
   const validIds = new Set(sentences.map((s) => s.id));
   // A finding copied onto the wrong sentence is dropped here, so the retry below asks that sentence again.
-  const findings = dropCopiedFindings((Array.isArray(result.parsed.findings) ? result.parsed.findings : [])
+  const findings = closeNumbers(dropCopiedFindings((Array.isArray(result.parsed.findings) ? result.parsed.findings : [])
     .filter((f) => f && validIds.has(f.id))
-    .map(normalizeFinding), sentences);
+    .map(normalizeFinding), sentences), sentences);
 
   // One finding per id is the contract, and the model keeps it almost
   // always — measured once in 165 judgements it left an id out. A sentence
@@ -388,6 +389,27 @@ export function dropCopiedFindings(findings, sentences) {
     for (const [f, n] of fit) if (n === 0) copies.add(f);
   }
   return copies.size ? list.filter((f) => !copies.has(f)) : list;
+}
+
+/* A number the model remembers slightly differently is not a wrong number.
+ * Measured live 2026-12-23 on 20 published statistics, cited and not, twice:
+ * 8 of 80 came back "false", every one within 1% of what the writer had. PISA
+ * 2022's reading average "472" is that year's mathematics; NAEP's 216 and
+ * 1,282 measles cases are another count of the same thing (public schools
+ * only; before the CDC's revision). Its rewrite would have put them in the
+ * essay. The wrong numbers it caught, 38 of 40, were all further off.
+ *
+ * So a "false" whose rewrite changes only a number, by 1% at most, is
+ * "questionable" with no rewrite: the extension looks such a claim up before
+ * it shows anything (LOOKUP_FIRST), and a source decides. */
+export function closeNumbers(findings, sentences) {
+  const said = new Map((sentences ?? []).map((s) => [s.id, s.text]));
+  return (findings ?? []).map((f) => {
+    const close = f?.verdict === "false" && f.revision ? closeNumberFix(said.get(f.id), f.revision) : null;
+    if (!close) return f;
+    const [{ was, now }] = close;
+    return { ...f, verdict: "questionable", explanation: `This number looks slightly off: ${now} may be right, not ${was}.`, revision: "", confidence: "medium" };
+  });
 }
 
 // A hook that throws refuses: the shards run as one call.

@@ -279,6 +279,14 @@ is the whole toolchain, and it also runs the extension's tests (`test/ext-*`).
   - **One retry.** An answer that fails a check is asked for once more with
     the reason, so a write is at most two calls (`WORST_CALL` counts both).
     A plan is never retried.
+- **A close number is looked up, never called wrong from memory**
+  (2026-12-23, `factcheck.js` `closeNumbers`, `claimFigures.js`
+  `closeNumberFix`). A "false" whose rewrite changes only a number, by 1% at
+  most, becomes "questionable" with no rewrite. The extension looks those up
+  before it shows anything (`LOOKUP_FIRST`), so a source decides. Dates are
+  never "close". No prompt change and no extra call of its own; each one costs
+  a lookup, about 2 cents, from the writer's `VERIFY_LIMITS`. Measured in
+  `eval/models/FINDINGS.md`. Tests: `close-numbers.test.js`.
 - **The wrong-source check** (2026-10-15, `lib/citeFit.js`, prompt
   `lib/prompts/citeFit.js`, SHA-pinned). `/api/check` runs it only when the
   request says `citeFit: true`, and never on Explain in depth or the try-out.

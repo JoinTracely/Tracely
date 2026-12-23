@@ -53,6 +53,36 @@ on subtle claims; retired ids from old builds are translated to their tier
 (`usage.input_tokens_details.cache_write_tokens`, 1.25x input on all three
 models); the free check cap stays 400.
 
+## 2026-12-23: right numbers called wrong, and close numbers looked up
+
+Live at `05c0a91`, 60 one-line sentences twice (six checks, about 3 cents): 20
+published US and OECD statistics with their citation, the same 20 without it,
+and 20 wrong numbers (8 of those statistics changed, 12 common constants).
+
+| set | called "false" |
+|---|---|
+| right, cited | 4 of 40 |
+| right, uncited | 4 of 40 |
+| wrong | 38 of 40 (missed: life expectancy "71.4", both times) |
+
+All eight false alarms were within 1% of the right number: PISA 2022 reading
+476 "corrected" to 472 (that year's mathematics), NAEP 217 to 216 and 274 to
+273 (public schools only), 1,274 measles cases to 1,282 (the CDC's count
+before its revision). Every wrong number it caught was more than 1% off.
+
+So a "false" whose rewrite changes only a number, by 1% at most, is now
+"questionable", which the extension looks up before it shows anything
+(`closeNumbers`). Replayed, free:
+
+- these six checks: 8 of 8 false alarms move, 0 of 38 real ones;
+- every check recorded in `results/` (504 "false"): 6 move, all of them h2s09,
+  the true measles sentence known since 2026-10-01.
+
+Two of the moved sentences were looked up live (about 4 cents): both backed
+(476 by a paper quoting the three averages, 217 by NCES). Small samples: four
+different sentences make up the eight alarms. A wrong number within 1% now
+waits for its lookup, and is blue, not red, while signed out.
+
 ## 2026-12-20: the kind of writing and the cited work, measured and switched on
 
 Owner, 2026-12-20: "do the full ai call thing", then ran both measurements
