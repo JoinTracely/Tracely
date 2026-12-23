@@ -909,12 +909,13 @@ records the check is shown?
 |---|---|---|
 | By the essay's repeated words (2.21.122) | 1 | not run |
 | By author and year, most used first, articles and books in turn | 45 to 48 | 14 (the only blind score) |
-| **The same, an article by one person, then two books** | **EXAM_DEV** | EXAM_UNSEEN |
+| **The same, an article by one person, then two books** | **49** (live) | 16 (live; two of its misses were read before the last change) |
 
 - Tuned on the 52 only. Their misses are works an index has no record of for
   that year (Kuhn 1962, Alexander 2010, Wilson 1987 among them).
-- Tried through the live model with the records it found: Milgram, Putnam and
-  Walker were offered. Of five searches that missed the right work (Ioannidis,
+- Through the extension's own lookup with the live model: Milgram (with a quote),
+  Walker and Rosling were offered, each alone. Steele (1997) was found and left
+  out, because its abstract doesn't state the sentence. Of five searches that missed the right work (Ioannidis,
   Carr, Wilson, Kuhn, Alexander), none offered a wrong one.
 - Crossref refuses a fourth lookup at once (429). Runs at three at a time lost 4
   to 6 of the 52 that way, so the server asks again and the exam goes two at a

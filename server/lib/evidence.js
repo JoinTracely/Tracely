@@ -523,7 +523,8 @@ function subjectHit(text, subject) {
  * name and a year it put the right one among the three the check is shown 0
  * times. By author and year, ranked by how often a work is cited (Crossref) or
  * reprinted (Open Library), by the sentence's words in its title and by its
- * having one author, as the citation has, it is there for NAMES_SCORE
+ * having one author, as the citation has, it is there for
+ * 65 of 72, live
  * (eval/citedwork/names.mjs, 2026-12-23). Only the name and the
  * year are sent to the two indexes: the sentence's words rank here. */
 const YEAR_RETRY_MS = 1_300;

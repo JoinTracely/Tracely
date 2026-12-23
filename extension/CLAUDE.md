@@ -2973,8 +2973,8 @@ which a famous title rarely has. With a year it now asks for what that person
 published that year and ranks it by how often it is cited or reprinted, by one
 author, and by the sentence's own words (`words`, new in the request), which
 rank on our server and go to no index. The right work is among the three
-checked for EXAM_DEV of the 52 it was tuned on, against 1 before, and for 14 of 20
-picked afterwards on the first try (EXAM_UNSEEN after a last change to how books count).
+checked for 49 of the 52 it was tuned on, against 1 before, and for 14 of 20
+picked afterwards on the first try (16 after a last change to how books count).
 
 **The citation exam.** Owner, 2026-12-23: "how come more and more problems
 keep coming up?" Each fix had been tried on the example that prompted it. Now
