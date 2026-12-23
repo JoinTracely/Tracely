@@ -742,6 +742,7 @@ $("clearChecks").addEventListener("click", () => {
 /* ── Help ──────────────────────────────────────────────────────────────── */
 // What changed lately, in the words the testers' notes used (newest first).
 const WHATS_NEW = [
+  ["2.21.119", "A new Google Doc gets its underlines from the first sentence, with no refresh. A true sentence that cites the wrong work, like a book on another subject, is underlined yellow as Wrong source cited, also when the citation is only a name such as (Wolfe), and Find a source replaces it."],
   ["2.21.118", "Fix it now reads the text around your sentence, so a fix keeps your point instead of reversing it, and two linked sentences are fixed together. A claim not found online gets better evidence for that spot, a line that contradicts the rest of your text is shaded, and every fix is typed right in your document, with normal spaces after you accept."],
   ["2.21.117", "Press Fix it or Find a source and move on: the search keeps going in a small pill beside your line, and says when it's done. The gear opens Settings inside the panel instead of a new tab. Each kind of card has its own mark, a contradicted claim stands out with a red band, and a claim Tracely already has a source for can be cited in one press."],
   ["2.21.116", "Cards say what's wrong in one line and have one button: Fix it when Tracely can fix the claim, Delete claim when it can't. Replace in doc works on a source whose quote was cut off, cards no longer leave empty space or jump while you use them, and a link you paste stays in its box."],

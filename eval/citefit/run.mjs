@@ -1,11 +1,13 @@
 // The wrong-source check, measured: POST /api/check with `citeFit: true`
 // (server/lib/citeFit.js) on cited sentences whose source fits, doesn't, or
-// can't be judged — 90 written blind (server/test/fixtures/cite-fit-blind.js)
-// and the owner's twenty-sentence answer key (fixtures/citation-key.js). Run
+// can't be judged — 90 written blind (server/test/fixtures/cite-fit-blind.js),
+// 36 more written blind that cite a work by name alone, "(Carson)", over a
+// Works Cited (fixtures/cite-fit-works.js, 2026-12-23), and the owner's
+// twenty-sentence answer key (fixtures/citation-key.js). Run
 // it against production after the server is deployed: the OpenAI key lives
 // only on the server (docs/environments.md).
 //
-// Paid, and small: about ten checks of twelve sentences on the fast model,
+// Paid, and small: about twelve checks of twelve sentences on the fast model,
 // each with one wrong-source call — a few cents in all. Say so before running
 // it. With TRACELY_BETA_TOKEN in the environment the calls go through the
 // beta pool; without it, as one anonymous install on the free plan (400
@@ -14,10 +16,11 @@
 //   node eval/citefit/run.mjs --out eval/citefit/runs/<date>.json [--base URL] [--pace 4]
 //   node eval/citefit/run.mjs --score eval/citefit/runs/<date>.json
 //
-// The bar for turning FEATURES.citeFit on (extension/content.js): at most one
-// "Wrong source cited" on the 60 blind sentences whose source fits or can't
-// be judged, none on the key's four correctly cited ones, and at least two in
-// three of the wrong sources caught.
+// The bar for keeping FEATURES.citeFit on (extension/content.js; on since
+// 2.21.119 because the owner asked for it): at most one "Wrong source cited"
+// on the 60 blind sentences whose source fits or can't be judged, at most one
+// on the 24 such works, none on the key's four correctly cited ones, and at
+// least two in three of the wrong sources caught. Below it, turn it off.
 import { writeFileSync, existsSync, readFileSync, mkdirSync } from 'node:fs'
 import path from 'node:path'
 import { execSync } from 'node:child_process'
@@ -33,7 +36,11 @@ const BATCH = 12 // CITE_FIT_MAX: every cited sentence of a check is judged
 export async function items() {
   const { CITE_FIT_BLIND } = await import(FIX('cite-fit-blind.js'))
   const { CITATION_KEY } = await import(FIX('citation-key.js'))
+  const { CITE_FIT_WORKS } = await import(FIX('cite-fit-works.js'))
   const out = CITE_FIT_BLIND.map((x, i) => ({ id: `b${String(i).padStart(2, '0')}`, set: 'blind', text: x.text, expect: x.expect }))
+  // The works, one of each kind in turn, so no check is all of one answer.
+  const by = (e) => CITE_FIT_WORKS.filter((x) => x.expect === e)
+  by('wrong').forEach((_, i) => { for (const e of ['wrong', 'fits', 'either']) { const x = by(e)[i]; if (x) out.push({ id: `w${String(out.length).padStart(3, '0')}`, set: 'works', text: x.text, entry: x.entry, expect: x.expect }) } })
   // The key: its wrong citations are "wrong", its correct and cited ones "fits"; the rest are not about who is cited.
   for (const x of CITATION_KEY) out.push({ id: `k${String(x.n).padStart(2, '0')}`, set: 'key', text: x.text, expect: x.key === 'wrong-citation' ? 'wrong' : x.key === 'correct' ? 'fits' : 'other' })
   return out
@@ -47,6 +54,7 @@ export function score(results, list) {
   }
   return {
     blind: { wrong: tally('blind', 'wrong'), fits: tally('blind', 'fits'), either: tally('blind', 'either') },
+    works: { wrong: tally('works', 'wrong'), fits: tally('works', 'fits'), either: tally('works', 'either') },
     key: { wrong: tally('key', 'wrong'), fits: tally('key', 'fits'), other: tally('key', 'other') },
     misses: rows.filter((x) => (x.expect === 'wrong') !== (x.got === 'wrong_source') && x.expect !== 'other').map((x) => `${x.id} ${x.expect} → ${x.got}: ${x.text.slice(0, 90)}`),
   }
@@ -75,7 +83,7 @@ if (import.meta.url === pathToFileURL(process.argv[1]).href) {
   const todo = list.filter((x) => !results[x.id])
   // One document per batch, a set at a time: the key is its own document, as it was written.
   const batches = []
-  for (const set of ['blind', 'key']) {
+  for (const set of ['blind', 'works', 'key']) {
     const s = todo.filter((x) => x.set === set)
     for (let i = 0; i < s.length; i += set === 'key' ? 20 : BATCH) batches.push(s.slice(i, i + (set === 'key' ? 20 : BATCH)))
   }
@@ -83,7 +91,8 @@ if (import.meta.url === pathToFileURL(process.argv[1]).href) {
   for (const [i, b] of batches.entries()) {
     if (i) await sleep(PACE_MS)
     const headers = { 'Content-Type': 'application/json', 'X-Tracely-Install': meta.install, ...(TOKEN ? { 'X-Tracely-Beta': TOKEN } : {}) }
-    const body = { text: b.map((x) => x.text).join('\n'), sentences: b.map((x) => ({ id: x.id, text: x.text })), model: 'gpt-5.6-luna', citeFit: true }
+    const list = b.filter((x) => x.entry).map((x) => x.entry)
+    const body = { text: b.map((x) => x.text).join('\n') + (list.length ? `\n\nWorks Cited\n${list.join('\n')}` : ''), sentences: b.map((x) => ({ id: x.id, text: x.text })), model: 'gpt-5.6-luna', citeFit: true }
     const res = await fetch(`${BASE}/api/check`, { method: 'POST', headers, body: JSON.stringify(body) })
     const data = await res.json().catch(() => ({}))
     if (!res.ok) { console.error(`check ${i + 1}: ${res.status} ${data?.error?.kind ?? ''} — stopping; run again to resume`); save(); process.exit(1) }

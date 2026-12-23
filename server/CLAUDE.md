@@ -290,8 +290,11 @@ is the whole toolchain, and it also runs the extension's tests (`test/ext-*`).
   - A "wrong" turns that finding into `wrong_source`, which only a build
     that asked for it ever receives. "fits" and "unsure" change nothing,
     and a failure leaves the check's answer.
-  - The extension sends it only while `FEATURES.citeFit` is on. That is off
-    until `eval/citefit/run.mjs` has measured it against production.
+  - Since 2026-12-23 each item carries its Works Cited entry (`entryOf`, from
+    the `text` the check already gets), and MLA's name alone, "(Wolfe)",
+    counts when the list has one. A work is judged by what it covers.
+  - The extension sends it only while `FEATURES.citeFit` is on: on since
+    2.21.119, unmeasured. `eval/citefit/run.mjs` has the bar and three sets.
 - **The extension's routes are FROZEN while a Web Store build is in review**:
   `/api/status /api/check /api/flow /api/sources /api/cite-url /api/docs/apply
   /api/entitlement`. Their response fields, error `kind`/`message` text, the

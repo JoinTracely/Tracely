@@ -7,7 +7,12 @@
  *
  * Only "wrong" changes anything: that sentence's finding becomes
  * "wrong_source", which only a build that asked for it ever receives.
- * "fits" and "unsure" leave the check's "accurate" as it was. */
+ * "fits" and "unsure" leave the check's "accurate" as it was.
+ *
+ * Since 2026-12-23 the paper's own Works Cited entry goes with each citation
+ * (owner: a true sentence on Apollo 11's audience cited "(Wolfe)", listed as
+ * Tom Wolfe's "The Right Stuff", and "Isnt this supposed to have yellow?").
+ * MLA's bare "(Wolfe)" was no citation here, and the model saw a surname. */
 
 import { structuredCall, chooseModel } from "./llm.js";
 import { CITE_FIT_SYSTEM, CITE_FIT_SCHEMA } from "./prompts/citeFit.js";
@@ -21,35 +26,69 @@ const AUTHOR_YEAR = /^([\p{Lu}][^()]{0,90}?),?\s+(?:(?:1[5-9]|20)\d\d[a-z]?|n\.\
 // MLA's author and page: "(Klein 45)", "(Lee and Park 12-14)".
 const AUTHOR_PAGE = /^([\p{Lu}][\p{L}'’-]+(?:\s+(?:and|&)\s+[\p{Lu}][\p{L}'’-]+|\s+et al\.)?)\s+\d{1,4}(?:[-–]\d{1,4})?$/u;
 
+// MLA's name alone: "(Wolfe)", "(Lee and Park)", "(NASA)", "(World Health Organization)". A citation only when the list has its entry: "(Optional)" and "(Apollo)" look the same.
+const NAME_ALONE = /^[\p{Lu}][\p{L}&.'’-]*(?:\s+[\p{L}&.'’-]+){0,9}$/u;
+
+// The heading a paper's list of sources sits under, as students write it ("Work Cited" too).
+const LIST_HEAD = /^\W{0,3}(?:works?[ -]?(?:cited|consulted|referenced)|cited works?|references?(?: (?:list|cited|page))?|list of (?:references|sources)|(?:annotated |selected )?bibliography|literature cited|sources?(?: (?:cited|used|consulted))?)\W{0,3}$/i;
+const ENTRY_MAX = 300; // characters of an entry the model reads: author, title, publisher and year come first
+const LIST_MARK = /^(?:[-•●○■▪◦*–]\s*|\[?\d{1,3}[.)\]]\s*)/;
+
+/* The entry a citation's name belongs to in the paper's own list, "" when
+ * there is no list or none starts with that name. Initials find the name they
+ * stand for: "NASA", and "CDC" for the Centers for Disease Control and
+ * Prevention, whose own initials run one longer. */
+const standsFor = (letters, initials) => letters[0] === initials[0] && initials.length >= letters.length && initials.length <= letters.length + 1
+  && [...letters].every(((i) => (ch) => (i = initials.indexOf(ch, i) + 1) > 0)(0));
+export function entryOf(name, text) {
+  const first = String(name ?? "").split(/\s+(?:and|&)\s+|\s+et al\b|,/)[0].trim().toLowerCase();
+  if (first.length < 2) return "";
+  const lines = String(text ?? "").split(/[\r\n\f\v]+/).map((l) => l.replace(/\u00a0/g, " ").trim());
+  const head = lines.findLastIndex((l) => LIST_HEAD.test(l));
+  if (head < 0) return "";
+  const letters = /^[\p{Lu}&.]{2,10}$/u.test(String(name).trim()) ? first.replace(/[^\p{L}]/gu, "") : "";
+  for (const line of lines.slice(head + 1)) {
+    const entry = line.replace(LIST_MARK, "");
+    if (entry.length < 15) continue;
+    if (entry.toLowerCase().startsWith(first) && !/^[\p{L}\p{N}]/u.test(entry.slice(first.length))) return entry.slice(0, ENTRY_MAX);
+    const initials = letters ? entry.split(/[.(]/)[0].split(/\s+/).filter((w) => /^\p{Lu}/u.test(w)).map((w) => w[0].toLowerCase()).join("") : "";
+    if (initials && standsFor(letters, initials)) return entry.slice(0, ENTRY_MAX);
+  }
+  return "";
+}
+
 /* The name a sentence's citation gives, "" when it has none a reader could
  * judge: a numbered [1], a footnote, a quoted title, a "Doc 3". The last one
- * when there are several: a sentence's citation is usually at its end. */
-export function citedName(sentence) {
+ * when there are several: a sentence's citation is usually at its end. A name
+ * alone needs the paper's text, for the entry that makes it a citation. */
+export function citedName(sentence, text = "") {
   let name = "";
   for (const m of String(sentence ?? "").matchAll(/\(([^()\n]{2,120})\)/g)) {
     const inner = m[1].trim();
     if (/^Doc(?:ument)?\.?\s*\d/i.test(inner)) continue;
     const hit = inner.match(AUTHOR_YEAR) ?? inner.match(AUTHOR_PAGE);
     if (hit) name = hit[1].replace(/[,\s]+$/, "").trim();
+    else if (NAME_ALONE.test(inner) && entryOf(inner, text)) name = inner;
   }
   return name;
 }
 
 // The sentences worth asking about: cited, and called accurate by the check.
-export function citeFitCandidates(sentences, findings) {
+export function citeFitCandidates(sentences, findings, text = "") {
   const accurate = new Set((findings ?? []).filter((f) => f?.verdict === "accurate").map((f) => f.id));
   const out = [];
   for (const s of sentences ?? []) {
     if (!accurate.has(s.id)) continue;
-    const cited = citedName(s.text);
-    if (cited) out.push({ id: s.id, text: s.text, cited });
+    const cited = citedName(s.text, text);
+    const entry = cited ? entryOf(cited, text) : "";
+    if (cited) out.push({ id: s.id, text: s.text, cited, ...(entry ? { entry } : {}) });
     if (out.length >= CITE_FIT_MAX) break;
   }
   return out;
 }
 
 function userPrompt(items) {
-  return `ITEMS:\n${items.map((x) => `[${x.id}] ${x.text}\ncited: ${x.cited}`).join("\n\n")}\n\nAnswer one item per id.`;
+  return `ITEMS:\n${items.map((x) => `[${x.id}] ${x.text}\ncited: ${x.cited}${x.entry ? `\nentry: ${x.entry}` : ""}`).join("\n\n")}\n\nAnswer one item per id.`;
 }
 
 /* One answer per item it was asked about; anything else is dropped. A
@@ -78,6 +117,11 @@ const MOCK_REMIT = [
 ];
 function mockCiteFit(items) {
   return items.map((x) => {
+    if (/The Right Stuff/i.test(x.entry ?? "")) {
+      return /\b(?:Mercury|test pilots?|Yeager|Glenn)\b/i.test(x.text)
+        ? { id: x.id, fit: "fits", source: "", explanation: "" }
+        : { id: x.id, fit: "wrong", source: "NASA", explanation: "The Right Stuff is about the Mercury astronauts, not Apollo 11; cite NASA. (mock)" };
+    }
     const remit = MOCK_REMIT.find(([who]) => who.test(x.cited));
     return remit && !remit[1].test(x.text)
       ? { id: x.id, fit: "wrong", source: "another publisher", explanation: `${x.cited} does not publish this kind of claim; cite who does. (mock)` }

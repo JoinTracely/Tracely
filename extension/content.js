@@ -384,7 +384,7 @@
     sourceFix: true,      // Fix it changes only the words the found source doesn't back (smallFixFor, POST /api/source-fix), citing it as Cite in doc does — on since 2.21.111, unmeasured (owner, 2026-12-21: "On right away"); off, or an older server, quotes the source as before
     fitFix: true,         // Fix it is written against the whole text (fitFixRun, POST /api/fit-fix), and a wrong sentence and the one that concludes from it are one finding (joinTied) — on since 2.21.118, unmeasured (owner, 2026-12-22: "make it work within the whole context of the text"); off, or an older server, as before
     citedCheck: true,     // "Find the cited work" asks the model whether each record it found could be the one cited (citedFits, POST /api/cited-check) — on since 2.21.104: kept 29 of 29 cited works, left out 24 of the authors' 53 other works (eval/citedwork/run.mjs, 2026-12-20)
-    citeFit: false,       // /api/check also asks whether each cited source could be where its claim comes from ("Wrong source cited", wrong_source) — off until measured against production (eval/citefit/run.mjs)
+    citeFit: true,        // /api/check also asks whether each cited source could be where its claim comes from ("Wrong source cited", wrong_source) — on since 2.21.119, unmeasured (owner, 2026-12-23, of a "(Wolfe)" with no mark: "Isnt this supposed to have yellow? Please fix it"; eval/citefit/run.mjs has the bar)
     essayFeedback: false, // /api/review reads an essay against its rubric (essayFeedbackTips) — off: writing tips, and no review call is made
     citeMarks: true,      // underline the citation a note is about — the "(Fitzgerald)", the reference entry (citationMarks)
     refList: true,        // on an essay or paper: a reference listed twice, or one nothing in the text cites (referenceListIssues)
@@ -1133,9 +1133,9 @@
       if (!u) continue;
       let url;
       try { url = new URL(u, "https://docs.google.com"); } catch { continue; }
-      const m = url.pathname.match(/^\/document\/u\/(\d+)\/d\//);
+      const m = url.pathname.match(/^\/document\/u\/(\d+)\/(?:d\/|create\b)/); // or the address a new Doc opened at (awaitNewDoc)
       if (m) return `/u/${m[1]}`;
-      const slot = url.pathname.startsWith("/document/d/") ? url.searchParams.get("authuser") : null;
+      const slot = /^\/document\/(?:d\/|create\b)/.test(url.pathname) ? url.searchParams.get("authuser") : null;
       if (slot && /^\d{1,3}$/.test(slot)) return `/u/${slot}`;
     }
     return "";
@@ -5268,14 +5268,47 @@
   // source's too, though it is never looked up: it is not the work the
   // claim comes from (wrong_source, owner 2026-10-15).
   function replacedCitationOf(verdict, sentence) {
-    return verdict === "wrong_source" ? lookupableCitation(sentence) : flaggedCitationOf(verdict, sentence);
+    return verdict === "wrong_source" ? lookupableCitation(sentence) ?? bareCitationOf(sentence) : flaggedCitationOf(verdict, sentence);
+  }
+  // MLA's name alone, "(Wolfe)", when it is the sentence's only citation: without it the right source went in beside the wrong one, two parentheses back to back.
+  function bareCitationOf(sentence) {
+    if (typeof namedCitations !== "function" || inTextCitationsOf(sentence).length) return null;
+    const all = namedCitations(sentence);
+    return all.length === 1 ? { raw: all[0].raw, inner: all[0].inner, start: all[0].index, end: all[0].index + all[0].raw.length, shared: false } : null;
+  }
+  /* What the check was told about a sentence's source: its Works Cited entry,
+     or that it had none. Kept with the verdict (`fit`), so a sentence the
+     check called fine is asked about once more when that changes: a Doc read
+     before 2.21.119, or "(Wolfe)" typed before its Works Cited. "" for no
+     citation, and for a name alone with no entry, which the server doesn't
+     read as one. */
+  function fitKey(sentence, text) {
+    const dated = lookupableCitation(sentence), cite = dated ?? bareCitationOf(sentence);
+    if (!cite) return "";
+    const name = cite.inner.replace(/[,\s]+(?:\d.*|n\.\s?d\..*)$/u, "").trim();
+    const letters = /^[\p{Lu}&.]{2,10}$/u.test(name) ? name.replace(/[^\p{Lu}]/gu, "") : "";
+    const entry = referenceEntryFor(name, text) ?? (letters ? worksCitedBlock(String(text ?? ""))?.entries.find((e) => acronymNames(e, letters)) : null);
+    return entry ? hashText(entry) : dated ? "1" : "";
+  }
+  const askedFit = (sentence, text) => { const fit = FEATURES.citeFit ? fitKey(sentence, text) : ""; return fit ? { fit } : {}; };
+  /* Whether a sentence with a verdict is asked about its source again. Never
+     one a lookup settled, Tracely's own fix, or one with another problem. An
+     entry still being typed waits until two reads see it the same. */
+  const fitKeySeen = new Map(); // sentence hash → the key the last read saw
+  function sourceUnasked(f, seg, text) {
+    if (!FEATURES.citeFit || !f || f.lookup || f.fixed || !(f.verdict === "accurate" || (f.verdict === "wrong_source" && f.fit))) return false;
+    const key = fitKey(seg.text, text);
+    if (!key || key === f.fit) return false;
+    const settled = fitKeySeen.get(seg.hash) === key;
+    fitKeySeen.set(seg.hash, key);
+    return settled;
   }
   /* ── what a verdict is about ────────────────────────────────────────────
      Owner, 2026-10-24, a twenty-sentence test sheet: "Keep factual truth,
      source alignment, and temporal scope distinct." The check has one word
      for wrong, "false", and no word for a citation that names the wrong
-     source (wrong_source comes only from the separate citeFit call, which is
-     off). Its saved verdicts on the sheet:
+     source (wrong_source comes only from the separate citeFit call, on since
+     2.21.119). Its saved verdicts on the sheet:
      - "The International Energy Agency reported … (UNESCO, 2023)": "false",
        explained "The figures are attributed to the IEA, but the parenthetical
        incorrectly cites UNESCO", its fix changing only the citation. The same
@@ -9161,6 +9194,27 @@
     lsSet("tracely.widget.cacheGen", CACHE_GEN);
   }
 
+  /* A new Doc — docs.new, "Blank document", New in Drive — opens at
+     /document/create, and Google writes its own address over that one once the
+     Doc exists, with no new page load. docs-hook.js has to be in the page
+     before Docs starts, and it was only registered for /document/d/…: so a new
+     Doc had no text layer and no hook, the panel listed what was wrong, and
+     nothing was underlined until a refresh (owner, 2026-12-23: "it flags but
+     doesnt underline, and you need to refresh the screen for it to
+     underline"). The manifest registers it for these addresses too (2.21.119),
+     and Docs mode starts here when the Doc has its id. */
+  const DOC_PATH = /^\/document\/(?:u\/\d+\/)?d\/[^/]+/, NEW_DOC_PATH = /^\/document\/(?:u\/\d+\/)?create\b/;
+  const NEW_DOC_WAIT_MS = 120_000;
+  function awaitNewDoc(start) {
+    if (!NEW_DOC_PATH.test(location.pathname)) return false; // the list of Docs: nothing to read
+    const t0 = Date.now();
+    const t = setInterval(() => {
+      if (DOC_PATH.test(location.pathname)) { clearInterval(t); start(); }
+      else if (Date.now() - t0 > NEW_DOC_WAIT_MS) clearInterval(t);
+    }, 250);
+    return true;
+  }
+
   if (harness || IS_DOCS) docsMode();
   else fieldMode();
 
@@ -9171,7 +9225,7 @@
   function docsMode() {
     const DOC_ID = harness ? "harness" : (location.pathname.match(/\/document\/(?:u\/\d+\/)?d\/([^/]+)/)?.[1] ?? null);
     citeDocKey = DOC_ID; // the citations switch is this Doc's
-    if (!DOC_ID) return;
+    if (!DOC_ID) { awaitNewDoc(docsMode); return; }
     // Settings → Documents: this Doc's own settings, and whether Tracely is quiet here — paused everywhere, or never checking this Doc.
     const docOff = () => docPref(DOC_ID).never;
     const docQuiet = () => tracelyPaused() || docOff();
@@ -9558,7 +9612,7 @@
       for (const seg of segments) {
         if (!seg.checkable || seen.has(seg.hash)) continue;
         seen.add(seg.hash);
-        if (cache.has(seg.hash) || editedHashes.has(seg.hash)) continue;
+        if (editedHashes.has(seg.hash) || (cache.has(seg.hash) && !sourceUnasked(cache.get(seg.hash), seg, docText))) continue;
         if (isHeld(heldHashes, seg.hash, Date.now()) || !readyToSend(seg, prevHashes)) continue;
         out.push(seg);
       }
@@ -9653,7 +9707,7 @@
             ...(FEATURES.citeFit ? { citeFit: true } : {}), // and whether each cited source fits its claim (wrong_source)
           });
           for (const f of data.findings ?? []) {
-            cache.set(f.id, { verdict: f.verdict, explanation: f.explanation, revision: usableRevision(todo.find((x) => x.hash === f.id)?.text, f.revision), confidence: f.confidence });
+            cache.set(f.id, { verdict: f.verdict, explanation: f.explanation, revision: usableRevision(todo.find((x) => x.hash === f.id)?.text, f.revision), confidence: f.confidence, ...askedFit(todo.find((x) => x.hash === f.id)?.text, docText) });
           }
           classifyInto(todo, cache); // what each verdict is about: the citation, the reasoning, the fact (classifyFinding)
           holdOmitted(heldHashes, todo, data.findings, Date.now());
@@ -19129,7 +19183,7 @@
       for (const seg of segments) {
         if (!seg.checkable || seen.has(seg.hash)) continue;
         seen.add(seg.hash);
-        if (cache.has(seg.hash)) continue;
+        if (cache.has(seg.hash) && !sourceUnasked(cache.get(seg.hash), seg, fieldText)) continue;
         if (isHeld(heldHashes, seg.hash, Date.now()) || !readyToSend(seg, prevHashes)) continue;
         out.push(seg);
       }
@@ -19197,7 +19251,7 @@
           });
           checkedOnce = true;
           for (const f of data.findings ?? []) {
-            cache.set(f.id, { verdict: f.verdict, explanation: f.explanation, revision: usableRevision(todo.find((x) => x.hash === f.id)?.text, f.revision), confidence: f.confidence });
+            cache.set(f.id, { verdict: f.verdict, explanation: f.explanation, revision: usableRevision(todo.find((x) => x.hash === f.id)?.text, f.revision), confidence: f.confidence, ...askedFit(todo.find((x) => x.hash === f.id)?.text, fieldText) });
           }
           classifyInto(todo, cache); // what each verdict is about: the citation, the reasoning, the fact (classifyFinding)
           holdOmitted(heldHashes, todo, data.findings, Date.now());
