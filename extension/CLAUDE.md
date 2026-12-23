@@ -683,6 +683,18 @@ quiet cite button) for a claim that checks out but cites nothing. The
   (`LOOKUP_FIRST`, `lookupHides` in `flagShown`). The unnamed-source note
   ("vague") is not shown either (`tipKindShown`). A false, incoherent or
   wrong-source verdict is drawn as before.
+- **A study a later citation seems to cover** (2.21.120; owner's test essay,
+  2026-12-23). A "needs_citation" sentence is dropped when a citation later in
+  its paragraph covers it (`coveredByLaterCitation`), so a made-up "2023
+  survey of 40 teachers" drew nothing: the next sentence, on something else,
+  ended in "(Launius 163)". A study the sentence never names
+  (`unfindableStudy`) is now "study", not "cited", unless a sentence up to
+  that citation points back to it (`POINTS_BACK`: "The researchers also…").
+  It is looked up, and drawn only when nothing backs it or a source says
+  otherwise. Backed, unread or not looked up, it stays quiet: writers do cite
+  a real one a sentence later. Tried live: of 5 real studies 4 were backed
+  and 1 unread, none drawn; 3 made-up ones all drawn. It fires on 1 of the
+  20,911 sentences in the repo's own essays.
 - **What is looked up.** Every sentence `flagShown(…, beforeLookup)` would
   show, so a named or unnamed source's claim is looked up rather than given
   way to its note. Up to `LOOKUP.perCheck` (5) a check, picked statistics

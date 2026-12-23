@@ -121,8 +121,9 @@
     // Only what a marker would ask a source for (citationWorthy) — and not
     // when a citation later in the same paragraph already carries it
     // (`covered`, coveredByLaterCitation): a generalization followed by its
-    // cited evidence is how essays are written.
-    && !(f.verdict === "needs_citation" && typeof text === "string" && (!citationWorthy(text) || (covered && !checkThorough())))
+    // cited evidence is how essays are written. A study it never names is
+    // looked up all the same ("study"), and drawn only if nothing backs it.
+    && !(f.verdict === "needs_citation" && typeof text === "string" && (!citationWorthy(text) || (covered && !checkThorough() && !(beforeLookup && covered === "study"))))
     // "Worth checking" is for something specific that cannot be verified
     // (Settings → Checking → Thorough asks a source for a general one too).
     // A general statement is still looked up, last (lookupRank), and drawn
@@ -5045,15 +5046,26 @@
   /* Sentences a citation LATER in the same paragraph covers: writers state an
      idea across a sentence or two and cite once at the close. The desktop's
      citationScope.ts reads the paragraph the same way ("Forward,
-     unconditionally"). Paragraph = no line break between two sentences. */
+     unconditionally"). Paragraph = no line break between two sentences.
+     sentence hash → "cited", or "study": a study it never names, and nothing
+     up to that citation points back to it (POINTS_BACK). Owner's test essay,
+     2026-12-23: "A 2023 survey of 40 teachers at an Ohio middle school found
+     …", made up, drew nothing, because the next sentence, on what Americans
+     thought of the spending, ended in "(Launius 163)". A "study" is looked up
+     all the same (flagShown's beforeLookup) and drawn only when nothing backs
+     it: writers do cite a real one a sentence later. */
+  const POINTS_BACK = /^\W*(?:it|its|they|their|these|those|this|that)\b|\b(?:the|this|that|these|those|same|its|their)\s+(?:[\p{L}-]+\s+){0,2}(?:study|survey|report|poll|experiment|analysis|research|researchers?|authors?|scientists?|team|findings?|results?|data|participants?|respondents?|students?|teachers?)\b/iu;
   function coveredByLaterCitation(text, segs) {
-    const covered = new Set();
+    const covered = new Map();
     let citedAhead = false;
+    let back = false; // a sentence from here to that citation points back
     for (let i = segs.length - 1; i >= 0; i--) {
       const next = segs[i + 1];
       if (next && /\n/.test(String(text).slice(segs[i].end, next.start))) citedAhead = false; // a new paragraph starts after this one
-      if (citedAhead) covered.add(segs[i].hash);
-      if (hasCitationMark(segs[i].text)) citedAhead = true;
+      if (citedAhead) covered.set(segs[i].hash, !back && unfindableStudy(segs[i].text) ? "study" : "cited");
+      const points = POINTS_BACK.test(segs[i].text);
+      if (hasCitationMark(segs[i].text)) { citedAhead = true; back = points; }
+      else back = back || points;
     }
     return covered;
   }
@@ -9462,7 +9474,7 @@
     }
     let settings = loadSettings(SETTINGS_KEY);
     let segments = [];
-    let citedLater = new Set(); // sentences a later citation in their paragraph covers
+    let citedLater = new Map(); // sentences a later citation in their paragraph covers
     let sourceAttr = new Map(); // sentence hash → "named" | "unnamed": what its source note says (attributionBySentence)
     let inflight = false;
     // The writer's own searches in flight (fetchSources). An automatic one
@@ -13716,7 +13728,7 @@
         if (!f || f.lookup || !LOOKUP_FIRST.includes(f.verdict)) continue;
         if (dismissed.has(seg.hash) || editedHashes.has(seg.hash) || sourcesMap.get(seg.hash)?.loading || stray.has(seg.hash)) continue;
         if (Date.now() - (lookupTried.get(seg.hash) ?? -Infinity) < LOOKUP.retryMs) continue;
-        if (!flagShown(f, settings, docGenre, seg.text, citedLater.has(seg.hash), sourceAttr.get(seg.hash), true)) continue;
+        if (!flagShown(f, settings, docGenre, seg.text, citedLater.get(seg.hash), sourceAttr.get(seg.hash), true)) continue;
         out.push({ hash: seg.hash, text: seg.text });
       }
       return out;
@@ -18609,7 +18621,7 @@
     });
     panelTogglers.add(() => { if (!tracked) return; expanded = !expanded; render(); });
     let segments = [];
-    let citedLater = new Set(); // sentences a later citation in their paragraph covers
+    let citedLater = new Map(); // sentences a later citation in their paragraph covers
     let sourceAttr = new Map(); // sentence hash → "named" | "unnamed" (attributionBySentence)
     let inflight = false;
     let sourcesInflight = 0; // the writer's own searches in flight, as in Docs mode
@@ -19465,7 +19477,7 @@
         if (!f || f.lookup || !LOOKUP_FIRST.includes(f.verdict)) continue;
         if (dismissed.has(seg.hash) || sourcesMap.get(seg.hash)?.loading) continue;
         if (Date.now() - (lookupTried.get(seg.hash) ?? -Infinity) < LOOKUP.retryMs) continue;
-        if (!flagShown(f, settings, docGenre, seg.text, citedLater.has(seg.hash), sourceAttr.get(seg.hash), true)) continue;
+        if (!flagShown(f, settings, docGenre, seg.text, citedLater.get(seg.hash), sourceAttr.get(seg.hash), true)) continue;
         out.push({ hash: seg.hash, text: seg.text });
       }
       return out;

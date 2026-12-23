@@ -234,11 +234,11 @@ test("verdicts saved with the doc keep their lookup: refuted and unverified are 
 
 /* ── the queue, in Docs mode ─────────────────────────────────────────── */
 
-function docsQueue({ segs, verdicts, outcomes, prefs = {}, inflight = 0, signedOut = false, elsewhere = {} }) {
+function docsQueue({ segs, verdicts, outcomes, prefs = {}, inflight = 0, signedOut = false, elsewhere = {}, text = "" }) {
   const clock = { t: 5_000_000 };
   const ctx = context(clock);
   ctx.log = { searches: [], renders: 0 };
-  ctx.seed = { segs, verdicts, outcomes, prefs, inflight, signedOut, elsewhere };
+  ctx.seed = { segs, verdicts, outcomes, prefs, inflight, signedOut, elsewhere, text };
   return vm.runInContext(`${SHARED({ lookupFirst: true, quoteTips: true })}
     notePrefs(seed.prefs);
     const segments = seed.segs.map((s) => ({ checkable: true, ...s }));
@@ -246,7 +246,7 @@ function docsQueue({ segs, verdicts, outcomes, prefs = {}, inflight = 0, signedO
     const dismissed = new Set();
     const editedHashes = new Set();
     const sourcesMap = new Map();
-    const citedLater = new Set();
+    const citedLater = seed.text ? coveredByLaterCitation(seed.text, segments) : new Map();
     const sourceAttr = new Map();
     const settings = {};
     const docGenre = "prose";
@@ -274,8 +274,60 @@ function docsQueue({ segs, verdicts, outcomes, prefs = {}, inflight = 0, signedO
       return true;
     }
     ${between("    /* The claims looked up before they are flagged (LOOKUP_FIRST): every", '    // "Paste a URL and cite it"')}
-    ({ lookUpClaims, lookupCandidates, autoFindSources, cache, sourcesMap, flagShown, docGenre, settings, log, couldCiteItems: () => couldCiteItems(segments, cache, dismissed, sourcesMap) })`, ctx);
+    ({ lookUpClaims, lookupCandidates, autoFindSources, cache, sourcesMap, flagShown, citedLater, docGenre, settings, log, couldCiteItems: () => couldCiteItems(segments, cache, dismissed, sourcesMap) })`, ctx);
 }
+
+/* Owner's test essay, 2026-12-23: a made-up survey drew nothing, because the
+ * next sentence, about something else, ended in a citation, which "covered"
+ * it. Looked up all the same, and drawn only when nothing backs it. */
+const LONE = "A 2023 survey of 40 teachers at an Ohio middle school found that 37 of them use Apollo to teach algebra.";
+const ELSEWHERE = "Still, fewer than half of Americans supported the spending for most of the 1960s (Launius 163).";
+const laid = (sentences, joins = []) => {
+  let text = "";
+  const segs = sentences.map((t, i) => { if (i) text += joins[i - 1] ?? " "; const start = text.length; text += t; return { hash: `s${i + 1}`, text: t, start, end: text.length }; });
+  return { text, segs };
+};
+const asked = { verdict: "needs_citation", confidence: "high", explanation: "x", revision: "" };
+
+test("a study it never names, before a citation for something else, is looked up; made up, it is drawn", async () => {
+  const { text, segs } = laid([LONE, ELSEWHERE]);
+  const X = docsQueue({ text, segs, verdicts: { s1: { ...asked }, s2: { verdict: "accurate" } }, outcomes: { s1: [{ stance: "context", verified: true, url: "https://a.org" }] } });
+  assert.equal(X.citedLater.get("s1"), "study");
+  const drawn = () => X.flagShown(X.cache.get("s1"), {}, "prose", LONE, X.citedLater.has("s1"), "");
+  assert.equal(drawn(), false, "nothing before its lookup");
+  await X.lookUpClaims();
+  assert.deepEqual(X.log.searches.map((s) => s.hash), ["s1"]);
+  assert.equal(X.cache.get("s1").verdict, "unverified");
+  assert.equal(drawn(), true, "red once nothing backs it");
+});
+
+test("…and a real one stays quiet: a source backs it, its pages wouldn't open, or it couldn't be looked up", async () => {
+  const real = "A 2018 study found that Seattle high school students slept 34 more minutes a night after their schools started later.";
+  const { text, segs } = laid([real, "Attendance improved at one school as well (Dunster 4)."]);
+  for (const [outcome, signedOut] of [[[{ stance: "supports", verified: true, url: "https://a.edu", quote: "34 minutes" }], false], [[{ stance: "context", verified: false, url: "https://a.edu" }], false], ["fail", false], [[], true]]) {
+    const X = docsQueue({ text, segs, signedOut, verdicts: { s1: { ...asked }, s2: { verdict: "accurate" } }, outcomes: { s1: outcome } });
+    await X.lookUpClaims();
+    assert.equal(X.flagShown(X.cache.get("s1"), {}, "prose", real, X.citedLater.has("s1"), ""), false, JSON.stringify(outcome));
+  }
+});
+
+test("a later citation still covers everything else, and a study the citing sentence points back to", () => {
+  const cover = (sentences, joins) => { const { text, segs } = laid(sentences, joins); const X = docsQueue({ text, segs, verdicts: {}, outcomes: {} }); return segs.map((s) => X.citedLater.get(s.hash) ?? ""); };
+  assert.deepEqual(cover([LONE, "The researchers also asked about geometry (Dunster 4)."]), ["cited", ""], "that citation is the survey's");
+  assert.deepEqual(cover([LONE, "They liked it.", "Scores rose (Dunster 4)."]), ["cited", "cited", ""]);
+  assert.deepEqual(cover([LONE, "Interest grew.", ELSEWHERE]), ["study", "cited", ""]);
+  assert.deepEqual(cover(["About 70 percent of teenagers sleep too little.", "Schools can help (CDC, 2022)."]), ["cited", ""], "a figure with no study in it: cited once at the close");
+  assert.deepEqual(cover([LONE, ELSEWHERE], ["\n\n"]), ["", ""], "another paragraph never covered it");
+  assert.deepEqual(cover([LONE, ELSEWHERE, "The survey helped."]), ["study", "", ""], "only the sentences up to the citation count");
+  const { text, segs } = laid([LONE, "The researchers also asked about geometry (Dunster 4)."]);
+  const X = docsQueue({ text, segs, verdicts: { s1: { ...asked }, s2: { verdict: "accurate" } }, outcomes: {} });
+  assert.deepEqual(Array.from(X.lookupCandidates()), [], "covered: never looked up, as before");
+});
+
+test("both modes' lookup queues ask what covers a sentence, and everything drawn only whether something does", () => {
+  assert.equal((SRC.match(/citedLater\.get\(seg\.hash\), sourceAttr\.get\(seg\.hash\), true\)/g) || []).length, 2);
+  assert.equal((SRC.match(/let citedLater = new Map\(\);/g) || []).length, 2);
+});
 
 test("Docs: each check's claims are looked up, up to five, three a minute, each verdict decided by what it found", async () => {
   const segs = [
