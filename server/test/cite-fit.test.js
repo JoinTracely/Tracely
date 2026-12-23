@@ -11,7 +11,7 @@ import { readFileSync, mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { citedName, entryOf, citeFitCandidates, validateCiteFit, applyCiteFit, runCiteFit, CITE_FIT_MAX } from "../lib/citeFit.js";
+import { citedName, entryOf, citationOnlyFixes, citeFitCandidates, validateCiteFit, applyCiteFit, runCiteFit, CITE_FIT_MAX } from "../lib/citeFit.js";
 import { CITE_FIT_SYSTEM, CITE_FIT_SCHEMA } from "../lib/prompts/citeFit.js";
 import { assertStrictSchema } from "../lib/llm.js";
 
@@ -147,6 +147,28 @@ test("only 'wrong' changes a finding, and only an accurate one, to wrong_source 
   assert.deepEqual(out[2], findings[2]);
 });
 
+/* Live, 2026-12-23: these came back "false", each with a citation the model
+ * wrote itself as its fix, and Fix it would have typed it. */
+test("a 'false' that is only about who is cited is a wrong source, with no made-up citation to paste", () => {
+  const one = (was, fix, over = {}, text = "") => citationOnlyFixes([{ id: "s", text: was }], [{ id: "s", verdict: "false", explanation: "The statistic is accurate, but the cited authority is misattributed.", revision: fix, confidence: "high", basis: "WHO publishes it.", ...over }], text)[0];
+  assert.deepEqual(one("In 2022, about one in eight people worldwide were living with obesity (UNESCO, 2024).", "In 2022, about one in eight people worldwide were living with obesity (WHO, 2024)."),
+    { id: "s", verdict: "wrong_source", explanation: "The fact is right, but the source looks wrong: likely WHO, not UNESCO.", revision: "", confidence: "medium", source: "WHO" });
+  const year = one("About 87 percent of the world's adults can read and write (IMF, 2022).", "About 87 percent of the world's adults can read and write (UNESCO Institute for Statistics, 2024).");
+  assert.equal(year.verdict, "wrong_source", "its year was changed too");
+  assert.equal(year.revision, "");
+  const list = "Text.\n\nWork Cited\nWolfe, Tom. The Right Stuff. Farrar, Straus and Giroux, 1979.";
+  assert.equal(one("An estimated 600 million people watched (Wolfe).", "An estimated 600 million people watched (NASA).", {}, list).verdict, "wrong_source", "a name alone, when the list has it");
+  const left = (was, fix, over, text) => assert.equal(one(was, fix, over, text).verdict, over?.verdict ?? "false", fix);
+  left("Students averaged 476 points in reading (OECD, 2023).", "Students averaged 472 points in reading (OECD, 2023).");
+  left("Students averaged 476 points in reading (NASA, 2023).", "Students averaged 472 points in reading (OECD, 2023).");
+  left("Edison invented the telephone (NASA, 2020).", "Alexander Graham Bell invented the telephone (NASA, 2020).");
+  left("PISA tests 15-year-olds (OECD, 2022).", "PISA tests 15-year-olds (OECD, 2023)."); // only its year
+  left("PISA tests 15-year-olds (NASA, 2022).", "PISA tests 15-year-olds."); // no source named
+  left("PISA tests 15-year-olds (NASA, 2022).", "");
+  left("PISA tests 15-year-olds (Optional).", "PISA tests 15-year-olds (OECD)."); // no citation to begin with
+  left("PISA tests 15-year-olds (NASA, 2022).", "PISA tests 15-year-olds (OECD, 2022).", { verdict: "questionable" });
+});
+
 test("the prompt: judge who is cited, never the claim; 'unsure' when it can't know; a strict schema", () => {
   assert.match(CITE_FIT_SYSTEM, /Never judge whether the claim is true/);
   assert.match(CITE_FIT_SYSTEM, /When in doubt, "unsure"/);
@@ -167,7 +189,7 @@ test("the mock answers by keyword, so a test page shows the card", async () => {
 
 test("the route asks only when the request does, never for Explain in depth or the try-out, and admits the call like a shard", () => {
   const route = SERVER.slice(SERVER.indexOf('if (req.method === "POST" && api === "/api/check")'), SERVER.indexOf('if (req.method === "POST" && (url.pathname === "/api/sources"'));
-  assert.match(route, /citeFit === true && !deep && !gate\.demo/);
+  assert.match(route, /citeFit === true && !deep && !gate\.demo\) \{\s*findings = citationOnlyFixes\(sentences, findings, text\);/, "an older build keeps the answer it knows");
   assert.match(route, /admitExtraCalls\(gate, worstRoute, modelUsed, 1\)/);
   assert.match(route, /json\(res, 200, \{ \.\.\.result, findings,/);
 });

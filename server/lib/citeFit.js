@@ -3,7 +3,8 @@
  * runs it after the fact check, only when the extension asks (`citeFit:
  * true`, 2.21.60) and only on the cited sentences the check called accurate:
  * a false or doubtful sentence already has a card, and the check's own
- * pinned prompt is untouched. One call per check, the fast model at low.
+ * pinned prompt is untouched. One call per check, the fast model at low. A
+ * "false" that is only about who is cited needs no call (citationOnlyFixes).
  *
  * Only "wrong" changes anything: that sentence's finding becomes
  * "wrong_source", which only a build that asked for it ever receives.
@@ -62,15 +63,41 @@ export function entryOf(name, text) {
  * when there are several: a sentence's citation is usually at its end. A name
  * alone needs the paper's text, for the entry that makes it a citation. */
 export function citedName(sentence, text = "") {
-  let name = "";
+  return citesOf(sentence, (name) => entryOf(name, text)).at(-1)?.name ?? "";
+}
+// Every such citation, with where it stands; `listed` says whether a name alone is one.
+function citesOf(sentence, listed) {
+  const out = [];
   for (const m of String(sentence ?? "").matchAll(/\(([^()\n]{2,120})\)/g)) {
     const inner = m[1].trim();
     if (/^Doc(?:ument)?\.?\s*\d/i.test(inner)) continue;
     const hit = inner.match(AUTHOR_YEAR) ?? inner.match(AUTHOR_PAGE);
-    if (hit) name = hit[1].replace(/[,\s]+$/, "").trim();
-    else if (NAME_ALONE.test(inner) && entryOf(inner, text)) name = inner;
+    const name = hit ? hit[1].replace(/[,\s]+$/, "").trim() : NAME_ALONE.test(inner) && listed(inner) ? inner : "";
+    if (name) out.push({ name, start: m.index, end: m.index + m[0].length });
   }
-  return name;
+  return out;
+}
+
+/* A "false" that is only about who is cited. Found 2026-12-23 in the measured
+ * run: true facts cited to the wrong body came back "false" ("The statistic is
+ * accurate, but the cited authority is misattributed") with a rewrite whose
+ * one change was a citation the model wrote itself, "(IMF, 2022)" made
+ * "(UNESCO Institute for Statistics, 2024)". The extension already showed
+ * those as "Wrong source cited" (its citationOnlyFix), and its Fix it typed
+ * that citation, a work nobody had looked up. Here it is wrong_source with
+ * nothing to paste, so the card searches for a real one. A rewrite that
+ * changes a word of the claim, or only the citation's year, is left alone. */
+const wordsOnly = (s) => s.toLowerCase().replace(/[^\p{L}\p{N}%]+/gu, " ").trim();
+const withoutCites = (s, cites) => wordsOnly([...cites].reverse().reduce((t, c) => `${t.slice(0, c.start)} ${t.slice(c.end)}`, String(s)));
+export function citationOnlyFixes(sentences, findings, text = "") {
+  const said = new Map((sentences ?? []).map((s) => [s.id, String(s.text ?? "")]));
+  return (findings ?? []).map((f) => {
+    if (f?.verdict !== "false" || !f.revision || !said.has(f.id)) return f;
+    const was = citesOf(said.get(f.id), (name) => entryOf(name, text)), now = citesOf(f.revision, () => true);
+    const gone = was.find((c) => !now.some((x) => x.name === c.name)), put = now.find((c) => !was.some((x) => x.name === c.name));
+    if (!gone || !put || withoutCites(said.get(f.id), was) !== withoutCites(f.revision, now)) return f;
+    return { id: f.id, verdict: "wrong_source", explanation: `The fact is right, but the source looks wrong: likely ${put.name}, not ${gone.name}.`, revision: "", confidence: "medium", source: put.name.slice(0, 80) };
+  });
 }
 
 // The sentences worth asking about: cited, and called accurate by the check.

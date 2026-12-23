@@ -624,7 +624,9 @@ helpers, "what a verdict is about") reads each verdict again against what
 the check said, with no new call:
 - **"false" whose fix changes only the citation** → `wrong_source`, amber
   "Wrong source cited", keeping the check's explanation and fix
-  (`citationOnlyFix`).
+  (`citationOnlyFix`). Since 2026-12-23 the server answers those itself for
+  a build that sends `citeFit: true`, with no fix: that citation was the
+  model's own, never looked up (`citationOnlyFixes`, `server/lib/citeFit.js`).
 - **"false" on a premise-and-conclusion sentence** ("Because P, C",
   "P, proving that C", "P; therefore C", "P, these findings show that C")
   whose fix keeps the premise word for word and whose explanation says it
@@ -1964,7 +1966,8 @@ the eight citation problems. The owner chose:
   asks a separate question after it: could the cited source be where this
   claim comes from? (`server/lib/citeFit.js`, its own pinned prompt.) It
   answers `wrong_source` only to a build that sends `citeFit: true`.
-  - **`FEATURES.citeFit` is on since 2.21.119,** unmeasured. Owner,
+  - **`FEATURES.citeFit` is on since 2.21.119,** and passed its bar the same
+    day (36 of 46 wrong sources caught, 0 of 88 others marked). Owner,
     2026-12-23, of a true sentence on who watched Apollo 11, cited "(Wolfe)"
     over a Works Cited listing Tom Wolfe's "The Right Stuff": "Isnt this
     supposed to have yellow? Please fix it". The bar to keep it on is at the
