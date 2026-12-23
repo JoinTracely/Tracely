@@ -9,6 +9,7 @@ import { runKind, kindExcerpt, kindCacheKey, cachedKind, rememberKind } from "./
 import { runCitedCheck, citedCheckInput, citedCheckKey, cachedCitedCheck, rememberCitedCheck } from "./lib/citedCheck.js";
 import { runOffTopic, offTopicInput, offTopicKey, cachedOffTopic, rememberOffTopic } from "./lib/offTopic.js";
 import { runSourceFix, sourceFixInput, sourceFixKey, cachedSourceFix, rememberSourceFix } from "./lib/sourceFix.js";
+import { runFitFix, fitFixInput, fitFixKey, cachedFitFix, rememberFitFix } from "./lib/fitFix.js";
 import { citeFitCandidates, runCiteFit, applyCiteFit } from "./lib/citeFit.js";
 import * as reasoning from "./lib/reasoning.js";
 import * as evidence from "./lib/evidence.js";
@@ -21,7 +22,7 @@ import { db, uuid, cacheGet, cacheSet, hashKey, upsertSource,
          billingEventSeen, billingEventRecord, billingCustomerLink, billingCustomerLookup, billingPendingByCustomer, billingPendingPut, billingPendingDelete, billingOrderGet, billingOrderPut, accountPurge, usagePurgeBefore, requestCachePurge } from "./lib/db.js";
 import { planForRequest, sourceSearchQuota, recordSourceSearch, verifyQuota, recordVerify, checkQuota, recordCheck, aiQuota, recordAi,
          callerId, clientAddress, entitlementConfigured, forgetCachedPlans, withBetaGrant, betaTokens, isDailyQuotaKey,
-         flowQuota, recordFlow, reviewQuota, recordReview, kindQuota, recordKind, citedCheckQuota, recordCitedCheck, offTopicQuota, recordOffTopic, sourceFixQuota, recordSourceFix, recordAccountSpend, recordThorough, reserveThorough, thoroughState,
+         flowQuota, recordFlow, reviewQuota, recordReview, kindQuota, recordKind, citedCheckQuota, recordCitedCheck, offTopicQuota, recordOffTopic, sourceFixQuota, recordSourceFix, fitFixQuota, recordFitFix, recordAccountSpend, recordThorough, reserveThorough, thoroughState,
          fairUseState, effectivePlan } from "./lib/entitlement.js";
 import { spendState, recordSpend, spendSummary, poolRoom, reserveSpend, reservedMicroCents, dailyBudgetMicroCents, MICRO_CENTS_PER_USD } from "./lib/spend.js";
 import { tallyCall, takeUsageLines, tallyCache } from "./lib/usageTally.js";
@@ -33,7 +34,7 @@ import { tallyStages, takeStageLines } from "./lib/stageTally.js";
 import { once as onceInFlight, workKey, takeJoinLines } from "./lib/inFlight.js";
 import { verifyStripeSignature, planChangeForEvent, writePlanToSupabase, findUserIdByEmail, webhookConfigured, settleChange, redactStripeEvent, deleteSupabaseUser } from "./lib/billing.js";
 import { clampModel, currentModelId, planRank, DEFAULT_PLAN, FREE_DAILY_AI_CALLS, modelForRoute, THOROUGH_RESERVE_USD,
-         THOROUGH_MAX_TOKENS, FLOW_MIN_INTERVAL_MS, REVIEW_MIN_INTERVAL_MS, KIND_MIN_INTERVAL_MS, CITED_CHECK_MIN_INTERVAL_MS, OFF_TOPIC_MIN_INTERVAL_MS, SOURCE_FIX_MIN_INTERVAL_MS, monthDayLabel, dailyCheckLimit, dailyAiLimit, dailyFlowLimit,
+         THOROUGH_MAX_TOKENS, FLOW_MIN_INTERVAL_MS, REVIEW_MIN_INTERVAL_MS, KIND_MIN_INTERVAL_MS, CITED_CHECK_MIN_INTERVAL_MS, OFF_TOPIC_MIN_INTERVAL_MS, SOURCE_FIX_MIN_INTERVAL_MS, FIT_FIX_MIN_INTERVAL_MS, monthDayLabel, dailyCheckLimit, dailyAiLimit, dailyFlowLimit,
          dailySourceSearchLimit, monthlySourceSearchLimit } from "./shared/plan.js";
 import { MODEL_TIERS, ALLOWED_MODELS, normalizeEffort, costMicroCents, probeProvider } from "./lib/llm.js";
 import { GUARDS, SPEND, rollingCounter, keyedRateLimiter, keyedRollingSum } from "./shared/guards.js";
@@ -291,7 +292,7 @@ function originAllowed(origin) {
  *   MODEL_ROUTES   — whose failures are logged as model failures
  * server/test/ext-api-paths.test.js keeps background.js's API_PATHS inside
  * EXTENSION_API. */
-const EXTENSION_API = new Set(["/api/status", "/api/check", "/api/flow", "/api/review", "/api/sources", "/api/cite-url", "/api/docs/apply", "/api/entitlement", "/api/account", "/api/compare-source", "/api/sources/stream", "/api/kind", "/api/cited-check", "/api/off-topic", "/api/source-fix"]);
+const EXTENSION_API = new Set(["/api/status", "/api/check", "/api/flow", "/api/review", "/api/sources", "/api/cite-url", "/api/docs/apply", "/api/entitlement", "/api/account", "/api/compare-source", "/api/sources/stream", "/api/kind", "/api/cited-check", "/api/off-topic", "/api/source-fix", "/api/fit-fix"]);
 
 /* Every route that can reach a model, and therefore spend money.
  *
@@ -308,7 +309,7 @@ const EXTENSION_API = new Set(["/api/status", "/api/check", "/api/flow", "/api/r
  */
 const PAID_ROUTES = new Set([
   "/api/check", "/api/flow", "/api/review", "/api/sources", "/api/evidence", "/api/compare-source",
-  "/api/watch/critique", "/api/watch/fix", "/api/cite-url", "/api/sources/stream", "/api/kind", "/api/cited-check", "/api/off-topic", "/api/source-fix",
+  "/api/watch/critique", "/api/watch/fix", "/api/cite-url", "/api/sources/stream", "/api/kind", "/api/cited-check", "/api/off-topic", "/api/source-fix", "/api/fit-fix",
 ]);
 
 /* The desktop app's AI routes. They are gated by appGate, NOT spendGate, and
@@ -335,14 +336,14 @@ const APP_AI_ROUTES = new Set([
  * handler (lib/failureLog.js): the extension's three model routes, the one
  * paid watch route, and every desktop AI route. A fixed set, so the logged
  * `route` can never be a path carrying an id. */
-const MODEL_ROUTES = new Set(["/api/check", "/api/flow", "/api/review", "/api/kind", "/api/cited-check", "/api/off-topic", "/api/source-fix", "/api/sources", "/api/sources/stream", "/api/watch/critique", ...APP_AI_ROUTES]);
+const MODEL_ROUTES = new Set(["/api/check", "/api/flow", "/api/review", "/api/kind", "/api/cited-check", "/api/off-topic", "/api/source-fix", "/api/fit-fix", "/api/sources", "/api/sources/stream", "/api/watch/critique", ...APP_AI_ROUTES]);
 
 /* The extension's model routes, which record their spend into `gate.pool`.
  * A call on one of them that fails AFTER the vendor answered (truncated,
  * refused, unparseable) was still billed; the central handler records that
  * cost from the error's tag into the same pool, so the ceiling sees it. The
  * app routes keep their own accounting (appCall), untouched. */
-const EXTENSION_MODEL_ROUTES = new Set(["/api/check", "/api/flow", "/api/review", "/api/kind", "/api/cited-check", "/api/off-topic", "/api/source-fix", "/api/sources", "/api/sources/stream"]);
+const EXTENSION_MODEL_ROUTES = new Set(["/api/check", "/api/flow", "/api/review", "/api/kind", "/api/cited-check", "/api/off-topic", "/api/source-fix", "/api/fit-fix", "/api/sources", "/api/sources/stream"]);
 
 // Source searches by one IDENTIFIED caller ("user:" / "install:") on a hosted
 // server: a rolling hourly window per caller, shared by the desktop's
@@ -812,6 +813,8 @@ const citedCheckRate = keyedRateLimiter(1, CITED_CHECK_MIN_INTERVAL_MS);
 const offTopicRate = keyedRateLimiter(1, OFF_TOPIC_MIN_INTERVAL_MS);
 // One /api/source-fix call per caller per SOURCE_FIX_MIN_INTERVAL_MS, on a hosted server.
 const sourceFixRate = keyedRateLimiter(1, SOURCE_FIX_MIN_INTERVAL_MS);
+// One /api/fit-fix call per caller per FIT_FIX_MIN_INTERVAL_MS, on a hosted server.
+const fitFixRate = keyedRateLimiter(1, FIT_FIX_MIN_INTERVAL_MS);
 
 /* A caller with no real account, per address and pool (SPEND.
  * anonAddressCallsPerHour, security review 2026-12-20): a signed-out install
@@ -882,8 +885,9 @@ const WORST_CALL = {
   // prompt and schema; maxTokens 6,000 in runReview.
   "/api/review": { input: 6_000, output: 6_000, webSearchCalls: 0 },
   "/api/kind": { input: 3_000, output: 1_500, webSearchCalls: 0 }, // lib/kind.js: 4,000 characters + the prompt; KIND_MAX_TOKENS
-  "/api/off-topic": { input: 7_000, output: 1_500, webSearchCalls: 0 }, // lib/offTopic.js: 12,000 characters, 8,000 of sentences + the prompt; OFF_TOPIC_MAX_TOKENS
+  "/api/off-topic": { input: 7_500, output: 1_500, webSearchCalls: 0 }, // lib/offTopic.js: 12,000 characters, 8,000 of sentences + the prompt; OFF_TOPIC_MAX_TOKENS
   "/api/source-fix": { input: 1_800, output: 800, webSearchCalls: 0 }, // lib/sourceFix.js: a sentence, its paragraph and one quote + the prompt; SOURCE_FIX_MAX_TOKENS
+  "/api/fit-fix": { input: 8_000, output: 1_200, webSearchCalls: 0 }, // lib/fitFix.js: up to 8,800 characters of the text, the passage, three quotes + the prompt; FIT_FIX_MAX_TOKENS
   "/api/cited-check": { input: 2_000, output: 1_200, webSearchCalls: 0 }, // lib/citedCheck.js: a sentence, three records + the prompt; CITED_CHECK_MAX_TOKENS
   // Output: the search's 3,000, the verifier's 2,000 and, when nothing backs
   // the sentence, the detail check's 1,500 (sourceVerify.js COVER_MAX_TOKENS).
@@ -1339,6 +1343,7 @@ const kindLimitMessage = (q) => `Tracely has read the kind of writing of ${q.lim
 const citedCheckLimitMessage = (q) => `Tracely has checked ${q.limit} cited works today. It resets at midnight.`;
 const offTopicLimitMessage = (q) => `Tracely has read ${q.limit} documents for lines that don't fit today. It resets at midnight.`;
 const sourceFixLimitMessage = (q) => `Tracely has made ${q.limit} fixes from sources today. It resets at midnight.`;
+const fitFixLimitMessage = (q) => `Tracely has written ${q.limit} fixes today. It resets at midnight.`;
 function sourceLimitMessage(q) {
   if (q.blockedBy === "month") {
     return `You've used this month's ${q.monthLimit} source searches. They reset on ${monthDayLabel(q.resetsOn)}. Checking still works.`;
@@ -2168,7 +2173,7 @@ const server = http.createServer(async (req, res) => {
       const key = offTopicKey(input);
       const known = MOCK ? null : cachedOffTopic(key);
       if (known) {
-        json(res, 200, { lines: known, cached: true }, cors);
+        json(res, 200, { ...known, cached: true }, cors);
         return;
       }
       const { ent, callerId: who } = gate;
@@ -2186,8 +2191,9 @@ const server = http.createServer(async (req, res) => {
       Object.assign(trace, { model: modelUsed, effort: level });
       const result = await runOffTopic({ input, model: modelUsed, effort: level, mock: MOCK });
       chargeCall(gate, { model: result.model ?? modelUsed, usage: result.usage, pool: gate.pool });
-      if (!MOCK) rememberOffTopic(key, result.lines);
-      json(res, 200, { lines: result.lines, modelUsed, ms: Date.now() - started }, cors);
+      const answer = { lines: result.lines, ...(result.clashes ? { clashes: result.clashes } : {}) };
+      if (!MOCK) rememberOffTopic(key, answer);
+      json(res, 200, { ...answer, modelUsed, ms: Date.now() - started }, cors);
       return;
     }
 
@@ -2231,6 +2237,48 @@ const server = http.createServer(async (req, res) => {
       chargeCall(gate, { model: result.model ?? modelUsed, usage: result.usage, pool: gate.pool });
       if (!MOCK) rememberSourceFix(key, result.revision);
       json(res, 200, { revision: result.revision, modelUsed, ms: Date.now() - started }, cors);
+      return;
+    }
+
+    /* A fix that still makes sense in the whole text (lib/fitFix.js; owner,
+       2026-12-22). The extension asks, while FEATURES.fitFix is on, when Fix
+       it is pressed: "write" for the fix, "plan" for what to search for when
+       nothing online says the sentence. Built on /api/source-fix's pattern:
+       a usage kind of its own (DAILY_FIT_FIX), one call per caller per
+       FIT_FIX_MIN_INTERVAL_MS, the fast model at low, and an answer the
+       server already has returned without a call. No sentences means no fix
+       that holds up. */
+    if (req.method === "POST" && api === "/api/fit-fix") {
+      loadEnvFile();
+      if (!hasApiKey() && !MOCK) {
+        json(res, 503, { error: { kind: "no_key", message: "No OpenAI API key configured. Add OPENAI_API_KEY to tracely/.env" } }, cors);
+        return;
+      }
+      const input = fitFixInput((await parseJsonBody(req)) ?? {});
+      if (!input) throw new CheckError("bad_request", "a passage with something to fix is required");
+      const key = fitFixKey(input);
+      const known = MOCK ? null : cachedFitFix(key);
+      if (known) {
+        json(res, 200, { ...known, cached: true }, cors);
+        return;
+      }
+      const { ent, callerId: who } = gate;
+      if (ent.enforced && who) {
+        if (!fitFixRate.ok(who)) throw new CheckError("fit_fix_rate", "Slow down a moment — try again in a few seconds.", { status: 429, retryAfter: Math.ceil(FIT_FIX_MIN_INTERVAL_MS / 1000) });
+        const quota = fitFixQuota(ent, who);
+        if (!quota.allowed) throw quotaRefusal(ent, who, fitFixLimitMessage(quota));
+        fitFixRate.stamp(who);
+        recordFitFix(ent, who); // before the call, not after
+      }
+      const started = Date.now();
+      const choice = ent.enforced ? hostedChoice("fitFix", ent, who) : null;
+      const modelUsed = extensionModel(gate, "/api/fit-fix", choice ? choice.model : allowedModel(ent, servedModel(null)));
+      const level = choice ? choice.effort : normalizeEffort("low");
+      Object.assign(trace, { model: modelUsed, effort: level });
+      const result = await runFitFix({ input, model: modelUsed, effort: level, mock: MOCK });
+      chargeCall(gate, { model: result.model ?? modelUsed, usage: result.usage, pool: gate.pool });
+      if (!MOCK) rememberFitFix(key, result.answer);
+      json(res, 200, { ...result.answer, modelUsed, ms: Date.now() - started }, cors);
       return;
     }
 

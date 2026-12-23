@@ -378,15 +378,18 @@
     quoteTips: true,      // on an essay or paper: a direct quote cited without its page (quoteCitationTips)
     offTopic: false,      // a line that shares no word with the rest, and a correction left in (offTopicSentences, correctionResidue) — off: writing tips
     fitCheck: true,       // the model names the lines that don't belong in a Doc at all (askFit, POST /api/off-topic); each is shaded light orange, never underlined (SHADE_KINDS) — on since 2.21.105, unmeasured (owner, 2026-12-20: "On right away"; eval/offtopic/run.mjs)
+    clashCheck: true,     // that same reading also names a sentence the rest of the text contradicts: "Contradicts your text", shaded light orange, with Fix it (clash) — on since 2.21.118, unmeasured (owner, 2026-12-22: "add flags that say whenever something doesn't make sense within the whole text")
     writingOnly: true,    // homework questions (detectGenre "homework"): nothing sent, nothing drawn
     modelKind: true,      // the model names the kind of writing (askKind, POST /api/kind) — on since 2.21.104: fresh set 97.4% exact, 1.3% in the wrong group, against the rules' 72.0% and 13.5% (eval/kinds/run.mjs, 2026-12-20)
     sourceFix: true,      // Fix it changes only the words the found source doesn't back (smallFixFor, POST /api/source-fix), citing it as Cite in doc does — on since 2.21.111, unmeasured (owner, 2026-12-21: "On right away"); off, or an older server, quotes the source as before
+    fitFix: true,         // Fix it is written against the whole text (fitFixRun, POST /api/fit-fix), and a wrong sentence and the one that concludes from it are one finding (joinTied) — on since 2.21.118, unmeasured (owner, 2026-12-22: "make it work within the whole context of the text"); off, or an older server, as before
     citedCheck: true,     // "Find the cited work" asks the model whether each record it found could be the one cited (citedFits, POST /api/cited-check) — on since 2.21.104: kept 29 of 29 cited works, left out 24 of the authors' 53 other works (eval/citedwork/run.mjs, 2026-12-20)
     citeFit: false,       // /api/check also asks whether each cited source could be where its claim comes from ("Wrong source cited", wrong_source) — off until measured against production (eval/citefit/run.mjs)
     essayFeedback: false, // /api/review reads an essay against its rubric (essayFeedbackTips) — off: writing tips, and no review call is made
     citeMarks: true,      // underline the citation a note is about — the "(Fitzgerald)", the reference entry (citationMarks)
     refList: true,        // on an essay or paper: a reference listed twice, or one nothing in the text cites (referenceListIssues)
     typePreview: true,    // Docs: every in-doc edit is typed as a private preview first, sent only on Accept (the "Type preview" block, previewDocEdit)
+    plainSpaces: true,    // Docs: a one-line paragraph an edit made longer, or a line Tracely added, is set to left when justified text stretched its spaces (tpKeepSpaces). Not measured in real Docs
     marginIcons: false,   // the kind's icon in the page's left margin beside each flagged line (drawMarginIcons) — off (owner, 2026-12-14: "I don't like the little exclamation points on the left side"); the hover card names the kind in words and the panel's tabs carry the icons
     verdictClasses: true, // a "false" that is about the citation is "Wrong source cited", one about a conclusion that doesn't follow is "Doesn't make sense", and an organisation credited but another cited is "Wrong source cited" (classifyFinding; owner, 2026-10-24)
   };
@@ -2278,6 +2281,12 @@
      shaded light orange (SHADE_KINDS), and nothing else is drawn on it or
      looked up for it. What was asked and answered is kept with the Doc
      (seedFit, fitSaved), so a sentence is asked about once while it stands.
+     Since 2.21.118 the same reading names clashes too (FEATURES.clashCheck):
+     a sentence that can't be true together with another one in the text, or
+     argues against its title. A clash is a note of kind "clash", shaded the
+     same, saying the other sentence (`with`), and goes when either of the
+     two does. A claim that is wrong keeps its red underline and says nothing
+     of it (noteMoot).
      Only in writing that argues or reports (isArgumentGenre), from
      FIT_MIN_WORDS words and FIT_MIN_SENTENCES sentences, at most one ask
      every FIT_ASK_GAP_MS. Docs only: a text box is not asked about. */
@@ -2288,14 +2297,17 @@
     const t = String(text ?? "");
     return t.length <= FIT_DOC_HEAD + FIT_DOC_TAIL ? t : `${t.slice(0, FIT_DOC_HEAD)}\n[…]\n${t.slice(-FIT_DOC_TAIL)}`;
   };
-  let fitAsked = { judged: new Set(), off: new Map(), at: 0, inflight: false, stop: false };
+  const clashOn = () => FEATURES.clashCheck === true;
+  let fitAsked = { judged: new Set(), off: new Map(), clash: new Map(), at: 0, inflight: false, stop: false };
   function seedFit(raw) {
     const k = raw && typeof raw === "object" ? raw : null;
     const judged = Array.isArray(k?.judged) ? k.judged.filter((h) => typeof h === "string") : [];
     const off = Array.isArray(k?.off) ? k.off.filter((e) => Array.isArray(e) && typeof e[0] === "string" && typeof e[1] === "string") : [];
-    fitAsked = { ...fitAsked, judged: new Set(judged.slice(-FIT_KEEP)), off: new Map(off.map(([h, r]) => [h, r.slice(0, 200)])) };
+    const clash = Array.isArray(k?.clash) ? k.clash.filter((e) => Array.isArray(e) && typeof e[0] === "string" && typeof e[1] === "string") : null;
+    // Read before clashes were asked about (2.21.118): read once more.
+    fitAsked = { ...fitAsked, judged: new Set(clash || !clashOn() ? judged.slice(-FIT_KEEP) : []), off: new Map(off.map(([h, r]) => [h, r.slice(0, 200)])), clash: new Map((clash ?? []).map(([h, w]) => [h, w.slice(0, 400)])) };
   }
-  const fitSaved = () => ({ judged: [...fitAsked.judged].slice(-FIT_KEEP), off: [...fitAsked.off].filter(([h]) => fitAsked.judged.has(h)) });
+  const fitSaved = () => ({ judged: [...fitAsked.judged].slice(-FIT_KEEP), off: [...fitAsked.off].filter(([h]) => fitAsked.judged.has(h)), ...(clashOn() ? { clash: [...fitAsked.clash].filter(([h]) => fitAsked.judged.has(h)) } : {}) });
   // The sentences not asked about yet: four words or more, in the body (not the reference list), in reading order.
   function fitCandidates(segs, text) {
     const t = String(text ?? "");
@@ -2321,8 +2333,11 @@
     if (!sentences.length) return;
     fitAsked = { ...fitAsked, inflight: true, at: Date.now() };
     try {
-      const data = await ask("/api/off-topic", { text: fitExcerptOf(t), sentences, ...(kind ? { kind } : {}) });
+      const data = await ask("/api/off-topic", { text: fitExcerptOf(t), sentences, ...(kind ? { kind } : {}), ...(clashOn() ? { clashes: true } : {}) });
       for (const sg of sentences) fitAsked.judged.add(sg.id);
+      for (const x of clashOn() && Array.isArray(data?.clashes) ? data.clashes : []) {
+        if (sentences.some((sg) => sg.id === x?.id) && typeof x.with === "string" && x.with.trim()) fitAsked.clash.set(x.id, x.with.trim().slice(0, 400));
+      }
       for (const l of Array.isArray(data?.lines) ? data.lines : []) {
         if (sentences.some((sg) => sg.id === l?.id) && typeof l.reason === "string" && l.reason.trim()) fitAsked.off.set(l.id, l.reason.trim().slice(0, 200));
       }
@@ -2334,12 +2349,27 @@
       fitAsked.inflight = false;
     }
   }
-  // The stray lines as notes: kind "offtopic", one per sentence, by the sentence's own hash (`hash`).
+  const CLASH_COPY = {
+    also: (s) => `You also say “${s.length > 150 ? `${s.slice(0, 149).replace(/\s+\S*$/, "")}…` : s}”`,
+    none: "Change one of the two so they agree.",
+    why: (s) => `The text also says: "${s}". The two can't both stand.`,
+  };
+  // The stray lines as notes: kind "offtopic", one per sentence, by the sentence's own hash (`hash`); the clashes, kind "clash".
   function fitTips(segs, dismissed) {
     if (!FEATURES.fitCheck) return [];
     const out = [], seen = new Set();
+    let said = null; // the text's sentences, read only when there is a clash to hold against them
     for (const sg of Array.isArray(segs) ? segs : []) {
       const reason = sg?.hash ? fitAsked.off.get(sg.hash) : null;
+      const other = !reason && clashOn() && sg?.hash ? fitAsked.clash.get(sg.hash) : null;
+      if (other && !seen.has(sg.hash)) {
+        said ??= segs.map((s) => plainWords(s.text)).join(" | ");
+        const id = "tip:" + hashText(sg.text + "|clash");
+        if (!said.includes(plainWords(other)) || dismissed?.has?.(id) || (typeof neverFlagged === "function" && neverFlagged(sg.text))) continue;
+        seen.add(sg.hash);
+        out.push({ id, hash: sg.hash, quote: sg.text, mark: sg.text, lastCopy: false, kind: "clash", markKind: "offtopic", other, message: CLASH_COPY.also(other), suggestion: "" });
+        continue;
+      }
       if (!reason || seen.has(sg.hash)) continue;
       seen.add(sg.hash);
       const id = "tip:" + hashText(sg.text + "|fit");
@@ -4484,8 +4514,8 @@
   }
   // The replacement found, or the search for it, in a copy's own words (UNFOUND_COPY, BETTER_COPY).
   function repBlockHtml(rep, copy) {
-    return rep?.text ? `<div class="fix"><div class="fix-label">${esc(rep.small ? SMALL_FIX_COPY.label : copy.label)}</div><div class="fix-text">${esc(rep.text)}</div><div class="src-meta">${esc(rep.src.title || rep.src.url)} · ${sourceMetaHtml(rep.src)}</div></div>`
-      : rep?.loading ? searchAnimHtml(rep.live, rep.fixing ? SMALL_FIX_COPY.fixing : copy.finding)
+    return rep?.text ? `<div class="fix"><div class="fix-label">${esc(repLabel(rep, copy))}</div><div class="fix-text">${esc(rep.text)}</div>${rep.src ? `<div class="src-meta">${esc(rep.src.title || rep.src.url)} · ${sourceMetaHtml(rep.src)}</div>` : ""}${rep.note ? `<div class="src-meta">${esc(rep.note)}</div>` : ""}</div>`
+      : rep?.loading ? searchAnimHtml(rep.live, repBusy(rep, copy))
         : rep?.none ? `<div class="loading">${esc(copy.none)}</div>`
           : rep?.failed ? `<div class="loading">${esc(rep.failed)}</div>` : "";
   }
@@ -4552,12 +4582,12 @@
   // The sentence's own search already asked about it as written: asking again would pay for the same answer.
   const askedAsWritten = (q, st) => Boolean((q.want === "refutes" || q.same) && st && !st.loading);
   /* What Fix it found (`rep`), or, before it is pressed, that it would find
-     nothing: the card then says Delete claim from the start, not Fix it that
+     nothing (never since 2.21.118, fitOn: it writes one from the text itself): the card then says Delete claim from the start, not Fix it that
      turns into it (owner, 2026-12-21: "You choose whether to say 'Delete
      Claim' or 'Fix Claim'"). The same rule findBetterClaim goes by. */
   const NO_FIX = Object.freeze({ none: true });
   function fixState(rep, text, f, st, style) {
-    if (rep || !f || !st || !canRecommend()) return rep;
+    if (rep || !f || !st || !canRecommend() || (typeof fitOn === "function" && fitOn())) return rep;
     const notFound = f.verdict === "unverified" || notFoundHere(st);
     if (!claimIsWrong(f.verdict) && !notFound) return rep;
     return askedAsWritten(betterClaimQuery(text, f, notFound), st) && !betterPick(st.list, "refutes", style) ? NO_FIX : rep;
@@ -4753,6 +4783,218 @@
       return plain && splitLineSentences(plain).length <= 1 && smallFix(sentence, plain) ? plain : "";
     } catch { return ""; }
   }
+  /* A fix that still reads right in the whole text (2.21.118). Owner,
+     2026-12-22: "a lot of the times when Tracely fixes something, it changes
+     the meaning (like it directly reverses it) … which fixes the sentence in
+     isolation by itself, but causes it to not make sense within the majority
+     of the text … make it work within the whole context of the text, albeit
+     without making it much more expensive". And of two sentences joined by
+     "Therefore": "Instead of being two individually flagged sentences, it can
+     be one section that is fixed together".
+     - What is fixed together (tiedRun): a sentence, the one it concludes from
+       ("Therefore, …", "This suggests that …") and the one that concludes
+       from it, three at most, in one paragraph. Two of them wrong are one
+       finding (joinTied), underlined and counted once.
+     - The fix is written against the text around it (POST /api/fit-fix, about
+       a tenth of a cent): it keeps the writer's point and takes it down only
+       as far as the truth needs. The check's own fix is still put in as it is
+       when only a number or a name changes and nothing hangs on it
+       (fitNeeded): that costs nothing and can't turn a point around.
+     - Nothing online says it: the server first says what evidence would do
+       the sentence's job there, that is searched for (two searches at most,
+       the first that gives a fitting fix ends it), and with no source the
+       sentence becomes the writer's own point rather than a dead end.
+     - An older server, a failure or the switch off: as before 2.21.118. */
+  const fitOn = () => typeof FEATURES === "object" && FEATURES.fitFix === true;
+  const FIT_COPY = {
+    fitting: "Making it fit the rest of your text",
+    together: "Fixed together",
+    own: "It now reads as your own point, so it needs no source.",
+    opposite: "This says the opposite of what you wrote. Check the rest of your text still agrees with it.",
+    unsure: "Check this against the rest of your text before you accept it.",
+    failed: "That didn't go through. Press Fix it again in a moment.",
+    moved: "the text around it changed since this fix was written, so press Fix it again",
+  };
+  // A sentence that concludes from the one before it: the server's CONCLUDES (lib/fitFix.js), held to it by ext-fit-fix.test.js.
+  const CONCLUDES = /^["“'‘(]?(?:therefore|thus|hence|consequently|accordingly|as a (?:result|consequence)|for (?:this|that|these|those) reasons?|because of (?:this|that|these|those)|due to this|(?:so|in turn)(?=,)|(?:that|this) is why|that['’]s why|which means|(?:this|that|these|those|such)\s+(?:(?:[a-z-]+\s+){0,3}?)(?:means?|shows?|suggests?|proves?|demonstrates?|indicates?|implies|imply|explains?|confirms?|highlights?|illustrates?))\b/i;
+  const FIT_RUN_MAX = 3;
+  // Whether sentence i concludes from the one before it, in the same paragraph.
+  const tiedTo = (text, list, i) => i > 0 && i < list.length && CONCLUDES.test(list[i].text) && !/\n/.test(String(text ?? "").slice(list[i - 1].end, list[i].start));
+  // `group`: hashes that are one finding with it (joinTied), always part of the run.
+  function tiedRun(text, segs, hash, group = []) {
+    const list = Array.isArray(segs) ? segs : [];
+    const at = list.findIndex((s) => s.hash === hash);
+    if (at < 0) return [];
+    let a = at, b = at;
+    while (a > 0 && group.includes(list[a - 1].hash) && tiedTo(text, list, a)) a--;
+    while (b + 1 < list.length && group.includes(list[b + 1].hash) && tiedTo(text, list, b + 1)) b++;
+    while (b - a + 1 < FIT_RUN_MAX && tiedTo(text, list, a)) a--;
+    while (b - a + 1 < FIT_RUN_MAX && tiedTo(text, list, b + 1)) b++;
+    return list.slice(a, b + 1);
+  }
+  /* Two wrong sentences, one concluding from the other: one finding, on the
+     more serious of them (the first, when they are equal), with the others'
+     hashes in `tied` and the words it covers in `span` (`start`, `end`).
+     `missing(hash)`: its search found nothing online. */
+  function joinTied(text, segs, issues, missing = () => false) {
+    if (!fitOn()) return issues;
+    const at = new Map();
+    segs.forEach((s, i) => { if (!at.has(s.hash)) at.set(s.hash, i); });
+    const rank = (x) => (claimIsWrong(x.f?.verdict) ? (x.f.revision ? 3 : 2) : x.f?.verdict === "unverified" || missing(x.seg.hash) ? 1 : 0);
+    const out = [];
+    for (const x of issues) {
+      const p = out[out.length - 1], i = at.get(x.seg.hash);
+      const all = p?.all ?? (p ? [p.seg] : []);
+      if (p && rank(p) && rank(x) && all.length < FIT_RUN_MAX && at.get(all[all.length - 1].hash) === i - 1 && tiedTo(text, segs, i)) {
+        const both = [...all, x.seg], lead = rank(x) > rank(p) ? x : p;
+        const start = both[0].start, end = x.seg.end;
+        out[out.length - 1] = { seg: lead.seg, f: lead.f, all: both, tied: both.filter((s) => s.hash !== lead.seg.hash).map((s) => s.hash), span: String(text).slice(start, end), start, end };
+        continue;
+      }
+      out.push(x);
+    }
+    return out;
+  }
+  // Only a year, a small number or a name changes: nothing the text argues can turn on it. (A share or a size can: 100% made 60%.)
+  const FIT_NUMBERS = /^(?:\d[\d,.:/–-]*(?:st|nd|rd|th|s)?|first|second|third|fourth|fifth|sixth|seventh|eighth|ninth|tenth|zero|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety)$/i;
+  const FIT_NOT_NAMES = /^(?:all|most|many|some|few|no|none|every|each|any|only|not|never|always|often|sometimes|rarely|more|less|fewer|however|although|while|this|that|these|those|it|they|there|a|an|the)$/i;
+  function plainSwap(before, after) {
+    const bare = (w) => w.replace(/^["“'‘(\[]+|["”'’)\],;:.!?]+$/g, "");
+    const A = String(before ?? "").trim().split(/\s+/).map(bare), B = String(after ?? "").trim().split(/\s+/).map(bare);
+    let p = 0, e = 0;
+    while (p < A.length && p < B.length && A[p] === B[p]) p++;
+    while (e < A.length - p && e < B.length - p && A[A.length - 1 - e] === B[B.length - 1 - e]) e++;
+    const old = A.slice(p, A.length - e), now = B.slice(p, B.length - e);
+    if (!old.length || !now.length || old.length > 5 || now.length > 5) return false;
+    return [...old, ...now].every((w) => FIT_NUMBERS.test(w) || (/^\p{Lu}/u.test(w) && !FIT_NOT_NAMES.test(w)) || /^(?:of|the|and|de|van|von)$/.test(w));
+  }
+  // Whether the check's own fix has to be read against the text before it goes in.
+  function fitNeeded(text, segs, hash, f, group = []) {
+    if (!fitOn() || !f?.revision || !(claimIsWrong(f.verdict) || f.verdict === "questionable" || f.verdict === "unverified")) return false;
+    const run = tiedRun(text, segs, hash, group);
+    const seg = run.find((s) => s.hash === hash);
+    if (!seg) return false;
+    // Alone on its line (a list of facts): there is no argument around it to break.
+    return run.length > 1 || (!plainSwap(seg.text, f.revision) && paragraphOf(text, seg).length > seg.text.length + 20);
+  }
+  // What the server is told about one sentence: fine, wrong (and why), or not found online.
+  function fitFlag(f, st, own = false) {
+    if (!f || (f.verdict === "accurate" && !own)) return { state: "ok" }; // a neighbour nothing is wrong with
+    if (claimIsWrong(f.verdict) || (f.verdict === "questionable" && f.revision && !notFoundHere(st))) return { state: "wrong", why: String(f.explanation ?? ""), fix: String(f.revision ?? "") };
+    return f.verdict === "unverified" || notFoundHere(st) ? { state: "missing", fix: String(f.revision ?? "") } : { state: "ok" };
+  }
+  // The text around the passage: how it opens, what comes before and after (never the reference list).
+  const FIT_OPENING = 800, FIT_BEFORE = 5_000, FIT_AFTER = 3_000;
+  function fitBody(text, run, flagOf) {
+    const t = String(text ?? ""), a = run[0].start, b = run[run.length - 1].end;
+    const wc = worksCitedBlock(t);
+    const end = wc && wc.headStart >= b ? wc.headStart : t.length;
+    return {
+      opening: a > FIT_BEFORE ? t.slice(0, FIT_OPENING) : "",
+      before: t.slice(Math.max(0, a - FIT_BEFORE), a), after: t.slice(b, Math.min(end, b + FIT_AFTER)),
+      passage: run.map((s) => ({ text: s.text, ...flagOf(s.hash) })),
+    };
+  }
+  /* The server's answer as Fix it's result (`rep`, as smallFixFor's), or null:
+     `text` as it will read, with its citation, `plain` without it, and `fit`,
+     what goes where. `note` is the one line the writer should read first. */
+  function fitRep(ans, run, text, list, { style = "mla", genre = "prose", missing = false } = {}) {
+    const said = (s) => (String(s ?? "").toLowerCase().match(SF_WORD) || []).join(" ");
+    const got = Array.isArray(ans?.sentences) ? ans.sentences.map((s) => (typeof s === "string" ? s.replace(/\s+/g, " ").trim() : "")) : [];
+    if (!run.length || got.length !== run.length || got.some((s) => !s || splitLineSentences(s).length > 1)) return null;
+    const src = ans.source ? list[ans.source - 1] ?? null : null;
+    const ci = src ? ans.cites - 1 : -1;
+    if (ans.source && !(src && got[ci])) return null;
+    const parts = got.map((s, i) => (said(s) === said(run[i].text) ? run[i].text : i === ci || typeof withMarkers !== "function" ? s : withMarkers(run[i].text, s)));
+    if (parts.every((s, i) => s === run[i].text)) return null;
+    const cited = src ? citedFix(parts[ci], src, style, genre) : null;
+    const join = (ps) => ps.map((s, i) => s + (i < run.length - 1 ? String(text).slice(run[i].end, run[i + 1].start) : "")).join("");
+    const before = String(text).slice(run[0].start, run[run.length - 1].end);
+    const out = join(parts.map((s, i) => (i === ci ? cited.text : s)));
+    if (breaksText(before, out)) return null;
+    return {
+      src, text: out, plain: join(parts), small: true, spoken: Boolean(cited?.spoken),
+      note: ans.direction === "opposite" ? FIT_COPY.opposite : missing && !src ? FIT_COPY.own : "",
+      fit: { run: run.map(({ hash, text: said0, start, end }) => ({ hash, text: said0, start, end })), before, parts, cites: ci, cited: cited?.text ?? "" },
+    };
+  }
+  // The check's own fix, when the server can't say how it reads in the text: offered, and said so.
+  function ownFixRep(text, segs, hash, f) {
+    const seg = (Array.isArray(segs) ? segs : []).find((s) => s.hash === hash);
+    const rep = seg && f?.revision ? fitRep({ sentences: [f.revision], source: 0, cites: 0, direction: "weaker" }, [seg], text, []) : null;
+    return rep ? { ...rep, note: FIT_COPY.unsure } : null;
+  }
+  /* Everything Fix it does, in either mode. `io`: the mode's text, sentences
+     (segs), flagOf(hash), the sources the sentence already has, `can` (its
+     plan may search), and set(rep) to show each step. Returns true once a
+     result is set (a fix, or none), false when the route can't answer: the
+     caller then goes the way it went before. Never throws. */
+  async function fitFixRun(hash, { text, segs, group = [], flagOf, sources = [], can = false, style = "mla", genre = "prose", set, current, paint }) {
+    const run = fitOn() ? tiedRun(text, segs, hash, group) : [];
+    const seg = run.find((s) => s.hash === hash);
+    if (!seg) return false;
+    const body = fitBody(text, run, flagOf);
+    const mine = body.passage[run.indexOf(seg)];
+    if (mine.state === "ok") return false;
+    const quoteOf = (s) => String(s?.quote ?? "").replace(/\s+/g, " ").trim();
+    const live = liveSearch();
+    let asking = false; // a failure of ours, or of the search
+    const post = async (extra) => {
+      asking = true;
+      const go = () => api("/api/fit-fix", { ...body, ...extra });
+      const data = await go().catch(async (err) => { // two presses at once: once more, a second later
+        if (err?.kind !== "fit_fix_rate") throw err;
+        await new Promise((r) => setTimeout(r, 1_200));
+        return go();
+      });
+      asking = false;
+      return data;
+    };
+    const write = async (list, own) => {
+      set({ loading: true, live, fixing: true, fitting: true });
+      const ans = await post({ sources: list.map((s) => ({ title: s.title || "", publisher: s.groupAuthor || s.publisher || "", quote: quoteOf(s) })), own });
+      return fitRep(ans, run, text, list, { style, genre, missing: mine.state === "missing" });
+    };
+    try {
+      if (mine.state === "wrong") {
+        // What is wrong is known, and maybe a source that says so: no search needed.
+        const have = backingSources(sources, "false").list.filter((s) => s.stance === "refutes" && quoteOf(s)).slice(0, 2);
+        const rep = await write(have, true);
+        if (rep) { set(rep); return true; }
+        if (mine.fix) return false; // the check's own fix, then, and the writer is told to read it in place (ownFixRep)
+        if (!can) { set({ none: true }); return true; }
+      }
+      if (!can) { // no search on this plan, or none wanted (Review all): its own fix, read against the text
+        const rep = mine.fix ? await write([], true) : null;
+        if (rep) set(rep);
+        return Boolean(rep);
+      }
+      set({ loading: true, live });
+      const asks = ((await post({ step: "plan" }))?.asks ?? []).filter((a) => typeof a === "string" && a.trim()).slice(0, 2);
+      const pool = [];
+      for (let i = 0; i < asks.length; i++) {
+        const look = i ? liveSearch() : live;
+        set({ loading: true, live: look });
+        // 3,000, as findReplacement: an ask is not the sentence, so the server keeps the context's head.
+        const data = await searchSources({ claim: asks[i], context: searchContext(text, seg, 3000), model: CHECK_MODEL }, liveEvents(look, () => current(look), paint));
+        pool.unshift(...backingSources(data?.sources, "questionable").list.filter((s) => s.stance === "supports" && quoteOf(s)));
+        const last = i === asks.length - 1;
+        if (!pool.length && !last) continue;
+        const rep = await write(pool.slice(0, 3), last);
+        if (rep) { set(rep); return true; }
+      }
+      const rep = asks.length ? null : await write([], true);
+      set(rep ?? { none: true });
+      return true;
+    } catch (err) {
+      if (asking) return false;
+      set({ failed: searchFailureNote(err) });
+      return true;
+    }
+  }
+  // Fix it's result, or the search for it, in words: its label, what it is doing, the source it is from.
+  const repLabel = (rep, copy) => (rep?.fit?.run.length > 1 ? FIT_COPY.together : rep?.small ? SMALL_FIX_COPY.label : copy.label);
+  const repBusy = (rep, copy) => (rep?.fitting ? FIT_COPY.fitting : rep?.fixing ? SMALL_FIX_COPY.fixing : copy.finding);
   const SPARK_PATH = "M8 1.5l1.5 4.2 4.2 1.5-4.2 1.5L8 12.9 6.5 8.7 2.3 7.2l4.2-1.5z";
   const SPARK_SVG = `<svg viewBox="0 0 16 16" aria-hidden="true"><path d="${SPARK_PATH}" fill="currentColor"/></svg>`;
   // The button: Student and Pro search (`attr` names what it finds); Free's shines and opens the plans.
@@ -6133,7 +6375,7 @@
   const lookSvg = (look, on = "#fff") => `<svg viewBox="0 0 16 16" fill="none" stroke-linecap="round" stroke-linejoin="round">${LOOK_ICON[look](on)}</svg>`;
   const VERDICT_LOOK = { false: "contra", refuted: "wrong", unverified: "absent", incoherent: "broken", questionable: "search", needs_citation: "cite", wrong_source: "swap" };
   const lookOf = (verdict) => VERDICT_LOOK[verdict] ?? "";
-  const tipLook = (t) => (t?.kind === "offtopic" ? "fit" : EVIDENCE_TIP_KINDS.includes(t?.kind) ? "search" : CITE_TIP_KINDS.includes(t?.kind) ? "quotes" : "");
+  const tipLook = (t) => (t?.kind === "offtopic" || t?.kind === "clash" ? "fit" : EVIDENCE_TIP_KINDS.includes(t?.kind) ? "search" : CITE_TIP_KINDS.includes(t?.kind) ? "quotes" : "");
   // The amber of a thin mark on white, dark enough to see (the underline stays MARK_COLORS').
   const LOOK_AMBER = "#e0a100";
   // [kind, its MARK_COLORS key (read when drawn), its words]
@@ -6145,7 +6387,7 @@
     ["writing", "note_tip", (n) => `${n} writing ${n === 1 ? "note" : "notes"}`],
   ];
   const verdictCat = (v) => (v === "questionable" || v === "needs_citation" ? "check" : v === "wrong_source" ? "cite" : "wrong");
-  const tipCat = (t) => (t?.kind === "offtopic" ? "fit" : CITE_TIP_KINDS.includes(t?.kind) ? "cite" : EVIDENCE_TIP_KINDS.includes(t?.kind) ? "check" : "writing");
+  const tipCat = (t) => (t?.kind === "offtopic" || t?.kind === "clash" ? "fit" : CITE_TIP_KINDS.includes(t?.kind) ? "cite" : EVIDENCE_TIP_KINDS.includes(t?.kind) ? "check" : "writing");
   // Settings → Checking: a note of a kind the writer turned off is not listed (the verdicts' half is flagShown). No storage, no switch.
   // (`never`: the never-flag list's version, so the notes' memo lists them again when it changes.)
   const tipKindsOn = () => (typeof prefs === "object" && prefs ? { check: prefs.showEvidence !== false, cite: typeof citationsOn === "function" ? citationsOn() : prefs.showCitations !== false, never: typeof ignoreGen === "number" ? ignoreGen : 0 } : { check: true, cite: true, never: 0 });
@@ -6271,7 +6513,7 @@
      kept only if it is a different kind. A note whose quote is no longer in
      the text (the writer fixed it) drops out without waiting for the next
      review. */
-  const TIP_LABEL = { bullet: "This bullet could be stronger", format: "Formatting", typo: "Possible typo", page: "Add the page number", offtopic: "Doesn't fit the rest of your document", residue: "Correction left in the essay", refdup: "Listed twice", refuncited: "Not cited in your text",
+  const TIP_LABEL = { bullet: "This bullet could be stronger", format: "Formatting", typo: "Possible typo", page: "Add the page number", offtopic: "Doesn't fit the rest of your document", clash: "Contradicts your text", residue: "Correction left in the essay", refdup: "Listed twice", refuncited: "Not cited in your text",
     thesis: "Thesis", evidence: "Needs specific evidence", analysis: "Explain this evidence", structure: "Structure",
     documents: "Document evidence (DBQ)", sourcing: "Sourcing (DBQ)", complexity: "Complexity (DBQ)",
     relevance: "Doesn't support the argument", source: "Source problem", quotation: "Quotation problem", citation: "Citation problem",
@@ -6348,14 +6590,14 @@
   /* A sentence the model already flagged "Needs evidence" carries its own
      unnamed-source note: one card, not two of the same kind. */
   function withoutCarriedNotes(tips, issues) {
-    return tips.filter((t) => !issues.some(({ seg, f }) => noteMoot(t, f?.verdict) && tipCoversSentence(seg.text, t.quote)));
+    return tips.filter((t) => !issues.some(({ seg, f, all }) => noteMoot(t, f?.verdict) && (all ?? [seg]).some((s) => tipCoversSentence(s.text, t.quote))));
   }
   /* A note its sentence's own card makes pointless. "Needs evidence" beside
      the same verdict; and any evidence or citing note on a claim that is wrong
      or not found online. Owner, 2026-12-21: "it says 'also here needs
      evidence'. If it's contradicted, it no longer needs evidence." Fixed, the
      new sentence is read afresh and gets whichever notes it earns. */
-  const MOOT_IF_WRONG = ["vague", "uncited", "nameonly", "unlisted", "page"];
+  const MOOT_IF_WRONG = ["vague", "uncited", "nameonly", "unlisted", "page", "clash"];
   function noteMoot(tip, verdict) {
     if (EVIDENCE_TIP_KINDS.includes(tip?.kind) && verdict === "questionable") return true;
     return (claimIsWrong(verdict) || verdict === "unverified") && MOOT_IF_WRONG.includes(tip?.kind);
@@ -6672,7 +6914,7 @@
   const CITE_TIP_KINDS = ["page", "uncited", "nameonly", "excuse", "placeholder", "badcite", "refdup", "refuncited", "refincomplete", "nolist", "unlisted", "mixedstyle"];
   // A source nobody could find ("vague") needs evidence: blue, counted with the claims that do (owner, 2026-10-14).
   const EVIDENCE_TIP_KINDS = ["vague"];
-  const tipDot = (t) => (t.kind === "offtopic" ? "d-fit" : CITE_TIP_KINDS.includes(t.kind) ? "d-cite" : EVIDENCE_TIP_KINDS.includes(t.kind) ? "d-quest" : ESSAY_NOTE_KINDS.includes(t.kind) ? "d-note" : "");
+  const tipDot = (t) => (t.kind === "offtopic" || t.kind === "clash" ? "d-fit" : CITE_TIP_KINDS.includes(t.kind) ? "d-cite" : EVIDENCE_TIP_KINDS.includes(t.kind) ? "d-quest" : ESSAY_NOTE_KINDS.includes(t.kind) ? "d-note" : "");
   function tipsSectionHtml(title, tips, note, copiedId) {
     // The kind's icon where the note has an underline (tipDot), none where it has not.
     const cards = tips.map((t) => `
@@ -9208,7 +9450,7 @@
     seedFit(jsonParse(lsGet(FIT_KEY) ?? "null", null));
     const keepFit = () => lsSet(FIT_KEY, JSON.stringify(fitSaved()));
     const fitTipsNow = () => (FEATURES.fitCheck && isArgumentGenre(docGenre) ? fitTips(segments, dismissed) : []);
-    const fitHashesNow = () => new Set(fitTipsNow().map((t) => t.hash));
+    const fitHashesNow = () => new Set(fitTipsNow().filter((t) => t.kind === "offtopic").map((t) => t.hash)); // a clash is still a claim: checked and underlined as any other
     const review = { lastText: null, findings: [], at: 0, okAt: 0, inflight: false, unavailable: false, serving: null, kind: null, seen: new Map() };
     restoreReview(review, lsGet(RCACHE_KEY)); // the same text reads back the same notes, without a new review
     function persistReview() {
@@ -9463,7 +9705,10 @@
         if (!f || dismissed.has(seg.hash) || editedHashes.has(seg.hash) || !flagShown(f, settings, docGenre, seg.text, citedLater.has(seg.hash), sourceAttr.get(seg.hash))) continue;
         out.push({ seg, f });
       }
-      return out;
+      if (typeof joinTied !== "function") return out; // (absent from server/test's slices)
+      const joined = joinTied(docText, segments, out, (h) => notFoundHere(sourcesMap.get(h)));
+      tiedOf = new Map(joined.filter((x) => x.tied).map((x) => [x.seg.hash, x.tied]));
+      return joined;
     }
 
     /* ── overlay underlines over the Docs canvas ──────────────────────────
@@ -10286,7 +10531,8 @@
     function paintDocsActive() {
       for (const b of docsBars) {
         if (!b.wash) continue;
-        const on = b.hash === popHash || b.hash === docsHoverHash || b.hash === docsPanelHash;
+        // Not under a change being typed: its struck words have a wash of their own (tpShow).
+        const on = !(typeof tpOpen === "object" && tpOpen) && (b.hash === popHash || b.hash === docsHoverHash || b.hash === docsPanelHash);
         if (b.shade) { // always shaded; deeper while hovered or open
           const fill = withAlpha(b.color, on ? SHADE_LIT_ALPHA : SHADE_ALPHA);
           if (b.wash.getAttribute("fill") !== fill) b.wash.setAttribute("fill", fill);
@@ -10531,7 +10777,7 @@
       const tips = [];
       for (const t of allTips) {
         if (quietMark(t.mark)) continue; // inside a sentence an edit is replacing (quietEdit)
-        const host = issues.find(({ seg }) => tipCoversSentence(seg.text, t.mark));
+        const host = issues.find(({ seg, all }) => (all ?? [seg]).some((s) => tipCoversSentence(s.text, t.mark)));
         if (host && noteMoot(t, host.f.verdict)) continue; // its card already says it, or the claim is wrong (withoutCarriedNotes)
         if (host) coTipsByHash.set(host.seg.hash, [...(coTipsByHash.get(host.seg.hash) ?? []), t]);
         else if (tips.length < Math.max(0, DOC_MARKS_MAX - issues.length)) tips.push(t);
@@ -10556,7 +10802,7 @@
         const { start, end } = factSpanOf(seg.text, tips);
         return seg.text.slice(start, end);
       };
-      const located = [...issues.map(({ seg }) => ({ seg: { hash: seg.hash, text: factText(seg) } })), ...tips.map((t) => ({ seg: { hash: t.id, text: t.mark, lastCopy: t.lastCopy } }))];
+      const located = [...issues.map(({ seg, span }) => ({ seg: { hash: seg.hash, text: span ?? factText(seg) } })), ...tips.map((t) => ({ seg: { hash: t.id, text: t.mark, lastCopy: t.lastCopy } }))];
       // PRIMARY: the SVG annotation layer — complete and live-positioned.
       const svgBars = located.length ? svgLocate(located) : [];
       if (svgBars !== null) {
@@ -10587,6 +10833,11 @@
     let popApex = null; // the pointer's last spot on the open card's sentence: the safe triangle's tip
     let popAnchor = null, popLastTop = 0, popFollowRaf = 0, popLostAt = 0;
     let popAnchorDx = 0; // where on its line the card hangs from: the pointer's x when it opened
+    /* After an accepted change, the lines its sentence takes now ({ top,
+       bottom, left, centerX, scroll }). The card used to stay by the old
+       line, so a fix that added lines was covered by "Sentence fixed" the
+       moment it went in. Until the card closes, or the change is taken back. */
+    let popEnd = null;
     let popPinned = false; // an edit from this card may remove the underline it follows — stay put
 
     /* Nothing to load any more: the cards use the app's font stack, which is
@@ -10682,6 +10933,7 @@
       popEl = null;
       popHash = null;
       popAnchor = null;
+      popEnd = null;
       popLostAt = 0;
       popPinned = false;
       popApex = null;
@@ -10746,6 +10998,8 @@
       appliedTitle: "Sentence fixed", appliedBody: "Undo, or ⌘Z, puts it back.",
       // Grey, never red: an edit Docs didn't take is not a finding (owner, 2026-12-17).
       couldNot: "Not changed yet", editDefault: "Google Docs didn't take the edit, so nothing changed. Try again",
+      // Why, as a sentence of its own (the panel's status line says the same words after "Not changed: ").
+      why(x) { const t = String(x?.note || this.editDefault); return `${x?.copied ? `Copied instead — ${t}` : t[0].toUpperCase() + t.slice(1)}.`; },
       searching: "Searching for a source", searchHint: "Usually 10–15 seconds", cancel: "Cancel", keepWriting: "Keep writing",
       // Nothing that backs it is "Not found online" (NOT_FOUND_COPY): Tracely says what it is, never that it failed.
       noSources: NOT_FOUND_COPY.head, noBacking: NOT_FOUND_COPY.head, couldntRead: NOT_FOUND_COPY.head, searchFailed: "Not searched yet", searchAgain: "Search again",
@@ -11308,7 +11562,13 @@
         if (best) popAnchor = best;
       }
       let placed = false;
-      if (ok(popAnchor)) {
+      if (typeof popEnd === "object" && popEnd) {
+        const dy = popEnd.scroll - (docsScroller?.scrollTop ?? 0);
+        placeDocsPopover({ ...popEnd, top: popEnd.top + dy, bottom: popEnd.bottom + dy });
+        popLastTop = popEnd.top + dy;
+        popLostAt = 0;
+        placed = true;
+      } else if (ok(popAnchor)) {
         const r = popAnchor.el.getBoundingClientRect();
         if (!docsScroller || !docsScroller.isConnected) {
           docsScroller = document.querySelector(".kix-appview-editor");
@@ -11420,7 +11680,7 @@
        that stands in for one, the entry for a reference-list note. It said
        Reference over every sentence an excuse or a hedge was found in. */
     function citeTipBlockLabel(tip) {
-      if (tip.markKind === "note_tip" || tip.kind === "offtopic" || TIP_FIND_SOURCE.includes(tip.kind) || tip.kind === "unlisted" || tip.kind === "mixedstyle") return "Sentence";
+      if (tip.markKind === "note_tip" || tip.kind === "offtopic" || tip.kind === "clash" || TIP_FIND_SOURCE.includes(tip.kind) || tip.kind === "unlisted" || tip.kind === "mixedstyle") return "Sentence";
       if (tip.kind === "page") return "Quoted";
       if (tip.kind === "badcite") return "Citation";
       return "Reference";
@@ -11532,6 +11792,18 @@
         popEditNote(key, put);
         return null;
       }
+      if (tip.kind === "clash") {
+        const rep = repOf(tip.id);
+        if (rep?.text) put(...repBlock(rep, UNFOUND_COPY));
+        else if (rep?.loading) put(dmSearchAnim(rep.live, repBusy(rep, UNFOUND_COPY)));
+        else if (rep?.none || rep?.failed) put(dmHint(rep.failed ?? CLASH_COPY.none));
+        popEditNote(`rep:${tip.id}`, put);
+        if (rep?.loading || rep?.none) return null;
+        const v = editView(`rep:${tip.id}`, rep?.text ? UNFOUND_COPY.apply : BETTER_COPY.replace);
+        const b = dmBtn(v.label, true, { disabled: v.disabled });
+        b.addEventListener("click", () => { popPinned = true; docFit(tip.id, popAnchor); });
+        return b;
+      }
       if (tipRewrite(tip)) {
         put(dmBlock("Suggested rewrite", dmBlockBody(tipRewrite(tip))));
         popEditNote(`rw:${tip.id}`, put);
@@ -11547,7 +11819,7 @@
       const key = pst.editKey ?? "";
       const st = docEditState.get(key);
       if (st?.state === "failed") {
-        put(dmHead(DM.hint, POP_COPY.couldNot), dmBody(`${st.copied ? "Copied instead — " : ""}${st.note || POP_COPY.editDefault}.`));
+        put(dmHead(DM.hint, POP_COPY.couldNot), dmBody(POP_COPY.why(st)));
         const b = dmBtn(POP_COPY.back, true);
         b.addEventListener("click", () => { setEditState(key, null); popSteps.delete(tipId); hideDocsPopover(); });
         put(dmActions(b));
@@ -11609,7 +11881,7 @@
         return;
       }
       if (done?.state === "failed") {
-        put(dmHead(DM.hint, POP_COPY.couldNot), dmBody(`${done.copied ? "Copied instead — " : ""}${done.note || POP_COPY.editDefault}.`));
+        put(dmHead(DM.hint, POP_COPY.couldNot), dmBody(POP_COPY.why(done)));
         const b = dmBtn(POP_COPY.back, true);
         b.addEventListener("click", () => { setEditState(doneKey, null); paintPop(); });
         put(dmActions(b));
@@ -11777,7 +12049,7 @@
       }
       if (fixState === "failed") {
         const s = docEditState.get(fixKey);
-        put(dmHead(DM.hint, POP_COPY.couldNot), dmBody(`${s?.copied ? "Copied instead — " : ""}${s?.note || POP_COPY.editDefault}.`));
+        put(dmHead(DM.hint, POP_COPY.couldNot), dmBody(POP_COPY.why(s)));
         const back = dmBtn(POP_COPY.back, true);
         back.addEventListener("click", () => { setEditState(fixKey, null); setStep(hash, { step: "fix" }); });
         put(dmActions(back));
@@ -11809,7 +12081,7 @@
         let primary = null;
         if (hasRevision && canEditDoc()) {
           primary = dmBtn(applying ? POP_COPY.applying : POP_COPY.apply, true, { disabled: applying || docBusy });
-          primary.addEventListener("click", () => { popPinned = true; docFix(hash, popAnchor); });
+          primary.addEventListener("click", () => { popPinned = true; if (fitDue(hash)) setStep(hash, { step: "problem" }); docFix(hash, popAnchor); });
         } else if (hasRevision) {
           primary = dmBtn(POP_COPY.copyRevision, true);
           primary.addEventListener("click", () => { try { navigator.clipboard.writeText(f.revision); } catch { /* denied */ } primary.textContent = POP_COPY.copied; });
@@ -11834,7 +12106,7 @@
         const after = paintUnfound(hash, put, row);
         const dis = dmBtn(POP_COPY.dismiss, false);
         dis.addEventListener("click", () => {
-          dismissed.add(hash);
+          for (const h of [hash, ...(tiedOf.get(hash) ?? [])]) dismissed.add(h);
           lsSet(DISMISS_KEY, JSON.stringify([...dismissed]));
           popSteps.delete(hash);
           hideDocsPopover();
@@ -11900,13 +12172,13 @@
         if (citeNow) { popPinned = true; popSteps.set(hash, { ...stepOf(hash), citing: citeKey, selected: found.url }); docCite(hash, pick, popAnchor, replaceFor(hash)); return; }
         /* Fix it fixes it: the fix goes straight to the doc's own preview (Accept or Reject there), with this card
            saying how it goes. Until 2.21.115 it only opened a second card to press again. */
-        if (hasRevision) { popPinned = canEditDoc(); setStep(hash, { step: "fix" }); if (canEditDoc()) docFix(hash, popAnchor); return; }
+        if (hasRevision) { popPinned = canEditDoc(); if (!fitDue(hash)) setStep(hash, { step: "fix" }); if (canEditDoc()) docFix(hash, popAnchor); return; }
         if (citedHere) { findCitedWork(hash); return; }
         findSource();
       });
       const dis = dmBtn(POP_COPY.dismiss, false);
       dis.addEventListener("click", () => {
-        dismissed.add(hash);
+        for (const h of [hash, ...(tiedOf.get(hash) ?? [])]) dismissed.add(h);
         lsSet(DISMISS_KEY, JSON.stringify([...dismissed]));
         popSteps.delete(hash);
         hideDocsPopover();
@@ -11914,8 +12186,10 @@
         render();
       });
       // One row (dmOne): the card's one action (a wrong claim's: claimAction, paintBetter), then Dismiss.
-      const row = !wrong || (hasRevision && !repOf(hash)?.text) ? [action] : [];
-      const upsell = wrong && !row.length ? paintBetter(hash, put, row) : null;
+      // Its own fix being fitted to the text, or fitted (fitDue): that result is the card's action.
+      const fitted = hasRevision && Boolean(repOf(hash)?.loading || repOf(hash)?.text);
+      const row = !fitted && (!wrong || hasRevision) ? [action] : [];
+      const upsell = (wrong || fitted) && !row.length ? paintBetter(hash, put, row) : null;
       put(dmOne(row, dis), upsell);
       if (citedHere && !wrong) {
         const more = dmBtn(hasRevision ? CITED_COPY.find : POP_COPY.findSource, false, { wide: true });
@@ -12024,14 +12298,16 @@
        card, a detail to remove, and why Docs can't be edited. A study Tracely
        can't find (owner, 2026-10-15) and a looked-up claim nothing backs
        (2026-10-23) are this card too. */
+    // What Fix it found: the words, the source they are from, and what the writer should know first (FIT_COPY).
+    const repBlock = (rep, copy) => [dmBlock(repLabel(rep, copy), dmQuote(rep.text)), rep.src ? dmHint(rep.src.title || rep.src.url) : null, rep.note ? dmHint(rep.note) : null];
     function paintUnfound(hash, put, row) {
       const rep = repOf(hash);
       const f = cache.get(hash);
       const text = segments.find((s) => s.hash === hash)?.text ?? "";
       const study = unfindableStudy(text);
       if (!rep?.none) put(dmBody(notFoundBody(text))); // no fix found: its own line says it
-      if (rep?.text) put(dmBlock(rep.small ? SMALL_FIX_COPY.label : UNFOUND_COPY.label, dmQuote(rep.text)), dmHint(rep.src.title || rep.src.url));
-      else if (rep?.loading) put(dmSearchAnim(rep.live, rep.fixing ? SMALL_FIX_COPY.fixing : UNFOUND_COPY.finding));
+      if (rep?.text) put(...repBlock(rep, UNFOUND_COPY));
+      else if (rep?.loading) put(dmSearchAnim(rep.live, repBusy(rep, UNFOUND_COPY)));
       else if (rep?.none) put(dmHint(UNFOUND_COPY.none));
       else if (rep?.failed) put(dmHint(rep.failed));
       if (rep?.text && canEditDoc()) {
@@ -12043,9 +12319,9 @@
         const b = dmBtn(UNFOUND_COPY.copy, true);
         b.addEventListener("click", () => { copyText(rep.text); b.textContent = POP_COPY.copied; });
         row.push(b);
-      } else if (f?.revision) {
+      } else if (f?.revision && !rep?.loading) {
         const b = dmBtn(NOT_FOUND_COPY.fix, true);
-        b.addEventListener("click", () => { popPinned = canEditDoc(); setStep(hash, { step: "fix" }); if (canEditDoc()) docFix(hash, popAnchor); });
+        b.addEventListener("click", () => { popPinned = canEditDoc(); if (!fitDue(hash)) setStep(hash, { step: "fix" }); if (canEditDoc()) docFix(hash, popAnchor); });
         row.push(b);
       }
       // One way out (claimAction): Fix it while Tracely can look for one, else Delete claim, with Free's upgrade beside it.
@@ -12077,8 +12353,8 @@
        "Upgrade your plan", which it returns to go under the grid (dmUpsell). */
     function paintBetter(hash, put, row) {
       const rep = repOf(hash);
-      if (rep?.text) put(dmBlock(rep.small ? SMALL_FIX_COPY.label : BETTER_COPY.label, dmQuote(rep.text)), dmHint(rep.src.title || rep.src.url));
-      else if (rep?.loading) put(dmSearchAnim(rep.live, rep.fixing ? SMALL_FIX_COPY.fixing : BETTER_COPY.finding));
+      if (rep?.text) put(...repBlock(rep, BETTER_COPY));
+      else if (rep?.loading) put(dmSearchAnim(rep.live, repBusy(rep, BETTER_COPY)));
       else if (rep?.failed) put(dmHint(rep.failed)); // (nothing found: the card's own line says it, cardWhy)
       const btns = [];
       const act = claimAction(cache.get(hash), rep);
@@ -12183,7 +12459,7 @@
       const failedKey = [...docEditState.keys()].find((k) => k.startsWith(`cite:${hash}:`) && docEditState.get(k)?.state === "failed");
       if (failedKey) {
         const fs = docEditState.get(failedKey);
-        put(dmHead(DM.hint, POP_COPY.couldNot), dmBody(`${fs?.copied ? "Copied instead — " : ""}${fs?.note || POP_COPY.editDefault}.`));
+        put(dmHead(DM.hint, POP_COPY.couldNot), dmBody(POP_COPY.why(fs)));
         const back = dmBtn(POP_COPY.back, true);
         back.addEventListener("click", () => { setEditState(failedKey, null); paintPop(); });
         put(dmActions(back));
@@ -12334,7 +12610,7 @@
           if (stepKey !== hash) { popSteps.set(hash, { ...stepOf(hash), step: "fix", backTo: stepKey }); popHash = hash; popPinned = true; paintPop(); return; }
           setStep(hash, { step: "fix" });
         });
-        if (f?.revision && stepKey === hash && canEditDoc()) primary.addEventListener("click", () => { popPinned = true; docFix(hash, popAnchor); }); // its own card: straight to the doc's preview
+        if (f?.revision && stepKey === hash && canEditDoc()) primary.addEventListener("click", () => { popPinned = true; if (fitDue(hash)) setStep(hash, { step: "problem" }); docFix(hash, popAnchor); }); // its own card: straight to the doc's preview
       } else if (canEditDoc()) {
         // In place of the sentence's faulty citation when a card found one; beside it otherwise.
         primary = dmBtn(inserting ? POP_COPY.inserting : replace ? CITED_COPY.replace : named ? POP_COPY.name : POP_COPY.insert, true, { disabled: !src || inserting || docBusy });
@@ -12375,7 +12651,7 @@
       }
       if (state === "failed") {
         const s = docEditState.get(key);
-        put(dmHead(DM.hint, POP_COPY.couldNot), dmBody(`${s?.copied ? "Copied instead — " : ""}${s?.note || POP_COPY.editDefault}.`));
+        put(dmHead(DM.hint, POP_COPY.couldNot), dmBody(POP_COPY.why(s)));
         const back = dmBtn(POP_COPY.back, true);
         back.addEventListener("click", () => { setEditState(key, null); paintPop(); });
         put(dmActions(back));
@@ -13921,7 +14197,9 @@
         const lb = listBuilds.get(key);
         buttons.push(editBtnHtml(`list:${key}`, lb?.loading ? "Looking up the cited works…" : `Add ${refHeadingFor(settings.citationStyle)}`, `data-tip-list="${esc(key)}"${lb?.loading ? " disabled" : ""}`));
       }
-      let html = addEntry ? editNoteHtml(`cite:${addEntry.hash}:${addEntry.url}`) : tip && (fixBtn || tipDeletes(tip)) ? editNoteHtml(`del:${key}`) : "";
+      const clash = tip?.kind === "clash" && canEditDoc() ? repOf(key) ?? {} : null;
+      if (clash && !clash.loading && !clash.none) buttons.push(editBtnHtml(`rep:${key}`, clash.text ? UNFOUND_COPY.apply : BETTER_COPY.replace, `data-tip-fit="${esc(key)}"`));
+      let html = clash ? (clash.none ? `<div class="loading">${esc(CLASH_COPY.none)}</div>` : repBlockHtml(clash, UNFOUND_COPY)) + editNoteHtml(`rep:${key}`) : addEntry ? editNoteHtml(`cite:${addEntry.hash}:${addEntry.url}`) : tip && (fixBtn || tipDeletes(tip)) ? editNoteHtml(`del:${key}`) : "";
       if (tip?.kind === "nolist") html += editNoteHtml(`list:${key}`) + (listBuildNote(listBuilds.get(key)) ? `<div class="src-snip">${esc(listBuildNote(listBuilds.get(key)))}</div>` : "");
       if (c) html += citedWorkHtml(c, (i, src) => citedActionsHtml(key, c, i, src), c.resolved && c.target?.segHash ? `<div class="row"><button class="act" data-cited-more="${esc(key)}">${esc(CITED_COPY.different)}</button></div>` : "");
       const claim = st.claim ? segments.find((s) => s.hash === st.claim) : null;
@@ -14312,6 +14590,7 @@
         }
       }
       setEditState(key, { state: "applying" });
+      const spaces = typeof tpSpacesBefore === "function" ? tpSpacesBefore(job) : [];
       quietEdit(key, job);
       requestDocsMarks(); // the sentence being replaced is unmarked from the paste on
       const path = editPath();
@@ -14386,9 +14665,13 @@
         lastCheckEnd = lastTextChangeAt = Date.now(); // the text just changed: read again in READ_INTERVAL_MS (the export lags slightly)
         setEditState(key, { state: "applied", at: Date.now(), base: docText });
         requestDocsMarks(); // the edited sentence's underline drops right away
+        if (typeof tpNoteApplied === "function") tpNoteApplied(job);
+        if (spaces.length) tpKeepSpaces(spaces).catch(() => {}); // a justified line never comes out stretched
         if (typeof justAdded === "function") justAdded(job); // what went in glows (motion)
         return true;
       }
+      if (typeof tpHold === "object") tpHold?.drop(); // it isn't in the Doc: its own words show again
+      if (typeof popEnd === "object") popEnd = null;
       unquietEdit(key); // nothing changed: its marks come back
       requestDocsMarks();
       /* An in-order Works Cited insert that Docs did not take (the read-back
@@ -14429,6 +14712,8 @@
       const undone = (u) => {
         unquietEdit(e.key); // the old sentence is back, and so are its marks
         try { e.onUndone?.(); } catch { /* bookkeeping only */ }
+        if (typeof tpNoteApplied === "function" && e.job) tpNoteApplied(e.job, true);
+        if (typeof popEnd === "object") popEnd = null; // the old words are back on their old lines
         if (typeof justAdded === "function" && e.job) justAdded(e.job, { undo: true }); // the words it put back glow (motion)
         statusKind = "idle";
         statusMsg = u.already ? "already undone in the doc" : "undone";
@@ -14468,6 +14753,8 @@
       const f = cache.get(hash);
       const rev = revision || f?.revision;
       if (!rev) return false; // no fix to apply: no button offers one
+      // It says something else than the writer did: read against the text first (docFit).
+      if (seg && !revision && !key && typeof fitDue === "function" && fitDue(hash)) return repOf(hash)?.text ? docReplaceWithEvidence(hash, anchor) : docFit(hash, anchor);
       if (!seg || docBusy) return typeof pressRefused === "function" ? pressRefused(key ?? `${revision ? "deepfix" : "fix"}:${hash}`, "apply the fix", docBusy ? BUSY_NOTE : "that sentence changed since it was checked, so nothing was changed") : false;
       const hint = segHint(seg, anchor);
       // Another copy stays in the doc, flagged exactly as before: keep its
@@ -14617,9 +14904,45 @@
       renderPopSources(hash);
       return smallFixFor(seg.text, pick, { style: settings.citationStyle || "mla", genre: docGenre, paragraph: paragraphOf(docText, seg) });
     }
+    /* A fix that still reads right in the whole text (fitFixRun, "A fix that
+       still reads right in the whole text"). fitDue: this sentence's own fix
+       has to be read against the text before it goes in. fitClaim: the run
+       itself, its steps shown on the card; false when the server can't.
+       docFit: Fix it on a sentence with its own fix. The writer pressed Fix
+       it once, so the result goes straight to the doc's preview, if its card
+       is still open or nothing else is going on; else it waits on its card
+       (and its pill). */
+    let tiedOf = new Map(); // a joined finding's hash → the other sentences in it (joinTied)
+    const fitDue = (hash) => Boolean(repOf(hash)?.fit) || fitNeeded(docText, segments, hash, cache.get(hash), tiedOf.get(hash));
+    // `key`: a sentence's hash, or a clash's note (its sentence is then what is wrong, and why is the one it clashes with).
+    function fitClaim(key, search = true) {
+      const paint = () => { render(); renderPopSources(key); };
+      const clash = clashOf(key), hash = clash?.hash ?? key;
+      return fitFixRun(hash, {
+        text: docText, segs: segments, group: tiedOf.get(hash) ?? [], sources: sourcesMap.get(hash)?.list, can: search && canRecommend() && !clash,
+        flagOf: (h) => (clash && h === hash ? { state: "wrong", why: CLASH_COPY.why(clash.other), fix: "" } : fitFlag(h !== hash && dismissed.has(h) ? null : cache.get(h), sourcesMap.get(h), h === hash)),
+        style: settings.citationStyle || "mla", genre: docGenre,
+        set: (rep) => { replaceMap.set(key, rep); paint(); }, current: (live) => replaceMap.get(key)?.live === live, paint,
+      });
+    }
+    const clashOf = (key) => (String(key).startsWith("tip:") ? fitTipsNow().find((t) => t.id === key && t.kind === "clash") ?? null : null);
+    async function docFit(hash, anchor = null, { open = true, search = true } = {}) {
+      if (replaceMap.get(hash)?.loading) return false;
+      if (open && replaceMap.get(hash)?.text) return docReplaceWithEvidence(hash, anchor);
+      if (!(await fitClaim(hash, search))) {
+        const own = ownFixRep(docText, segments, hash, cache.get(hash));
+        replaceMap.set(hash, own ?? { failed: FIT_COPY.failed }); // never nothing
+        render();
+        renderPopSources(hash);
+      }
+      if (!open || !replaceMap.get(hash)?.text) return false;
+      if (docBusy || !canEditDoc() || (popEl && popHash !== hash)) return false; // its card has it: Replace in doc
+      return docReplaceWithEvidence(hash, anchor);
+    }
     async function findReplacement(hash) {
       const seg = segments.find((s) => s.hash === hash);
       if (!seg || !canRecommend() || replaceMap.get(hash)?.loading) return false;
+      if (typeof fitClaim === "function" && (await fitClaim(hash))) return true;
       const claim = studyFinding(seg.text);
       if (!claim) { replaceMap.set(hash, { none: true }); render(); renderPopSources(hash); return false; }
       // Its search, drawn as it runs (searchAnimHtml, dmSearchAnim), like Find a source's.
@@ -14646,6 +14969,7 @@
     async function docReplaceWithEvidence(hash, anchor = null) {
       const seg = segments.find((s) => s.hash === hash);
       const rep = repOf(hash);
+      if (rep?.fit && !docBusy) return docApplyFit(hash, anchor, rep);
       if (!seg || !rep?.text || docBusy) return typeof pressRefused === "function" ? pressRefused(`rep:${hash}`, "replace it", docBusy ? BUSY_NOTE : "that sentence changed since it was checked, so nothing was changed") : false;
       const styled = formatCitation(rep.src, settings.citationStyle || "mla");
       /* A small fix (smallFixFor) goes in as two small edits, so the hook
@@ -14688,6 +15012,53 @@
         },
       });
     }
+    /* A fix written against the text (rep.fit): the sentences it changes go
+       in as one replace, so its preview shows them together, then its
+       citation as Cite in doc adds one, all under one Undo. */
+    async function docApplyFit(hash, anchor, rep) {
+      const { run, before, parts, cites, cited } = rep.fit;
+      const at = segments.findIndex((s) => s.hash === run[0].hash && docText.startsWith(before, s.start));
+      if (at < 0) { replaceMap.delete(hash); return pressRefused(`rep:${hash}`, "replace it", FIT_COPY.moved); }
+      const first = segments[at];
+      const hintNow = () => {
+        if (run.length === 1) return segHint(first, anchor);
+        const hits = [];
+        for (let i = docText.indexOf(before); i >= 0; i = docText.indexOf(before, i + 1)) hits.push(i);
+        return { occurrence: Math.max(0, hits.indexOf(first.start)), occurrences: Math.max(1, hits.length) };
+      };
+      const hint = hintNow();
+      const styled = rep.src ? formatCitation(rep.src, settings.citationStyle || "mla") : null;
+      const planned = rep.src ? await citePlan({ ...run[cites], text: parts[cites] }, styled, rep.src, { swapped: rep.spoken ? cited : null, listOnly: rep.spoken }) : { steps: [] };
+      const { retry: citeRetry, pasteEntry, handOver, listName } = planned;
+      const head = { action: "replace", find: before, replacement: rep.plain, hint, freshHint: hintNow };
+      const did = rep.src ? "fixed it from the source" : "fixed in doc";
+      const once = !(hint.occurrences > 1);
+      const changed = run.filter((s, i) => i === cites || parts[i] !== s.text);
+      return runDocEdit(`rep:${hash}`, {
+        steps: [head, ...planned.steps],
+        retry: citeRetry ? [head, ...citeRetry] : citeRetry,
+        copy: rep.text,
+        doneMsg: pasteEntry ? `${did} — paste its reference into ${listName}` : did,
+        softMsg: `${did} — paste its reference into ${listName}`,
+        notes: once ? null : { ambiguous: anchor?.hash === hash ? "that sentence is in the doc more than once — paste the replacement over the one you mean" : REPEATED_NOTE },
+        onApplied: (j) => {
+          const paste = pasteEntry ?? (j?.softFailed ? handOver : null);
+          if (once) for (const s of changed) markEdited(s.hash);
+          // Tracely's own fix is not checked again (docFix), each sentence keyed as the next read will key it.
+          run.forEach((s, i) => {
+            if (!changed.includes(s)) return;
+            const put = hashText(typedText(i === cites ? cited : parts[i], s.text));
+            if (!cache.has(put)) cache.set(put, fixedVerdict());
+            fitAsked.judged.add(put); // nor asked whether it fits: it was written to
+            if (i === cites && !sourcesMap.has(put)) sourcesMap.set(put, { loading: false, list: [rep.src], unbacked: 0, unread: [], partial: null, copiedUrl: null, citedUrl: rep.src.url, pasteEntry: paste });
+          });
+          if (paste) copyFallback(paste);
+          if (hash.startsWith("tip:")) tipDone(hash, `rep:${hash}`)(); // a clash's card stays, saying it is done
+          persistCaches();
+        },
+        onUndone: () => { for (const s of changed) editedHashes.delete(s.hash); if (hash.startsWith("tip:")) popSteps.delete(hash); },
+      });
+    }
     /* Under a not-found card (panel; NOT_FOUND_COPY): one button (claimAction). Fix it applies the card's own
        fix when it has one, else finds what a source says on the point (a study's findReplacement, else
        findBetterClaim); once found it is Replace in doc. With no fix to be had it is Delete claim, and on
@@ -14718,6 +15089,7 @@
       // Since 2.21.97 a claim not found online is fixed the same way (Fix claim, NOT_FOUND_COPY).
       const notFound = f?.verdict === "unverified" || notFoundHere(st);
       if (!seg || !(claimIsWrong(f?.verdict) || notFound) || !canRecommend() || replaceMap.get(hash)?.loading) return false;
+      if (typeof fitClaim === "function" && (await fitClaim(hash))) return true; // written against the whole text (2.21.118)
       const style = settings.citationStyle || "mla";
       const q = betterClaimQuery(seg.text, f, notFound);
       const have = betterPick(st?.list, "refutes", style);
@@ -15304,13 +15676,18 @@
        document's own font at its zoom, with the rest of the paragraph
        re-flowed after them (tpParagraph, previewFlow): what Docs' suggestion
        mode would show, on this screen only. Accept (Enter) and Reject (Esc,
-       or a click anywhere else) sit in a compact bar under the paragraph.
-       Where the line can't be drawn faithfully the change is shown in a
-       bubble instead: under the line when the paragraph is not rendered
-       whole, runs past 15 lines or looks like a table or columns; pinned
-       beside the card when it is right-to-left or not on screen — never
-       scrolling the view (the hook promises an edit never moves it). A
-       click on the bar or bubble while it types skips to the end;
+       or a click anywhere else) sit on a small bar in the margin beside it.
+
+       Since 2.21.118 that is the only way a change is shown. Owner,
+       2026-12-22: "sometimes when Tracely wants to rewrite stuff, it opens
+       an overlay on the side … I want it to always rewrite directly on the
+       doc, never this overlay thing. Even if it's really long". A change
+       with more lines than its paragraph makes room for them (tpCopy); one
+       off screen is scrolled to first (tpReveal); once accepted it stays
+       drawn until Docs has drawn it (leave). What can't be drawn in the
+       text at all (right-to-left, a table's cells, no text layer) is made
+       straight in the document, with Undo ("direct"). A click on the bar
+       while it types skips to the end;
        prefers-reduced-motion shows the end at once. The harness only sees
        any of it when it opts in (window.__tracelyHarness.typePreview ===
        true), so a test page never waits on a click.
@@ -15319,13 +15696,9 @@
        through here: it lists every change first, and the writer's Accept in
        that list is the preview (editGate.approved). */
     const TP_GLIDE_MS = 500, TP_CLICK_MS = 300, TP_STRIKE_MS = 200, TP_FADE_MS = 120, TP_CHAR_MS = 30, TP_TYPE_MAX_MS = 1200;
-    const TP_FLOW_MAX_LINES = 15;
-    // A re-flow a little longer than its paragraph is drawn up to 15% narrower to stay in its lines (tpParagraph).
-    /* A fix a little longer than its paragraph closes up the spaces between
-       its words, down to half a space; the letters keep their width (owner,
-       2026-12-16: "the text looks squished"; 2.21.78 drew whole runs up to
-       15% narrower). Longer than that, the new words go in the card. */
-    const TP_SPACE_MIN = 0.5, TP_SPACE_STEP = 0.05;
+    const TP_FLOW_MAX_LINES = 60;
+    const TP_PUSH_MS = 220;   // what is below the paragraph makes room, or comes back
+    const TP_HOLD_MS = 2500;  // an accepted change stays drawn this long at most, waiting for Docs to draw it
     const TP_WASH = "rgba(28,28,28,0.07)"; // ink at 7%, under the struck words
     /* What Tracely writes, highlighted until it is accepted. Owner, 2026-10-13:
        "please highlight what tracely writes before I accept" — the ink wash it
@@ -15336,10 +15709,8 @@
     const TP_INSERT = "rgba(249,115,22,0.24)";
     const TP_RTL = /[֐-ࣿיִ-﷿ﹰ-﻿]/;
     const TP_COPY = {
-      typing: "Typing a preview — click it to skip", ready: "Only you can see this until you accept",
       accept: "Accept", reject: "Reject", keys: "Enter · Esc",
-      deletes: "Deletes the struck-out words.", same: "Nothing in this sentence changes.",
-      offscreen: "Not on screen, so it's shown here — your view stays put.",
+      same: "Nothing in this sentence changes.",
       label: "Tracely's edit — a private preview, not in the document yet",
     };
     // TEST ANCHOR (server/test/ext-*) — do not rename or re-indent the next line.
@@ -15478,9 +15849,8 @@
     }
 
     /* Where the cursor starts: the last press (or Enter / Space) on Tracely's
-       own UI — the popover, or the panel — and the card it sits in, which
-       the off-screen bubble is pinned beside. Noted only while the switch is
-       on; nothing but two rects and a time is kept. */
+       own UI — the popover, or the panel. Noted only while the switch is on;
+       nothing but a rect and a time is kept. */
     let tpPress = null;
     function tpNotePress(e) {
       try {
@@ -15489,11 +15859,8 @@
         if (!t || typeof t.getBoundingClientRect !== "function") return;
         const pop = t.closest?.("[data-tracely-docs-popover]") ?? null;
         const host = t.getRootNode?.()?.host;
-        // The open panel's own box: .root is only the launcher's 56px, and the panel spills out of it,
-        // so a card placed beside .root sat under the panel (owner, 2026-12-16: "delete this copy, nothing happens").
-        const panel = !pop && host?.id === "tracely-host" ? host.shadowRoot?.querySelector(".panel") ?? host.shadowRoot?.querySelector(".root") ?? null : null;
-        if (!pop && !panel) return;
-        tpPress = { rect: t.getBoundingClientRect(), box: (pop ?? panel).getBoundingClientRect(), at: Date.now() };
+        if (!pop && host?.id !== "tracely-host") return;
+        tpPress = { rect: t.getBoundingClientRect(), at: Date.now() };
       } catch { /* nothing to note */ }
     }
     function tpActive() {
@@ -15628,21 +15995,26 @@
        (`mask`), the font at this zoom (data-font-css, its size scaled by the
        run's drawn width over its measured width) and where its baseline sits
        in a run's box. null when the line can't be drawn faithfully: the
-       paragraph not rendered whole (or edited since the last read), over 15
-       lines, or runs on one line far apart / wrapped lines that do not share
-       a left edge (a table, columns). The re-flowed part is drawn plain, in
-       the font of the run it continues: bold, italics, links and colours in
-       it are not reproduced in the preview — the edit itself keeps them. */
+       paragraph not rendered whole, over TP_FLOW_MAX_LINES lines, or runs on
+       one line far apart / wrapped lines that do not share a left edge (a
+       table, columns). The re-flowed part is drawn plain, in the font of the
+       run it continues: bold, italics, links and colours in it are not
+       reproduced in the preview — the edit itself keeps them. */
     function tpParagraph(main, diff, geo) {
-      if (!geo || /\n/.test(main.find)) return null;
-      const P = String(docText ?? "").split("\n").find((l) => l.includes(main.find));
-      if (!P) return null;
+      if (!geo || /\n/.test(main.find) || /\n/.test(diff.inserted)) return null;
       const r0 = geo.at.node.getBoundingClientRect();
       const near = { left: r0.left + geo.at.f * r0.width, top: r0.top, width: 1, height: r0.height };
+      const own = tpText().split("\n").find((l) => l.includes(main.find));
+      if (!own) return null;
+      // The whole paragraph; or from its sentence on, when what is before it changed since the last read.
+      let P = own, whole = svgRangeRects(P, 0, nrm(P).length, near);
+      if (!whole?.pieces.length) {
+        P = own.slice(own.indexOf(main.find));
+        whole = P === own ? null : svgRangeRects(P, 0, nrm(P).length, near);
+      }
       const N = nrm(P).length;
       const at = P.indexOf(main.find) + diff.keepBefore.length + diff.removed.length; // where the change ends, in P
       const A = nrm(P.slice(0, at)).length;
-      const whole = svgRangeRects(P, 0, N, near);
       const end = svgRangeRects(P, A, A, near);
       const rest = A < N ? svgRangeRects(P, A, N, near) : { pieces: [] };
       if (!whole?.pieces.length || !end || !rest) return null;
@@ -15663,21 +16035,13 @@
          "the justified alignment issue that streches spaces"). There, the
          narrowest run is the true size, since stretching only ever widens;
          anywhere else the run's own measure stands, as before. */
-      const ratioOf = (n) => {
-        const t = n.getAttribute("aria-label") || "";
-        const w = n.getBoundingClientRect().width;
-        m.font = n.getAttribute("data-font-css") || css;
-        const nat = t.trim() ? m.measureText(t).width : 0;
-        return nat > 0 && w > 0 ? w / nat : Infinity;
-      };
-      const ratios = [...new Set(whole.pieces.map((p) => p.node))].map(ratioOf).filter(Number.isFinite);
+      const ratios = [...new Set(whole.pieces.map((p) => p.node))].map(tpRunRatio).filter(Number.isFinite);
       m.font = css;
       const natural = m.measureText(raw).width;
       /* Justified: two or more lines, every line but the last flush with the
          same right edge, and a run drawn wider than another. The preview's
-         lines are then stretched the same way (drawFlow), so nothing jumps
-         when Docs draws the change. Tracely never sets a paragraph's
-         alignment: it pastes plain text, which takes the paragraph's own. */
+         lines are then stretched the same way (lineStretch), so nothing jumps
+         when Docs draws the change. */
       const flush = lines.length > 1 && lines.slice(0, -1).every((l) => Math.abs(l.right - lines[0].right) <= 2);
       const justify = flush && ratios.length > 1 && Math.max(...ratios) > Math.min(...ratios) * 1.02;
       const scale = justify ? Math.min(...ratios) : natural > 0 ? box.width / natural : 1;
@@ -15687,40 +16051,40 @@
       const asc = met.fontBoundingBoxAscent ?? met.actualBoundingBoxAscent ?? size * scale * 0.8;
       const desc = met.fontBoundingBoxDescent ?? met.actualBoundingBoxDescent ?? size * scale * 0.2;
       const h = box.height || lines[0].height;
-      const left = lines[lines.length > 1 ? 1 : 0].left;
-      const right = Math.max(...lines.map((l) => l.right), tpColumnRight(left, h));
+      const left = lines.length > 1 ? lines[1].left : tpRowLeft(lines[0]);
+      const runs = [...new Set(whole.pieces.map((p) => p.node))];
+      const right = Math.max(...lines.map((l) => tpWordsRight(l, runs)), tpColumnRight(left, h, lines, node));
       const diffs = lines.slice(1).map((l, i) => l.top - lines[i].top).sort((x, y) => x - y);
       const pitch = diffs.length ? diffs[Math.floor(diffs.length / 2)] : tpPitch(h);
-      const gap = diff.removed.trim() ? Math.max(2, m.measureText(" ").width * 0.6) : 0;
-      /* Inside its own lines. Owner, 2026-10-25: "when I apply a revision it
-         creates a white box that covers up text". A re-flow longer than the
-         paragraph used to run onto a white sheet laid over the lines below.
-         Now, once every word is in, it must end on the paragraph's last line:
-         a little longer closes up its spaces (`tight`, a space's share, down
-         to TP_SPACE_MIN; its letters keep their width); longer than that is
-         not drawn in the line at all, and the new words go in the card beside
-         it instead (`overflow`, mode "aside"). */
-      const er = end.at.node.getBoundingClientRect();
-      const ex = er.left + end.at.f * er.width, ey = er.top;
-      const lastTop = lines[lines.length - 1].top;
       const spaceW = m.measureText(" ").width;
-      const fits = (k) => {
-        const flow = previewFlow([{ text: diff.inserted, ins: true }, { text: P.slice(at), ins: false }], (s) => tpTightWidth(m, s, k, spaceW),
-          { startX: ex + gap, left, right, top: ey, pitch });
-        return flow[flow.length - 1].top <= lastTop + pitch / 2;
-      };
-      let tight = 1;
-      while (!fits(tight) && tight - TP_SPACE_STEP >= TP_SPACE_MIN - 1e-9) tight = Math.round((tight - TP_SPACE_STEP) * 1000) / 1000;
-      if (!fits(tight)) return { overflow: true };
       return {
         rest: P.slice(at), pieces: whole.pieces, mask: rest.pieces, end: end.at, font, base: (h - (asc + desc)) / 2 + asc, h, pitch,
-        leftOff: left - lines[0].left, rightOff: right - lines[0].left, gap, tight, spaceW, justify,
+        leftOff: left - lines[0].left, rightOff: right - lines[0].left, gap: diff.removed.trim() ? Math.max(2, spaceW * 0.6) : 0, spaceW, justify,
+        one: lines.length === 1,
       };
     }
-    // A text's width with each plain space at `k` of its width (tpParagraph's `tight`); the letters as they are.
-    function tpTightWidth(m, s, k, spaceW) {
-      const w = m.measureText(s).width;
-      return k >= 1 ? w : w - (1 - k) * spaceW * (s.match(/ /g)?.length ?? 0);
+    // A run's drawn width over its words' own width: the zoom, times how far Docs stretched its spaces.
+    function tpRunRatio(node) {
+      const t = node.getAttribute("aria-label") || "";
+      const w = node.getBoundingClientRect().width;
+      const m = tpMeasurer();
+      m.font = node.getAttribute("data-font-css") || "";
+      const nat = t.trim() ? m.measureText(t).width : 0;
+      return nat > 0 && w > 0 ? w / nat : Infinity;
+    }
+    /* The document as it is on the page: the last read, with the edits made
+       since. Docs' export lags an edit by a few seconds, and a second fix in
+       the same paragraph was looked for in words that were gone. */
+    let tpApplied = []; // [{ job, find, next, at }]
+    function tpNoteApplied(job, undo = false) {
+      const now = Date.now();
+      tpApplied = tpApplied.filter((e) => e.job !== job && now - e.at < 60_000).slice(-20);
+      if (!undo) for (const e of previewPlan(job).edits) tpApplied.push({ job, find: e.find, next: e.next, at: now });
+    }
+    function tpText() {
+      let T = String(docText ?? "");
+      for (const e of tpApplied) if (e.find && T.includes(e.find) && !T.includes(e.next)) T = T.replace(e.find, () => e.next);
+      return T;
     }
     // Rects grouped into visual lines: { top, height, left, right, gap } (gap: the widest space between two runs).
     function tpLines(rects) {
@@ -15735,37 +16099,255 @@
       }
       return out;
     }
-    // The text column's right edge near `left`: the widest visible line that starts there.
-    function tpColumnRight(left, h) {
-      const lines = tpLines(svgLineNodes().map((n) => n.getBoundingClientRect()).filter((r) => r.width > 0));
-      return Math.max(0, ...lines.filter((l) => Math.abs(l.left - left) <= 4 && l.height <= h * 1.5).map((l) => l.right));
+    const tpRunRects = () => svgLineNodes().map((n) => n.getBoundingClientRect()).filter((r) => r.width > 0);
+    /* How much of a run's box is the space its line broke at. Docs' boxes hold
+       it, past the margin, so an edge read off them let a line of the preview
+       run a space too far. */
+    function tpTail(node) {
+      const t = node.getAttribute("aria-label") || "", bare = t.trimEnd();
+      if (!bare || bare === t) return 0;
+      const m = tpMeasurer();
+      m.font = node.getAttribute("data-font-css") || "";
+      const all = m.measureText(t).width;
+      return all > 0 ? node.getBoundingClientRect().width * (1 - m.measureText(bare).width / all) : 0;
+    }
+    // Where a line's words end: its box's right, less that space when a run of its ends there.
+    const tpWordsRight = (l, nodes) => Math.min(l.right, ...nodes.map((n) => [n, n.getBoundingClientRect()])
+      .filter(([, r]) => Math.abs(r.top - l.top) <= 3 && Math.abs(r.left + r.width - l.right) <= 1).map(([n]) => l.right - tpTail(n)));
+    // Where the row a line is on starts: the line's own left, or that of the words right before it.
+    function tpRowLeft(line) {
+      let left = line.left;
+      for (const r of tpRunRects().filter((q) => Math.abs(q.top - line.top) <= 3 && q.left < line.left).sort((a, b) => b.left - a.left)) {
+        if (left - (r.left + r.width) > 2.5 * line.height) break; // another column, or a cell
+        left = Math.min(left, r.left);
+      }
+      return left;
+    }
+    /* The text column's right edge near `left`: the widest visible line that
+       starts there or, on a page, the right margin when it is as wide as the
+       left one. A short line alone on its page used to give its own end as
+       the edge, so any longer fix wrapped there. Not beside another column
+       or a table's next cell. */
+    function tpColumnRight(left, h, lines = [], node = null) {
+      const rects = tpRunRects();
+      const nodes = svgLineNodes();
+      const seen = tpLines(rects).filter((l) => Math.abs(l.left - left) <= 4 && l.height <= h * 1.5).map((l) => tpWordsRight(l, nodes));
+      const page = tpPageBox(node);
+      const beside = lines.some((l) => rects.some((r) => Math.abs(r.top - l.top) <= 3 && r.left > l.right + 2.5 * h));
+      const margin = page && !beside ? page.right - (Math.min(...rects.map((r) => r.left).filter((x) => x >= page.left)) - page.left) : 0;
+      return Math.max(0, ...seen, Number.isFinite(margin) && margin <= page?.right ? margin : 0);
     }
     // A single-line paragraph's line pitch, read off the wrapped lines around it.
     function tpPitch(h) {
-      const tops = tpLines(svgLineNodes().map((n) => n.getBoundingClientRect()).filter((r) => r.width > 0)).map((l) => l.top);
+      const tops = tpLines(tpRunRects()).map((l) => l.top);
       const d = tops.slice(1).map((t, i) => t - tops[i]).filter((x) => x > h * 0.9 && x < h * 2);
       return d.length ? Math.min(...d) : Math.round(h * 1.2);
     }
 
+    /* ── room in the page for a longer fix ─────────────────────────────────
+       Owner, 2026-12-22: "I want it to always rewrite directly on the doc,
+       never this overlay thing. Even if it's really long". A fix longer than
+       its lines needs lines the paragraph doesn't have. Docs paints a page on
+       canvases, so what is below the paragraph is copied from them and drawn
+       lower, by exactly the lines the fix adds: the page opens the way it
+       will when Docs takes the edit. Nothing in Docs moves; it is a picture
+       in Tracely's own layer. */
+    function tpPageBox(node) {
+      const r = (node?.closest?.(".kix-page-paginated") ?? node?.closest?.(".kix-page"))?.getBoundingClientRect?.();
+      return r && r.width > 0 && r.height > 0 ? { left: r.left, top: r.top, right: r.left + r.width, bottom: r.top + r.height } : null;
+    }
+    // Docs' canvases with any of `box` on them, in paint order, and where each is on screen.
+    function tpShots(box) {
+      return Array.from(document.querySelectorAll(".kix-appview-editor canvas"))
+        .filter((n) => n.width > 0 && n.height > 0 && !n.closest?.("[data-tracely-bar]"))
+        .map((node) => ({ node, r: node.getBoundingClientRect() }))
+        .filter(({ r }) => r.width > 0 && r.height > 0
+          && (!box || (r.left < box.right && r.left + r.width > box.left && r.top < box.bottom && r.top + r.height > box.top)));
+    }
+    // `box` of the page (client px) drawn `dy` lower, pixel for pixel; (ox, oy) is the client point at ctx's corner.
+    function tpCopy(ctx, shots, box, dy, dpr, ox, oy) {
+      ctx.save();
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      for (const { node, r } of shots) {
+        const l = Math.max(box.left, r.left), rt = Math.min(box.right, r.left + r.width);
+        const t = Math.max(box.top, r.top), b = Math.min(box.bottom, r.top + r.height);
+        if (rt - l < 1 || b - t < 1) continue;
+        const kx = node.width / r.width, ky = node.height / r.height;
+        const sx = Math.round((l - r.left) * kx), sy = Math.round((t - r.top) * ky);
+        const sw = Math.min(node.width - sx, Math.round((rt - l) * kx)), sh = Math.min(node.height - sy, Math.round((b - t) * ky));
+        if (sw < 1 || sh < 1) continue;
+        ctx.drawImage(node, sx, sy, sw, sh, Math.round((r.left + sx / kx - ox) * dpr), Math.round((r.top + sy / ky + dy - oy) * dpr), Math.round((sw / kx) * dpr), Math.round((sh / ky) * dpr));
+      }
+      ctx.restore();
+    }
+    // Tracely's underlines in `box`: they ride along with the words that move down.
+    function tpBarsIn(box) {
+      return Array.from(document.querySelectorAll("rect[data-tracely-bar]")).map((n) => ({ r: n.getBoundingClientRect(), fill: n.getAttribute("fill") }))
+        .filter(({ r, fill }) => fill && fill !== "none" && fill !== "transparent" && r.width > 1 && r.height > 0 && r.height <= 4 && r.top >= box.top && r.top < box.bottom)
+        .map(({ r, fill }) => ({ left: r.left, top: r.top, width: r.width, height: r.height, fill }));
+    }
+
+    /* ── plain spaces, whatever the paragraph's alignment ──────────────────
+       Owner, 2026-12-22: "Tracely fixes it, and I click accept, it makes the
+       spaces extra large for some reason". In a justified paragraph Docs
+       stretches the spaces of every line but the last, so a paragraph of one
+       line looks the same justified or not. A fix that makes it two lines
+       stretches the first, and so does a Works Cited entry added to a
+       justified list, whose link can't break. So once Docs has drawn the
+       change, a paragraph that WAS one line, or a line Tracely added, is set
+       to left (the hook's alignLeft, Docs' own shortcut) if its spaces came
+       out stretched. A paragraph that already had stretched lines is the
+       writer's own layout, and is left alone. */
+    function tpStretched(pieces) {
+      const lines = tpLines(pieces.map((p) => barTextRect(p)).filter(Boolean));
+      if (lines.length < 2) return false;
+      const ratios = [...new Set(pieces.map((p) => p.node))].map(tpRunRatio).filter(Number.isFinite);
+      return ratios.length > 1 && Math.max(...ratios) > Math.min(...ratios) * 1.02;
+    }
+    // Before an edit: what to look at after it. The changed paragraph when it is one line now, and the lines added.
+    function tpSpacesBefore(job) {
+      if (!FEATURES.plainSpaces) return [];
+      const plan = previewPlan(job);
+      const out = [];
+      for (const e of plan.edits) {
+        const P = /\n/.test(e.find) ? null : tpText().split("\n").find((l) => l.includes(e.find));
+        const near = e.hint?.rects?.[0] ?? null;
+        const geo = P ? svgRangeRects(P, 0, nrm(P).length, near) : null;
+        if (geo?.pieces.length && tpLines(geo.pieces.map((p) => barTextRect(p)).filter(Boolean)).length === 1) out.push({ text: P.replace(e.find, () => e.next), find: e.next, near });
+      }
+      for (const l of plan.lines) { const line = String(l.line ?? "").trim(); if (line) out.push({ text: line, find: line, near: null }); }
+      return out;
+    }
+    // One of them, if Docs has drawn it: true once it has been looked at (and set to left if it had to be).
+    async function tpKeepSpace(w) {
+      const geo = svgRangeRects(w.text, 0, nrm(w.text).length, w.near);
+      if (!geo?.pieces.length) return false;
+      if (!tpStretched(geo.pieces)) return true;
+      const r = await docsEdit("alignLeft", { find: w.find });
+      if (typeof noteDiag === "function") noteDiag({ edit: "spaces", action: "alignLeft", ok: Boolean(r.ok), ...(r.ok ? {} : { reason: r.reason ?? "?" }) });
+      return true;
+    }
+    /* Looked for while Docs draws the change, about a second. A line far from
+       the view (the Works Cited entry, usually) isn't drawn until the writer
+       goes there, so it is looked for again after a scroll, for ten minutes. */
+    let tpWide = [], tpWideTmr = 0, tpWideTop = null, tpWideLooks = 0;
+    async function tpKeepSpaces(was) {
+      let left = [...was];
+      for (let i = 0; i < 14 && left.length; i++) {
+        await new Promise((r) => setTimeout(r, 70));
+        if (docScrolling()) continue;
+        for (const w of [...left]) if (await tpKeepSpace(w)) left = left.filter((x) => x !== w);
+      }
+      if (!left.length) return;
+      tpWide = [...tpWide, ...left.map((w) => ({ ...w, until: Date.now() + 600_000 }))].slice(-8);
+      tpWideTmr ||= setTimeout(tpWideTick, 1000);
+    }
+    async function tpWideTick() {
+      const top = tpScroller()?.scrollTop ?? 0;
+      if (top !== tpWideTop) { tpWideTop = top; tpWideLooks = 3; } // Docs draws a page a moment after it is scrolled to
+      // Never under the writer's hands: it moves Docs' caret for a moment.
+      if (tpWideLooks > 0 && !docBusy && !docScrolling() && !orphaned && Date.now() - lastTextChangeAt > 2500) {
+        tpWideLooks--;
+        for (const w of tpWide.filter((x) => x.until > Date.now())) if (await tpKeepSpace(w)) w.until = 0;
+      }
+      tpWide = tpWide.filter((w) => w.until > Date.now());
+      tpWideTmr = tpWide.length ? setTimeout(tpWideTick, 1000) : 0;
+    }
+
+    /* ── the change, brought into view ─────────────────────────────────────
+       It is always shown where it will be, so a change off screen, or so near
+       the bottom that its new lines would be out of sight, is scrolled to
+       first (until 2.21.118 it was typed in a box beside the card, and the
+       view never moved). A change far away is not drawn by Docs yet: its
+       place in the text says about where it is, as Show me where does. */
+    function tpWhere(plan) {
+      const main = plan.edits[0] ?? null;
+      const text = main ? main.find : plan.lines.find((l) => l.before)?.before ?? "";
+      if (!text) return null;
+      let from = -1;
+      for (let k = main?.hint?.occurrence ?? 0; k >= 0; k--) { const i = docText.indexOf(text, from + 1); if (i < 0) break; from = i; }
+      const near = main?.hint?.rects?.[0] ?? null;
+      const look = () => {
+        const geo = svgRangeRects(text, 0, nrm(text).length, near);
+        const rs = geo ? geo.pieces.map((p) => barTextRect(p)).filter(Boolean) : [];
+        if (!rs.length) return null;
+        const h = Math.max(...rs.map((r) => r.height));
+        // The lines the new words will need, about: by the width a letter of this sentence takes.
+        const added = main ? previewDiff(main.find, main.next).inserted.length : 0;
+        const rows = Math.ceil((added * (rs.reduce((n, r) => n + r.width, 0) / Math.max(1, nrm(text).length)) * 0.85) / 500);
+        return { top: Math.min(...rs.map((r) => r.top)), bottom: Math.max(...rs.map((r) => r.top + r.height)) + rows * h * 1.4 };
+      };
+      return { look, at: from };
+    }
+    const tpInView = (g, c = docClip()) => Boolean(g && g.top >= c.top + 8 && g.bottom <= c.bottom - 24);
+    // The box Docs scrolls the page in; null when there is none, or no text layer to find a change by.
+    function tpScroller() {
+      const ed = docsScroller?.isConnected ? docsScroller : document.querySelector(".kix-appview-editor");
+      return ed && ed.scrollHeight > 0 && svgLineNodes().length ? ed : null;
+    }
+    async function tpReveal(ed, where, live) {
+      const pause = (ms) => new Promise((r) => setTimeout(r, ms));
+      let g = where.look();
+      if (!g && where.at >= 0 && docText.length) {
+        const base = (where.at / docText.length) * ed.scrollHeight - ed.clientHeight / 2;
+        for (const k of SHOW_NUDGES) {
+          ed.scrollTop = Math.max(0, base + k * ed.clientHeight);
+          for (let i = 0; i < SHOW_TRIES && !g; i++) {
+            await pause(SHOW_WAIT_MS);
+            if (!live()) return;
+            g = where.look();
+          }
+          if (g) break;
+        }
+      }
+      if (!g) return;
+      const c = docClip();
+      if (!tpInView(g, c)) {
+        // In the middle; a change taller than the view starts near its top.
+        const dy = Math.min((g.top + g.bottom) / 2 - (c.top + c.height / 2), g.top - c.top - 40);
+        await smoothScrollBy(ed, dy);
+      }
+      for (let i = 0; i < 10; i++) { await pause(60); if (!docScrolling()) break; }
+    }
+
     let tpOpen = null; // the preview on screen — only ever one
+    let tpHold = null; // an accepted change, still drawn until Docs has drawn it (tpShow's leave)
     let tpSeq = 0;
     let tpShown = 0;   // previews opened so far: how the walkthrough knows its click reached one
 
-    // Resolves true on Accept, false on Reject (or when it cannot be shown —
-    // never an edit the writer did not accept).
+    /* Resolves true on Accept, false on Reject, null when it broke (never an
+       edit the writer did not accept). "direct" when the change can't be drawn
+       in the document at all (right-to-left text, a table's cells, a page
+       Docs gives no text layer for): there is no box to show it in instead, so
+       the press is the go-ahead, as with Settings' previews off, and Undo on
+       the card takes it back. */
     function showTypePreview(key, job) {
-      tpShown++;
-      if (tpOpen) tpOpen.finish(false);
+      const my = ++tpShown;
+      if (tpOpen) tpOpen.finish(false, true);
+      tpHold?.drop();
+      const path = location.pathname;
+      const live = () => my === tpShown && location.pathname === path && !orphaned;
       return new Promise((resolve) => {
-        try {
-          tpOpen = tpShow(previewPlan(job), resolve);
-        } catch (err) {
-          console.debug(`[tracely] type preview could not be shown (${err?.message ?? err}) — nothing was sent`);
-          resolve(null); // not a Reject: runDocEdit says it couldn't be shown
-        }
+        const open = () => {
+          try {
+            if (!live()) { resolve(false); return; }
+            tpOpen = tpShow(previewPlan(job), resolve);
+            if (!tpOpen) { console.debug("[tracely] type preview · not drawable here: made straight in the document"); resolve("direct"); }
+            else if (typeof paintDocsActive === "function") paintDocsActive(); // its sentence's hover wash off
+          } catch (err) {
+            console.debug(`[tracely] type preview could not be shown (${err?.message ?? err}) — nothing was sent`);
+            resolve(null); // not a Reject: runDocEdit says it couldn't be shown
+          }
+        };
+        let where = null;
+        try { where = tpWhere(previewPlan(job)); } catch { where = null; }
+        const ed = tpScroller();
+        if (!where || !ed || tpInView(where.look())) { open(); return; }
+        tpReveal(ed, where, live).then(open, open);
       });
     }
 
+    // null: this change can't be drawn in the document (showTypePreview).
     function tpShow(plan, resolve) {
       const main = plan.edits[0] ?? null;
       const diff = main ? previewDiff(main.find, main.next) : null;
@@ -15790,25 +16372,71 @@
       const rtl = Boolean(main && TP_RTL.test(main.find + main.next));
       let geo = rtl ? null : locateMain();
       let geoUnder = locateUnder();
-      const inDoc = main ? onScreen(geo) : onScreen(geoUnder);
+      if (!onScreen(main ? geo : geoUnder)) return null;
       const target = () => (main ? geo : geoUnder);
       const ins = Array.from(diff?.inserted ?? "");
-      let para = inDoc && main && ins.length ? tpParagraph(main, diff, geo) : null;
-      const overflow = Boolean(para?.overflow);
-      if (overflow) para = null;
-      // inline: typed in the line · strike: a deletion, struck in place ·
-      // aside: struck in place, typed in the card beside it (too long for its lines) ·
-      // bubble: typed in a bubble under the line · pinned: beside the card.
-      const mode = !inDoc ? "pinned" : !main ? "strike" : para ? "inline" : overflow ? "aside" : ins.length ? "bubble" : "strike";
-      const compact = mode === "inline" || mode === "strike" || mode === "aside";
-      const struckOnly = mode === "strike" || mode === "aside"; // nothing typed in the line
+      let para = main ? tpParagraph(main, diff, geo) : null;
+      if (ins.length && !para) return null;
+      // inline: typed in the line · strike: a deletion, struck in place, or only a line added elsewhere.
+      const mode = ins.length ? "inline" : "strike";
+      const struckOnly = mode === "strike"; // nothing typed in the line
+
+      /* ── the paragraph, live: re-read from Docs' runs every frame (they follow scroll) ── */
+      const paraLive = () => {
+        if (!para) return null;
+        const rects = para.pieces.map((p) => barTextRect(p)).filter(Boolean);
+        if (rects.length !== para.pieces.length || !para.end.node.isConnected) return null;
+        const lines = tpLines(rects);
+        const last = lines[lines.length - 1];
+        return {
+          lines, left: lines[0].left + para.leftOff, right: lines[0].left + para.rightOff, end: pointOf({ at: para.end }),
+          bottom: Math.max(...lines.map((l) => l.top + l.height)), below: Math.max(last.top + para.h, last.top + last.height) + 1, // where what follows it starts
+          mask: para.mask.map((p) => barTextRect(p)).filter(Boolean),
+        };
+      };
+      const measure = (s) => tpMeasurer().measureText(s).width;
+      const spacesIn = (t) => (String(t).match(/ /g) ?? []).length;
+      // The i-th line of the paragraph: Docs' own while it has one, then a pitch apart below its last.
+      const rowTop = (g, i) => { const n = g.lines.length; return i < n ? g.lines[i].top : g.lines[n - 1].top + (i - n + 1) * para.pitch; };
+      /* `runs` laid out from `from` in the paragraph, each line on a line of
+         Docs' (a paragraph that crosses a page break keeps its gap); `over`
+         is how many lines past the paragraph's own it takes, below 0 when
+         it takes fewer. */
+      const layOut = (g, runs, from) => {
+        tpMeasurer().font = para.font;
+        const i0 = Math.max(0, g.lines.findIndex((l) => Math.abs(l.top - from.y) <= Math.max(3, para.h / 2)));
+        const flow = previewFlow(runs, measure, { startX: from.x, left: g.left, right: g.right, top: from.y, pitch: para.pitch });
+        flow.forEach((l, k) => { if (k) l.top = rowTop(g, i0 + k); });
+        return { flow, over: i0 + flow.length - g.lines.length };
+      };
+      const typedAt = (g) => ({ x: g.end.x + para.gap, y: g.end.y });
+      const typedRuns = (s) => [{ text: s, ins: true }, { text: para.rest, ins: false }];
+      // The page the paragraph's last line is on; in a pageless Doc, whatever Docs has painted.
+      const pageOf = (g) => {
+        const last = g.lines[g.lines.length - 1];
+        const own = para.pieces.find((p) => Math.abs((barTextRect(p)?.top ?? -1e6) - last.top) <= 3) ?? para.pieces[para.pieces.length - 1];
+        const page = tpPageBox(own.node);
+        if (page) return page;
+        const rs = tpShots(null).map((s) => s.r);
+        return rs.length ? { left: Math.min(...rs.map((r) => r.left)), top: Math.min(...rs.map((r) => r.top)), right: Math.max(...rs.map((r) => r.left + r.width)), bottom: Math.max(...rs.map((r) => r.top + r.height)) } : null;
+      };
+      // What is below the paragraph on its page, or null when there is nothing to copy it from.
+      const belowOf = (g) => {
+        const page = pageOf(g);
+        const box = page ? { left: page.left, right: page.right, top: g.below, bottom: page.bottom } : null;
+        return box && box.bottom > box.top + 1 && tpShots(box).length ? box : null;
+      };
+      {
+        const g = paraLive();
+        const lay = g && mode === "inline" ? layOut(g, typedRuns(diff.inserted), typedAt(g)) : null;
+        if (mode === "inline" && (!g || (lay.over > 0 && !belowOf(g)))) return null; // more lines, and no way to make room for them
+      }
+
       // (Cite in doc asks the hook a few dry-run questions first: up to ~10 s.)
       const press = tpPress && Date.now() - tpPress.at < 15_000 ? tpPress : null;
       // From where the walkthrough's cursor is, else from the pressed button (or the underline).
       const from = press?.rect ?? near;
-      const fontCss = inDoc ? target().at.node.getAttribute("data-font-css") || "" : "";
-      const family = fontCss.match(/\d[\d.]*px(?:\/\S+)?\s+(.+)$/)?.[1] ?? null;
-      const tl = tpTimeline({ inDoc, glide: Boolean(from), strike: Boolean(span && span[1] > span[0]), chars: ins.length });
+      const tl = tpTimeline({ inDoc: true, glide: Boolean(from), strike: Boolean(span && span[1] > span[0]), chars: ins.length });
 
       /* ── build (detached, so a failure here leaves nothing behind) ── */
       // The document's box, clipping what is drawn in the text (owner, 2026-10-15: "clips out of frame");
@@ -15818,7 +16446,7 @@
       layer.setAttribute("data-tracely-type-preview", "");
       layer.setAttribute("data-tracely-type-mode", mode);
       // The re-flowed paragraph is painted on a canvas, as Docs paints it: same font, same metrics.
-      const cv = mode === "inline" ? el("canvas", { position: "absolute", left: "0", top: "0", width: "100%", height: "100%" }) : null;
+      const cv = para ? el("canvas", { position: "absolute", left: "0", top: "0", width: "100%", height: "100%" }) : null;
       if (cv) { cv.setAttribute("aria-hidden", "true"); cv.setAttribute("data-tracely-type-flow", ""); layer.appendChild(cv); }
       const strikes = [];
       const strikeEl = () => {
@@ -15839,56 +16467,24 @@
       caret.setAttribute("aria-hidden", "true");
       caret.setAttribute("data-tracely-type-caret", "");
 
-      // Typing in the line, Accept / Reject sit on a card in the right margin beside the change, the
-      // way Docs puts a suggestion's card in its margin: opaque, so nothing ever shows through it.
-      // Its own fixed box, not in the clipped layer: off screen it sits beside the panel's card.
-      const bubble = el("div", compact ? {
-        position: "fixed", left: "0", top: "0", zIndex: "2147483647", pointerEvents: "auto", boxSizing: "border-box", width: "max-content", minWidth: "200px", maxWidth: "280px",
-        padding: "8px 10px 10px", background: "#fff", border: "1px solid #dadce0", borderRadius: "8px",
-        boxShadow: "0 1px 3px rgba(60,64,67,0.3), 0 4px 8px 3px rgba(60,64,67,0.15)",
+      // Accept / Reject sit on a small bar in the right margin beside the change, opaque, so nothing ever
+      // shows through it; under the paragraph, in room made for it, when the margin is too narrow. The new
+      // words are never in it (owner, 2026-12-22). Its own fixed box, not in the clipped layer.
+      const bubble = el("div", {
+        position: "fixed", left: "0", top: "0", zIndex: "2147483647", pointerEvents: "auto", boxSizing: "border-box", width: "max-content", maxWidth: "280px",
+        padding: "7px 8px", background: "#fff", border: "1px solid #dadce0", borderRadius: "10px",
+        boxShadow: "0 1px 2px rgba(60,64,67,0.2), 0 2px 8px rgba(60,64,67,0.14)",
         fontFamily: APP.font, color: DM.ink, display: "none", flexDirection: "column", gap: "8px", opacity: "1", outline: "none", WebkitFontSmoothing: "antialiased",
-      } : {
-        position: "fixed", left: "0", top: "0", zIndex: "2147483647", pointerEvents: "auto", boxSizing: "border-box", width: "max-content",
-        minWidth: "240px", maxWidth: "380px", padding: "10px 12px 12px", background: "#fff", border: `1.5px dashed ${DOC_INK}`,
-        borderRadius: "12px", boxShadow: "0 8px 24px rgba(0,0,0,0.16)", fontFamily: APP.font, color: DM.ink,
-        display: "none", flexDirection: "column", gap: "8px", opacity: "0", outline: "none", WebkitFontSmoothing: "antialiased",
       });
       bubble.setAttribute("role", "dialog");
       bubble.setAttribute("aria-label", TP_COPY.label);
       bubble.setAttribute("data-tracely-type-bubble", "");
       bubble.tabIndex = -1;
-      const head = el("div", { display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" });
-      head.appendChild(el("span", { background: DOC_INK, color: "#fff", fontSize: "11px", fontWeight: "600", lineHeight: "16px", padding: "0 6px", borderRadius: "4px", whiteSpace: "nowrap" }, "Tracely"));
-      if (mode === "strike" && diff) head.appendChild(el("span", { fontSize: "12px", color: DM.ink }, diff.removed.trim() ? TP_COPY.deletes : TP_COPY.same));
-      const status = el("span", { fontSize: "11.5px", color: DM.body }, TP_COPY.typing);
-      head.appendChild(status);
-      bubble.appendChild(head);
-
-      // In the line, the typed words are on the canvas; this span carries them for the bubble,
-      // and for the card in the margin when they are too long for the line (aside).
-      const text = el("div", compact && mode !== "aside"
-        ? { position: "absolute", width: "1px", height: "1px", overflow: "hidden", clip: "rect(0 0 0 0)", whiteSpace: "nowrap" }
-        : { fontSize: mode === "aside" ? "13.5px" : "15px", lineHeight: "1.45", whiteSpace: "pre-wrap", wordBreak: "break-word", fontFamily: family ? `${family}, ${APP.font}` : "inherit" });
-      text.setAttribute("aria-hidden", "true"); // read whole from the description, not letter by letter
-      const typed = el("span", { color: DM.ink, background: TP_INSERT, borderRadius: "2px" }); // what Tracely writes, highlighted
+      // What has been typed so far, for the canvas to draw; read whole from the description, not letter by letter.
+      const typed = el("span", { position: "absolute", width: "1px", height: "1px", overflow: "hidden", clip: "rect(0 0 0 0)", whiteSpace: "nowrap" });
+      typed.setAttribute("aria-hidden", "true");
       typed.setAttribute("data-tracely-type-typed", "");
-      const typingCaret = el("span", { display: "inline-block", width: "2px", height: "1.1em", marginLeft: "1px", verticalAlign: "text-bottom", background: DM.ink, borderRadius: "1px" });
-      const struck = (s) => el("span", { textDecoration: "line-through", textDecorationThickness: "2px", color: DM.body, background: TP_WASH, borderRadius: "2px" }, s);
-      if (diff && mode === "pinned") {
-        // Off screen: the change written inline, between a few kept words.
-        if (diff.keepBefore) text.appendChild(el("span", { color: DM.body }, tpClip(diff.keepBefore, 60, true)));
-        if (diff.removed) text.appendChild(struck(diff.removed));
-        text.appendChild(typed);
-        if (ins.length) text.appendChild(typingCaret);
-        if (diff.keepAfter) text.appendChild(el("span", { color: DM.body }, tpClip(diff.keepAfter, 40, false)));
-      } else if (diff && ins.length) {
-        text.appendChild(typed);
-        if (!compact || mode === "aside") text.appendChild(typingCaret);
-      } else if (diff && !compact) {
-        text.appendChild(el("span", { fontSize: "13px", color: DM.body }, diff.removed ? TP_COPY.deletes : TP_COPY.same));
-      }
-      if (diff) bubble.appendChild(text);
-      if (main && mode === "pinned") bubble.appendChild(el("div", { fontSize: "11.5px", color: DM.body }, TP_COPY.offscreen));
+      if (ins.length) bubble.appendChild(typed);
       const change = (d) => {
         const out = tpClip(d.removed.trim(), 80, false), put = tpClip(d.inserted.trim(), 120, false);
         return out && put ? `“${out}” → “${put}”` : out ? `deletes “${out}”` : put ? `adds “${put}”` : "nothing";
@@ -15899,7 +16495,7 @@
         ...(plan.other ? [{ label: "And", text: `${plan.other} more change${plan.other === 1 ? "" : "s"} not shown here` }] : []),
       ];
       for (const r of rows) {
-        const row = el("div", { display: "flex", flexDirection: "column", gap: "2px" });
+        const row = el("div", { display: "flex", flexDirection: "column", gap: "2px", padding: "1px 2px 0" });
         row.appendChild(el("div", { fontSize: "10.5px", fontWeight: "600", color: DM.body, whiteSpace: "nowrap" }, r.label));
         row.appendChild(el("div", { fontSize: "12.5px", lineHeight: "1.4", color: DM.ink, wordBreak: "break-word" }, tpClip(String(r.text), 220, false)));
         bubble.appendChild(row);
@@ -15908,14 +16504,18 @@
       const reject = dmBtn(TP_COPY.reject, false);
       accept.setAttribute("data-tracely-type-accept", "");
       reject.setAttribute("data-tracely-type-reject", "");
-      if (compact) for (const b of [accept, reject]) Object.assign(b.style, { padding: "5px 12px", fontSize: "12.5px" });
+      for (const b of [accept, reject]) Object.assign(b.style, { padding: "5px 12px", fontSize: "12.5px" });
       // Our own focus ring, in ink: the browser's can be amber, which means a missing citation.
       for (const btn of [accept, reject]) {
         btn.addEventListener("focus", () => { btn.style.outline = `2px solid ${DM.ink}`; btn.style.outlineOffset = "2px"; });
         btn.addEventListener("blur", () => { btn.style.outline = ""; btn.style.outlineOffset = ""; });
       }
+      // One row, its size from the first frame: the buttons wait, dimmed, until every word is in, so the bar never grows under the pointer.
       const actions = dmActions(accept, reject, el("span", { fontSize: "11.5px", color: DM.body, marginLeft: "auto", whiteSpace: "nowrap" }, TP_COPY.keys));
-      actions.style.display = "none";
+      actions.style.opacity = "0.4";
+      actions.style.pointerEvents = "none"; // a press while it types skips to the end (onDown); it never accepts
+      actions.setAttribute("aria-hidden", "true");
+      actions.setAttribute("data-tracely-type-actions", "");
       bubble.appendChild(actions);
       const summary = !diff ? "" : diff.removed.trim() && ins.length ? `Replaces “${diff.removed.trim()}” with “${diff.inserted.trim()}”.`
         : diff.removed.trim() ? `Deletes “${diff.removed.trim()}”.` : ins.length ? `Adds “${diff.inserted.trim()}”.` : TP_COPY.same;
@@ -15930,18 +16530,20 @@
       /* ── state ── */
       const t0 = performance.now();
       const path0 = location.pathname;
+      const moves = !reducedMotion();
       let skipped = reducedMotion();
       let ready = false, done = false, typedN = -1, raf = 0, tmr = 0, relocAt = 0, shownOnce = false;
       let flowNow = null; // the last layout drawn: where the caret and the bar go
-      let barBox = null;  // where the bar or bubble is: the parked cursor keeps off it
+      let barBox = null;  // where the bar is: the parked cursor keeps off it
       const prevFocus = tpActive();
       // The popover would sit on top of the change: out of the way while it
       // is drawn in the document, back as it was afterwards.
-      const pop = inDoc && popEl && popEl.isConnected ? popEl : null;
+      const pop = popEl && popEl.isConnected ? popEl : null;
       const popVis = pop ? pop.style.visibility : "";
       const skip = () => { skipped = true; frame(); };
 
-      const finish = (ok) => {
+      // `still`: gone at once, with nothing sliding back (the page left, or another preview opened).
+      const finish = (ok, still = false) => {
         if (done) return;
         done = true;
         if (raf) cancelAnimationFrame(raf);
@@ -15949,11 +16551,14 @@
         window.removeEventListener("keydown", onKey, true);
         window.removeEventListener("pointerdown", onDown, true);
         window.removeEventListener("pagehide", onHide);
-        layer.remove();
+        let kept = false;
+        try { kept = !still && leave(Boolean(ok)); } catch { kept = false; }
+        if (!kept) layer.remove();
         bubble.remove();
         if (pop) pop.style.visibility = popVis;
         tcCursorHide(); // the edit's cursor goes with it
         if (tpOpen === handle) tpOpen = null;
+        if (typeof paintDocsActive === "function") paintDocsActive();
         try { if (prevFocus?.isConnected && typeof prevFocus.focus === "function") prevFocus.focus({ preventScroll: true }); } catch { /* best effort */ }
         console.debug(`[tracely] type preview ${ok ? "accepted" : "rejected"}`);
         resolve(Boolean(ok));
@@ -15979,25 +16584,10 @@
           && (e.offsetX >= t.clientWidth || e.offsetY >= t.clientHeight)) return;
         finish(false);
       };
-      const onHide = () => finish(false);
-      accept.addEventListener("click", () => finish(true));
+      const onHide = () => finish(false, true);
+      accept.addEventListener("click", () => { if (ready) finish(true); });
       reject.addEventListener("click", () => finish(false));
 
-      /* ── the paragraph, live: re-read from Docs' runs every frame (they follow scroll) ── */
-      const paraLive = () => {
-        if (!para) return null;
-        const rects = para.pieces.map((p) => barTextRect(p)).filter(Boolean);
-        if (rects.length !== para.pieces.length || !para.end.node.isConnected) return null;
-        const lines = tpLines(rects);
-        const e = pointOf({ at: para.end });
-        return {
-          lines, left: lines[0].left + para.leftOff, right: lines[0].left + para.rightOff, end: e,
-          bottom: Math.max(...lines.map((l) => l.top + l.height)), mask: para.mask.map((p) => barTextRect(p)).filter(Boolean),
-        };
-      };
-      // A tightened paragraph (tpParagraph) is laid out with its spaces that much narrower.
-      const measure = (s) => tpTightWidth(tpMeasurer(), s, para?.tight ?? 1, para?.spaceW ?? 0);
-      const spacesIn = (t) => (String(t).match(/ /g) ?? []).length;
       /* What each space of a re-flowed line gains in a justified paragraph
          (tpParagraph's `justify`): the room left to the right edge, shared
          out. Never the paragraph's last line, which Docs leaves as it is, and
@@ -16009,51 +16599,54 @@
         const n = spacesIn(l.text.replace(/\s+$/, ""));
         return n > 0 ? Math.min(3 * (para.spaceW || 4), Math.max(0, (g.right - l.end) / n)) : 0;
       };
-      let drawnSig = null; // what the canvas shows: drawn again only when it would differ
-      const drawFlow = (t, c) => {
-        if (!cv) { flowNow = null; return; }
-        const dpr = typeof devicePixelRatio === "number" && devicePixelRatio > 0 ? devicePixelRatio : 1;
-        // The layer's own box (the document's): a bitmap sized to anything else is
-        // squeezed to fit — every x off a little. Drawn in client coordinates,
-        // shifted by the box's corner.
+      const dprNow = () => (typeof devicePixelRatio === "number" && devicePixelRatio > 0 ? devicePixelRatio : 1);
+      // The layer's own box (the document's): a bitmap sized to anything else is squeezed to fit — every x off
+      // a little. Drawn in client coordinates, shifted by the box's corner, and clipped to it.
+      const openCanvas = (c) => {
+        const dpr = dprNow();
         const cw = layer.clientWidth || c.width || innerWidth, ch = layer.clientHeight || c.height || innerHeight;
         const W = Math.round(cw * dpr), H = Math.round(ch * dpr);
-        const g = t < tl.showAt ? null : paraLive();
-        const sig = g ? [W, H, c.left, c.top, typed.textContent.length, g.end.x, g.end.y, g.left, g.right, g.bottom, ...g.mask.map((r) => r.top)].map((v) => Math.round(v * 10)).join("|") : `${W}|${H}|none`;
-        if (sig === drawnSig) return; // nothing moved and nothing typed since the last frame
-        drawnSig = sig;
-        flowNow = null;
         if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
         const ctx = cv.getContext("2d");
         ctx.setTransform(dpr, 0, 0, dpr, -c.left * dpr, -c.top * dpr);
         ctx.clearRect(c.left, c.top, cw, ch);
-        if (!g) return; // the original line, untouched, until the click lands
-        tpMeasurer().font = para.font;
-        const flow = previewFlow([{ text: typed.textContent, ins: true }, { text: para.rest, ins: false }], measure,
-          { startX: g.end.x + para.gap, left: g.left, right: g.right, top: g.end.y, pitch: para.pitch });
+        return ctx;
+      };
+      // What is below the paragraph, `dy` lower, over page white; its underlines with it.
+      const paintBelow = (ctx, c, box, shots, bars, dy) => {
         ctx.save();
         ctx.beginPath();
-        ctx.rect(c.left, c.top, c.width, c.height);
+        ctx.rect(box.left, Math.min(box.top, box.top + dy), box.right - box.left, box.bottom - Math.min(box.top, box.top + dy));
         ctx.clip();
-        // Only the paragraph's own lines: nothing is drawn over what is below it (tpParagraph keeps the
-        // re-flow inside them; a page that moved since is cut short rather than covered).
-        const lastTop = g.lines[g.lines.length - 1].top;
-        const lines = flow.filter((l) => l.top <= lastTop + para.pitch / 2);
-        // Page white over the original words after the change, and under every line drawn.
         ctx.fillStyle = "#fff";
-        for (const r of g.mask) ctx.fillRect(r.left - 1, r.top - 1, r.width + 2, r.height + 5); // its underline too: marks do not re-flow
-        lines.forEach((l, i) => {
+        ctx.fillRect(box.left, Math.min(box.top, box.top + dy), box.right - box.left, box.bottom - Math.min(box.top, box.top + dy));
+        tpCopy(ctx, shots, box, dy, dprNow(), c.left, c.top);
+        for (const b of bars) { ctx.fillStyle = b.fill; ctx.fillRect(b.left, b.top + dy, b.width, b.height); }
+        ctx.restore();
+      };
+      // The re-flowed lines, over page white where the original words were. `floor`: what is opened so far;
+      // a line past the paragraph's own shows only as far as the room for it has.
+      const paintFlow = (ctx, g, flow, mask, floor, next) => {
+        const last = g.lines[g.lines.length - 1].top;
+        ctx.fillStyle = "#fff";
+        for (const r of mask) ctx.fillRect(r.left - 1, r.top - 1, r.width + 2, Math.min(r.height + 5, Math.max(r.height + 1, next - r.top + 1))); // its underline too: marks do not re-flow
+        flow.forEach((l, i) => {
+          if (l.top > last + para.pitch / 2) return;
+          const above = i ? flow[i - 1].top + para.h : l.top - 1;
+          const y = l.top - above > para.pitch * 1.5 ? l.top - 1 : above; // not the gap between two pages
           if (i === 0) ctx.fillRect(l.x - 1, l.top - 1, Math.max(0, g.right - l.x + 2), para.h + 2);
-          else ctx.fillRect(g.left - 1, lines[i - 1].top + para.h, g.right - g.left + 2, l.top - lines[i - 1].top + 1);
+          else ctx.fillRect(g.left - 1, y, g.right - g.left + 2, l.top + para.h - y);
         });
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(g.left - 4000, g.lines[0].top - 4000, 8000, Math.max(0, floor - g.lines[0].top + 4000));
+        ctx.clip();
         ctx.font = para.font;
         ctx.textBaseline = "alphabetic";
-        // Tightened: the canvas closes up the spaces as the layout did (canvas word-spacing); the letters keep their width.
-        const tightPx = para.tight < 1 ? -(1 - para.tight) * para.spaceW : 0;
-        lines.forEach((l, li) => {
+        flow.forEach((l, li) => {
           // A justified paragraph's line, but its last, reaches the right edge as Docs will draw it (lineStretch).
           const extra = lineStretch(flow, li, g);
-          ctx.wordSpacing = `${(tightPx + extra).toFixed(3)}px`;
+          ctx.wordSpacing = `${extra.toFixed(3)}px`;
           let sp = 0;
           for (const s of l.spans) {
             const x = s.x + extra * sp;
@@ -16065,28 +16658,161 @@
           }
         });
         ctx.restore();
-        // The layout once every letter is in: where the parked cursor must not go, from the start.
-        const final = typed.textContent.length === diff.inserted.length ? flow
-          : previewFlow([{ text: diff.inserted, ins: true }, { text: para.rest, ins: false }], measure,
-            { startX: g.end.x + para.gap, left: g.left, right: g.right, top: g.end.y, pitch: para.pitch });
-        flowNow = { flow, final, g };
+      };
+      // The top of the first line below the paragraph: page white never reaches it.
+      const nextTop = (g) => Math.min(Infinity, ...visibleRuns().map((r) => r.top).filter((y) => y >= g.lines[g.lines.length - 1].top + para.h * 0.6));
+
+      /* The room below the paragraph, in px: the lines the whole change will
+         need, and the bar when it goes under the paragraph. It opens once, in
+         one move, as the typing starts (TP_PUSH_MS, eased), so nothing below
+         jumps line by line. */
+      let push = 0, pushFrom = 0, pushTo = 0, pushAt = 0;
+      const openRoom = (want) => {
+        const now = performance.now();
+        if (Math.abs(want - pushTo) > 0.5) { pushFrom = push; pushTo = want; pushAt = now; }
+        push = moves ? pushFrom + (pushTo - pushFrom) * easeInOut((now - pushAt) / TP_PUSH_MS) : pushTo;
+        return push;
+      };
+      const roomMoving = () => push !== pushTo;
+      let whole = { sig: null }; // the layout once every letter is in, and what is below: worked out again only when the page moved
+      let drawnSig = null; // what the canvas shows: drawn again only when it would differ
+      const drawFlow = (t, c) => {
+        const g = cv && t >= tl.showAt ? paraLive() : null;
+        const dpr = dprNow();
+        const r1 = (v) => Math.round(v * 10);
+        const page = g ? [layer.clientWidth || c.width, layer.clientHeight || c.height, dpr, c.left, c.top, g.end.x, g.end.y, g.left, g.right, g.bottom, ...g.mask.map((r) => r.top)].map(r1).join("|") : "none";
+        if (!cv || (!g && drawnSig === "none")) { flowNow = null; return; }
+        if (!g) { drawnSig = "none"; flowNow = null; openCanvas(c); return; } // the original line, untouched, until the click lands
+        if (whole.sig !== page) {
+          const box = belowOf(g);
+          whole = { sig: page, box, bars: box ? tpBarsIn(box) : [], next: nextTop(g), lay: mode === "inline" ? layOut(g, typedRuns(diff.inserted), typedAt(g)) : null };
+        }
+        const grows = Math.max(0, whole.lay?.over ?? 0) * para.pitch;
+        const at = barAt(g, grows);
+        const dy = openRoom(whole.box ? grows + (at.under ? at.h + 14 : 0) : 0);
+        // Docs repaints a page now and then (a collaborator's edit): the copy below follows, twice a second.
+        const sig = `${page}|${typed.textContent.length}|${r1(dy)}|${dy ? Math.floor(performance.now() / 500) : 0}`;
+        if (sig === drawnSig) return; // nothing moved and nothing typed since the last frame
+        drawnSig = sig;
+        const ctx = openCanvas(c);
+        const flow = mode !== "inline" ? null : typed.textContent.length === diff.inserted.length ? whole.lay.flow : layOut(g, typedRuns(typed.textContent), typedAt(g)).flow;
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(c.left, c.top, c.width, c.height);
+        ctx.clip();
+        if (dy > 0.05) paintBelow(ctx, c, whole.box, tpShots(whole.box), whole.bars, dy);
+        if (flow) { tpMeasurer().font = para.font; paintFlow(ctx, g, flow, g.mask, g.below + dy, whole.next + dy); }
+        ctx.restore();
+        flowNow = { flow, final: whole.lay?.flow ?? null, g, grows };
+      };
+      /* After Accept or Reject. Accepted: the paragraph is drawn as Docs will
+         draw it — the struck words gone, the highlight off, the lines below
+         where they will be — and stays until Docs has drawn it (the old words
+         used to flash back for a moment in between), its edit failed, or the
+         page moves. Rejected: what is below slides back up. True when it
+         takes the layer over; it removes it itself. */
+      const leave = (ok) => {
+        const g = flowNow ? paraLive() : null;
+        if (!g || !cv || (geo && geo.pieces.some((p) => !p.node.isConnected))) return false;
+        const c = docClip(), dpr = dprNow(), box = whole.box;
+        let lay = null, mask = [], to = 0;
+        if (ok) {
+          const p = pointOf(geo);
+          // `at` is the first letter struck: spaces struck before it are put back into the start.
+          const lead = diff.removed.trim() ? diff.removed.match(/^\s*/)[0].length : 0;
+          lay = layOut(g, [{ text: diff.inserted, ins: false }, { text: para.rest, ins: false }], { x: p.x - lead * para.spaceW, y: p.y });
+          // The hover card, back on screen, hangs from the lines the sentence takes now (popEnd).
+          if (pop && pop === popEl) {
+            const upto = diff.inserted.length + diff.keepAfter.length;
+            let n = 0, row = lay.flow[0];
+            for (const l of lay.flow) { if (n >= upto && n) break; row = l; n += l.text.length; }
+            popEnd = { left: g.left, top: p.y, bottom: row.top + para.h + 3, centerX: (parseFloat(pop.style.left) || g.left) + POP_CARET, scroll: docsScroller?.scrollTop ?? 0 };
+          }
+          to = lay.over * para.pitch;
+          if (to && !box) return false;
+          mask = [...geo.pieces.map((q) => barTextRect(q)).filter(Boolean), ...g.mask];
+        } else if (!moves || !box || push < 1) return false;
+        // A picture of what is below, as it is now: Docs repaints under this while it moves.
+        let shots = [];
+        if (box && (push || to)) {
+          const snap = document.createElement("canvas");
+          snap.width = Math.max(1, Math.round((box.right - box.left) * dpr));
+          snap.height = Math.max(1, Math.round((box.bottom - box.top) * dpr));
+          tpCopy(snap.getContext("2d"), tpShots(box), box, 0, dpr, box.left, box.top);
+          shots = [{ node: snap, r: { left: box.left, top: box.top, width: box.right - box.left, height: box.bottom - box.top } }];
+        }
+        for (const n of [caret, mark, ...strikes.map((s) => s.box)]) n.style.display = "none";
+        const start = push, began = performance.now();
+        const bars = whole.bars, next = whole.next;
+        const paint = (dy) => {
+          const ctx = openCanvas(c);
+          ctx.save();
+          ctx.beginPath();
+          ctx.rect(c.left, c.top, c.width, c.height);
+          ctx.clip();
+          tpMeasurer().font = para.font;
+          // Fewer lines than before: what is below comes up over the lines that go, so it is painted last.
+          if (lay && dy >= 0) { if (shots.length && dy) paintBelow(ctx, c, box, shots, bars, dy); paintFlow(ctx, g, lay.flow, mask, g.below + Math.max(dy, to), next + Math.max(dy, 0)); }
+          else { if (lay) paintFlow(ctx, g, lay.flow, mask, g.below, next); if (shots.length && dy) paintBelow(ctx, c, box, shots, bars, dy); }
+          ctx.restore();
+        };
+        const near1 = geo?.pieces[0] ? barTextRect(geo.pieces[0]) : near;
+        const was = nrm(main?.find ?? ""), now1 = nrm(main?.next ?? "");
+        let seen = 0, r1 = 0, t1 = 0, over = false;
+        // Docs has drawn it: the new sentence is on the page (or, for a deletion, the old one no longer is).
+        const landed = (now) => {
+          const there = svgRangeRects(main.next, 0, now1.length, near1);
+          const is = was.includes(now1) ? Boolean(there) && !svgRangeRects(main.find, 0, was.length, near1) : Boolean(there);
+          if (!is) { seen = 0; return false; }
+          seen ||= now;
+          if (now - seen < 60) return false;
+          // One line that became two, stretched: it is being set to left (tpKeepSpaces), so not shown stretched meanwhile.
+          return !(FEATURES.plainSpaces && para.one && now - seen < 900 && tpStretched(there.pieces));
+        };
+        const hold = {
+          layer,
+          drop: () => {
+            if (over) return;
+            over = true;
+            if (r1) cancelAnimationFrame(r1);
+            if (t1) clearTimeout(t1);
+            layer.remove();
+            if (tpHold === hold) tpHold = null;
+          },
+        };
+        const step = () => {
+          if (r1) { cancelAnimationFrame(r1); r1 = 0; }
+          if (t1) { clearTimeout(t1); t1 = 0; }
+          if (over) return;
+          const now = performance.now();
+          const k = moves ? tpClamp((now - began) / TP_PUSH_MS, 0, 1) : 1;
+          try {
+            if (hold.at !== 1) paint(start + (to - start) * easeInOut(k));
+            hold.at = k;
+            if (k === 1 && !ok) { hold.drop(); return; }
+            if (ok && (now - began > TP_HOLD_MS || landed(now))) { hold.drop(); return; }
+          } catch { hold.drop(); return; }
+          if (k < 1) r1 = requestAnimationFrame(step);
+          t1 = setTimeout(step, 40);
+        };
+        tpHold = hold;
+        step();
+        return true;
       };
       // Where the typed words end (the text caret), and the line it is on.
       const typedEnd = () => {
-        if (mode === "inline" && flowNow) {
-          const { flow, g } = flowNow;
-          for (let i = flow.length - 1; i >= 0; i--) {
-            const k = flow[i].spans.map((x) => x.ins).lastIndexOf(true);
-            if (k < 0) continue;
-            const s = flow[i].spans[k];
-            const extra = lineStretch(flow, i, g);
-            const sp = flow[i].spans.slice(0, k + 1).reduce((n, x) => n + spacesIn(x.text), 0);
-            return { x: s.x + measure(s.text) + extra * sp, y: flow[i].top };
-          }
-          return { x: flow[0].x, y: flow[0].top };
+        if (mode !== "inline" || !flowNow) return null;
+        const { flow, g } = flowNow;
+        tpMeasurer().font = para.font;
+        for (let i = flow.length - 1; i >= 0; i--) {
+          const k = flow[i].spans.map((x) => x.ins).lastIndexOf(true);
+          if (k < 0) continue;
+          const s = flow[i].spans[k];
+          const extra = lineStretch(flow, i, g);
+          const sp = flow[i].spans.slice(0, k + 1).reduce((n, x) => n + spacesIn(x.text), 0);
+          return { x: s.x + measure(s.text) + extra * sp, y: flow[i].top };
         }
-        const g = target();
-        return g ? (() => { const p = pointOf(g); return { x: p.x, y: p.y }; })() : null;
+        return { x: flow[0].x, y: flow[0].top };
       };
       /* Parked, the cursor never covers a word. The words on screen: Docs' runs (re-read at
          most every 300 ms), the re-flowed lines as they will be once typed, and the bar. */
@@ -16107,9 +16833,13 @@
       const arrowBox = (q) => ({ left: q.x - 1, top: q.y - 1, right: q.x + 15, bottom: q.y + 21 });
       const pillBox = (q) => ({ left: q.x + 13, top: q.y + 19, right: q.x + 13 + (tcCur?.pill.getBoundingClientRect().width || 60), bottom: q.y + 37 });
       const solid = () => {
-        const list = [...visibleRuns()];
-        if (mode === "inline" && flowNow) for (const l of flowNow.final) list.push({ left: l.x, top: l.top, right: l.end, bottom: l.top + para.h });
+        const g = flowNow?.g;
+        // What is below the paragraph is where the room for the change will have put it.
+        const list = visibleRuns().map((r) => (g && pushTo && r.top >= g.below - 2 ? { ...r, top: r.top + pushTo, bottom: r.bottom + pushTo } : r));
+        if (flowNow?.final) for (const l of flowNow.final) list.push({ left: l.x, top: l.top, right: l.end, bottom: l.top + para.h });
         if (barBox) list.push(barBox);
+        const pr = typeof openPanelRect === "function" ? openPanelRect() : null;
+        if (pr) list.push({ left: pr.left, top: pr.top, right: pr.right, bottom: pr.bottom, bar: true });
         return list;
       };
       // Near `a` ({ x, y: its line's top, h }) and off every word: just after it, after its
@@ -16128,14 +16858,16 @@
       };
       // Where it parks while the words go in (beside where they start), and once they are in
       // (beside where they end); a deletion's both, beside the strike's end.
+      const struckRects = () => (main && geo ? geo.pieces : []).map((q) => barTextRect(q)).filter(Boolean);
       const anchors = () => {
         const p = pointOf(target());
-        const struckRects = (main && geo ? geo.pieces : []).map((q) => barTextRect(q)).filter(Boolean);
-        const last = struckRects[struckRects.length - 1];
+        const struck = struckRects();
+        const last = struck[struck.length - 1];
         if (struckOnly && last) { const a = { x: last.left + last.width, y: last.top, h: last.height }; return [a, a]; }
-        if (mode === "inline" && flowNow) {
+        if (flowNow?.final) {
           const start = { x: flowNow.g.end.x, y: flowNow.g.end.y, h: para.h };
           const f = flowNow.final;
+          tpMeasurer().font = para.font;
           for (let i = f.length - 1; i >= 0; i--) {
             const s = [...f[i].spans].reverse().find((x) => x.ins);
             if (s) return [start, { x: s.x + measure(s.text.replace(/\s+$/, "")), y: f[i].top, h: para.h }];
@@ -16146,7 +16878,7 @@
       };
       const placeCursor = (t) => {
         const g = target();
-        if (!inDoc || !g) return;
+        if (!g) return;
         const p = pointOf(g), c = clip();
         const click = { x: p.x, y: p.y + p.h * 0.55 };
         const clickEnd = tl.clickAt + tl.clickMs;
@@ -16186,18 +16918,15 @@
         cur.arrow.style.opacity = t >= settle + 1000 ? "0.6" : "1";
       };
       const placeCaret = (t) => {
-        if (!inDoc || struckOnly || t < tl.showAt) { caret.style.display = "none"; return; }
-        const g = target();
-        const e = typedEnd();
-        if (!g || !e) { caret.style.display = "none"; return; }
-        const h = mode === "inline" && para ? para.h : pointOf(g).h;
+        const e = struckOnly || t < tl.showAt ? null : typedEnd();
+        if (!e) { caret.style.display = "none"; return; }
         const c = clip();
-        caret.style.display = e.y + h < c.top || e.y > c.bottom ? "none" : "block";
-        caret.style.height = `${h}px`;
+        caret.style.display = e.y + para.h < c.top || e.y > c.bottom ? "none" : "block";
+        caret.style.height = `${para.h}px`;
         caret.style.transform = `translate(${e.x - c.left}px, ${e.y - c.top}px)`; // in the layer: less its corner
       };
       const placeStrikes = (t) => {
-        const pieces = inDoc && main && geo ? geo.pieces : [];
+        const pieces = main && geo ? geo.pieces : [];
         while (strikes.length < pieces.length) strikes.push(strikeEl());
         const rects = pieces.map((p) => barTextRect(p));
         const total = rects.reduce((n, r) => n + (r ? r.width : 0), 0) || 1;
@@ -16221,11 +16950,27 @@
         const first = rects.filter((r) => Math.abs(r.top - top) <= 2);
         const left = Math.min(...first.map((r) => r.left)), right = Math.max(...first.map((r) => r.left + r.width));
         const c = clip();
-        if (top < c.top || top > c.bottom) { mark.style.display = "none"; return; }
-        Object.assign(mark.style, { display: "block", left: `${left - c.left}px`, top: `${top - 4 - c.top}px`, width: `${Math.max(24, right - left)}px` });
+        const dy = flowNow && top >= flowNow.g.below - 2 ? push : 0; // below the change: down with the rest
+        if (top + dy < c.top || top + dy > c.bottom) { mark.style.display = "none"; return; }
+        Object.assign(mark.style, { display: "block", left: `${left - c.left}px`, top: `${top + dy - 4 - c.top}px`, width: `${Math.max(24, right - left)}px` });
+      };
+      // Where the bar goes: in the right margin, level with the change's first line; when that is too narrow,
+      // or Tracely's panel is open over it, under the paragraph as it will be (`grows` px longer), or above it at the view's bottom edge.
+      const barAt = (g, grows) => {
+        const w = bubble.offsetWidth || 200, h = bubble.offsetHeight || 44;
+        const p = pointOf(target()), rects = struckRects(), c = clip();
+        const firstTop = Math.min(p.y, ...rects.map((r) => r.top)); // the first changed line
+        const margin = colRight() + 16;
+        const pr = typeof openPanelRect === "function" ? openPanelRect() : null; // Tracely's own panel, when it is open there
+        const taken = pr && margin < pr.right && margin + w > pr.left && firstTop < pr.bottom && firstTop + h > pr.top;
+        if (margin + w <= innerWidth - 8 && !taken) return { left: margin, top: firstTop, h, w, under: false };
+        const left = g ? g.lines[0].left : Math.min(p.x, ...rects.map((r) => r.left));
+        const top = (g ? g.bottom + grows : Math.max(p.y + p.h, ...rects.map((r) => r.top + r.height))) + 8;
+        if (top + h > c.bottom - 8 && firstTop - 10 - h >= c.top) return { left, top: firstTop - 10 - h, h, w, under: false };
+        return { left, top, h, w, under: Boolean(g) };
       };
       const placeBubble = (t) => {
-        if (t < tl.showAt) { bubble.style.display = "none"; return; }
+        if (t < tl.showAt || !target()) { bubble.style.display = "none"; return; }
         bubble.style.display = "flex";
         if (!shownOnce) {
           shownOnce = true;
@@ -16233,68 +16978,27 @@
           try { bubble.focus({ preventScroll: true }); } catch { /* best effort */ }
         }
         // The bar is opaque from its first frame: no words may show through it, even fading in.
-        bubble.style.opacity = String(skipped || compact ? 1 : tpClamp((t - tl.showAt) / TP_FADE_MS, 0, 1));
-        const w = bubble.offsetWidth || 260, h = bubble.offsetHeight || 120;
-        let left, top;
-        if (inDoc && target()) {
-          const p = pointOf(target());
-          const rects = (main && geo ? geo.pieces : []).map((q) => barTextRect(q)).filter(Boolean);
-          let firstTop = Math.min(p.y, ...rects.map((r) => r.top)); // the first changed line
-          let lastBottom = Math.max(p.y + p.h, ...rects.map((r) => r.top + r.height));
-          const margin = colRight() + 16;
-          if (compact && margin + w <= innerWidth - 8) {
-            // Beside the change, in the right margin, level with its first line.
-            left = margin;
-            top = firstTop;
-          } else {
-            left = p.x - 14;
-            if (mode === "inline" && flowNow) {
-              // No room in the margin: under the paragraph's last line — its own, or the last re-flowed.
-              const f = flowNow.flow;
-              lastBottom = Math.max(flowNow.g.bottom, f[f.length - 1].top + para.h);
-              firstTop = Math.min(firstTop, flowNow.g.lines[0].top);
-              left = flowNow.g.lines[0].left;
-            } else if (struckOnly) {
-              left = Math.min(...rects.map((r) => r.left), p.x);
-            }
-            top = lastBottom + (compact ? 8 : 10);
-            const cb = clip();
-            if (top + h > cb.bottom - 8 && firstTop - 10 - h >= cb.top) top = firstTop - 10 - h;
-          }
-        } else {
-          // Beside the card: the open popover, else the panel card that was pressed.
-          const box = popEl && popEl.isConnected && popEl.style.visibility !== "hidden" ? popEl.getBoundingClientRect() : press?.box ?? press?.rect ?? null;
-          if (box) {
-            const right = box.left + box.width + 12;
-            left = right + w <= innerWidth - 8 ? right : box.left - 12 - w >= 8 ? box.left - 12 - w : box.left;
-            const at = box === press?.box && press?.rect ? press.rect.top - 16 : box.top; // level with the button pressed
-            top = left === box.left ? box.top - 12 - h : Math.max(box.top, Math.min(at, box.top + box.height - h));
-          } else {
-            left = innerWidth - w - 24;
-            top = innerHeight - h - 96;
-          }
-        }
-        // In the text: inside the document's box — its line scrolled away, it waits at the box's
-        // edge, never over Docs' toolbar. Pinned beside a card: inside the window.
-        const box = inDoc ? clip() : { left: 0, top: 0, right: innerWidth, bottom: innerHeight };
-        left = tpClamp(left, box.left + 8, Math.max(box.left + 8, box.right - w - 8));
-        top = tpClamp(top, box.top + 8, Math.max(box.top + 8, box.bottom - h - 8));
+        bubble.style.opacity = "1";
+        const b = barAt(flowNow?.g ?? null, flowNow?.grows ?? 0);
+        // Inside the document's box: its line scrolled away, it waits at the box's edge, never over Docs' toolbar.
+        const box = clip();
+        const left = tpClamp(b.left, box.left + 8, Math.max(box.left + 8, box.right - b.w - 8));
+        const top = tpClamp(b.top, box.top + 8, Math.max(box.top + 8, box.bottom - b.h - 8));
         bubble.style.left = `${left}px`;
         bubble.style.top = `${top}px`;
-        barBox = { left, top, right: left + w, bottom: top + h, bar: true };
+        barBox = { left, top, right: left + b.w, bottom: top + b.h, bar: true };
       };
       const paintText = (t) => {
         const n = t >= tl.readyAt ? ins.length : Math.max(0, Math.floor((t - tl.typeAt) / (tl.perChar || 1)));
         if (n !== typedN) { typedN = n; typed.textContent = ins.slice(0, n).join(""); }
       };
-      // All typed and the bar on screen: Accept / Reject, and Accept focused.
+      // All typed, what is below in its place, and the bar on screen: Accept and Reject wake, Accept focused.
       const markReady = (t) => {
         if (ready || t < tl.readyAt || !shownOnce) return false;
         ready = true;
-        typingCaret.remove();
-        text.removeAttribute("aria-hidden");
-        status.textContent = TP_COPY.ready;
-        actions.style.display = "flex";
+        actions.style.opacity = "1";
+        actions.style.pointerEvents = "auto";
+        actions.removeAttribute("aria-hidden");
         try { accept.focus({ preventScroll: true }); } catch { /* best effort */ }
         if (!reducedMotion() && typeof caret.animate === "function") {
           caret.animate([{ opacity: 1 }, { opacity: 1, offset: 0.5 }, { opacity: 0, offset: 0.5 }, { opacity: 0 }], { duration: 1060, iterations: Infinity });
@@ -16305,7 +17009,7 @@
         if (raf) { cancelAnimationFrame(raf); raf = 0; }
         if (tmr) { clearTimeout(tmr); tmr = 0; }
         if (done) return;
-        if (orphaned || location.pathname !== path0) { finish(false); return; }
+        if (orphaned || location.pathname !== path0) { finish(false, true); return; }
         // While the page scrolls it has stepped aside (noteDocScroll): nothing is measured until docSettle places it.
         if (docScrolling()) { tmr = setTimeout(frame, SCROLL_SETTLE_MS); return; }
         const t = skipped ? Infinity : performance.now() - t0;
@@ -16320,8 +17024,9 @@
             relocAt = performance.now();
             if (gone(geo)) geo = locateMain();
             if (gone(geoUnder)) geoUnder = locateUnder();
-            if (paraGone && geo) { const again = tpParagraph(main, diff, geo); if (again && !again.overflow) para = again; }
+            if (paraGone && geo) para = tpParagraph(main, diff, geo) ?? para;
           }
+          if (t >= tl.showAt) bubble.style.display = "flex"; // its size, before the room for it is made
           paintText(t);
           drawFlow(t, clipNow);
           placeStrikes(t);
@@ -16329,18 +17034,17 @@
           placeCaret(t);
           placeBubble(t);
           placeCursor(t); // after the bar: it parks off the bar too
-          // Its buttons make the card taller: placed again in the same frame, so it never shows where it was (audit, 2026-12-21).
-          if (markReady(t)) { placeBubble(t); placeCursor(t); }
+          markReady(t);
         } catch (err) {
           console.debug(`[tracely] type preview frame: ${err?.message ?? err}`);
         } finally {
           clipNow = null;
         }
-        // Gliding, clicking, typing, settling: a frame, or 50 ms, whichever comes first (a pane that is
-        // not compositing never runs rAF; renderer/src/frameScheduler.ts). After — the arrow stepped back
-        // to 60% — only FIX_PLACE_TICK_MS apart, to follow Docs re-laying out; a scroll brings it back at once.
+        // Gliding, clicking, typing, making room, settling: a frame, or 50 ms, whichever comes first (a pane
+        // that is not compositing never runs rAF; renderer/src/frameScheduler.ts). After — the arrow stepped
+        // back to 60% — only FIX_PLACE_TICK_MS apart, to follow Docs re-laying out; a scroll brings it back at once.
         const settleAt = Math.max(tl.readyAt, tl.clickAt + tl.clickMs + 150);
-        if (!ready || t < settleAt + 1200) {
+        if (!ready || t < settleAt + 1200 || roomMoving()) {
           raf = requestAnimationFrame(frame);
           tmr = setTimeout(frame, 50);
         } else {
@@ -16354,7 +17058,7 @@
       if (document.activeElement?.tagName === "IFRAME") document.activeElement.blur();
       document.documentElement.appendChild(layer);
       document.documentElement.appendChild(bubble);
-      if (inDoc) tcCursor();
+      tcCursor();
       window.addEventListener("keydown", onKey, true);
       window.addEventListener("pointerdown", onDown, true);
       window.addEventListener("pagehide", onHide);
@@ -16422,6 +17126,7 @@
     }
     const docMovers = () => [fixMarksEl, fixCardsEl, tcCur?.root, tpOpen?.layer, tpOpen?.bubble].filter(Boolean);
     function noteDocScroll() {
+      if (typeof tpHold === "object") tpHold?.drop(); // a picture of where things were
       const movers = docMovers();
       if (!movers.length) return;
       docScrollAt = scrollClock();
@@ -16539,7 +17244,7 @@
       if (item.act === "delete") return docDeleteTip(item.key);
       return docCite(item.claim, item.srcIndex, null, replaceFor(item.claim));
     }
-    const fixPrefix = (item) => (item.act === "fix" ? `fix:${item.key}` : item.act === "delete" ? `del:${item.key}` : item.act === "list" ? `list:${item.key}` : `cite:${item.claim}:`);
+    const fixPrefix = (item) => (item.act === "fix" ? `${typeof fitDue === "function" && fitDue(item.key) ? "rep" : "fix"}:${item.key}` : item.act === "delete" ? `del:${item.key}` : item.act === "list" ? `list:${item.key}` : `cite:${item.claim}:`);
     // The change, recorded and not sent: { key, job }, or null when there is none to make.
     function fixCollect(item) {
       const run = async () => {
@@ -16581,6 +17286,8 @@
       if (status === "ready" && !item.dropped) fixTourPush(item);
       render();
     }
+    const FIT_EVERY_MS = 1_100;
+    let fitNextAt = 0;
     async function prepareFix(item, b) {
       if (item.act === "list") {
         fixSettle(item, "searching");
@@ -16603,6 +17310,14 @@
         item.src = top;
       }
       fixSettle(item, "working");
+      if (item.act === "fix" && typeof fitDue === "function" && fitDue(item.key) && !repOf(item.key)?.text) {
+        const at = Math.max(Date.now(), fitNextAt);
+        fitNextAt = at + FIT_EVERY_MS;
+        await tcSleep(at - Date.now());
+        if (fixBatch !== b || b.stopped) return;
+        await docFit(item.key, null, { open: false, search: false });
+        if (fixBatch !== b || b.stopped) return;
+      }
       const got = await fixCollect(item);
       if (fixBatch !== b || b.stopped) return;
       if (!got) return fixSettle(item, "none", item.src ? "already cited, or the sentence changed" : "the sentence changed");
@@ -17299,7 +18014,7 @@
         return;
       }
       const issues = currentIssues();
-      const offTopic = [...(FEATURES.offTopic && isArgumentGenre(docGenre) ? offTopicTips(docText, dismissed) : []), ...(typeof fitTipsNow === "function" ? fitTipsNow() : [])];
+      const offTopic = [...(FEATURES.offTopic && isArgumentGenre(docGenre) ? offTopicTips(docText, dismissed) : []), ...(typeof fitTipsNow === "function" ? withoutCarriedNotes(fitTipsNow(), issues) : [])];
       const refTips = FEATURES.refList && isArgumentGenre(docGenre) ? referenceTips(docText, dismissed, docGenre, settings.citationStyle) : [];
       const essayNotes = FEATURES.essayFeedback && isArgumentGenre(docGenre) && review.kind === "essay" ? essayFeedbackTips(docText, review.findings, dismissed) : [];
       const citeTips = FEATURES.quoteTips && isArgumentGenre(docGenre) ? withoutCarriedNotes(citationTips(docText, settings.citationStyle, dismissed, docGenre, styleOpts()), issues) : [];
@@ -17390,15 +18105,19 @@
            sentence, why, the suggested fix, then Apply fix · Find a source ·
            Copy. Where Docs can't be edited, Copy fix is the button. "Or paste
            a URL" waits until a search has run for the sentence. */
-        const cards = issues.map(({ seg, f }) => {
+        const cards = issues.map(({ seg, f, span }) => {
+          // Its own fix has to be read against the text first (fitDue): not shown as it is, and Fix it's result is the card's action.
+          const due = typeof fitDue === "function" && fitDue(seg.hash);
+          const fitted = Boolean(due && (repOf(seg.hash)?.loading || repOf(seg.hash)?.text));
+          const quoted = span ?? seg.text, room = span ? 260 : 140;
           const sourcesHtml = sourcesFor(seg);
           // A study nothing like it could be found, or an unverified claim: its block (sourcesFor) is the card's one set of buttons.
           const unfound = (f.verdict === "unverified" && !sourcesMap.get(seg.hash)?.partial) || notFoundHere(sourcesMap.get(seg.hash));
           const copied = copiedFixHash === seg.hash;
-          const lead = !f.revision ? ""
+          const lead = !f.revision || fitted ? ""
             : canEditDoc() ? editBtnHtml(`fix:${seg.hash}`, POP_COPY.suggestFix, `data-doc-fix="${seg.hash}"`)
             : `<button class="act primary" data-copy-fix="${seg.hash}">${copied ? "Copied ✓" : "Copy fix"}</button>`;
-          const copyIcon = f.revision && canEditDoc()
+          const copyIcon = f.revision && !due && canEditDoc()
             ? `<button class="act icon" data-copy-fix="${seg.hash}" title="${copied ? "Copied" : "Copy fix"}" aria-label="Copy fix">${copied ? COPIED_SVG : COPY_SVG}</button>` : "";
           return { hash: seg.hash, html: `
           <div class="card" data-card="${seg.hash}" data-cat="${verdictCat(f.verdict)}">
@@ -17406,18 +18125,18 @@
               ${kindIcoHtml(verdictCat(f.verdict), lookOf(f.verdict))}<span class="ctitle">${esc(verdictLabel(f.verdict, seg.text))}</span>
               ${neverBtnHtml("data-never", seg.hash)}<button class="x" data-dismiss="${seg.hash}" title="Dismiss" aria-label="Dismiss">${CLOSE_SVG}</button>
             </div>
-            <div class="quote">“${esc(seg.text.length > 140 ? seg.text.slice(0, 139) + "…" : seg.text)}”</div>
+            <div class="quote">“${esc(quoted.length > room ? quoted.slice(0, room - 1) + "…" : quoted)}”</div>
             ${cardWhy(seg.text, f, repOf(seg.hash)) ? `<div class="expl">${esc(cardWhy(seg.text, f, repOf(seg.hash)))}</div>` : "" /* one short line; no fix found: its own line says it (unfoundHtml) */}
             ${typeof heldNote === "function" && heldNote(f) ? `<div class="expl">${esc(heldNote(f))}</div>` : "" /* (absent from server/test's slices) */}
             ${deepHtml(seg.hash, f.verdict, (h) => (canEditDoc() ? editBtnHtml(`deepfix:${h}`, "Apply fix", `data-deep-fix="${h}"`) + editNoteHtml(`deepfix:${h}`) : ""))}
-            ${f.revision ? `
+            ${f.revision && !due ? `
             <div class="fix">
               <div class="fix-label">Suggested fix</div>
               <div class="fix-text">${esc(f.revision)}</div>
             </div>` : ""}
-            ${unfound || (claimIsWrong(f.verdict) && !lead) ? "" : `<div class="row">${lead}${claimIsWrong(f.verdict) ? "" : `<button class="act" data-sources="${seg.hash}">Find a source</button>`}${copyIcon}</div>`}
+            ${unfound || ((fitted || claimIsWrong(f.verdict)) && !lead) ? "" : `<div class="row">${lead}${claimIsWrong(f.verdict) ? "" : `<button class="act" data-sources="${seg.hash}">Find a source</button>`}${copyIcon}</div>`}
             ${f.revision ? editNoteHtml(`fix:${seg.hash}`) : ""}
-            ${claimIsWrong(f.verdict) && !unfound ? betterHtml(seg.hash, repOf(seg.hash), betterActionsHtml(seg.hash)) + editNoteHtml(`del:${seg.hash}`) + editNoteHtml(`rep:${seg.hash}`) : ""}
+            ${(fitted || claimIsWrong(f.verdict)) && !unfound ? betterHtml(seg.hash, repOf(seg.hash), betterActionsHtml(seg.hash)) + editNoteHtml(`del:${seg.hash}`) + editNoteHtml(`rep:${seg.hash}`) : ""}
             ${sourcesHtml}
             ${(sourcesMap.has(seg.hash) || sourceFailures.has(seg.hash)) && !claimIsWrong(f.verdict) ? `<div class="cite-url"><input type="url" placeholder="Or paste a URL you found…" data-url-input="${seg.hash}" /><button class="act" data-url-add="${seg.hash}"${docBusy ? " disabled" : ""}>Cite</button></div>` : ""}
           </div>` };
@@ -17539,6 +18258,7 @@
         for (const btn of shadow.querySelectorAll("[data-dismiss]")) {
           btn.addEventListener("click", () => {
             dismissed.add(btn.dataset.dismiss);
+            if (typeof tiedOf === "object") for (const h of tiedOf.get(btn.dataset.dismiss) ?? []) dismissed.add(h); // a joined finding goes whole (joinTied)
             lsSet(DISMISS_KEY, JSON.stringify([...dismissed]));
             render();
           });
@@ -17561,6 +18281,7 @@
         // A wrong claim: its better claim (Student, Pro), or Free's upgrade card. Delete and Replace are the buttons above.
         wireBetter(shadow, findBetterClaim, render);
         for (const btn of shadow.querySelectorAll("[data-tip-list]")) btn.addEventListener("click", () => docAddWorksCited(btn.dataset.tipList));
+        for (const btn of shadow.querySelectorAll("[data-tip-fit]")) btn.addEventListener("click", () => docFit(btn.dataset.tipFit));
         for (const btn of shadow.querySelectorAll("[data-tip-rewrite]")) btn.addEventListener("click", () => docRewriteTip(btn.dataset.tipRewrite));
         for (const btn of shadow.querySelectorAll("[data-tip-addentry]")) btn.addEventListener("click", () => { const a = unlistedCite(anyTipById(btn.dataset.tipAddentry)); if (a) docCite(a.hash, a.i); else { statusKind = "idle"; statusMsg = "That sentence changed since it was checked, so nothing was changed"; render(); } });
         for (const input of shadow.querySelectorAll("[data-page-input]")) {
@@ -18183,8 +18904,9 @@
         const rects = isTa ? taRects(tracked, tip.start, tip.end) : ceRects(tracked, index, tip.start, tip.end);
         if (rects.length) paintMark(layer, tip.id, rects, MARK_COLORS[tip.markKind ?? "cite_tip"], MARK_PATTERN[tip.markKind ?? "cite_tip"]);
       }
+      const tiedIn = new Set(typeof tiedOf === "object" ? [...tiedOf.values()].flat() : []); // drawn with the sentence they are one finding with (joinTied)
       for (const seg of liveSegs) {
-        if (!seg.checkable || seen.has(seg.hash) || dismissed.has(seg.hash)) continue;
+        if (!seg.checkable || seen.has(seg.hash) || dismissed.has(seg.hash) || tiedIn.has(seg.hash)) continue;
         seen.add(seg.hash);
         const f = cache.get(seg.hash);
         let color = null;
@@ -18201,7 +18923,10 @@
         }
         // Beside a note on part of it (a citation), the sentence's mark stops short of it.
         const span = factSpanOf(seg.text, tips.filter((t) => t.start >= seg.start && t.end <= seg.end));
-        const rects = isTa ? taRects(tracked, seg.start + span.start, seg.start + span.end) : ceRects(tracked, index, seg.start + span.start, seg.start + span.end);
+        let from = seg.start + span.start, to = seg.start + span.end;
+        const mates = tiedIn.size ? liveSegs.filter((s) => (tiedOf.get(seg.hash) ?? []).includes(s.hash)) : [];
+        for (const s of mates) { from = Math.min(from, s.start); to = Math.max(to, s.end); }
+        const rects = isTa ? taRects(tracked, from, to) : ceRects(tracked, index, from, to);
         if (rects.length === 0) continue;
         if (!pending) { paintMark(layer, seg.hash, rects, color, pattern); continue; }
         fieldPendingNow.add(seg.hash);
@@ -18421,7 +19146,10 @@
         if (!f || dismissed.has(seg.hash) || !flagShown(f, settings, docGenre, seg.text, citedLater.has(seg.hash), sourceAttr.get(seg.hash))) continue;
         out.push({ seg, f });
       }
-      return out;
+      if (typeof joinTied !== "function") return out; // (absent from server/test's slices)
+      const joined = joinTied(fieldText, segments, out, (h) => notFoundHere(sourcesMap.get(h)));
+      tiedOf = new Map(joined.filter((x) => x.tied).map((x) => [x.seg.hash, x.tied]));
+      return joined;
     }
 
     async function cycle() {
@@ -18518,10 +19246,30 @@
       render();
       return smallFixFor(seg.text, pick, { style: settings.citationStyle || "mla", genre: docGenre, paragraph: paragraphOf(fieldText, seg) });
     }
+    // A fix that still reads right in the whole text, as Docs mode's fitDue, fitClaim and docFit. A field has no
+    // preview to read it in, so it is shown on its card first, with Replace in field.
+    let tiedOf = new Map();
+    const fitDue = (hash) => Boolean(repOf(hash)?.fit) || fitNeeded(fieldText, segments, hash, cache.get(hash), tiedOf.get(hash));
+    function fitClaim(hash) {
+      return fitFixRun(hash, {
+        text: fieldText, segs: segments, group: tiedOf.get(hash) ?? [], sources: sourcesMap.get(hash)?.list, can: canRecommend(),
+        flagOf: (h) => fitFlag(h !== hash && dismissed.has(h) ? null : cache.get(h), sourcesMap.get(h), h === hash),
+        style: settings.citationStyle || "mla", genre: docGenre,
+        set: (rep) => { replaceMap.set(hash, rep); render(); }, current: (live) => replaceMap.get(hash)?.live === live, paint: render,
+      });
+    }
+    async function fieldFit(hash) {
+      if (replaceMap.get(hash)?.loading) return;
+      if (await fitClaim(hash)) return;
+      const own = ownFixRep(fieldText, segments, hash, cache.get(hash));
+      replaceMap.set(hash, own ?? { failed: FIT_COPY.failed });
+      render();
+    }
     // A study Tracely can't find: evidence for its point (Docs mode's findReplacement, over the field's text).
     async function findReplacement(hash) {
       const seg = segments.find((s) => s.hash === hash);
       if (!seg || !canRecommend() || replaceMap.get(hash)?.loading) return false;
+      if (typeof fitClaim === "function" && (await fitClaim(hash))) return true;
       const claim = studyFinding(seg.text);
       if (!claim) { replaceMap.set(hash, { none: true }); render(); return false; }
       const live = liveSearch(); // drawn as it runs (searchAnimHtml), as in Docs mode
@@ -18545,6 +19293,7 @@
       const st = sourcesMap.get(hash);
       const notFound = f?.verdict === "unverified" || notFoundHere(st); // Fix claim, as in Docs mode
       if (!seg || !(claimIsWrong(f?.verdict) || notFound) || !canRecommend() || replaceMap.get(hash)?.loading) return false;
+      if (typeof fitClaim === "function" && (await fitClaim(hash))) return true; // written against the whole text, as in Docs mode
       const style = settings.citationStyle || "mla";
       const q = betterClaimQuery(seg.text, f, notFound);
       const have = betterPick(st?.list, "refutes", style);
@@ -18969,11 +19718,18 @@
     }
 
     // revision: "Explain in depth"'s own fix (deepRevision), in place of the card's.
-    function fixInField(hash, revision = null) {
+    // fit: a fix written over more than its own sentence (rep.fit): the passage it replaces.
+    function fixInField(hash, revision = null, fit = null) {
       const f = cache.get(hash);
       const rev = revision || f?.revision;
       if (!rev) return false;
       const known = segments.find((s) => s.hash === hash);
+      const find = (text) => {
+        const list = segmentText(text);
+        if (!fit) return list.find((s) => s.hash === hash);
+        const s = list.find((x) => x.hash === fit.run[0].hash && text.startsWith(fit.before, x.start));
+        return s ? { text: fit.before, start: s.start, end: s.start + fit.before.length } : undefined;
+      };
 
       // Fallback when the live range can't be located (framework re-rendered,
       // field gone, execCommand refused): copy instead, and say so.
@@ -18990,7 +19746,7 @@
       try {
         if (el instanceof HTMLTextAreaElement) {
           // Recompute the sentence's range against the CURRENT value.
-          const seg = segmentText(el.value).find((s) => s.hash === hash);
+          const seg = find(el.value);
           if (!seg) { fallbackCopy(); render(); return false; }
           const replacement = typedText(withMarkers(seg.text, rev), seg.text);
           el.focus();
@@ -19004,7 +19760,7 @@
           // contenteditable: map sentence offsets onto text-node ranges, then
           // insertText over the selection so the page's own undo stack works.
           const index = buildTextIndex(el);
-          const seg = segmentText(index.text).find((s) => s.hash === hash);
+          const seg = find(index.text);
           const range = seg ? rangeForOffsets(index, seg.start, seg.end) : null;
           if (!range) { fallbackCopy(); render(); return false; }
           const replacement = typedText(withMarkers(seg.text, rev), seg.text);
@@ -19019,6 +19775,8 @@
         }
         fieldFixed.add(hash);
         cache.delete(hash); // the rewritten sentence gets re-verified on the next read
+        // But never a fix already read against the text: Tracely's own answer (fixedVerdict), as in Docs mode.
+        if (fit) fit.run.forEach((s, i) => { const put = hashText(typedText(i === fit.cites ? fit.cited : fit.parts[i], s.text)); if (put !== s.hash && !cache.has(put)) cache.set(put, fixedVerdict()); });
         statusKind = "idle";
         statusMsg = "fixed in field";
         lastCheckEnd = lastTextChangeAt = Date.now(); // the text just changed: read again in READ_INTERVAL_MS
@@ -19124,7 +19882,7 @@
             const rep = repOf(seg.hash);
             const acts = rep?.text
               ? `<button class="act primary" data-unfound-apply="${seg.hash}">${fieldFixed.has(seg.hash) ? "Replaced ✓" : esc(UNFOUND_COPY.applyField)}</button><button class="act" data-unfound-copy="${seg.hash}">${esc(UNFOUND_COPY.copy)}</button>`
-              : f?.revision ? `<button class="act primary" data-field-fix="${seg.hash}">${fieldFixed.has(seg.hash) ? "Fixed ✓" : esc(NOT_FOUND_COPY.fix)}</button>`
+              : f?.revision && !rep?.loading ? `<button class="act primary" data-field-fix="${seg.hash}">${fieldFixed.has(seg.hash) ? "Fixed ✓" : esc(NOT_FOUND_COPY.fix)}</button>`
                 : rep?.loading || rep?.none ? "" : betterBtnHtml(seg.hash, NOT_FOUND_COPY.fix, study ? "data-unfound-find" : "data-better-find", true);
             sourcesHtml = `<div class="sources">${unfoundHtml(rep, acts, !canRecommend(), { bare: unverified, head: notFoundHead(f, seg.text), body: unfindableStudy(seg.text) ? NOT_FOUND_COPY.study : NOT_FOUND_COPY.field, hash: seg.hash })}</div>`;
           } else if (st?.list?.length) {
@@ -19151,7 +19909,11 @@
         };
         cardSources = sourcesFor;
         // A card: the Docs panel's (the clean frame), with Apply fix writing into the field.
-        const cards = issues.map(({ seg, f }) => {
+        const cards = issues.map(({ seg, f, span }) => {
+          // Its own fix has to be read against the text first (fitDue): not shown as it is, and Fix it's result is the card's action.
+          const due = typeof fitDue === "function" && fitDue(seg.hash);
+          const fitted = Boolean(due && (repOf(seg.hash)?.loading || repOf(seg.hash)?.text));
+          const quoted = span ?? seg.text, room = span ? 260 : 140;
           const sourcesHtml = sourcesFor(seg);
           // A study nothing like it could be found, or an unverified claim: its block (sourcesFor) is the card's one set of buttons.
           const unfound = (f.verdict === "unverified" && !sourcesMap.get(seg.hash)?.partial) || notFoundHere(sourcesMap.get(seg.hash));
@@ -19160,24 +19922,24 @@
           const why = cardWhy(seg.text, f, repOf(seg.hash));
           const expl = [f.verdict === "unverified" ? (noFix ? "" : LOOKUP_COPY.unverifiedField) : why === BETTER_COPY.none ? BETTER_COPY.noneField : why, typeof heldNote === "function" ? heldNote(f) : ""].filter(Boolean).join(" ");
           const copied = copiedFixHash === seg.hash;
-          const lead = f.revision ? `<button class="act primary" data-field-fix="${seg.hash}">${fieldFixed.has(seg.hash) ? "Fixed ✓" : BETTER_COPY.replace}</button>` : "";
-          const copyIcon = f.revision ? `<button class="act icon" data-copy-fix="${seg.hash}" title="${copied ? "Copied" : "Copy fix"}" aria-label="Copy fix">${copied ? COPIED_SVG : COPY_SVG}</button>` : "";
+          const lead = f.revision && !fitted ? `<button class="act primary" data-field-fix="${seg.hash}">${fieldFixed.has(seg.hash) ? "Fixed ✓" : BETTER_COPY.replace}</button>` : "";
+          const copyIcon = f.revision && !due ? `<button class="act icon" data-copy-fix="${seg.hash}" title="${copied ? "Copied" : "Copy fix"}" aria-label="Copy fix">${copied ? COPIED_SVG : COPY_SVG}</button>` : "";
           return { hash: seg.hash, html: `
           <div class="card" data-card="${seg.hash}" data-cat="${verdictCat(f.verdict)}">
             <div class="top${f.verdict === "false" ? " band" : ""}">
               ${kindIcoHtml(verdictCat(f.verdict), lookOf(f.verdict))}<span class="ctitle">${esc(verdictLabel(f.verdict, seg.text))}</span>
               ${neverBtnHtml("data-never", seg.hash)}<button class="x" data-dismiss="${seg.hash}" title="Dismiss" aria-label="Dismiss">${CLOSE_SVG}</button>
             </div>
-            <div class="quote">“${esc(seg.text.length > 140 ? seg.text.slice(0, 139) + "…" : seg.text)}”</div>
+            <div class="quote">“${esc(quoted.length > room ? quoted.slice(0, room - 1) + "…" : quoted)}”</div>
             ${expl ? `<div class="expl">${esc(expl)}</div>` : ""}
             ${deepHtml(seg.hash, f.verdict, (h) => `<button class="act primary" data-deep-fix="${h}">${fieldFixed.has(h) ? "Fixed ✓" : "Apply fix"}</button>`)}
-            ${f.revision ? `
+            ${f.revision && !due ? `
             <div class="fix">
               <div class="fix-label">Suggested fix</div>
               <div class="fix-text">${esc(f.revision)}</div>
             </div>` : ""}
-            ${unfound || (claimIsWrong(f.verdict) && !lead) ? "" : `<div class="row">${lead}${claimIsWrong(f.verdict) ? "" : `<button class="act" data-sources="${seg.hash}">Find a source</button>`}${copyIcon}</div>`}
-            ${claimIsWrong(f.verdict) && !unfound ? betterHtml(seg.hash, repOf(seg.hash), betterActionsHtml(seg.hash)) : ""}
+            ${unfound || ((fitted || claimIsWrong(f.verdict)) && !lead) ? "" : `<div class="row">${lead}${claimIsWrong(f.verdict) ? "" : `<button class="act" data-sources="${seg.hash}">Find a source</button>`}${copyIcon}</div>`}
+            ${(fitted || claimIsWrong(f.verdict)) && !unfound ? betterHtml(seg.hash, repOf(seg.hash), betterActionsHtml(seg.hash)) : ""}
             ${sourcesHtml}
             ${(sourcesMap.has(seg.hash) || sourceFailures.has(seg.hash)) && !claimIsWrong(f.verdict) ? `<div class="cite-url"><input type="url" placeholder="Or paste a URL you found…" data-url-input="${seg.hash}" /><button class="act" data-url-add="${seg.hash}">Cite</button></div>` : ""}
           </div>` };
@@ -19276,6 +20038,7 @@
         for (const btn of shadow.querySelectorAll("[data-dismiss]")) {
           btn.addEventListener("click", () => {
             dismissed.add(btn.dataset.dismiss);
+            if (typeof tiedOf === "object") for (const h of tiedOf.get(btn.dataset.dismiss) ?? []) dismissed.add(h); // a joined finding goes whole (joinTied)
             lsSet(DISMISS_KEY, JSON.stringify([...dismissed]));
             render();
           });
@@ -19287,7 +20050,7 @@
         for (const btn of shadow.querySelectorAll("[data-signin]")) btn.addEventListener("click", () => signInThenSearch());
         for (const btn of shadow.querySelectorAll("[data-upgrade]")) btn.addEventListener("click", () => openOrderPage());
         for (const btn of shadow.querySelectorAll("[data-field-fix]")) {
-          btn.addEventListener("click", () => fixInField(btn.dataset.fieldFix));
+          btn.addEventListener("click", () => { if (typeof fitDue === "function" && fitDue(btn.dataset.fieldFix)) fieldFit(btn.dataset.fieldFix); else fixInField(btn.dataset.fieldFix); });
         }
         // Remove the one detail no source backs (TRIM_COPY), in place like Fix in field;
         // the source that backs what is left is then this sentence's to cite.
@@ -19322,7 +20085,7 @@
         // A study Tracely can't find: evidence for its point, put in the field, or copied.
         for (const btn of shadow.querySelectorAll("[data-unfound-find]")) btn.addEventListener("click", () => findReplacement(btn.dataset.unfoundFind));
         for (const btn of shadow.querySelectorAll("[data-unfound-apply]")) {
-          btn.addEventListener("click", () => { const r = replaceMap.get(btn.dataset.unfoundApply); if (r?.text && !fieldFixed.has(btn.dataset.unfoundApply)) fixInField(btn.dataset.unfoundApply, r.text); }); // (it marks itself replaced only when it went in)
+          btn.addEventListener("click", () => { const r = replaceMap.get(btn.dataset.unfoundApply); if (r?.text && !fieldFixed.has(btn.dataset.unfoundApply)) fixInField(btn.dataset.unfoundApply, r.text, r.fit); }); // (it marks itself replaced only when it went in)
         }
         for (const btn of shadow.querySelectorAll("[data-unfound-copy]")) {
           btn.addEventListener("click", () => { const r = replaceMap.get(btn.dataset.unfoundCopy); if (r?.text) { navigator.clipboard?.writeText(r.text).catch(() => {}); btn.textContent = "Copied ✓"; } });

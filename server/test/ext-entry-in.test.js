@@ -75,8 +75,8 @@ test("wired: the no-API way waits for its line to be found, and a soft step's fa
   assert.match(SRC, /else if \(way === "mouse"\) steps\.push\(\{ \.\.\.afterStep, soft: true, freshHint: \(\) => revealLine\(after\) \}\);/);
   const reveal = sliceBetween(SRC, "    async function revealLine(after) {", "    /* \"Replace citation\"");
   assert.doesNotMatch(reveal, /docsEdit\(|runDocEdit|setSelection|postMessage/, "it only moves the view and measures");
-  // All three consumers hand a soft failure over.
-  assert.equal((SRC.match(/j\?\.softFailed \? handOver : null/g) || []).length, 2);
+  // Every consumer hands a soft failure over (2.21.118: a fix written against the text too, docApplyFit).
+  assert.equal((SRC.match(/j\?\.softFailed \? handOver : null/g) || []).length, 3);
   assert.match(SRC, /if \(j\?\.softFailed && plan\.handOver\) plan\.pasteEntry = plan\.handOver;/);
 });
 

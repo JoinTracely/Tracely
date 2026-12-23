@@ -150,6 +150,24 @@ Which character the owner saw was not identified (the chat turned it into a
 plain space), so this covers them all. Tests:
 `server/test/ext-typed-spaces.test.js`.
 
+**And no stretched line** (2.21.118, `FEATURES.plainSpaces`). Owner,
+2026-12-22: "Tracely fixes it, and I click accept, it makes the spaces extra
+large for some reason". The likely cause, found on the stand-in: Docs
+stretches every line of a justified paragraph but the last, so a paragraph of
+one line looks the same justified or not, until a longer fix makes it two.
+- **What is looked at** (`tpSpacesBefore`): the changed paragraph when it was
+  ONE line, and each line Tracely added (a Works Cited entry). A paragraph
+  that already had stretched lines is the writer's layout and is left alone.
+- **How** (`tpKeepSpaces`, `tpStretched`): once Docs has drawn it stretched,
+  the hook's `alignLeft` puts the caret there, presses Docs' own shortcut
+  (Ctrl/Cmd+Shift+L), checks that no word changed (a letter it typed instead
+  is undone) and gives the writer's selection back. A line far from the view
+  isn't drawn yet, so it is looked at when the writer scrolls there, for ten
+  minutes, never while they type.
+- It is a step of its own in Docs' history; Undo on the card still takes the
+  edit back. Not checked in real Docs. Tests: "plain spaces" in
+  `ext-type-preview.test.js`, "alignLeft" in `ext-docs-edit.test.js`.
+
 ## Every card ends in a fix
 
 Owner, 2026-10-08: a card with only Dismiss is a comment, not help. Since
@@ -775,6 +793,19 @@ off-topic notes" for these lines only; the old word-overlap rule
 Not checked in real Docs or a browser. Tests:
 `server/test/ext-fit-check.test.js`, `server/test/off-topic.test.js`.
 
+**And a line the text contradicts** (2.21.118, `FEATURES.clashCheck`). Owner,
+2026-12-22: "maybe you could add flags that say whenever something doesn't
+make sense within the whole text". The same reading, with `clashes: true`,
+also names a sentence another one (or the title) contradicts, with that other
+sentence's words. No call is added.
+- It is a note of kind `clash`: shaded like a stray line, in the same tab,
+  "Contradicts your text", its line "You also say “…”", and Fix it, which
+  goes through the route below with the other sentence as what is wrong.
+- **It is still a claim:** checked, looked up and underlined as any other. A
+  red finding on the sentence makes the clash moot (`MOOT_IF_WRONG`).
+- It goes once the other sentence is no longer in the text. A Doc read before
+  this version is read once more.
+
 ## Each document's own citations switch
 
 Since 2.21.91. Owner, 2026-12-14: "Some literature needs citations, others
@@ -952,9 +983,46 @@ real card markup, Free and Pro, light and dark: the shine and the card's
 spring run. Not checked: the hover card, and real Docs. Tests:
 `server/test/ext-better-claim.test.js`.
 
+## A fix that fits the whole text
+
+Since 2.21.118 (`FEATURES.fitFix`, on by the owner's request, unmeasured).
+Owner, 2026-12-22: "a lot of the times when Tracely fixes something, it
+changes the meaning (like it directly reverses it) … which fixes the sentence
+in isolation by itself, but causes it to not make sense within the majority
+of the text … So make it work within the whole context of the text, albeit
+without making it much more expensive."
+- **Linked sentences are one finding** (`tiedRun`, `joinTied`). A sentence
+  that concludes from the one before it ("Therefore", "This suggests that",
+  `CONCLUDES`) belongs with it, in one paragraph, three at most. Two of them
+  wrong are underlined, counted, carded and fixed once ("Fixed together").
+- **The fix is written against the text** (`fitFixRun`, `POST /api/fit-fix`,
+  server/CLAUDE.md): how it opens, 5,000 characters before, 3,000 after, never
+  the reference list. It keeps the writer's point and takes it down only as
+  far as the truth needs; a fix that still says the opposite says so on its
+  card (`FIT_COPY.opposite`).
+- **The check's own fix goes in as it is** when only a number or a name
+  changes and nothing hangs on it, or the sentence stands alone on its line
+  (`fitNeeded`, `plainSwap`): that costs nothing.
+- **"Not found online"**: the server first says what evidence would do the
+  sentence's job there, that is searched for (two searches at most), and the
+  sentence is rewritten round what was found. With no source it becomes the
+  writer's own point, claiming no study and no figure (`FIT_COPY.own`).
+- **It goes in as one group** (`docApplyFit`): each changed sentence, the
+  citation, its entry; one Undo. Refused when the text around it changed
+  since (`FIT_COPY.moved`).
+- **Cost:** a fix is about 0.1 cent more than before; a claim nothing online
+  says is 1.5 to 3 cents, nearly all of it the searches, which count as the
+  writer's own.
+- An older server (404), a failure or the switch off: "The smallest fix",
+  below. Text boxes do the same.
+
+Not checked in real Docs or with the real model. Tests:
+`server/test/ext-fit-fix.test.js`, `server/test/fit-fix.test.js`.
+
 ## The smallest fix
 
-Since 2.21.111. Owner, 2026-12-21: "can you try to fix tracely by having it
+Since 2.21.111; since 2.21.118 the way back when the route above has no
+answer. Owner, 2026-12-21: "can you try to fix tracely by having it
 so when I fix a claim or replace something I try to change as little as I
 can compared to the past writing while actually fixing it? I feel like right
 now we are switching the full sentence or deleting the whole claim which
@@ -994,8 +1062,8 @@ retyped whole.
   the whole sentence. A small fix goes in as a group: the fixed words (find
   the sentence, replace with `plain`), then the citation on the fixed
   sentence (`citePlan` on `{ ...seg, text: plain }`), then its entry. One
-  Undo takes the group back; a failure rolls it back. The Type preview shows
-  the words in place and the citation as "Also changes". Two changes inside
+  Undo takes the group back; a failure rolls it back. The Type preview types
+  the words, citation included, in place. Two changes inside
   the words themselves (two names swapped) are still one span.
 - **Kept as checked:** the fixed sentence is Tracely's own fix
   (`fixedVerdict`, as Apply fix's) and its source is that one, so it is
@@ -1350,7 +1418,8 @@ happens. Please audit whole app thouroughly and fix all issues such as
 this".
 - **Delete this copy did go through, behind the panel.** The second copy of
   an entry is near the end, out of view, so the Type preview pinned its
-  Accept card beside the box of the last press (`tpNotePress`). That box was
+  Accept card beside the box of the last press (`tpNotePress`; since
+  2.21.118 it scrolls to the change instead, and there is no such card). That box was
   `.root`, which is only the launcher's 56px; the open panel spills out of
   it. So the card sat under the panel, and only a sliver of Accept showed
   below it, or none in a short window. Every change pressed from the panel
@@ -1766,18 +1835,27 @@ the Type preview draws nothing outside the paragraph's own lines
   out with each space after the change down to half a space (`tight`,
   `TP_SPACE_MIN`, in steps of 5%) until, with every word in, it ends on the
   paragraph's last line. The canvas closes them the same way (its
-  `wordSpacing`), in the run's own font; the letters keep their width.
+  `wordSpacing`), in the run's own font; the letters keep their width. Since
+  2.21.118 only when that saves a line; otherwise the page opens (below).
   From 2.21.78 to 2.21.91 whole runs were drawn up to 15% narrower
   (`fillText`'s `maxWidth`), and the owner saw it (2026-12-16: "the text
-  looks squished"). Only the spaces after the change can close up, so a fix
-  near a paragraph's end that needs more room now goes to the card (below)
-  where it used to be squeezed in.
-- **Longer than that: typed in the card instead** (mode `aside`). The old
-  words are struck where they are, and the new ones are typed into the
-  Accept card in the right margin, with its caret. Under the paragraph only
-  when the margin is too narrow, as before.
-- **Nothing is drawn past the last line** even if the page moved since it
-  was measured: a line that would be is left off, never laid over the text.
+  looks squished"). Only the spaces after the change can close up.
+- **Longer than that: the page opens for it** (2.21.118). Owner, 2026-12-22:
+  "I want it to always rewrite directly on the doc, never this overlay thing.
+  Even if it's really long". From 2.21.78 to 2.21.117 a longer fix was typed
+  into the Accept card beside the text; that card (mode `aside`) is gone, and
+  what is left of it is a bar with Accept, Reject and what else changes. The
+  lines below the paragraph are drawn from copies of Docs' own canvases
+  (`tpShots`, `tpCopy`) and move down in one eased move as the typing starts
+  (`TP_PUSH_MS`), underlines with them, so nothing is ever covered.
+- **A change out of sight is scrolled to first** (`tpReveal`), then typed.
+- **After Accept the picture is held** (`tpHold`, `TP_HOLD_MS`) until Docs has
+  drawn the change, so the old words never flash back; dropped at once when
+  the edit fails. The hover card then hangs from the lines the sentence takes
+  now (`popEnd`).
+- **What can't be drawn in place** (right-to-left text, a table's cells, a page
+  with no text layer) is made at once, as with previews off
+  (`showTypePreview` answers "direct"), and Undo is on its card.
 
 And the hover card forgets its step (owner, the same day: "when I hover over
 a flag and click the action button such as suggest fix, and I stop hovering

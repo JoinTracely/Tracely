@@ -77,7 +77,7 @@ test("wired in Docs: located beside the findings, the fact mark stops before a n
   // The lines that don't fit come first, and no other note is drawn inside one (2.21.105, ext-fit-check.test.js).
   assert.match(SRC, /const allTips = \[\.\.\.fitLines, \.\.\.\[\.\.\.\(FEATURES\.citeMarks && isArgumentGenre\(docGenre\) \? citationMarks\(docText, settings\.citationStyle, dismissed, docGenre, styleOpts\(\)\) : \[\]\), \.\.\.notes\]\.filter\(\(t\) => !fitLines\.some\(\(x\) => x\.mark\.includes\(t\.mark\)\)\)\];/);
   // One underline per span (ext-card-fixes.test.js pins the rule itself).
-  assert.match(SRC, /const host = issues\.find\(\(\{ seg \}\) => tipCoversSentence\(seg\.text, t\.mark\)\);/);
+  assert.match(SRC, /const host = issues\.find\(\(\{ seg, all \}\) => \(all \?\? \[seg\]\)\.some\(\(s\) => tipCoversSentence\(s\.text, t\.mark\)\)\);/);
   assert.match(SRC, /for \(const t of tips\) lastVerdictByHash\.set\(t\.id, t\.markKind \?\? "cite_tip"\);/);
   assert.match(SRC, /const \{ start, end \} = factSpanOf\(seg\.text, tips\);\s+return seg\.text\.slice\(start, end\);/);
   assert.match(SRC, /seg: \{ hash: t\.id, text: t\.mark, lastCopy: t\.lastCopy \}/);

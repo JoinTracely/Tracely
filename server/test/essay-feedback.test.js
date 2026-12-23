@@ -112,5 +112,5 @@ test("extension wiring: the request names its kind, notes count on the launcher,
   assert.equal((SRC.match(/const flagged = issues\.length \+ offTopic\.length \+ refTips\.length \+ essayNotes\.length \+ citeTips\.length;/g) || []).length, 2);
   assert.match(SRC, /cite_tip: "#ffb800", note_tip: "#2563eb"(?:, offtopic: "#ff7a1a")? \};/, "owner, 2026-10-13: writing notes blue");
   assert.match(SRC, /cite_tip: "solid", note_tip: "solid"(?:, offtopic: "solid")? \};/);
-  assert.match(SRC, /const host = issues\.find\(\(\{ seg \}\) => tipCoversSentence\(seg\.text, t\.mark\)\);/, "never on top of a fact mark: carried by it instead (Also here)");
+  assert.match(SRC, /const host = issues\.find\(\(\{ seg, all \}\) => \(all \?\? \[seg\]\)\.some\(\(s\) => tipCoversSentence\(s\.text, t\.mark\)\)\);/, "never on top of a fact mark: carried by it instead (Also here)");
 });

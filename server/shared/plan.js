@@ -202,7 +202,7 @@ export function clampModel(requested, plan) {
  * luna@medium on /api/check measured 100% (0 harmful verdicts) against 90% at
  * low; nothing else was measured at medium, so everything else is low (the
  * lib/llm.js default). astra was measured at low only. */
-export const ROUTES = ["check", "checkDeep", "flow", "review", "kind", "citedCheck", "offTopic", "sourceFix", "sources", "findSources", "verifySources", "detect", "structure", "tracer", "correction", "critique", "grade"];
+export const ROUTES = ["check", "checkDeep", "flow", "review", "kind", "citedCheck", "offTopic", "sourceFix", "fitFix", "sources", "findSources", "verifySources", "detect", "structure", "tracer", "correction", "critique", "grade"];
 
 /* astra grading was never measured. Flip only if the grade eval shows a gain. */
 export const GRADE_ON_THOROUGH = false;
@@ -415,6 +415,17 @@ export const SOURCE_FIX_MIN_INTERVAL_MS = 2_000;
 
 export function dailySourceFixLimit(plan) {
   return DAILY_SOURCE_FIX[normalizePlan(plan)];
+}
+
+/* Fixes written against the whole text (/api/fit-fix, lib/fitFix.js) per day,
+ * a usage kind of their own. Fix it makes one call when the check already has
+ * a fix (about 0.1 cent), and two or three when a source has to be found
+ * first. An answer the server already has is free and not counted. */
+export const DAILY_FIT_FIX = { free: 40, student: 300, pro: 300 };
+export const FIT_FIX_MIN_INTERVAL_MS = 1_000;
+
+export function dailyFitFixLimit(plan) {
+  return DAILY_FIT_FIX[normalizePlan(plan)];
 }
 
 /**

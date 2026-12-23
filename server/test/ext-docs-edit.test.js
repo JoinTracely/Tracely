@@ -156,6 +156,7 @@ class FakeDocs {
       else if (ev.key === "ArrowLeft" || ev.key === "ArrowRight") this.arrow(ev.key === "ArrowLeft" ? -1 : 1, !!ev.shiftKey);
       else if (mod && ev.key === "z" && !ev.shiftKey) this.undo();
       else if (mod && ((ev.key === "z" && ev.shiftKey) || ev.key === "y")) this.redo();
+      else if (mod && ev.shiftKey && ev.key === "l") { this.aligned = this.sel[0].start; if (this.typesShortcut) this.apply("l"); else this.format("left"); }
     }
     return true;
   }
@@ -940,6 +941,47 @@ test("engine (no text API): a click a character off is moved onto the sentence w
 
 /* ── content.js wiring ────────────────────────────────────────────────── */
 
+/* Owner, 2026-12-22: "I click accept, it makes the spaces extra large". One
+ * paragraph set to left with Docs' own shortcut (docs-hook.js doAlignLeft). */
+test("alignLeft: the caret goes to the sentence, Docs' shortcut is pressed, no word changes and the writer's selection comes back", async () => {
+  const docs = new FakeDocs("One line here.\nOctopuses have eight arms, and three hearts.");
+  const h = loadHook({ docs });
+  docs.sel = [{ start: 3, end: 6 }];
+  const r = await h.call("alignLeft", { find: "Octopuses have eight arms, and three hearts." });
+  assert.equal(r.ok, true);
+  assert.equal(docs.aligned, docs.T.indexOf("Octopuses"), "in the paragraph the fix is in");
+  assert.deepEqual(docs.fmt, ["left"]);
+  assert.equal(docs.body(), "One line here.\nOctopuses have eight arms, and three hearts.");
+  assert.deepEqual(docs.sel, [{ start: 3, end: 6 }]);
+});
+
+test("alignLeft: a letter typed by a Docs that doesn't know the shortcut is taken back; view-only, Suggesting and a missing sentence are refused untouched", async () => {
+  const S = "Octopuses have eight arms.";
+  const odd = new FakeDocs(S);
+  odd.typesShortcut = true;
+  const r = await loadHook({ docs: odd }).call("alignLeft", { find: S });
+  assert.equal(r.ok, false);
+  assert.equal(odd.body(), S);
+  for (const mode of ["View only", "Suggesting mode"]) {
+    const docs = new FakeDocs(S, { mode });
+    assert.equal((await loadHook({ docs }).call("alignLeft", { find: S })).ok, false, mode);
+    assert.equal(docs.aligned, undefined, mode);
+  }
+  const gone = new FakeDocs("Something else.");
+  assert.equal((await loadHook({ docs: gone }).call("alignLeft", { find: S })).reason, "not-found");
+  assert.equal(gone.aligned, undefined);
+});
+
+test("alignLeft on top of an edit: Undo still takes the edit back", async () => {
+  const docs = new FakeDocs("Octopuses have nine arms.");
+  const h = loadHook({ docs });
+  const e = await h.call("replace", { find: "Octopuses have nine arms.", replacement: "Octopuses have eight arms." });
+  assert.equal(e.ok, true);
+  assert.equal((await h.call("alignLeft", { find: "Octopuses have eight arms." })).ok, true);
+  assert.equal((await h.call("undo", { undoToken: e.undoToken })).ok, true);
+  assert.equal(docs.body(), "Octopuses have nine arms.");
+});
+
 function contentSlice(from, to) {
   const src = read("content.js");
   const a = src.indexOf(from);
@@ -996,6 +1038,7 @@ function loadWiring({ harness = null, respond = () => undefined, clipboard = "ok
     let docText = ${JSON.stringify(body)};
     let segments = [], docsBars = [];
     const cache = new Map(), sourcesMap = new Map();
+    const repOf = () => null, fitNeeded = () => false; // fixes read against the text: ext-fit-fix.test.js
     const settings = { citationStyle: "apa" };
     let statusKind = "idle", statusMsg = "", lastCheckEnd = 0;
     let flowDismissed = new Set(), flowSig = "sig";

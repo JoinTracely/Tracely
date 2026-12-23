@@ -357,9 +357,9 @@ test("search animation: Find a source, Fix claim and Replace with evidence all d
   assert.match(docs, /put\(dmSearchAnim\(live\)\);/, "the hover card's Find a source");
   assert.match(docs, /searchAnimHtml\(st\.live\)/, "the panel's card");
   // 2.21.111: the same drawing while the small fix is made (SMALL_FIX_COPY.fixing, ext-small-fix.test.js).
-  assert.match(docs, /put\(dmSearchAnim\(rep\.live, rep\.fixing \? SMALL_FIX_COPY\.fixing : UNFOUND_COPY\.finding\)\)/);
-  assert.match(docs, /put\(dmSearchAnim\(rep\.live, rep\.fixing \? SMALL_FIX_COPY\.fixing : BETTER_COPY\.finding\)\)/);
-  assert.match(SRC, /rep\?\.loading \? searchAnimHtml\(rep\.live, rep\.fixing \? SMALL_FIX_COPY\.fixing : copy\.finding\)/, "the panel's Fix claim");
+  assert.match(docs, /put\(dmSearchAnim\(rep\.live, repBusy\(rep, UNFOUND_COPY\)\)\)/);
+  assert.match(docs, /put\(dmSearchAnim\(rep\.live, repBusy\(rep, BETTER_COPY\)\)\)/);
+  assert.match(SRC, /rep\?\.loading \? searchAnimHtml\(rep\.live, repBusy\(rep, copy\)\)/, "the panel's Fix claim");
   assert.equal((docs.match(/replaceMap\.set\(hash, \{ loading: true, live \}\);/g) || []).length, 2);
   assert.equal((field.match(/replaceMap\.set\(hash, \{ loading: true, live \}\);/g) || []).length, 2);
   assert.match(field, /const data = await searchSources\(\{\n\s+claim: seg\.text,/, "a field's Find a source is the live search too");

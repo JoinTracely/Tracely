@@ -16,11 +16,13 @@
  *     "Applying…"; Accept runs the steps as before; the switch off, or the
  *     harness without its opt-in, never shows one; undo and the in-order
  *     retry never ask again;
- *   - the preview in a small fake DOM over a simulated SVG annotation layer
- *     and a recording canvas: typing in the line (font at zoom, baseline,
- *     mask, overflow), the strike, the bubble and pinned fallbacks, the
+ *   - the preview in a small fake DOM over a simulated SVG annotation layer,
+ *     Docs' own page canvas and a recording one: typing in the line (font at
+ *     zoom, baseline, mask), the page opening for a longer fix, the strike,
+ *     what is held after Accept, the scroll to a change off screen, the
  *     cursor, Enter / Esc / a click elsewhere, skip, reduced motion, focus,
  *     and that nothing is left behind;
+ *   - plain spaces after an edit (tpKeepSpaces → the hook's alignLeft);
  *   - the walkthrough over a stand-in card: it clicks Tracely's own buttons
  *     and never answers a preview — only the writer does.
  */
@@ -446,9 +448,11 @@ function recordingContext(log) {
     save() { stack.push(Object.fromEntries(KEYS.map((k) => [k, this[k]]))); },
     restore() { Object.assign(this, stack.pop() ?? {}); },
     clearRect() { log.length = 0; },
+    // drawImage(img, sx, sy, sw, sh, x, y, w, h): the page copied from Docs' canvas.
+    drawImage(node, sx, sy, sw, sh, x, y, w, h) { log.push({ op: "image", node, sx, sy, sw, sh, x, y, w, h }); },
     fillRect(x, y, w, h) { log.push({ op: "rect", fill: this.fillStyle, x, y, w, h, shadow: this.shadowBlur }); },
-    // maxWidth would draw letters narrower than they measure: never since the motion PR (tpParagraph's `tight` closes up spaces only).
-    fillText(text, x, y, maxWidth) { log.push({ op: "text", fill: this.fillStyle, font: this.font, text, x, y, ...(this.wordSpacing !== "0px" ? { wordSpacing: this.wordSpacing } : {}), ...(maxWidth === undefined ? {} : { maxWidth }) }); },
+    // maxWidth would draw letters narrower than they measure: never since the motion PR.
+    fillText(text, x, y, maxWidth) { log.push({ op: "text", fill: this.fillStyle, font: this.font, text, x, y, ...(parseFloat(this.wordSpacing) ? { wordSpacing: this.wordSpacing } : {}), ...(maxWidth === undefined ? {} : { maxWidth }) }); },
   };
 }
 const CHAR_W = 8; // "16px Georgia": 8px a character at 100% zoom
@@ -456,9 +460,10 @@ const CHAR_W = 8; // "16px Georgia": 8px a character at 100% zoom
 /* The whole block, over the helpers it really uses (geometry, barTextRect,
  * the popover's element recipes, the reference-list reader) and stand-ins for
  * what the walkthrough reads (flags, bars, the card). `lines`: the simulated
- * annotation layer, one rect per visual line. Timers and frames run only on
+ * annotation layer, one rect per visual line. `page`: the page they are on and
+ * the canvas Docs paints it on (null: neither). `bars`: Tracely's underlines. Timers and frames run only on
  * pump(ms), which advances the clock and runs whatever is due. */
-function loadPreview({ reduced = true, lines = [], harness = null, docText = "", zoom = 1, features = { typePreview: true }, env = {}, width = 1280 } = {}) {
+function loadPreview({ reduced = true, lines = [], harness = null, docText = "", zoom = 1, features = { typePreview: true }, env = {}, width = 1280, page = { left: 4, top: 20, width: 528, height: 700 }, bars = [] } = {}) {
   let clock = 1000;
   const queue = new Map();
   let seq = 0;
@@ -467,19 +472,25 @@ function loadPreview({ reduced = true, lines = [], harness = null, docText = "",
     createElement: (t) => new FakeEl(doc, t),
     createElementNS: (ns, t) => new FakeEl(doc, t),
     querySelector: () => null,
-    querySelectorAll: (sel) => (sel.includes("rect[aria-label]") ? svg.filter((n) => n.isConnected) : []),
+    querySelectorAll: (sel) => (sel.includes("rect[aria-label]") ? svg.filter((n) => n.isConnected)
+      : sel.includes("data-tracely-bar") ? bars.map((b) => { const n = new FakeEl(doc, "rect"); n.setAttribute("fill", b.fill); n.rect = b; return n; })
+        : sel.includes("canvas") && page ? [canvas] : []),
     addEventListener() {}, removeEventListener() {},
   };
   doc.documentElement = new FakeEl(doc, "html");
   doc.body = doc.documentElement.appendChild(new FakeEl(doc, "body"));
   doc.activeElement = doc.body;
   const svg = [];
+  const pageRect = page ? { ...page } : null; // live: a scroll moves it
+  const pageEl = { getBoundingClientRect: () => ({ ...pageRect, right: pageRect.left + pageRect.width, bottom: pageRect.top + pageRect.height }) };
+  const canvas = { width: page?.width ?? 0, height: page?.height ?? 0, closest: () => null, getBoundingClientRect: pageEl.getBoundingClientRect };
   // `width`: a run Docs drew wider than its words, as it does each line of a justified paragraph but the last.
   const addLine = (text, left, top, font = "16px Georgia", width = text.length * CHAR_W) => {
     const n = doc.body.appendChild(new FakeEl(doc, "rect"));
     n.setAttribute("aria-label", text);
     n.setAttribute("data-font-css", font);
     n.rect = { left, top, width: width * zoom, height: 18 * zoom };
+    n.closest = (sel) => (page && sel === ".kix-page-paginated" ? pageEl : null);
     svg.push(n);
     return n;
   };
@@ -494,7 +505,10 @@ function loadPreview({ reduced = true, lines = [], harness = null, docText = "",
     for (const l of winListeners.filter((x) => x.type === type)) { l.fn(ev); if (ev.stopped) break; }
     return ev;
   };
+  const sent = []; // what reached the hook
+  const RealDate = Date;
   const ctx = vm.createContext({
+    Date: class extends RealDate { static now() { return clock; } }, sent,
     window: win, document: doc, location: { pathname: "/document/d/abc/edit" }, innerWidth: width, innerHeight: 800, devicePixelRatio: 1,
     performance: { now: () => clock }, console: quiet, env,
     requestAnimationFrame: (fn) => { queue.set(++seq, { fn, due: 0 }); return seq; }, cancelAnimationFrame: (id) => { queue.delete(id); },
@@ -507,6 +521,11 @@ function loadPreview({ reduced = true, lines = [], harness = null, docText = "",
     const APP = { font: "Test Sans" };
     let orphaned = false, popEl = null, previewDocEdit = null, docsScroller = null; // no editor box: the document's is the window
     let docText = ${JSON.stringify(docText)};
+    let popEnd = null, lastTextChangeAt = 0;
+    const POP_CARET = 24, SHOW_WAIT_MS = 120, SHOW_TRIES = 6, SHOW_NUDGES = [0, 0.7, -0.7];
+    const openPanelRect = () => env.panel ?? null;
+    const smoothScrollBy = async (box, dy) => { box.scrollTop += dy; };
+    const docsEdit = async (op, args) => { sent.push({ op, ...args }); return { ok: true }; };
     const reducedMotion = () => { try { return matchMedia("(prefers-reduced-motion: reduce)").matches; } catch { return false; } };
     // What the walkthrough reads, stood in for (env, from the test).
     let docBusy = false, popCard = null, popHash = null, popPinned = false, docsBars = [], segments = [];
@@ -536,7 +555,9 @@ function loadPreview({ reduced = true, lines = [], harness = null, docText = "",
     ({
       showTypePreview, previewDocEdit: (k, j) => previewDocEdit(k, j),
       setPop: (p) => { popEl = p; }, setOrphaned: (v) => { orphaned = v; },
-      press: (r) => { tpPress = { rect: r, box: r, at: Date.now() }; },
+      press: (r) => { tpPress = { rect: r, at: Date.now() }; },
+      hold: () => tpHold, popEnd: () => popEnd, applied: (job, undo) => tpNoteApplied(job, undo), text: () => tpText(),
+      spacesBefore: (job) => tpSpacesBefore(job), keepSpaces: (was) => { tpKeepSpaces(was); }, typing: () => { lastTextChangeAt = Date.now(); },
       walk: () => tracelyWalk(), walkEnd: () => walkEnd(), strip: () => walkStripHtml(), offered: () => walkOffered(),
       walking: () => Boolean(tcWalk), walkDone: () => tcWalkDone, run: (k, j) => fakeRunDocEdit(k, j),
       setBars: (b) => { docsBars = b; }, sources: sourcesMap, edits: docEditState, steps: popSteps, busy: () => docBusy,
@@ -585,7 +606,7 @@ function loadPreview({ reduced = true, lines = [], harness = null, docText = "",
     const txt = drawn().filter((d) => d.op === "text" && d.text.trim()).map((d) => ({ left: d.x, top: d.y - 14, right: d.x + runW(d), bottom: d.y + 4 }));
     return [...words, ...txt].some((r) => boxes.some((b) => b.left < r.right && b.right > r.left && b.top < r.bottom && b.bottom > r.top));
   };
-  return { w, doc, svg, addLine, fire, pump, settle, find, findAll, layer, bubble, byAttr, px, outside, clickOutside, pressBubble, winListeners, drawn, covers, now: () => clock };
+  return { w, doc, svg, addLine, fire, pump, settle, find, findAll, layer, bubble, byAttr, px, outside, clickOutside, pressBubble, winListeners, drawn, covers, now: () => clock, sent, pageRect };
 }
 
 const SENTENCE = "Napoleon was famously short, standing well under five feet tall.";
@@ -594,38 +615,13 @@ const TWO_LINES = [
   { text: "Napoleon was famously short, standing well", top: 100 },
   { text: "under five feet tall. The human body has 206 bones.", top: 130 },
 ];
+const TWO_DOC = `${SENTENCE} The human body has 206 bones.\n`;
 const fixJob = (extra = {}) => ({ steps: [{ action: "replace", find: SENTENCE, replacement: FIXED, hint: { occurrence: 0, occurrences: 1 } }], ...extra });
 const cursorOf = (t) => t.byAttr("data-tracely-cursor");
 const at = (el) => el.style.transform.match(/translate\(([-\d.]+)px, ([-\d.]+)px\)/).slice(1).map((v) => Math.round(Number(v) * 100) / 100);
-
-test("bubble mode (the paragraph is not in the last read): struck over the exact run, the cursor parks by the change, the bubble under the line", async () => {
-  const t = loadPreview({ lines: TWO_LINES });
-  const p = t.w.showTypePreview("fix:a", fixJob());
-  assert.equal(t.layer().getAttribute("data-tracely-type-mode"), "bubble");
-  const strike = t.byAttr("data-tracely-type-strike");
-  // "Napoleon was " is 13 characters: "famously short" starts at x = 100 + 13·8 and is 14 characters wide.
-  assert.deepEqual([t.px(strike.style.left), t.px(strike.style.top), t.px(strike.style.width), t.px(strike.style.height)], [100 + 13 * CHAR_W, 100, 14 * CHAR_W, 18]);
-  assert.equal(strike.children[0].style.transform, "scaleX(1)", "reduced motion: the strike is already drawn");
-  const caret = t.byAttr("data-tracely-type-caret");
-  assert.equal(caret.style.transform, `translate(${100 + 13 * CHAR_W}px, 100px)`);
-  assert.equal(caret.style.display, "block");
-  assert.equal(caret.style.background, "#1c1c1c", "ink: colour only ever means a finding");
-  const cur = cursorOf(t);
-  assert.ok(cur, "Tracely's cursor is on the page");
-  assert.equal(cur.textContent, "Tracely", "its name pill");
-  // Parked where it covers no word: after its line's last word (436), above the bubble.
-  assert.deepEqual(at(cur), [436 + 2, 101], "parked off the words");
-  assert.equal(cur.children[2].style.opacity, "0", "its name would sit on the next line's words: hidden");
-  assert.equal(cur.children[1].style.opacity, "0.6", "settled, the arrow steps back");
-  assert.equal(t.covers(), false);
-  const b = t.bubble();
-  assert.equal(t.px(b.style.top), 118 + 10, "directly below the struck line");
-  assert.equal(t.px(b.style.left), 100 + 13 * CHAR_W - 14, "at the caret's x");
-  assert.equal(t.byAttr("data-tracely-type-typed").textContent, "of average height", "the bubble types the new words");
-  t.fire("keydown", { key: "Escape" });
-  assert.equal(await p, false);
-  assert.equal(cursorOf(t), null, "the cursor goes with a single edit's preview");
-});
+const r1 = (v) => Math.round(v * 10) / 10;
+// The preview's lines as drawn: [text, x, line top].
+const linesOf = (t) => t.drawn().filter((x) => x.op === "text").map((x) => [x.text, r1(x.x), r1(x.y - 13.8)]);
 
 /* A paragraph mid-document, in the last read and on screen whole: typed in the line. */
 const PARA = "The human body has 206 bones. Napoleon was famously short, standing well under five feet tall. Pizza is delicious and everyone agrees on that point here.";
@@ -637,57 +633,129 @@ const PARA_LINES = [
   { text: "Next paragraph.", top: 230 },
 ];
 const PARA_DOC = `Title\n${PARA}\nNext paragraph.\n`;
+// What Docs draws once it has the fix.
+const PARA_AFTER = [
+  { text: "The human body has 206 bones. Napoleon was", top: 100 },
+  { text: "of average height, standing well under", top: 130 },
+  { text: "five feet tall. Pizza is delicious and", top: 160 },
+  { text: "everyone agrees on that point here.", top: 190 },
+  { text: "Next paragraph.", top: 230 },
+];
 
-test("inline: the new words are typed IN the line, in the document's font, and the rest of the paragraph re-flows after them", async () => {
-  const t = loadPreview({ lines: PARA_LINES, docText: PARA_DOC });
+/* Owner, 2026-12-22: "I want it to always rewrite directly on the doc, never
+ * this overlay thing. Even if it's really long … Make sure, though, that it
+ * looks smooth and clean." */
+test("inline: the new words are typed IN the line, in the document's font, the paragraph re-flows after them, and what is below moves down for it", async () => {
+  const t = loadPreview({ lines: PARA_LINES, docText: PARA_DOC, bars: [{ left: 100, top: 246, width: 60, height: 2.5, fill: "#d93636" }] });
   const p = t.w.showTypePreview("fix:a", fixJob());
   assert.equal(t.layer().getAttribute("data-tracely-type-mode"), "inline");
   const d = t.drawn();
-  const texts = d.filter((x) => x.op === "text");
   // The strike ends after "short" (x = 100 + 14·8 = 212); a small gap (0.6 of a space), then the new words.
   const startX = 212 + 0.6 * CHAR_W;
-  // At full width the re-flow needs a fifth line, over "Next paragraph." (owner, 2026-10-25: "a white
-  // box that covers up text"). With its spaces closed up to 55% of a space (3.6px less each), it ends on
-  // the paragraph's own last line. The letters keep their width (owner, 2026-12-16: "the text looks
-  // squished"; until the motion PR the whole run was drawn 7.5% narrower).
-  const S = 0.45 * CHAR_W; // what each space gives up
-  const r1 = (v) => Math.round(v * 10) / 10;
-  assert.deepEqual(texts[0], { op: "text", fill: "#1c1c1c", font: "16.000px Georgia", text: "of average height", x: startX, y: 130 + 13.8, wordSpacing: "-3.600px" },
-    "same font and size as the run; baseline = (box − (ascent + descent)) / 2 + ascent; the spaces closed up");
-  assert.deepEqual(texts.map((x) => [x.text, r1(x.x), x.y - 13.8]), [
-    ["of average height", 216.8, 130], [", standing ", r1(startX + 17 * CHAR_W - 2 * S), 130],
-    ["well under five feet tall. Pizza is delicious ", 100, 160],
-    ["and everyone agrees on that point here.", 100, 190], // the paragraph's own last line
+  const first = d.find((x) => x.op === "text");
+  assert.deepEqual([first.fill, first.font, first.text, r1(first.x), r1(first.y)], ["#1c1c1c", "16.000px Georgia", "of average height", r1(startX), 143.8],
+    "same font and size as the run; baseline = (box − (ascent + descent)) / 2 + ascent");
+  // With the old words still shown it needs a line more than the paragraph has: 30px, one pitch.
+  assert.deepEqual(linesOf(t), [
+    ["of average height", 216.8, 130], [", standing ", r1(startX + 17 * CHAR_W), 130],
+    ["well under five feet tall. Pizza is ", 100, 160],
+    ["delicious and everyone agrees on that ", 100, 190],
+    ["point here.", 100, 220],
   ]);
-  assert.ok(texts.every((x) => x.maxWidth === undefined && x.wordSpacing === "-3.600px"), "every line of it, kept words too: spaces closed up, letters never squeezed");
-  assert.equal(texts[1].fill, "#000", "the kept words in the page's ink");
+  assert.ok(d.every((x) => x.op !== "text" || (x.wordSpacing === undefined && x.maxWidth === undefined)), "spaces and letters as they are: nothing closed up, nothing squeezed");
+  assert.equal(d.filter((x) => x.op === "text")[1].fill, "#000", "the kept words in the page's ink");
+  // What is below the paragraph: copied from Docs' canvas, 30px lower, its underline with it.
+  const img = d.find((x) => x.op === "image");
+  assert.deepEqual([img.x, img.y, img.w, img.h, img.sx, img.sy], [4, 209 + 30, 528, 720 - 209, 0, 209 - 20], "the page from under the paragraph to its end, pixel for pixel, a line lower");
+  assert.ok(d.some((x) => x.op === "rect" && x.fill === "#d93636" && x.x === 100 && x.y === 246 + 30 && x.h === 2.5), "a flagged sentence keeps its underline as it moves");
   // The bitmap is the layer's own size, not innerWidth's: a squeezed canvas puts every x a little off.
   assert.deepEqual([t.byAttr("data-tracely-type-flow").width, t.byAttr("data-tracely-type-flow").height], [1265, 800]);
-  // Page white over every original run after the change, and nothing at all over "Next paragraph." (230):
-  // no line past the paragraph, no sheet lifted over the page, no shadow.
-  const white = d.filter((x) => x.op === "rect" && x.fill === "#fff");
-  for (const top of [130, 160, 190]) assert.ok(white.some((r) => r.y <= top && r.y + r.h >= top + 18), `masked at ${top}`);
-  assert.ok(d.every((x) => (x.op === "rect" ? x.y + x.h <= 230 : x.y < 230)), "nothing drawn over the next paragraph");
-  assert.equal(d.filter((x) => x.shadow).length, 0, "no sheet");
   // Owner, 2026-10-13: "please highlight what tracely writes before I accept" — Tracely's orange, not the faint ink wash.
-  assert.ok(d.some((x) => x.op === "rect" && x.fill === "rgba(249,115,22,0.24)" && x.x === startX), "the inserted words are highlighted");
-  assert.ok(!d.some((x) => x.op === "rect" && x.fill === "rgba(28,28,28,0.07)" && x.x === startX), "not the struck words' ink wash");
-  // The text caret at the end of what was typed; the cursor parked beside where it began.
-  assert.deepEqual(at(t.byAttr("data-tracely-type-caret")), [Math.round((startX + 17 * CHAR_W - 2 * S) * 100) / 100, 130]);
-  // The card in the right margin — the column's right edge (436) + 16 — level with the first changed line.
+  assert.ok(d.some((x) => x.op === "rect" && x.fill === "rgba(249,115,22,0.24)" && r1(x.x) === r1(startX)), "the inserted words are highlighted");
+  assert.deepEqual(at(t.byAttr("data-tracely-type-caret")), [r1(startX + 17 * CHAR_W), 130], "the text caret at the end of what was typed");
+  // The bar in the right margin — the column's right edge (436) + 16 — level with the first changed line. Buttons only.
   const bar = t.bubble();
   assert.deepEqual([t.px(bar.style.left), t.px(bar.style.top)], [436 + 16, 130]);
   assert.deepEqual([bar.style.background, bar.style.opacity], ["#fff", "1"], "opaque: nothing shows through it");
-  // Typed in: the cursor parks after the end of the line the new words end on, beside the card, on no word.
-  // That line ends at 422 (", standing" after 345.6), past the original run under it (420): after that.
-  assert.deepEqual(at(cursorOf(t)), [422 + 2, 131]);
-  assert.equal(cursorOf(t).children[2].style.opacity, "0", "its name would sit on the card: hidden");
-  assert.equal(t.covers(), false);
-  assert.match(bar.textContent, /Only you can see this until you accept/);
+  assert.doesNotMatch(bar.textContent, /Only you can see this/);
+  assert.equal(t.byAttr("data-tracely-type-typed").style.clip, "rect(0 0 0 0)", "the new words are never shown in the bar");
+  assert.equal(t.covers(), false, "the cursor parks off every word");
   assert.equal(t.doc.activeElement, t.byAttr("data-tracely-type-accept"));
+  t.fire("keydown", { key: "Escape" });
+  assert.equal(await p, false);
+  assert.ok(!t.layer());
+});
+
+test("Accept: the paragraph stays as Docs will draw it — no struck words, no highlight — until Docs has drawn it, so nothing flashes back", async () => {
+  const t = loadPreview({ lines: PARA_LINES, docText: PARA_DOC });
+  const p = t.w.showTypePreview("fix:a", fixJob());
   t.fire("keydown", { key: "Enter" });
-  assert.equal(await p, true);
-  assert.equal(t.layer(), null);
+  assert.equal(await p, true, "the edit goes ahead at once: the picture waits on its own");
+  assert.equal(t.bubble(), null, "the bar is gone");
+  assert.equal(cursorOf(t), null);
+  assert.ok(t.layer(), "the picture is still up: Docs has not drawn the change yet");
+  assert.deepEqual(linesOf(t), [
+    ["of average height, standing well under ", 100, 130],
+    ["five feet tall. Pizza is delicious and ", 100, 160],
+    ["everyone agrees on that point here.", 100, 190],
+  ], "from the first struck letter, with no gap: exactly Docs' own lines after the edit");
+  const d = t.drawn();
+  assert.ok(d.every((x) => x.op !== "rect" || x.fill === "#fff"), "no highlight, no strike's wash");
+  assert.equal(d.some((x) => x.op === "image"), false, "as many lines as before: what is below is back in its place");
+  assert.equal(t.byAttr("data-tracely-type-strike").style.display, "none");
+  t.pump(400);
+  assert.ok(t.layer(), "still waiting");
+  // Docs draws it.
+  for (const n of t.svg.splice(0)) n.remove();
+  for (const l of PARA_AFTER) t.addLine(l.text, 100, l.top);
+  t.pump(40); // seen
+  t.pump(80); // and drawn for a frame or two
+  assert.ok(!t.layer(), "handed over");
+});
+
+test("Accept: the held picture goes after 2.5 s even if the change is never found, when its edit fails, and when another preview opens", async () => {
+  const t = loadPreview({ lines: PARA_LINES, docText: PARA_DOC });
+  let p = t.w.showTypePreview("fix:a", fixJob());
+  t.fire("keydown", { key: "Enter" }); await p;
+  for (let i = 0; i < 80 && t.layer(); i++) t.pump(50);
+  assert.ok(t.now() - 1000 <= 2500 + 200, `gone by ${t.now() - 1000} ms`);
+  assert.ok(!t.layer());
+  p = t.w.showTypePreview("fix:a", fixJob());
+  t.fire("keydown", { key: "Enter" }); await p;
+  assert.ok(t.layer());
+  t.w.hold().drop(); // what runDocEdit does when the edit was refused
+  assert.ok(!t.layer(), "the old words show at once: they are what is in the Doc");
+  // Wired: a refused edit and a scroll both drop it.
+  assert.match(SRC, /if \(typeof tpHold === "object"\) tpHold\?\.drop\(\); \/\/ it isn't in the Doc/);
+  assert.match(slice("    function noteDocScroll(", "    function docSettle("), /tpHold\?\.drop\(\)/);
+});
+
+test("Reject with motion: what moved down slides back up, then nothing is left", async () => {
+  const t = loadPreview({ reduced: false, lines: PARA_LINES, docText: PARA_DOC });
+  const p = t.w.showTypePreview("fix:a", fixJob());
+  for (let i = 0; i < 80; i++) t.pump(25);
+  assert.equal(t.drawn().find((x) => x.op === "image").y, 239, "open");
+  t.fire("keydown", { key: "Escape" });
+  assert.equal(await p, false);
+  assert.equal(t.bubble(), null);
+  t.pump(110);
+  const mid = t.drawn().find((x) => x.op === "image")?.y;
+  assert.ok(mid > 209 && mid < 239, `on its way back (${mid})`);
+  assert.deepEqual(linesOf(t), [], "no new words on the way out");
+  for (let i = 0; i < 10; i++) t.pump(40);
+  assert.ok(!t.layer());
+});
+
+test("the space a line broke at is not part of the column: no line of a fix runs past the words around it", async () => {
+  // On the stand-in a new line ran 8px past the margin: Docs' boxes hold the space at each line's end.
+  const t = loadPreview({ lines: PARA_LINES.map((l, i) => (i < 3 && !/ $/.test(l.text) ? { ...l, text: `${l.text} ` } : l)), docText: PARA_DOC });
+  const words = Math.max(...PARA_LINES.map((l) => l.text.trimEnd().length)) * CHAR_W;
+  const p = t.w.showTypePreview("fix:a", fixJob());
+  const ends = t.drawn().filter((x) => x.op === "text").map((x) => x.x + x.text.trimEnd().length * CHAR_W);
+  assert.ok(ends.length > 0);
+  assert.ok(Math.max(...ends) <= 100 + words + 0.6, `${Math.max(...ends)} is within ${100 + words}`);
+  t.fire("keydown", { key: "Escape" });
+  assert.equal(await p, false);
 });
 
 test("inline, justified: the font is the line's true size, and each re-flowed line but the last reaches the right edge (2026-12-17)", async () => {
@@ -709,67 +777,65 @@ test("inline, justified: the font is the line's true size, and each re-flowed li
     ends.set(x.y, Math.max(ends.get(x.y) ?? 0, end));
   }
   const rows = [...ends.entries()].sort((a, b) => a[0] - b[0]);
-  for (const [y, end] of rows.slice(0, -1)) assert.ok(Math.abs(end - 436) < 0.6, `the line at ${y} reaches the edge (${end})`);
+  assert.ok(rows.length >= 3);
+  // The first line shares its row with the struck words: two spaces are all it has, and none gains more than three spaces' width (lineStretch).
+  assert.equal(r1(rows[0][1]), r1(100 + (14 / 40) * 336 + 0.6 * CHAR_W + 18 * CHAR_W + 2 * 3 * CHAR_W));
+  for (const [y, end] of rows.slice(1, -1)) assert.ok(Math.abs(end - 436) < 0.6, `the line at ${y} reaches the edge (${end})`);
   assert.ok(rows.at(-1)[1] < 436 - CHAR_W, "the paragraph's last line is left as it is");
   t.fire("keydown", { key: "Escape" });
   assert.equal(await p, false);
 });
 
-test("inline, ragged: nothing is stretched, and the run's own measure stands", async () => {
-  const t = loadPreview({ lines: PARA_LINES, docText: PARA_DOC });
-  const p = t.w.showTypePreview("fix:a", fixJob());
-  const texts = t.drawn().filter((x) => x.op === "text");
-  assert.ok(texts.every((x) => x.wordSpacing === "-3.600px"), "only the tightened spaces, as before");
-  t.fire("keydown", { key: "Escape" });
-  await p;
-});
-
 test("inline: at another zoom the font is scaled by the run's drawn width over its measured width", async () => {
-  const t = loadPreview({ lines: PARA_LINES.map((l) => ({ ...l, top: l.top * 1.25 })), docText: PARA_DOC, zoom: 1.25 });
+  const t = loadPreview({ lines: PARA_LINES.map((l) => ({ ...l, top: l.top * 1.25 })), docText: PARA_DOC, zoom: 1.25, page: { left: 0, top: 20, width: 620, height: 700 } });
   const p = t.w.showTypePreview("fix:a", fixJob());
   const first = t.drawn().find((x) => x.op === "text");
   assert.equal(first.font, "20.000px Georgia", "16px drawn 25% wider is 20px");
-  assert.equal(Math.round(first.x * 10) / 10, 100 + 14 * 10 + 0.6 * 10, "after the strike, in the zoomed run's own units");
+  assert.equal(r1(first.x), 100 + 14 * 10 + 0.6 * 10, "after the strike, in the zoomed run's own units");
   assert.equal(first.y, 130 * 1.25 + ((22.5 - 20) / 2 + 16), "baseline from the zoomed box");
   t.fire("keydown", { key: "Escape" });
   await p;
 });
 
-test("too long for its lines even 15% narrower: struck in place, the new words typed in the card beside it — nothing drawn over the page", async () => {
-  // Owner, 2026-10-25: "when I apply a revision it creates a white box that covers up text". This fix
-  // needs about two lines more than the paragraph has, which no squeeze up to 15% recovers.
-  const long = "Napoleon was of a perfectly ordinary height for a grown man living in France in his era, standing well under five feet tall.";
+test("however long the fix, it is typed in the document: the page opens by every line it adds", async () => {
+  const long = "Napoleon was of a perfectly ordinary height for a grown man living in France in his era, and he only looked small beside the tall soldiers of the guard he kept around him wherever he went, standing well under five feet tall.";
   const t = loadPreview({ lines: PARA_LINES, docText: PARA_DOC });
   const p = t.w.showTypePreview("fix:a", { steps: [{ action: "replace", find: SENTENCE, replacement: long, hint: { occurrence: 0, occurrences: 1 } }] });
-  assert.equal(t.layer().getAttribute("data-tracely-type-mode"), "aside");
-  assert.equal(t.byAttr("data-tracely-type-flow"), null, "no canvas: nothing is drawn over the document");
-  // The old words struck where they are: "famously short", the start of the paragraph's second line.
-  const strike = t.byAttr("data-tracely-type-strike");
-  assert.deepEqual([t.px(strike.style.left), t.px(strike.style.top), t.px(strike.style.width)], [100, 130, 14 * CHAR_W]);
-  assert.equal(t.byAttr("data-tracely-type-caret").style.display, "none", "no caret in the line: nothing is typed there");
-  // The new words in the card, in the right margin level with the change: the card shows them, opaque.
-  const bar = t.bubble();
-  assert.deepEqual([t.px(bar.style.left), t.px(bar.style.top)], [436 + 16, 130]);
-  assert.equal(t.byAttr("data-tracely-type-typed").textContent, "of a perfectly ordinary height for a grown man living in France in his era");
-  assert.equal(t.byAttr("data-tracely-type-typed").parentNode.style.clip, undefined, "shown, not kept for screen readers only");
-  assert.match(bar.textContent, /Only you can see this until you accept/);
-  assert.equal(t.covers(), false, "the cursor parks off every word");
+  assert.equal(t.layer().getAttribute("data-tracely-type-mode"), "inline");
+  const rows = linesOf(t);
+  const tops = [...new Set(rows.map((r) => r[2]))];
+  assert.ok(tops.length >= 6, `${tops.length} lines`);
+  tops.forEach((y, i) => assert.equal(y, 130 + 30 * i, "each a line apart"));
+  const down = (tops.length - 3) * 30; // the paragraph had three from here
+  const img = t.drawn().find((x) => x.op === "image");
+  assert.deepEqual([img.y, img.sy], [209 + down, 189], "what is below, lower by exactly the lines added");
+  assert.ok(rows.at(-1)[2] + 18 < 230 + down, "and the last of them clears it");
+  // Text is drawn over the page it moved, never under it.
+  const d = t.drawn();
+  assert.ok(d.findIndex((x) => x.op === "image") < d.findIndex((x) => x.op === "text"));
+  assert.equal(t.covers(), false);
   t.fire("keydown", { key: "Enter" });
   assert.equal(await p, true);
+  assert.equal(t.drawn().find((x) => x.op === "image").y > 209, true, "accepted, it stays open: Docs is about to draw those lines");
 });
 
-test("the card falls back under the paragraph only when the right margin is too narrow — and stays opaque", async () => {
-  const t = loadPreview({ lines: PARA_LINES, docText: PARA_DOC, width: 700 });
-  const p = t.w.showTypePreview("fix:a", fixJob());
-  const bar = t.bubble();
-  assert.deepEqual([t.px(bar.style.left), t.px(bar.style.top)], [100, 190 + 18 + 8], "436 + 16 + 260 > 700 − 8: under the paragraph's last line, where the re-flow ends too");
-  assert.deepEqual([bar.style.background, bar.style.opacity], ["#fff", "1"]);
-  assert.equal(t.covers(), false);
-  t.fire("keydown", { key: "Escape" });
-  await p;
+test("the bar goes under the paragraph, in room made for it, when the right margin is too narrow or Tracely's panel is open there", async () => {
+  const under = async (opts) => {
+    const t = loadPreview({ lines: PARA_LINES, docText: PARA_DOC, ...opts });
+    const p = t.w.showTypePreview("fix:a", fixJob());
+    const bar = t.bubble();
+    // The paragraph ends at 208; it grows one line (30), then 8.
+    assert.deepEqual([t.px(bar.style.left), t.px(bar.style.top)], [100, 208 + 30 + 8]);
+    assert.equal(t.drawn().find((x) => x.op === "image").y, 209 + 30 + 120 + 14, "the text below starts under the bar (120 high here)");
+    assert.equal(t.covers(), false);
+    t.fire("keydown", { key: "Escape" });
+    await p;
+  };
+  await under({ width: 700 });
+  await under({ env: { panel: { left: 500, top: 60, right: 900, bottom: 700, width: 400, height: 640 } } });
 });
 
-test("inline with motion: the original line stays until the click lands, then letters appear one by one, re-flowing as they come", async () => {
+test("inline with motion: the original line stays until the click lands, then letters appear one by one, and the page opens in one eased move", async () => {
   const t = loadPreview({ reduced: false, lines: PARA_LINES, docText: PARA_DOC });
   t.w.press({ left: 600, top: 400, width: 100, height: 30 });
   const p = t.w.showTypePreview("fix:a", fixJob());
@@ -777,43 +843,68 @@ test("inline with motion: the original line stays until the click lands, then le
   assert.deepEqual(at(cursorOf(t)), [650, 415]);
   t.pump(500); // arrived (TP_GLIDE_MS, 500 since the motion PR): at the change, mid-line, pressing
   assert.deepEqual(at(cursorOf(t)), [100, 130 + 18 * 0.55]);
-  assert.equal(t.drawn().filter((x) => x.op === "text").length, 0, "nothing drawn over the page before the click lands");
+  assert.equal(t.drawn().length, 0, "nothing drawn over the page before the click lands");
   t.pump(100); // mid-click: the arrow pressed in, the ring spreading
   assert.match(cursorOf(t).children[1].style.transform, /scale\(0\.9/);
   assert.notEqual(cursorOf(t).children[0].style.opacity, "0");
   t.pump(200); // 800: the click has landed
-  assert.equal(t.bubble().style.opacity, "1", "the card is opaque from its first frame — no fade for words to show through");
+  assert.equal(t.bubble().style.opacity, "1", "the bar is opaque from its first frame");
+  const acts = t.byAttr("data-tracely-type-actions");
+  assert.deepEqual([acts.style.opacity, acts.style.pointerEvents], ["0.4", "none"], "Accept is there, dimmed, and can't be pressed before the change has been seen whole");
+  const downs = [];
   t.pump(90);  // 890: typing began at 860, 30 ms a letter
-  assert.equal(t.drawn().find((x) => x.op === "text").text, "o");
-  assert.equal(t.byAttr("data-tracely-type-accept").parentNode.style.display, "none", "no Accept before it has been seen whole");
+  assert.equal(linesOf(t)[0][0], "o");
+  for (let i = 0; i < 14; i++) { downs.push(t.drawn().find((x) => x.op === "image")?.y ?? 209); t.pump(20); }
+  assert.ok(downs.every((y, i) => !i || y >= downs[i - 1]), "only ever down");
+  assert.ok(downs.some((y) => y > 210 && y < 238), "eased, not a jump of a whole line");
+  assert.ok(downs.every((y, i) => !i || y - downs[i - 1] <= 9), `no step over 9px (${downs.join(" ")})`);
+  assert.equal(downs.at(-1), 239, "open by the whole change's lines while it is still being typed: the text below moves once");
   t.pressBubble(); // a click on the bar skips to the end
-  assert.equal(t.drawn().find((x) => x.op === "text").text, "of average height");
+  assert.equal(linesOf(t)[0][0], "of average height");
+  assert.equal(acts.style.opacity, "1");
   t.fire("keydown", { key: "Escape" });
   assert.equal(await p, false);
 });
 
-test("the line is drawn only where it can be drawn faithfully: long, table-like and right-to-left paragraphs fall back", async () => {
-  const long = Array.from({ length: 16 }, (_, i) => `Line ${String(i).padStart(2, "0")} of a long paragraph that wraps.`);
-  long[3] = SENTENCE;
-  const t1 = loadPreview({ lines: long.map((text, i) => ({ text, top: 100 + 30 * i })), docText: long.join(" ") });
-  const p1 = t1.w.showTypePreview("fix:a", fixJob());
-  assert.equal(t1.layer().getAttribute("data-tracely-type-mode"), "bubble", "over 15 lines: the bubble under the line");
-  t1.fire("keydown", { key: "Escape" }); await p1;
+test("what can't be drawn faithfully is made straight in the document (Undo takes it back) — never shown in a box", async () => {
+  const direct = async (opts, job = fixJob()) => {
+    const t = loadPreview(opts);
+    assert.equal(await t.w.showTypePreview("fix:a", job), "direct");
+    assert.ok(!t.layer());
+    assert.equal(t.bubble(), null);
+    assert.equal(cursorOf(t), null);
+  };
   // Two runs on one line, far apart: a table row.
-  const t2 = loadPreview({ lines: [{ text: SENTENCE, top: 100 }, { text: "Cell two.", left: 1000, top: 100 }], docText: `${SENTENCE} Cell two.` });
-  const p2 = t2.w.showTypePreview("fix:a", fixJob());
-  assert.equal(t2.layer().getAttribute("data-tracely-type-mode"), "bubble", "a table: the bubble");
-  t2.fire("keydown", { key: "Escape" }); await p2;
+  await direct({ lines: [{ text: SENTENCE, top: 100 }, { text: "Cell two.", left: 1000, top: 100 }], docText: `${SENTENCE} Cell two.` });
   const rtl = "הוא היה נמוך מאוד.";
-  const t3 = loadPreview({ lines: [{ text: rtl, top: 100 }], docText: rtl });
-  const p3 = t3.w.showTypePreview("fix:a", { steps: [{ action: "replace", find: rtl, replacement: "הוא היה גבוה." }] });
-  assert.equal(t3.layer().getAttribute("data-tracely-type-mode"), "pinned", "right-to-left: nothing drawn over the line");
-  assert.equal(cursorOf(t3), null);
-  t3.fire("keydown", { key: "Escape" }); await p3;
+  await direct({ lines: [{ text: rtl, top: 100 }], docText: rtl }, { steps: [{ action: "replace", find: rtl, replacement: "הוא היה גבוה." }] });
+  await direct({ lines: [], docText: PARA_DOC }); // no annotation layer at all
+  await direct({ lines: TWO_LINES }); // its paragraph was never read
+  await direct({ lines: PARA_LINES, docText: PARA_DOC, page: null }); // it needs a line more, and there is no page to copy
+  // A repeated sentence with nothing saying which copy is never guessed at…
+  const two = [{ text: "The sky is green.", top: 100 }, { text: "The sky is green.", top: 200 }];
+  const job = (hint) => ({ steps: [{ action: "replace", find: "The sky is green.", replacement: "The sky is blue.", hint }] });
+  await direct({ lines: two, docText: "The sky is green.\nThe sky is green." }, job({ occurrences: 2 }));
+  // …with the underline's rect it is drawn on that copy.
+  const t = loadPreview({ lines: two, docText: "The sky is green.\nThe sky is green." });
+  const p = t.w.showTypePreview("fix:a", job({ occurrences: 2, rects: [{ left: 110, top: 200, width: 100, height: 18 }] }));
+  assert.equal(t.px(t.byAttr("data-tracely-type-strike").style.top), 200);
+  t.fire("keydown", { key: "Escape" });
+  await p;
 });
 
-test("Accept is focused when it appears; Enter accepts, and everything is removed", async () => {
-  const t = loadPreview({ lines: TWO_LINES });
+test("a long paragraph is drawn like any other: sixty lines, not fifteen", async () => {
+  const long = Array.from({ length: 20 }, (_, i) => `Line ${String(i).padStart(2, "0")} of a long paragraph that wraps.`);
+  long[3] = "Napoleon was famously short in his time.";
+  const t = loadPreview({ lines: long.map((text, i) => ({ text, top: 40 + 30 * i })), docText: long.join(" "), page: { left: 4, top: 0, width: 528, height: 790 } });
+  const p = t.w.showTypePreview("fix:a", { steps: [{ action: "replace", find: long[3], replacement: "Napoleon was of average height in his time." }] });
+  assert.equal(t.layer().getAttribute("data-tracely-type-mode"), "inline");
+  t.fire("keydown", { key: "Escape" });
+  await p;
+});
+
+test("Accept is focused when it appears; Enter accepts, focus goes back, and no listener outlives it", async () => {
+  const t = loadPreview({ lines: TWO_LINES, docText: TWO_DOC });
   const before = t.doc.body.appendChild(new FakeEl(t.doc, "button"));
   before.focus();
   const p = t.w.showTypePreview("fix:a", fixJob());
@@ -827,7 +918,6 @@ test("Accept is focused when it appears; Enter accepts, and everything is remove
   const ev = t.fire("keydown", { key: "Enter" });
   assert.equal(ev.prevented && ev.stopped, true, "Docs never sees the Enter");
   assert.equal(await p, true);
-  assert.equal(t.layer(), null, "nothing left behind");
   assert.equal(cursorOf(t), null);
   assert.equal(t.doc.activeElement, before, "focus goes back where it was");
   // The installer's own stay: Esc to stop a fix-all run (2026-10-16), the press it notes, and the scroll everything Tracely draws steps aside for.
@@ -849,7 +939,7 @@ test("Esc, a click anywhere else, Reject, and leaving the page all reject", asyn
     const p = t.w.showTypePreview("fix:a", fixJob());
     act(t);
     assert.equal(await p, false, `case ${i}`);
-    assert.equal(t.layer(), null, `case ${i}: removed`);
+    assert.ok(!t.layer(), `case ${i}: removed`);
   }
   // Clicking the bar itself, or Accept, is not a "no".
   const t = loadPreview({ lines: PARA_LINES, docText: PARA_DOC });
@@ -861,16 +951,16 @@ test("Esc, a click anywhere else, Reject, and leaving the page all reject", asyn
 });
 
 test("typing is capped: a long insertion types faster, never longer than ~1.2 s", () => {
-  const long = `Napoleon was ${"x".repeat(200)}, standing well under five feet tall.`;
-  const t = loadPreview({ reduced: false, lines: TWO_LINES });
-  // No press and no underline rect: no glide. The click (300 ms), 60 ms, then 200 characters at 6 ms.
+  const long = `Napoleon was ${"xxxxxxx ".repeat(25).trim()}, standing well under five feet tall.`; // 199 letters
+  const t = loadPreview({ reduced: false, lines: TWO_LINES, docText: TWO_DOC });
+  // No press and no underline rect: no glide. The click (300 ms), 60 ms, then 199 characters in 1.2 s.
   t.w.showTypePreview("fix:a", { steps: [{ action: "replace", find: SENTENCE, replacement: long }] });
-  t.pump(300 + 60 + 1200 - 1);
-  assert.equal(t.byAttr("data-tracely-type-accept").parentNode.style.display, "none");
+  t.pump(300 + 60 + 1200 - 7);
+  assert.equal(t.byAttr("data-tracely-type-actions").style.pointerEvents, "none");
+  assert.equal(t.byAttr("data-tracely-type-typed").textContent.length, 197);
+  t.pump(8);
+  assert.notEqual(t.byAttr("data-tracely-type-actions").style.pointerEvents, "none");
   assert.equal(t.byAttr("data-tracely-type-typed").textContent.length, 199);
-  t.pump(2);
-  assert.equal(t.byAttr("data-tracely-type-accept").parentNode.style.display, "flex");
-  assert.equal(t.byAttr("data-tracely-type-typed").textContent, "x".repeat(200));
 });
 
 test("a deletion: struck, nothing typed, the cursor stays beside the strike; a reference line reads 'Also adds to …' and marks where it goes", async () => {
@@ -884,7 +974,6 @@ test("a deletion: struck, nothing typed, the cursor stays beside the strike; a r
   ] });
   assert.equal(t.layer().getAttribute("data-tracely-type-mode"), "strike");
   const b = t.bubble();
-  assert.match(b.textContent, /Deletes the struck-out words\./);
   assert.match(b.textContent, /Also adds to Works Cited/);
   assert.match(b.textContent, /Lee, J\. A Life\. 2021\./);
   const strike = t.byAttr("data-tracely-type-strike");
@@ -896,7 +985,7 @@ test("a deletion: struck, nothing typed, the cursor stays beside the strike; a r
   assert.equal(t.covers(), false);
   const mark = t.byAttr("data-tracely-type-mark");
   assert.deepEqual([mark.style.display, t.px(mark.style.top), t.px(mark.style.left)], ["block", 330 - 4, 100], "a thin line above the entry it goes before");
-  assert.deepEqual([t.px(b.style.left), t.px(b.style.top)], [380 + 16, 100], "the card in the right margin, level with the struck line");
+  assert.deepEqual([t.px(b.style.left), t.px(b.style.top)], [380 + 16, 100], "the bar in the right margin, level with the struck line");
   t.fire("keydown", { key: "Escape" });
   assert.equal(await p, false);
 });
@@ -915,36 +1004,68 @@ test("a Delete across a paragraph break strikes only the doomed paragraph, on it
   assert.equal(await p, false);
 });
 
-test("off screen (no annotation layer): never scrolls — the bubble pinned beside the card, the change written inline, no cursor", async () => {
-  const t = loadPreview({ lines: [] });
-  t.w.press({ left: 900, top: 500, width: 300, height: 200 });
-  const p = t.w.showTypePreview("fix:a", fixJob());
-  assert.equal(t.layer().getAttribute("data-tracely-type-mode"), "pinned");
-  const b = t.bubble();
-  assert.equal(t.px(b.style.left), 900 - 12 - 260, "left of the card (no room on its right)");
-  assert.equal(t.px(b.style.top), 500);
-  assert.match(b.textContent, /Not on screen, so it's shown here/);
-  const struck = t.find((n) => n.style.textDecoration === "line-through");
-  assert.equal(struck.textContent, "famously short");
-  assert.match(b.textContent, /Napoleon was famously shortof average height, standing well under/);
-  assert.equal(cursorOf(t), null, "no cursor over a document it is not drawn on");
-  assert.equal(t.doc.activeElement, t.byAttr("data-tracely-type-accept"));
-  t.fire("keydown", { key: "Enter" });
-  assert.equal(await p, true);
+/* Off screen, it used to be shown in a box beside the card. */
+test("a change off screen is scrolled to first, then typed where it is; one Docs hasn't drawn yet is found by its place in the text", async () => {
+  const filler = "Critics and supporters have written about it.";
+  const docText = `${`${filler}\n`.repeat(20)}${PARA}\nNext paragraph.\n`;
+  const far = async (drawn) => {
+    const t = loadPreview({ lines: drawn ? PARA_LINES.map((l) => ({ ...l, top: l.top + 900 })) : [{ text: filler, top: 100 }], docText, page: { left: 4, top: 20, width: 528, height: 2900 } });
+    let top = 0;
+    const ed = {
+      isConnected: true, scrollHeight: 3000, clientHeight: 750,
+      getBoundingClientRect: () => ({ left: 0, top: 50, right: 1280, bottom: 800, width: 1280, height: 750 }),
+      get scrollTop() { return top; },
+      set scrollTop(v) {
+        const dy = v - top;
+        top = v;
+        for (const n of t.svg) n.rect = { ...n.rect, top: n.rect.top - dy };
+        t.pageRect.top -= dy;
+        if (!drawn && !t.svg.some((n) => /Napoleon/.test(n.getAttribute("aria-label")))) for (const l of PARA_LINES) t.addLine(l.text, 100, l.top + 1900 - top); // Docs draws what comes near
+      },
+    };
+    t.w.setScroller(ed);
+    const p = t.w.showTypePreview("fix:a", fixJob());
+    assert.ok(!t.layer(), "not before it is in view");
+    await t.settle(60, 60);
+    assert.ok(t.layer(), "then typed in the document");
+    assert.equal(t.layer().getAttribute("data-tracely-type-mode"), "inline");
+    const y = t.px(t.byAttr("data-tracely-type-strike").style.top) + 50;
+    assert.ok(y > 100 && y < 700, `in view (${y})`);
+    t.fire("keydown", { key: "Escape" });
+    assert.equal(await p, false);
+  };
+  await far(true);
+  await far(false);
 });
 
-test("a repeated sentence with nothing saying which copy is never guessed at: pinned instead", async () => {
-  const t = loadPreview({ lines: [{ text: "The sky is green.", top: 100 }, { text: "The sky is green.", top: 200 }] });
-  const job = { steps: [{ action: "replace", find: "The sky is green.", replacement: "The sky is blue.", hint: { occurrences: 2 } }] };
-  const p = t.w.showTypePreview("fix:a", job);
-  assert.match(t.bubble().textContent, /Not on screen/);
+test("a change near the bottom edge is brought up first, so its new lines are never out of sight", async () => {
+  const t = loadPreview({ lines: PARA_LINES.map((l) => ({ ...l, top: l.top + 560 })), docText: PARA_DOC, page: { left: 4, top: 20, width: 528, height: 1400 } });
+  let moved = 0;
+  t.w.setScroller({
+    isConnected: true, scrollHeight: 3000, clientHeight: 750, getBoundingClientRect: () => ({ left: 0, top: 50, right: 1280, bottom: 800, width: 1280, height: 750 }),
+    get scrollTop() { return moved; },
+    set scrollTop(v) { const dy = v - moved; moved = v; for (const n of t.svg) n.rect = { ...n.rect, top: n.rect.top - dy }; t.pageRect.top -= dy; },
+  });
+  const long = `${FIXED.slice(0, -1)} in the ordinary measure of his own day${", and of ours too".repeat(12)}.`;
+  const p = t.w.showTypePreview("fix:a", { steps: [{ action: "replace", find: SENTENCE, replacement: long }] });
+  await t.settle(40, 60);
+  assert.ok(moved > 60, `scrolled ${moved}px`);
+  assert.ok(t.layer());
   t.fire("keydown", { key: "Escape" });
   await p;
-  const t2 = loadPreview({ lines: [{ text: "The sky is green.", top: 100 }, { text: "The sky is green.", top: 200 }] });
-  const p2 = t2.w.showTypePreview("fix:a", { steps: [{ ...job.steps[0], hint: { occurrences: 2, rects: [{ left: 110, top: 200, width: 100, height: 18 }] } }] });
-  assert.equal(t2.px(t2.byAttr("data-tracely-type-strike").style.top), 200, "with the underline's rect, drawn on that copy");
-  t2.fire("keydown", { key: "Escape" });
-  await p2;
+});
+
+test("a second fix in a paragraph just edited is found in the words that are there now, not the last read's", async () => {
+  const t = loadPreview({ lines: PARA_AFTER, docText: PARA_DOC }); // the page has the fix; the export lags
+  t.w.applied(fixJob());
+  assert.match(t.w.text(), /Napoleon was of average height, standing/);
+  const p = t.w.showTypePreview("fix:b", { steps: [{ action: "replace", find: "Pizza is delicious and everyone agrees on that point here.", replacement: "Pizza is popular and everyone agrees on that point here." }] });
+  assert.equal(t.layer()?.getAttribute("data-tracely-type-mode"), "inline");
+  t.fire("keydown", { key: "Escape" });
+  assert.equal(await p, false);
+  const job = fixJob();
+  t.w.applied(job); t.w.applied(job, true);
+  assert.equal((t.w.text().match(/of average height/g) ?? []).length, 1, "taken back once undone (the first job still stands)");
 });
 
 test("it follows the text as Docs scrolls, and finds it again when Docs recycles the tile", async () => {
@@ -962,31 +1083,39 @@ test("it follows the text as Docs scrolls, and finds it again when Docs recycles
   t.pump(160);
   assert.deepEqual([t.layer().style.opacity, t.layer().inert], ["1", false]);
   assert.equal(t.px(strike().style.top), 90);
-  assert.equal(t.drawn().find((x) => x.op === "text").y, 90 + 13.8, "the typed line follows");
+  assert.equal(linesOf(t)[0][2], 90, "the typed line follows");
   // Docs drops the tile's rects and paints new ones further down.
   for (const n of t.svg.splice(0)) n.remove();
   PARA_LINES.forEach((l) => t.addLine(l.text, 100, l.top + 300));
   t.pump(300);
   assert.equal(t.px(strike().style.top), 430);
-  assert.equal(t.drawn().find((x) => x.op === "text").y, 430 + 13.8);
   t.fire("keydown", { key: "Escape" });
   assert.equal(await p, false);
 });
 
-test("the popover steps aside while the change is drawn in the document, and comes back after", async () => {
-  const t = loadPreview({ lines: TWO_LINES });
+test("the popover steps aside while the change is drawn in the document, and comes back after — under the lines the sentence takes now", async () => {
+  const t = loadPreview({ lines: PARA_LINES, docText: PARA_DOC });
   const pop = t.doc.body.appendChild(new FakeEl(t.doc, "div"));
   pop.style.visibility = "visible";
+  pop.style.left = "100px";
   t.w.setPop(pop);
-  const p = t.w.showTypePreview("fix:a", fixJob());
+  let p = t.w.showTypePreview("fix:a", fixJob());
   assert.equal(pop.style.visibility, "hidden");
   t.fire("keydown", { key: "Escape" });
   await p;
   assert.equal(pop.style.visibility, "visible");
+  assert.equal(t.w.popEnd(), null, "rejected: it hangs from its line as before");
+  p = t.w.showTypePreview("fix:a", fixJob());
+  t.fire("keydown", { key: "Enter" });
+  await p;
+  assert.equal(pop.style.visibility, "visible");
+  // The fixed sentence ends on the third line ("five feet tall."): the card goes under it, not over it.
+  const e = plain(t.w.popEnd());
+  assert.deepEqual([e.top, e.bottom], [130, 160 + 18 + 3]);
 });
 
 test("one preview at a time: a second one closes the first as rejected", async () => {
-  const t = loadPreview({ lines: TWO_LINES });
+  const t = loadPreview({ lines: TWO_LINES, docText: TWO_DOC });
   const first = t.w.showTypePreview("fix:a", fixJob());
   const second = t.w.showTypePreview("fix:b", fixJob());
   assert.equal(await first, false);
@@ -996,14 +1125,70 @@ test("one preview at a time: a second one closes the first as rejected", async (
 });
 
 test("the harness's gate: no opt-in, no preview; opted in, the preview", async () => {
-  const off = loadPreview({ harness: {}, lines: TWO_LINES });
+  const off = loadPreview({ harness: {}, lines: TWO_LINES, docText: TWO_DOC });
   assert.equal(await off.w.previewDocEdit("fix:a", fixJob()), true, "goes straight on, as before");
   assert.equal(off.layer(), null);
-  const on = loadPreview({ harness: { typePreview: true }, lines: TWO_LINES });
+  const on = loadPreview({ harness: { typePreview: true }, lines: TWO_LINES, docText: TWO_DOC });
   const p = on.w.previewDocEdit("fix:a", fixJob());
   assert.ok(on.layer());
   on.fire("keydown", { key: "Escape" });
   assert.equal(await p, false);
+});
+
+/* ── plain spaces after an edit ────────────────────────────────────────────
+ * Owner, 2026-12-22: "Tracely fixes it, and I click accept, it makes the
+ * spaces extra large for some reason". Justified text stretches every line
+ * but a paragraph's last, so a one-line paragraph the fix made two lines had
+ * its first one stretched. */
+const PLAIN = { typePreview: true, plainSpaces: true };
+const ONE = "Octopuses have nine arms.";
+const ONE_NEW = "Octopuses have eight arms, which is one of the best known facts about them.";
+const oneJob = { steps: [{ action: "replace", find: ONE, replacement: ONE_NEW }] };
+const redraw = (t, lines) => { for (const n of t.svg.splice(0)) n.remove(); for (const l of lines) t.addLine(l.text, 100, l.top, undefined, l.width); };
+
+test("plain spaces: a one-line paragraph a fix made longer is set to left when Docs draws it stretched", async () => {
+  const t = loadPreview({ features: PLAIN, lines: [{ text: ONE, top: 100 }], docText: `${ONE}\n` });
+  const was = t.w.spacesBefore(oneJob);
+  assert.deepEqual(plain(was).map((w) => [w.text, w.find]), [[ONE_NEW, ONE_NEW]]);
+  redraw(t, [{ text: "Octopuses have eight arms, which is one", top: 100, width: 380 }, { text: "of the best known facts about them.", top: 130 }]);
+  t.w.keepSpaces(was);
+  await t.settle(6, 80);
+  assert.deepEqual(plain(t.sent), [{ op: "alignLeft", find: ONE_NEW }], "once");
+});
+
+test("plain spaces: nothing is touched when the lines aren't stretched, or the paragraph was already the writer's own two lines", async () => {
+  const ragged = loadPreview({ features: PLAIN, lines: [{ text: ONE, top: 100 }], docText: `${ONE}\n` });
+  const was = ragged.w.spacesBefore(oneJob);
+  redraw(ragged, [{ text: "Octopuses have eight arms, which is one", top: 100 }, { text: "of the best known facts about them.", top: 130 }]);
+  ragged.w.keepSpaces(was);
+  await ragged.settle(20, 80);
+  assert.deepEqual(ragged.sent, []);
+  // A justified paragraph of several lines is the writer's layout.
+  const JUST = PARA_LINES.map((l, i) => (i < 3 ? { ...l, width: 336 } : l));
+  const own = loadPreview({ features: PLAIN, lines: JUST, docText: PARA_DOC });
+  assert.deepEqual(plain(own.w.spacesBefore(fixJob())), []);
+  // The switch off: never looked at.
+  const off = loadPreview({ lines: [{ text: ONE, top: 100 }], docText: `${ONE}\n` });
+  assert.deepEqual(plain(off.w.spacesBefore(oneJob)), []);
+});
+
+test("plain spaces: a Works Cited entry far from the view is looked at once the writer scrolls to it, and not while they type", async () => {
+  const line = "Gerlich, Michael. “AI Tools in Society.” Societies, 2025, www.mdpi.com/2075-4698/15/1/6.";
+  const t = loadPreview({ features: PLAIN, lines: [{ text: ONE, top: 100 }], docText: `${ONE}\nWorks Cited\n` });
+  let top = 0;
+  t.w.setScroller({ isConnected: true, scrollHeight: 3000, clientHeight: 750, get scrollTop() { return top; }, getBoundingClientRect: () => ({ left: 0, top: 50, right: 1280, bottom: 800, width: 1280, height: 750 }) });
+  t.w.keepSpaces(t.w.spacesBefore({ steps: [{ action: "appendLine", line }] }));
+  await t.settle(70, 100);
+  assert.deepEqual(plain(t.sent), [], "it isn't on the page yet");
+  redraw(t, [{ text: "Gerlich, Michael. “AI Tools in Society.” Societies,", top: 300, width: 470 }, { text: "2025, www.mdpi.com/2075-4698/15/1/6.", top: 330 }]);
+  await t.settle(30, 100);
+  assert.deepEqual(plain(t.sent), [], "nothing until the view moves");
+  top = 900;
+  t.w.typing();
+  await t.settle(12, 100);
+  assert.deepEqual(plain(t.sent), [], "never under the writer's hands");
+  await t.settle(50, 100);
+  assert.deepEqual(plain(t.sent), [{ op: "alignLeft", find: line }]);
 });
 
 /* ── "Let Tracely fix these": what it offers (the batch itself: ext-fix-all.test.js) ── */
@@ -1020,10 +1205,10 @@ test("walkthrough: not offered with the switch off, without an editable Doc, or 
 
 /* Owner, 2026-10-15: "when you scroll up and down when tracely is typing
  * suggestions, it is really laggy and the cursor and stuff clips out of frame". */
-test("after a scroll the card, the strike and the cursor stay in the document's box; settled, it is placed every 250 ms, not every frame", async () => {
-  const t = loadPreview({ lines: TWO_LINES });
+test("after a scroll the bar, the strike and the cursor stay in the document's box; settled, it is placed every 250 ms, not every frame", async () => {
+  const t = loadPreview({ lines: PARA_LINES, docText: PARA_DOC });
   const p = t.w.showTypePreview("fix:a", fixJob());
-  assert.equal(t.px(t.bubble().style.top), 128, "under the struck line, as ever");
+  assert.equal(t.px(t.bubble().style.top), 130, "level with the struck line");
   // Docs scrolls the change up under a 50px toolbar: the editor's box now starts at 50.
   t.w.setScroller({ isConnected: true, getBoundingClientRect: () => ({ left: 0, top: 50, right: 1280, bottom: 800 }) });
   for (const n of t.svg) n.rect = { ...n.rect, top: n.rect.top - 160 };
@@ -1032,31 +1217,21 @@ test("after a scroll the card, the strike and the cursor stay in the document's 
   const layer = t.layer();
   assert.deepEqual([layer.style.top, layer.style.height, layer.style.overflow], ["50px", "750px", "hidden"], "the layer is the document's box");
   assert.equal(t.byAttr("data-tracely-type-strike").style.display, "none", "its line is under the toolbar: not drawn over it");
-  assert.equal(t.px(t.bubble().style.top), 50 + 8, "the card waits at the box's top edge, never over the toolbar (it was clamped to the window's: 8)");
+  assert.equal(t.px(t.bubble().style.top), 50 + 8, "the bar waits at the box's top edge, never over the toolbar (it was clamped to the window's: 8)");
   assert.equal(cursorOf(t).style.visibility, "hidden", "and so does the cursor");
   // Settled: a move with no scroll is followed within 250 ms, not on the next frame.
   for (const n of t.svg) n.rect = { ...n.rect, top: n.rect.top + 300 };
   t.pump(16);
   assert.equal(t.byAttr("data-tracely-type-strike").style.display, "none", "no frame loop once it has settled");
   t.pump(260);
-  assert.deepEqual([t.byAttr("data-tracely-type-strike").style.display, t.px(t.byAttr("data-tracely-type-strike").style.top)], ["block", 240 - 50], "placed again: 100 − 160 + 300 = 240, less the box's top");
+  assert.deepEqual([t.byAttr("data-tracely-type-strike").style.display, t.px(t.byAttr("data-tracely-type-strike").style.top)], ["block", 270 - 50], "placed again: 130 − 160 + 300 = 270, less the box's top");
   t.fire("keydown", { key: "Escape" });
   assert.equal(await p, false);
-  assert.equal(t.bubble(), null, "the card goes with it");
+  assert.equal(t.bubble(), null, "the bar goes with it");
 });
 
-// Owner, 2026-12-16: "when we click delete this copy, nothing happens". The entry was off screen, so
-// the preview's Accept card was pinned beside the press's box, and that box was .root: only the
-// launcher's 56px, which the open panel spills out of. The card sat under the panel; only a sliver of
-// Accept showed. Now the box is the panel, the card goes beside it, level with the button pressed,
-// and it is stacked above Tracely's own panel.
-test("an off-screen change's Accept card sits beside the open panel, never under it", () => {
-  const note = SRC.slice(SRC.indexOf("    function tpNotePress(e) {"), SRC.indexOf("    function tpActive() {"));
-  assert.match(note, /querySelector\("\.panel"\) \?\? host\.shadowRoot\?\.querySelector\("\.root"\)/, "the panel's box first, the launcher's only with the panel closed");
-  const bubble = SRC.slice(SRC.indexOf('      bubble.setAttribute("data-tracely-type-bubble", "");') - 1600, SRC.indexOf('      bubble.setAttribute("data-tracely-type-bubble", "");'));
-  assert.equal((bubble.match(/zIndex: "2147483647"/g) ?? []).length, 2, "both shapes of the card stack above the panel");
-  assert.doesNotMatch(bubble, /zIndex: "902"/);
-  const place = SRC.slice(SRC.indexOf("          // Beside the card: the open popover, else the panel card that was pressed."), SRC.indexOf("        // In the text: inside the document's box"));
-  assert.match(place, /box === press\?\.box && press\?\.rect \? press\.rect\.top - 16 : box\.top/, "level with the button pressed");
-  assert.match(place, /Math\.max\(box\.top, Math\.min\(at, box\.top \+ box\.height - h\)\)/, "and inside the panel's height");
+// Owner, 2026-12-16: "when we click delete this copy, nothing happens": the preview sat under Tracely's own panel.
+test("the Accept bar stacks above Tracely's panel", () => {
+  const i = SRC.indexOf('      bubble.setAttribute("data-tracely-type-bubble", "");');
+  assert.match(SRC.slice(i - 1200, i), /zIndex: "2147483647"/);
 });

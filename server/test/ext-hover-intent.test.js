@@ -157,7 +157,7 @@ test("a re-match keeps the highlight as it was: a lit wash is rebuilt lit, so it
   // re-matched every 900 ms; each rebuilt the wash at 0 and faded it back (three dips to 0 in 3 s on the stand-in).
   // (docsPanelHash: a card hovered in the panel washes its sentence too, since the motion PR.)
   assert.match(SRC, /wash\.style\.opacity = shade \|\| sb\.hash === popHash \|\| sb\.hash === docsHoverHash \|\| sb\.hash === docsPanelHash \? "1" : "0";/, "a line that doesn't fit is always shaded (ext-fit-check.test.js)");
-  assert.match(SRC, /const on = b\.hash === popHash \|\| b\.hash === docsHoverHash \|\| b\.hash === docsPanelHash;\n[\s\S]{0,420}?\n\s+const op = on \? "1" : "0";\n\s+if \(b\.wash\.style\.opacity !== op\) fadeWash\(b\.wash, op\);/, "and paintDocsActive fades only a change");
+  assert.match(SRC, /const on = !\(typeof tpOpen === "object" && tpOpen\) && \(b\.hash === popHash \|\| b\.hash === docsHoverHash \|\| b\.hash === docsPanelHash\);\n[\s\S]{0,420}?\n\s+const op = on \? "1" : "0";\n\s+if \(b\.wash\.style\.opacity !== op\) fadeWash\(b\.wash, op\);/, "and paintDocsActive fades only a change");
 });
 
 test("the card hangs from its line, not the piece under the pointer, so a re-match never moves it", () => {

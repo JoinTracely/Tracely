@@ -170,7 +170,7 @@ test("never pays twice for the same answer, and never runs for Free or a claim t
 
 test("wired: both panels, the hover card, Delete claim through the delete that exists, and the plans", () => {
   // Panels: under a wrong claim's card that isn't the unfound study's.
-  assert.equal((SRC.match(/\$\{claimIsWrong\(f\.verdict\) && !unfound \? betterHtml\(seg\.hash, repOf\(seg\.hash\), betterActionsHtml\(seg\.hash/g) || []).length, 2, "Docs and field");
+  assert.equal((SRC.match(/\$\{\(fitted \|\| claimIsWrong\(f\.verdict\)\) && !unfound \? betterHtml\(seg\.hash, repOf\(seg\.hash\), betterActionsHtml\(seg\.hash/g) || []).length, 2, "Docs and field");
   assert.equal((SRC.match(/wireBetter\(shadow, findBetterClaim, render\);/g) || []).length, 2);
   assert.equal((SRC.match(/async function findBetterClaim\(hash\) \{/g) || []).length, 2, "both modes");
   // Docs: Delete claim is the study's one-replace delete (docDeleteSentence), offered only when it is the way out (claimAction) and can go through.
@@ -181,7 +181,7 @@ test("wired: both panels, the hover card, Delete claim through the delete that e
   assert.doesNotMatch(field, /data-unfound-del/);
   assert.match(field, /data-unfound-apply="\$\{hash\}"/);
   // The hover card: the problem card, and a refuting source's row on the sources step.
-  assert.match(SRC, /const upsell = wrong && !row\.length \? paintBetter\(hash, put, row\) : null;\n\s+put\(dmOne\(row, dis\), upsell\);/);
+  assert.match(SRC, /const upsell = \(wrong \|\| fitted\) && !row\.length \? paintBetter\(hash, put, row\) : null;\n\s+put\(dmOne\(row, dis\), upsell\);/);
   assert.match(SRC, /\} else if \(src && !citable && disagree && stepKey === hash\) \{\n\s+preview = betterBtn\(hash, \(\) => setStep\(hash, \{ step: "problem" \}\)\);/);
   const hover = sliceBetween(SRC, "    function paintBetter(hash, put, row) {", "    function paintSources(");
   assert.match(hover, /docDeleteSentence\(hash\)/);
