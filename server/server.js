@@ -887,7 +887,7 @@ const WORST_CALL = {
   "/api/kind": { input: 3_000, output: 1_500, webSearchCalls: 0 }, // lib/kind.js: 4,000 characters + the prompt; KIND_MAX_TOKENS
   "/api/off-topic": { input: 7_500, output: 1_500, webSearchCalls: 0 }, // lib/offTopic.js: 12,000 characters, 8,000 of sentences + the prompt; OFF_TOPIC_MAX_TOKENS
   "/api/source-fix": { input: 1_800, output: 800, webSearchCalls: 0 }, // lib/sourceFix.js: a sentence, its paragraph and one quote + the prompt; SOURCE_FIX_MAX_TOKENS
-  "/api/fit-fix": { input: 8_000, output: 1_200, webSearchCalls: 0 }, // lib/fitFix.js: up to 8,800 characters of the text, the passage, three quotes + the prompt; FIT_FIX_MAX_TOKENS
+  "/api/fit-fix": { input: 16_000, output: 2_400, webSearchCalls: 0 }, // lib/fitFix.js: up to 8,800 characters of the text, the passage, three quotes + the prompt; FIT_FIX_MAX_TOKENS; twice, for the one retry
   "/api/cited-check": { input: 2_000, output: 1_200, webSearchCalls: 0 }, // lib/citedCheck.js: a sentence, three records + the prompt; CITED_CHECK_MAX_TOKENS
   // Output: the search's 3,000, the verifier's 2,000 and, when nothing backs
   // the sentence, the detail check's 1,500 (sourceVerify.js COVER_MAX_TOKENS).

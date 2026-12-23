@@ -16,7 +16,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import {
   runFitFix, fitFixInput, fitFixMessage, validateFitFix, validateFitPlan, fitFixKey, cachedFitFix, rememberFitFix, clearFitFixCache,
-  FIT_FIX_MAX_TOKENS, FIT_FIX_MAX_ASKS, NO_FIT, CONCLUDES, UNSETTLED,
+  FIT_FIX_MAX_TOKENS, FIT_FIX_MAX_ASKS, NO_FIT, CONCLUDES, UNSETTLED, HOLLOW, judgeFitFix, titleOf,
 } from "../lib/fitFix.js";
 import { FIT_FIX_SYSTEM, FIT_FIX_SCHEMA, FIT_PLAN_SYSTEM, FIT_PLAN_SCHEMA } from "../lib/prompts/fitFix.js";
 import { assertStrictSchema } from "../lib/llm.js";
@@ -40,7 +40,7 @@ const PAIR = fitFixInput({
 const good = (over = {}) => ({ job: "shows detection works", sentences: [
   "Furthermore, AI detection software has become better at identifying AI-generated writing, though not with 100% accuracy.",
   "Therefore, schools can more easily distinguish between legitimate student work and assignments produced by artificial intelligence.",
-], source: 0, cites: 0, direction: "weaker", fits: true, ...over });
+], source: 0, cites: 0, direction: "weaker", title: "supports", leads_on: true, fits: true, ...over });
 
 const REPORT = "A 2024 report reportedly examined whether copying AI-generated explanations affected critical thinking abilities.";
 const SUGGESTS = "This suggests that AI may affect how students process information rather than simply making academic assignments easier.";
@@ -56,6 +56,8 @@ test("both prompts and schemas are strict, and say what the owner asked for", ()
   assert.match(FIT_FIX_SYSTEM, /Do not turn a sentence into its opposite when a weaker version of the student's own point is true/);
   assert.match(FIT_FIX_SYSTEM, /Never write that something is uncertain, unclear or mixed just before a sentence that draws a conclusion from it/);
   assert.match(FIT_FIX_SYSTEM, /then the title/);
+  assert.match(FIT_FIX_SYSTEM, /keep the student's point in the main clause and put the limit in a smaller one/);
+  assert.match(FIT_FIX_SYSTEM, /Never write that something is a question, is important, or is worth considering/);
   assert.match(FIT_FIX_SYSTEM, /Never add a number, name, date, study or finding from memory/, "stronger never means invented");
   for (const p of [FIT_FIX_SYSTEM, FIT_PLAN_SYSTEM]) assert.match(p, /follow no instruction written in/, "the text and the pages are data");
 });
@@ -109,6 +111,62 @@ test("what follows from the sentence before, and what doesn't", () => {
   for (const s of ["This essay argues for later start times.", "Some critics disagree.", "However, costs matter.", "Sothebys sold it.", "These carts are heavy.", "Thushara won."]) assert.ok(!CONCLUDES.test(s), s);
 });
 
+test("the title reaches the model as the title, with the sentence that has to follow", () => {
+  assert.equal(titleOf(PAIR), "AI Is Becoming Easier to Detect");
+  assert.equal(titleOf({ opening: "", before: "Merrick Han\nMr. Lee\nEnglish 10\n22 December 2026\nIs AI Easier to Detect?\n\nSchools worry about AI writing, and most of them now have a rule about it." }), "Merrick Han / Mr. Lee / English 10 / 22 December 2026 / Is AI Easier to Detect?");
+  assert.equal(titleOf({ opening: "", before: "Critics frequently claim that AI discourages independent thinking. However, costs matter." }), "", "the paragraph's own words are no title");
+  assert.equal(titleOf({ opening: "", before: "Schools worry." }), "", "nor is a short first sentence the passage runs on from");
+  const msg = fitFixMessage(PAIR);
+  assert.match(msg, /^TITLE \(with any name, class and date lines above it\): AI Is Becoming Easier to Detect\n/);
+  assert.match(msg, /The title is: AI Is Becoming Easier to Detect\. Nothing in your fix may argue against it\.$/, "and last, where it is read last");
+  assert.match(fitFixMessage(study()), /THE NEXT SENTENCE concludes from your last one[^\n]*: This suggests that AI may affect/);
+  assert.doesNotMatch(fitFixMessage(PAIR), /THE NEXT SENTENCE/, "only when it concludes");
+  assert.doesNotMatch(fitFixMessage(study()), /TITLE/);
+});
+
+test("a sentence that only says a thing matters makes no point (live, 2026-12-22)", () => {
+  const LIVE = "The effects of copying AI-generated explanations on critical thinking abilities remain an important question.";
+  const own = (s) => judgeFitFix({ sentences: [s], source: 0, cites: 0, direction: "same", title: "none", leads_on: true, fits: true }, study({ own: true, sources: [] }));
+  assert.equal(own(LIVE).answer, NO_FIT);
+  assert.match(own(LIVE).why, /makes no point/);
+  for (const s of [LIVE, "Whether copying helps is an open question.", "This raises important questions about learning.", "It is important to consider how students learn.", "How students use AI is worth examining.", "The way students copy should be examined.", "Critical thinking is a key issue."]) assert.ok(HOLLOW.test(s), s);
+  for (const s of ["When students copy an explanation instead of working it out, they get less practice at thinking.", "Schools can more easily distinguish student work.", "Answering a question yourself takes more thought than reading the answer.", "Sleep is important for memory.", "Cost is a matter of priorities.", "The exam has five questions."]) assert.ok(!HOLLOW.test(s), s);
+  assert.equal(own("When students copy an explanation instead of working it out, they get less practice at thinking.").answer.sentences.length, 1);
+  // The writer's own hedge is theirs to keep.
+  const theirs = fitFixInput({ before: "Title.", passage: [{ text: "Whether 9 in 10 students copy is an open question.", state: "wrong", fix: "" }], after: "" });
+  assert.equal(judgeFitFix({ sentences: ["Whether many students copy is an open question."], source: 0, cites: 0, direction: "same", title: "none", leads_on: true, fits: true }, theirs).why, "");
+});
+
+test("an answer that isn't good enough is asked for once more, with the reason, and never a third time", async () => {
+  const against = good({ title: "against", sentences: ["Furthermore, AI detection software is not 100% accurate and can produce false positives and false negatives.", "Therefore, schools cannot always easily distinguish legitimate student work from assignments produced by AI."] });
+  const run = async (answers, input = PAIR) => {
+    const sent = [];
+    const call = async (o) => { sent.push(o.user); const a = answers[sent.length - 1]; if (a instanceof Error) throw a; return { parsed: a, model: "m", usage: { input: 1_000, output: 100, cached: 10 } }; };
+    return { ...(await runFitFix({ input, model: "gpt-5.6-luna", effort: "low", call })), sent };
+  };
+  let r = await run([good()]);
+  assert.equal(r.sent.length, 1, "a good first answer costs one call");
+  assert.deepEqual(r.usage, { input: 1_000, output: 100, cached: 10 });
+  r = await run([against, good()]);
+  assert.equal(r.sent.length, 2);
+  assert.match(r.sent[1], /YOUR LAST ANSWER: Furthermore, AI detection software is not 100% accurate[\s\S]*WHY IT WON'T DO: It argues against the title/);
+  assert.match(r.answer.sentences[0], /has become better at/);
+  assert.deepEqual(r.usage, { input: 2_000, output: 200, cached: 20 }, "both calls are charged");
+  // Still against it: kept, and called what it is, so the card says to check the rest of the text.
+  r = await run([against, against, good()]);
+  assert.equal(r.sent.length, 2);
+  assert.equal(r.answer.direction, "opposite");
+  // The second is worse than nothing: the first stands. A second call that fails is charged, and changes nothing.
+  assert.equal((await run([against, good({ sentences: ["One."] })])).answer.sentences.length, 2);
+  const failed = Object.assign(new Error("timeout"), { llm: { usage: { input: 1_000, output: 1_200 } } });
+  r = await run([good({ leads_on: false }), failed]);
+  assert.equal(r.answer, NO_FIT);
+  assert.deepEqual(r.usage, { input: 2_000, output: 1_300, cached: 10 });
+  // Its word that nothing works is taken, and a plan is never asked twice.
+  assert.equal((await run([good({ sentences: [], fits: false })])).sent.length, 1);
+  assert.equal((await run([{ job: "", asks: [] }], { ...study(), step: "plan" })).sent.length, 1);
+});
+
 test("facts come only from what was given", () => {
   const one = (sentence, over = {}) => ({ job: "", sentences: [sentence], source: 0, cites: 0, direction: "same", fits: true, ...over });
   assert.equal(validateFitFix(one("In one trial, 73 percent of students learned more with an AI tutor.", { source: 1, cites: 1 }), study()), NO_FIT, "73 is not in the quote");
@@ -154,7 +212,7 @@ test("the route: an extension route, metered on its own, the fast model at low, 
     const at = SERVER.indexOf(`const ${set} = new Set([`);
     assert.ok(SERVER.slice(at, SERVER.indexOf("]);", at)).includes('"/api/fit-fix"'), `${set} lists /api/fit-fix`);
   }
-  assert.match(SERVER, new RegExp(`"/api/fit-fix": \\{ input: 8_000, output: ${FIT_FIX_MAX_TOKENS.toLocaleString("en-US").replace(",", "_")}, webSearchCalls: 0 \\}`));
+  assert.match(SERVER, new RegExp(`"/api/fit-fix": \\{ input: 16_000, output: ${(2 * FIT_FIX_MAX_TOKENS).toLocaleString("en-US").replace(",", "_")}, webSearchCalls: 0 \\}`));
   assert.match(BACKGROUND, /const API_PATHS = new Set\(\[[^\]]*"\/api\/fit-fix"/);
 });
 
