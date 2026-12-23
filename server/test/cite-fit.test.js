@@ -115,6 +115,22 @@ test("an answer is kept only for an item asked about, and a 'wrong' without a re
   assert.deepEqual(validateCiteFit(null, items), []);
 });
 
+/* Live, 2026-12-23: the owner's "(Wolfe)" came back "wrong" one time in three
+ * when the model was asked for the verdict outright. */
+test("with an entry, what the work covers decides, not how sure the model feels", () => {
+  const why = "The Right Stuff is about the Mercury astronauts, not who watched Apollo 11.";
+  const at = (known, inside, fit, entry = "Wolfe, Tom. The Right Stuff. 1979.", explanation = why) =>
+    validateCiteFit({ items: [{ id: "w", covers: "x", known, inside, fit, source: "NASA", explanation }] }, [{ id: "w", ...(entry ? { entry } : {}) }])[0].fit;
+  assert.equal(at(true, "no", "unsure"), "wrong", "it knows the work and the claim is outside it");
+  assert.equal(at(true, "no", "fits"), "wrong");
+  assert.equal(at(true, "yes", "wrong"), "fits", "inside what it covers is never a wrong source");
+  assert.equal(at(true, "unclear", "wrong"), "unsure", "a textbook, an encyclopedia");
+  assert.equal(at(false, "no", "wrong"), "unsure", "a work it doesn't know is never judged");
+  assert.equal(at(true, "no", "wrong", undefined, ""), "unsure", "no reason to show the student");
+  assert.equal(at(false, "no", "wrong", ""), "wrong", "no entry: who is cited, as before (PISA to NASA)");
+  assert.equal(at(false, "no", "unsure", ""), "unsure");
+});
+
 test("only 'wrong' changes a finding, and only an accurate one, to wrong_source with its reason and no rewrite", () => {
   const findings = [
     { id: "a", verdict: "accurate", explanation: "", revision: "", confidence: "medium" },
@@ -137,7 +153,9 @@ test("the prompt: judge who is cited, never the claim; 'unsure' when it can't kn
   assert.match(CITE_FIT_SYSTEM, /a person you do not know/);
   assert.match(CITE_FIT_SYSTEM, /a title can be a metaphor/, "a work it doesn't know is never judged by a title that hides its subject");
   assert.doesNotMatch(CITE_FIT_SYSTEM, /Wolfe|Right Stuff|Apollo/, "the owner's case is not in the prompt: it has to be judged");
-  assert.deepEqual(CITE_FIT_SCHEMA.schema.properties.items.items.properties.fit.enum, ["wrong", "fits", "unsure"]);
+  const item = CITE_FIT_SCHEMA.schema.properties.items.items;
+  assert.deepEqual(item.properties.fit.enum, ["wrong", "fits", "unsure"]);
+  assert.deepEqual(Object.keys(item.properties), ["id", "covers", "known", "inside", "fit", "source", "explanation"], "what the work covers is written before it is judged");
   assert.doesNotThrow(() => assertStrictSchema(CITE_FIT_SCHEMA.schema, "citeFit"));
 });
 
