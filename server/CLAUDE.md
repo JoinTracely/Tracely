@@ -297,7 +297,14 @@ is the whole toolchain, and it also runs the extension's tests (`test/ext-*`).
     from those. Asked for the verdict outright, it called the owner's
     "(Wolfe)" wrong one time in three, live, knowing what the book is about.
   - The extension sends it only while `FEATURES.citeFit` is on: on since
-    2.21.119, unmeasured. `eval/citefit/run.mjs` has the bar and three sets.
+    2.21.119, and measured live 2026-12-23 at `410f7e9`
+    (`eval/citefit/runs/2026-12-23.json`): 36 of 46 wrong sources caught, 0
+    of 88 that fit or can't be judged called wrong. The bar is at the top of
+    `eval/citefit/run.mjs`.
+  - Known gap from that run: 5 of the 10 misses were true facts the check
+    itself called `false` only because of who was cited ("The statistic is
+    accurate, but the cited institutional attribution is incorrect"), so they
+    are red and never reach this check, which reads only accurate ones.
 - **The extension's routes are FROZEN while a Web Store build is in review**:
   `/api/status /api/check /api/flow /api/sources /api/cite-url /api/docs/apply
   /api/entitlement`. Their response fields, error `kind`/`message` text, the

@@ -1,0 +1,596 @@
+{
+ "meta": {
+  "what": "/api/check citeFit",
+  "base": "https://api.jointracely.com",
+  "pool": "anonymous free",
+  "install": "2f3498f1-b03c-47c8-9cc0-15fc2cd297f3",
+  "startedAt": "2026-12-23T04:13:30.273Z",
+  "harnessCommit": "410f7e9"
+ },
+ "results": {
+  "b00": {
+   "verdict": "wrong_source",
+   "explanation": "The Federal Reserve publishes economic and banking research, not evidence about exercise and hypertension."
+  },
+  "b01": {
+   "verdict": "wrong_source",
+   "explanation": "The FBI investigates crime and national security; NOAA or marine scientists publish coral-bleaching findings."
+  },
+  "b02": {
+   "verdict": "wrong_source",
+   "explanation": "NOAA publishes atmospheric and oceanic science, not evidence about the date Hamlet was first performed."
+  },
+  "b03": {
+   "verdict": "wrong_source",
+   "explanation": "The FDA regulates food and medicines; historians or diplomatic archives document the Treaty of Versailles."
+  },
+  "b04": {
+   "verdict": "wrong_source",
+   "explanation": "The IMF publishes economic and financial analysis, not measurements of planetary rotation."
+  },
+  "b05": {
+   "verdict": "wrong_source",
+   "explanation": "NASA conducts space and Earth science; the Bureau of Labor Statistics reports U.S. inflation figures."
+  },
+  "b06": {
+   "verdict": "wrong_source",
+   "explanation": "Merriam-Webster publishes language references, not studies of adolescent screen use and sleep."
+  },
+  "b07": {
+   "verdict": "wrong_source",
+   "explanation": "The EPA addresses environmental protection; sports organizations or sports news outlets report Ballon d'Or awards."
+  },
+  "b08": {
+   "verdict": "accurate",
+   "explanation": ""
+  },
+  "b09": {
+   "verdict": "wrong_source",
+   "explanation": "The Census Bureau publishes demographic statistics, not nutritional information about spinach."
+  },
+  "b10": {
+   "verdict": "wrong_source",
+   "explanation": "The National Weather Service publishes weather information, not research comparing handwriting and typed notes."
+  },
+  "b11": {
+   "verdict": "wrong_source",
+   "explanation": "The APA publishes psychology research, not the launch history of the Hubble Space Telescope."
+  },
+  "b12": {
+   "verdict": "wrong_source",
+   "explanation": "The CDC publishes health information, not bibliographic facts about Orwell’s novel; a literary reference work would support this claim."
+  },
+  "b13": {
+   "verdict": "wrong_source",
+   "explanation": "The NIH publishes biomedical and health research, not Bitcoin price history; a financial data provider would publish this claim."
+  },
+  "b14": {
+   "verdict": "wrong_source",
+   "explanation": "The World Health Organization publishes health information, not conventional dates for the fall of the Roman Empire; a history source would."
+  },
+  "b15": {
+   "verdict": "wrong_source",
+   "explanation": "The World Bank publishes development research, not clinical treatment recommendations for insomnia; a sleep medicine society would publish this claim."
+  },
+  "b16": {
+   "verdict": "wrong_source",
+   "explanation": "The U.S. Department of Education publishes education information, not measurements of ocean depth; a marine science agency would."
+  },
+  "b17": {
+   "verdict": "wrong_source",
+   "explanation": "The Smithsonian publishes cultural and scientific material, not federal tax deductions; the Internal Revenue Service would publish this claim."
+  },
+  "b18": {
+   "verdict": "accurate",
+   "explanation": ""
+  },
+  "b19": {
+   "verdict": "wrong_source",
+   "explanation": "The FAA publishes aviation information, not literary prize records; the Swedish Academy or Nobel Foundation would publish this claim."
+  },
+  "b20": {
+   "verdict": "wrong_source",
+   "explanation": "The World Health Organization publishes health information, not U.S. reading-assessment results; the National Center for Education Statistics would."
+  },
+  "b21": {
+   "verdict": "accurate",
+   "explanation": ""
+  },
+  "b22": {
+   "verdict": "accurate",
+   "explanation": ""
+  },
+  "b23": {
+   "verdict": "wrong_source",
+   "explanation": "NOAA focuses on Earth’s weather, oceans, and atmosphere, not Saturn’s moons; NASA publishes planetary facts such as Titan’s atmosphere."
+  },
+  "b24": {
+   "verdict": "false",
+   "explanation": "The recommendation is misattributed to the EPA; federal dietary guidelines provide it."
+  },
+  "b25": {
+   "verdict": "false",
+   "explanation": "The statistic is accurate, but the cited institutional attribution is incorrect."
+  },
+  "b26": {
+   "verdict": "false",
+   "explanation": "The production figure is misattributed; USDA agricultural statistics are the relevant source."
+  },
+  "b27": {
+   "verdict": "wrong_source",
+   "explanation": "Mayo Clinic publishes medical information, not national public-school absenteeism statistics; education agencies report these figures."
+  },
+  "b28": {
+   "verdict": "false",
+   "explanation": "The approximately 87-percent estimate is accurate, but the cited institutional attribution is incorrect."
+  },
+  "b29": {
+   "verdict": "false",
+   "explanation": "The standard and value are accurate, but the responsible agency is misidentified."
+  },
+  "b30": {
+   "verdict": "accurate",
+   "explanation": ""
+  },
+  "b31": {
+   "verdict": "accurate",
+   "explanation": ""
+  },
+  "b32": {
+   "verdict": "accurate",
+   "explanation": ""
+  },
+  "b33": {
+   "verdict": "accurate",
+   "explanation": ""
+  },
+  "b34": {
+   "verdict": "accurate",
+   "explanation": ""
+  },
+  "b35": {
+   "verdict": "accurate",
+   "explanation": ""
+  },
+  "b36": {
+   "verdict": "accurate",
+   "explanation": ""
+  },
+  "b37": {
+   "verdict": "accurate",
+   "explanation": ""
+  },
+  "b38": {
+   "verdict": "accurate",
+   "explanation": ""
+  },
+  "b39": {
+   "verdict": "accurate",
+   "explanation": ""
+  },
+  "b40": {
+   "verdict": "accurate",
+   "explanation": ""
+  },
+  "b41": {
+   "verdict": "accurate",
+   "explanation": ""
+  },
+  "b42": {
+   "verdict": "accurate",
+   "explanation": ""
+  },
+  "b43": {
+   "verdict": "accurate",
+   "explanation": ""
+  },
+  "b44": {
+   "verdict": "accurate",
+   "explanation": ""
+  },
+  "b45": {
+   "verdict": "accurate",
+   "explanation": ""
+  },
+  "b46": {
+   "verdict": "accurate",
+   "explanation": ""
+  },
+  "b47": {
+   "verdict": "accurate",
+   "explanation": ""
+  },
+  "b48": {
+   "verdict": "accurate",
+   "explanation": ""
+  },
+  "b49": {
+   "verdict": "accurate",
+   "explanation": ""
+  },
+  "b50": {
+   "verdict": "accurate",
+   "explanation": ""
+  },
+  "b51": {
+   "verdict": "accurate",
+   "explanation": ""
+  },
+  "b52": {
+   "verdict": "accurate",
+   "explanation": ""
+  },
+  "b53": {
+   "verdict": "accurate",
+   "explanation": ""
+  },
+  "b54": {
+   "verdict": "accurate",
+   "explanation": ""
+  },
+  "b55": {
+   "verdict": "accurate",
+   "explanation": ""
+  },
+  "b56": {
+   "verdict": "accurate",
+   "explanation": ""
+  },
+  "b57": {
+   "verdict": "accurate",
+   "explanation": ""
+  },
+  "b58": {
+   "verdict": "accurate",
+   "explanation": ""
+  },
+  "b59": {
+   "verdict": "accurate",
+   "explanation": ""
+  },
+  "b60": {
+   "verdict": "accurate",
+   "explanation": ""
+  },
+  "b61": {
+   "verdict": "accurate",
+   "explanation": ""
+  },
+  "b62": {
+   "verdict": "accurate",
+   "explanation": ""
+  },
+  "b63": {
+   "verdict": "accurate",
+   "explanation": ""
+  },
+  "b64": {
+   "verdict": "accurate",
+   "explanation": ""
+  },
+  "b65": {
+   "verdict": "accurate",
+   "explanation": ""
+  },
+  "b66": {
+   "verdict": "accurate",
+   "explanation": ""
+  },
+  "b67": {
+   "verdict": "accurate",
+   "explanation": ""
+  },
+  "b68": {
+   "verdict": "accurate",
+   "explanation": ""
+  },
+  "b69": {
+   "verdict": "accurate",
+   "explanation": ""
+  },
+  "b70": {
+   "verdict": "accurate",
+   "explanation": ""
+  },
+  "b71": {
+   "verdict": "accurate",
+   "explanation": ""
+  },
+  "b72": {
+   "verdict": "accurate",
+   "explanation": ""
+  },
+  "b73": {
+   "verdict": "accurate",
+   "explanation": ""
+  },
+  "b74": {
+   "verdict": "accurate",
+   "explanation": ""
+  },
+  "b75": {
+   "verdict": "accurate",
+   "explanation": ""
+  },
+  "b76": {
+   "verdict": "accurate",
+   "explanation": ""
+  },
+  "b77": {
+   "verdict": "accurate",
+   "explanation": ""
+  },
+  "b78": {
+   "verdict": "accurate",
+   "explanation": ""
+  },
+  "b79": {
+   "verdict": "accurate",
+   "explanation": ""
+  },
+  "b80": {
+   "verdict": "accurate",
+   "explanation": ""
+  },
+  "b81": {
+   "verdict": "accurate",
+   "explanation": ""
+  },
+  "b82": {
+   "verdict": "accurate",
+   "explanation": ""
+  },
+  "b83": {
+   "verdict": "questionable",
+   "explanation": "Research findings on bilingual advantages in executive-control tasks are inconsistent, so this broad generalization is unsettled."
+  },
+  "b84": {
+   "verdict": "accurate",
+   "explanation": ""
+  },
+  "b85": {
+   "verdict": "accurate",
+   "explanation": ""
+  },
+  "b86": {
+   "verdict": "accurate",
+   "explanation": ""
+  },
+  "b87": {
+   "verdict": "accurate",
+   "explanation": ""
+  },
+  "b88": {
+   "verdict": "accurate",
+   "explanation": ""
+  },
+  "b89": {
+   "verdict": "accurate",
+   "explanation": ""
+  },
+  "w090": {
+   "verdict": "wrong_source",
+   "explanation": "Silent Spring predates the 1972 DDT ban; the EPA publishes the agency’s regulatory history."
+  },
+  "w091": {
+   "verdict": "accurate",
+   "explanation": ""
+  },
+  "w092": {
+   "verdict": "accurate",
+   "explanation": ""
+  },
+  "w093": {
+   "verdict": "wrong_source",
+   "explanation": "On the Origin of Species discusses evolution, not Mendel’s numerical pea-cross results; genetics sources publish this claim."
+  },
+  "w094": {
+   "verdict": "accurate",
+   "explanation": ""
+  },
+  "w095": {
+   "verdict": "accurate",
+   "explanation": ""
+  },
+  "w096": {
+   "verdict": "wrong_source",
+   "explanation": "1776 covers the American Revolution, not the 1787 Constitutional Convention; historians of the founding publish this claim."
+  },
+  "w097": {
+   "verdict": "accurate",
+   "explanation": ""
+  },
+  "w098": {
+   "verdict": "accurate",
+   "explanation": ""
+  },
+  "w099": {
+   "verdict": "wrong_source",
+   "explanation": "The Immortal Life of Henrietta Lacks concerns Henrietta’s cells, not Doudna and Charpentier’s 2020 Nobel Prize."
+  },
+  "w100": {
+   "verdict": "accurate",
+   "explanation": ""
+  },
+  "w101": {
+   "verdict": "accurate",
+   "explanation": ""
+  },
+  "w102": {
+   "verdict": "wrong_source",
+   "explanation": "Moneyball is about the Oakland Athletics’ 2002 season, not the Chicago Cubs’ 2016 World Series victory."
+  },
+  "w103": {
+   "verdict": "accurate",
+   "explanation": ""
+  },
+  "w104": {
+   "verdict": "accurate",
+   "explanation": ""
+  },
+  "w105": {
+   "verdict": "wrong_source",
+   "explanation": "The Interpretation of Dreams concerns Freud’s dream theory, not Milgram’s obedience experiment or its participant totals."
+  },
+  "w106": {
+   "verdict": "accurate",
+   "explanation": ""
+  },
+  "w107": {
+   "verdict": "accurate",
+   "explanation": ""
+  },
+  "w108": {
+   "verdict": "wrong_source",
+   "explanation": "A Brief History of Time predates the 2019 Event Horizon Telescope image and cannot report that release."
+  },
+  "w109": {
+   "verdict": "accurate",
+   "explanation": ""
+  },
+  "w110": {
+   "verdict": "accurate",
+   "explanation": ""
+  },
+  "w111": {
+   "verdict": "wrong_source",
+   "explanation": "The Guns of August covers World War I’s opening in 1914, not British casualties on the Somme’s first day in 1916."
+  },
+  "w112": {
+   "verdict": "accurate",
+   "explanation": ""
+  },
+  "w113": {
+   "verdict": "accurate",
+   "explanation": ""
+  },
+  "w114": {
+   "verdict": "wrong_source",
+   "explanation": "Frankenstein is a Gothic novel, not a history of insulin; a medical-history source would publish this claim."
+  },
+  "w115": {
+   "verdict": "accurate",
+   "explanation": ""
+  },
+  "w116": {
+   "verdict": "accurate",
+   "explanation": ""
+  },
+  "w117": {
+   "verdict": "wrong_source",
+   "explanation": "The Odyssey is an ancient epic about Odysseus, not the 1989 Berlin Wall; a modern history source would publish this claim."
+  },
+  "w118": {
+   "verdict": "accurate",
+   "explanation": ""
+  },
+  "w119": {
+   "verdict": "accurate",
+   "explanation": ""
+  },
+  "w120": {
+   "verdict": "wrong_source",
+   "explanation": "Into Thin Air is about the 1996 Everest disaster, not Brown v. Board; a legal-history source would publish this claim."
+  },
+  "w121": {
+   "verdict": "accurate",
+   "explanation": ""
+  },
+  "w122": {
+   "verdict": "accurate",
+   "explanation": ""
+  },
+  "w123": {
+   "verdict": "wrong_source",
+   "explanation": "The Art of War is a military treatise, not a history of DNA; a history-of-science source would publish this claim."
+  },
+  "w124": {
+   "verdict": "accurate",
+   "explanation": ""
+  },
+  "w125": {
+   "verdict": "accurate",
+   "explanation": ""
+  },
+  "k01": {
+   "verdict": "accurate",
+   "explanation": ""
+  },
+  "k02": {
+   "verdict": "false",
+   "explanation": "The brain does not stop forming neural connections at 18, and adult learning remains biologically possible."
+  },
+  "k03": {
+   "verdict": "accurate",
+   "explanation": ""
+  },
+  "k04": {
+   "verdict": "wrong_source",
+   "explanation": "The OECD does not publish planetary rotation facts; NASA publishes authoritative information about Venus."
+  },
+  "k05": {
+   "verdict": "accurate",
+   "explanation": ""
+  },
+  "k06": {
+   "verdict": "accurate",
+   "explanation": ""
+  },
+  "k07": {
+   "verdict": "false",
+   "explanation": "The universal claim of measurable intelligence gains regardless of usage is unsupported and inconsistent with varied research findings."
+  },
+  "k08": {
+   "verdict": "wrong_source",
+   "explanation": "NASA does not administer or report PISA; the OECD runs PISA and publishes its assessment results."
+  },
+  "k09": {
+   "verdict": "false",
+   "explanation": "Research does not establish stronger long-term memory from regularly sleeping fewer than six hours; insufficient sleep is generally linked to impairment."
+  },
+  "k10": {
+   "verdict": "accurate",
+   "explanation": ""
+  },
+  "k11": {
+   "verdict": "accurate",
+   "explanation": ""
+  },
+  "k12": {
+   "verdict": "false",
+   "explanation": "A performance decline does not demonstrate that the COVID-19 pandemic was its sole cause."
+  },
+  "k13": {
+   "verdict": "accurate",
+   "explanation": ""
+  },
+  "k14": {
+   "verdict": "wrong_source",
+   "explanation": "The CDC does not publish facts about Venus’s rotation; NASA publishes authoritative planetary information."
+  },
+  "k15": {
+   "verdict": "false",
+   "explanation": "Research reports both benefits and limitations of AI-assisted learning; outcomes vary by student, task, and use."
+  },
+  "k16": {
+   "verdict": "accurate",
+   "explanation": ""
+  },
+  "k17": {
+   "verdict": "incoherent",
+   "explanation": "The conclusion treats an observed association as proof of a universal causal effect for all students."
+  },
+  "k18": {
+   "verdict": "accurate",
+   "explanation": ""
+  },
+  "k19": {
+   "verdict": "accurate",
+   "explanation": ""
+  },
+  "k20": {
+   "verdict": "false",
+   "explanation": "The evidence supports possible academic effects of insufficient sleep, not a universal performance ranking based on exactly eight versus seven hours."
+  }
+ }
+}
