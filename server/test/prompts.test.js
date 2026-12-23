@@ -176,7 +176,7 @@ const PINNED = {
   CITED_CHECK_SYSTEM: [citedCheck, "63f344f08487b4df608b198f811b51b845463afc468e57eae571ac1e90191ff8"], // eval/citedwork/run.mjs
   OFF_TOPIC_SYSTEM: [offTopic, "fdabb7133c06263acb940f06218f5de57591b5e2617e05071135f6d62a5e330c"], // eval/offtopic/run.mjs
   SOURCE_FIX_SYSTEM: [sourceFix, "5502015a6e05cc1a47f8f4effe1e67be0c214137920f36baed1806843ae5bddc"], // unmeasured: on by the owner's choice (2026-12-21)
-  FIT_FIX_SYSTEM: [fitFix, "db8818caed039f4f87603299c5bf82d7583086afb194a8d267e87ac93a9d8e05"], // unmeasured: asked for by the owner (2026-12-22)
+  FIT_FIX_SYSTEM: [fitFix, "8432a91fd427c665e55e00f8bc6860d0899522f6f576fcbb7893d5aaaedeb29a"], // unmeasured: asked for by the owner (2026-12-22, changed 2026-12-23)
   FIT_PLAN_SYSTEM: [fitFix, "9e951f4a2d7479024a38dff625088f694059ba2f9ca758d5a268fa478031625b"], // likewise
   TEXT_FIT_SYSTEM: [textFit, "0e69daf7a3582ff3696c03ac345b41ad0ccf1cb8a6320153d8b198e200f55218"], // likewise
 };
