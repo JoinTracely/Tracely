@@ -19,7 +19,7 @@ import { CITE_FIT_SYSTEM, CITE_FIT_SCHEMA } from "./prompts/citeFit.js";
 
 export const CITE_FIT_MAX = 12; // cited sentences judged per check
 // The output ceiling, reasoning included; server.js WORST_CALL["/api/check"] holds a whole check's worth for it.
-export const CITE_FIT_MAX_TOKENS = 2_000;
+export const CITE_FIT_MAX_TOKENS = 3_000;
 
 // "(OECD, 2023)", "(Miao & Holmes, 2023)", "(Smith et al., 2019, p. 4)", "(CDC, n.d.)": who, before the year.
 const AUTHOR_YEAR = /^([\p{Lu}][^()]{0,90}?),?\s+(?:(?:1[5-9]|20)\d\d[a-z]?|n\.\s?d\.)(?:\s*,[^()]*)?$/u;
@@ -91,17 +91,29 @@ function userPrompt(items) {
   return `ITEMS:\n${items.map((x) => `[${x.id}] ${x.text}\ncited: ${x.cited}${x.entry ? `\nentry: ${x.entry}` : ""}`).join("\n\n")}\n\nAnswer one item per id.`;
 }
 
+/* What an answer says about its item. With a Works Cited entry it is decided
+ * here, from whether the model knows the work and whether the claim is inside
+ * what it covers: asked for the verdict outright, it knew The Right Stuff is
+ * about the Mercury astronauts and still said "unsure" two times in three. A
+ * citation with no entry is judged by who is cited, the model's own "fit". */
+function fitOf(v, entry) {
+  if (entry && typeof v.known === "boolean" && ["yes", "no", "unclear"].includes(v.inside)) {
+    return v.known && v.inside === "no" ? "wrong" : v.known && v.inside === "yes" ? "fits" : "unsure";
+  }
+  return ["wrong", "fits", "unsure"].includes(v.fit) ? v.fit : "unsure";
+}
+
 /* One answer per item it was asked about; anything else is dropped. A
  * "wrong" with no explanation is "unsure": the student would be told a
  * citation is wrong without being told why. */
 export function validateCiteFit(parsed, items) {
-  const ids = new Set((items ?? []).map((x) => x.id));
+  const ids = new Map((items ?? []).map((x) => [x.id, x]));
   const seen = new Set();
   const out = [];
   for (const v of Array.isArray(parsed?.items) ? parsed.items : []) {
     if (!v || !ids.has(v.id) || seen.has(v.id)) continue;
     seen.add(v.id);
-    let fit = ["wrong", "fits", "unsure"].includes(v.fit) ? v.fit : "unsure";
+    let fit = fitOf(v, ids.get(v.id).entry);
     const explanation = fit === "wrong" ? String(v.explanation ?? "").trim().slice(0, 300) : "";
     if (fit === "wrong" && explanation.length < 8) fit = "unsure";
     out.push({ id: v.id, fit, source: fit === "wrong" ? String(v.source ?? "").trim().slice(0, 80) : "", explanation: fit === "wrong" ? explanation : "" });

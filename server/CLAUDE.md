@@ -292,7 +292,10 @@ is the whole toolchain, and it also runs the extension's tests (`test/ext-*`).
     and a failure leaves the check's answer.
   - Since 2026-12-23 each item carries its Works Cited entry (`entryOf`, from
     the `text` the check already gets), and MLA's name alone, "(Wolfe)",
-    counts when the list has one. A work is judged by what it covers.
+    counts when the list has one. The model says what the work covers, whether
+    it knows it and whether the claim is inside that, and `fitOf` decides
+    from those. Asked for the verdict outright, it called the owner's
+    "(Wolfe)" wrong one time in three, live, knowing what the book is about.
   - The extension sends it only while `FEATURES.citeFit` is on: on since
     2.21.119, unmeasured. `eval/citefit/run.mjs` has the bar and three sets.
 - **The extension's routes are FROZEN while a Web Store build is in review**:
