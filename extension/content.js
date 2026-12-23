@@ -5595,6 +5595,7 @@
     for (const w of refWords(text)) if (w.length >= 4 && !GENERIC_WORDS.has(w)) counts.set(w, (counts.get(w) ?? 0) + 1);
     return [...counts.entries()].filter(([, c]) => c >= 3).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, n).map(([w]) => w);
   }
+  const sentenceWords = (target) => [...new Set(refWords(String(target.sentence ?? "").replace(String(target.raw ?? ""), " ")).filter((w) => w.length >= 4 && !GENERIC_WORDS.has(w)))].slice(0, 14).join(" ");
   // Whether a record's marker is the citation already there (MLA's "(Shiraishi)" for Shiraishi's work).
   const sameCitation = (raw, marker, style) => Boolean(raw) && markerWithPage(marker, citationPage(String(raw).slice(1, -1)), style) === raw;
   /* The lookup one card makes. `target` (tipCitedTarget, or a verdict card's
@@ -5608,7 +5609,8 @@
     const author = thin && !isEntry && !entry ? citedAuthorOnly(target.inner) : null;
     return {
       citedRef: query, thin, entry,
-      author, topic: author ? subjectWords(text).join(" ") : "",
+      // The essay's subject finds a name's works; the sentence's own words only rank the ones from the cited year (authorWorks).
+      author, topic: author ? subjectWords(text).join(" ") : "", words: author ? sentenceWords(target) : "",
       noEntry: !isEntry && !entry && Boolean(worksCitedBlock(String(text ?? ""))),
       citedYear: citedYearOf(isEntry ? target.entry : target.inner) ?? (entry ? citedYearOf(entry) : null),
       display: String(target.inner ?? "").replace(/\s+/g, " ").trim().slice(0, 120),
@@ -7393,7 +7395,7 @@
     const year = /^\d{4}$/.test(String(plan.citedYear ?? "")) ? Number(plan.citedYear) : null;
     const none = { resolved: false, matches: [], note: year ? CITED_COPY.thin(plan.display) : CITED_COPY.nameOnly(plan.display) };
     try {
-      const data = await api("/api/compare-source", { citedRef: plan.author, author: plan.author, topic: plan.topic, ...(year ? { year } : {}), checked: true });
+      const data = await api("/api/compare-source", { citedRef: plan.author, author: plan.author, topic: plan.topic, ...(year ? { year, words: plan.words ?? "" } : {}), checked: true });
       const works = Array.isArray(data?.authorWorks?.works) ? data.authorWorks.works : [];
       const found = works.filter((m) => m && typeof m.title === "string" && m.title.trim()).map(citedWorkSource);
       const dated = year ? found.filter((m) => Math.abs((m.year ?? 0) - year) <= 1) : [];
@@ -7448,6 +7450,42 @@
     if (w.read === "topic") return CITED_COPY.notSaid(src, w.readFrom);
     return w.fit === "is" && !nameOnly ? "" : CITED_COPY.unsure(src);
   }
+  /* How many authors a citation names: "(Kruger & Dunning, 1999)" 2,
+     "(Milgram, 1963)" 1, "et al." 3 for three or more. 0 when it can't be told
+     from the words: a title, an organisation, two citations in one, or a comma
+     with no "and" ("(Dickson, Henry Newton, 24)" is one person). */
+  const CITED_SURNAME = /^(?:(?:de|del|della|da|di|du|la|le|van|von|der|den|ten|al|el|bin|ibn|st\.?)\s+)*\p{Lu}[\p{L}'’.-]*(?:\s+\p{Lu}[\p{L}'’.-]*)?$/iu;
+  function citedAuthorCount(cite) {
+    const s = String(cite ?? "").replace(/[()[\]]/g, " ").replace(/\bpp?\.\s*\d[\d–-]*|\b\d[\d–-]*[a-z]?\b/g, " ").trim();
+    if (/[;“”"]/.test(s)) return 0;
+    const etAl = /\bet al\b/i.test(s);
+    const joined = /&|\band\b/.test(s);
+    const names = s.replace(/\bet al\b\.?/i, " ").split(/,|&|\band\b/).map((x) => x.trim()).filter((x) => x && x !== ".");
+    if (!names.length || !names.every((x) => /\p{Lu}/u.test(x) && CITED_SURNAME.test(x))) return 0;
+    if (etAl) return 3;
+    return names.length === 1 || joined ? names.length : 0;
+  }
+  /* Beside the work itself, not the same people's others (owner, 2026-12-23:
+     "(Mueller & Oppenheimer, 2014)" also listed their 2012 conference talk,
+     "(Roediger & Karpicke, 2006)" two more). Said only of a work Tracely could
+     not read; one with a quote always stays.
+     - When one has as many authors as the citation names, the unread ones with
+       another number go.
+     - When that one also has the cited year and a quote, an unread one stays
+       only if it has both too and is a publication, not a catalogue entry.
+     A book may have more: a library lists its editors and illustrators.
+     Only ever beside such a work: a citation often leaves authors out
+     ("(Hopcroft and Ullman, 1979)" has three in the catalogue), and asking it
+     of every work lost 4 of the 26 right ones. This loses none
+     (server/test/citation-exam.test.js). */
+  function besideTheWork(plan, kept) {
+    const named = citedAuthorCount(plan?.raw || plan?.display);
+    if (!named || kept.length < 2) return kept;
+    const count = (m) => m.authors.length === named || (m.authors.length > named && (named === 3 || m.kind === "book"));
+    const exact = (m) => count(m) && String(m.year) === String(plan.citedYear);
+    if (kept.some((m) => m.quote && exact(m))) return kept.filter((m) => m.quote || (exact(m) && m.kind !== "other"));
+    return kept.some(count) ? kept.filter((m) => m.quote || count(m)) : kept;
+  }
   /* Which of the records found may be offered: the free date check
      (workTooEarly), then citedWhyNot. One that backs the sentence carries its
      receipt (`quote`, `readFrom`) and goes first. `why` is the first left out's
@@ -7473,7 +7511,7 @@
       const no = citedWhyNot(m, w, nameOnly);
       if (no) why.push(no); else kept.push(w.read === "backs" ? { ...m, quote: w.quote, readFrom: w.readFrom } : m);
     });
-    return { matches: kept.sort((a, b) => Number(Boolean(b.quote)) - Number(Boolean(a.quote))), why: why[0] ?? "" };
+    return { matches: besideTheWork(plan, kept).sort((a, b) => Number(Boolean(b.quote)) - Number(Boolean(a.quote))), why: why[0] ?? "" };
   }
 
   /* ── widget chrome (shared shadow-DOM shell) ───────────────────────────── */

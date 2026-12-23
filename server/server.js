@@ -2697,7 +2697,7 @@ const server = http.createServer(async (req, res) => {
       // Called by the desktop and, since extension 2.21.24, by "Find the cited
       // work" (EXTENSION_API). A citation or one reference entry is a few
       // hundred characters; anything past 1,000 is not one, and is not sent on.
-      const { citedRef, author, topic, year, checked } = (await parseJsonBody(req)) ?? {};
+      const { citedRef, author, topic, words, year, checked } = (await parseJsonBody(req)) ?? {};
       if (typeof citedRef !== "string" || !citedRef.trim()) throw new CheckError("bad_request", "citedRef required");
       if (typeof evidence.compareSource !== "function") throw new CheckError("server", "compare not built yet", { status: 501 });
       // A citation that names only a person (extension 2.21.30+ sends
@@ -2710,9 +2710,11 @@ const server = http.createServer(async (req, res) => {
       // build listed them as they came, and gets none: it says the citation
       // names too little and searches for a source that backs the sentence
       // (owner, 2026-12-23: "never suggest a source that doesnt work with it").
+      // With a year, what they published that year; `words` (2.21.123+, the
+      // sentence's own) only rank those here and go to no index.
       if (typeof author === "string" && author.trim()) {
         if (checked !== true) { json(res, 200, { matches: [], nearMisses: [], resolved: false }, cors); return; }
-        const works = await evidence.authorWorks({ author: author.slice(0, 60), topic: typeof topic === "string" ? topic.slice(0, 200) : "", year: Number.isInteger(year) ? year : null });
+        const works = await evidence.authorWorks({ author: author.slice(0, 60), topic: typeof topic === "string" ? topic.slice(0, 200) : "", words: typeof words === "string" ? words.slice(0, 200) : "", year: Number.isInteger(year) ? year : null });
         json(res, 200, { matches: [], nearMisses: [], resolved: false, authorWorks: works }, cors);
         return;
       }

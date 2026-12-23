@@ -70,6 +70,7 @@ test("server: no author, no works; the route answers the additive field and leav
   assert.deepEqual(plain(await authorWorks({ author: "", topic: "x" })).works, []);
   assert.match(SERVER, /if \(typeof author === "string" && author\.trim\(\)\) \{/);
   assert.match(SERVER, /if \(checked !== true\) \{ json\(res, 200, \{ matches: \[\], nearMisses: \[\], resolved: false \}, cors\); return; \}/, "a build that would list them unchecked gets none");
+  assert.match(SERVER, /words: typeof words === "string" \? words\.slice\(0, 200\) : ""/);
   assert.match(SERVER, /json\(res, 200, \{ matches: \[\], nearMisses: \[\], resolved: false, authorWorks: works \}, cors\);/);
   assert.match(SERVER, /json\(res, 200, await evidence\.compareSource\(\{ citedRef: citedRef\.slice\(0, 1000\) \}\), cors\);/, "a request without `author` is answered exactly as before");
 });
@@ -83,9 +84,55 @@ test("server: the publisher's city is not the essay's subject, and a title comes
   ] } },
   "openlibrary.org": { docs: [] },
 }, async () => {
-  const r = await authorWorks({ author: "Kiger", topic: "factory fire workers york", year: 1999 });
-  assert.deepEqual(r.works.map((w) => [w.title, w.venue]), [["Fire Safety in the Factory", "Safety"], ["The Triangle Factory Fire & Its Laws", "Labor History"]], "the cited year's first");
+  const r = await authorWorks({ author: "Kiger", topic: "factory fire workers york" });
+  assert.deepEqual(r.works.map((w) => [w.title, w.venue]), [["The Triangle Factory Fire & Its Laws", "Labor History"], ["Fire Safety in the Factory", "Safety"]]);
 }));
+
+/* Owner's test essay, 2026-12-23: "(Milgram, 1963)" found nothing. The search
+ * asked for the essay's repeated words, and "obeyed" is not "obedience". The
+ * measured set is eval/citedwork/names.mjs. */
+const byYear = (items, docs = []) => ({ "filter=from-pub-date": { message: { items } }, "first_publish_year": { docs } });
+test("server: a name and a year asks for that year's works, most cited first, with none of the writer's words", () => withFetch(byYear([
+  cr("The Hospital for Joint Diseases", "Milgram", 1963, "Bulletin", { "is-referenced-by-count": 40, author: [{ family: "Milgram" }, { family: "Ross" }] }),
+  cr("Behavioral Study of obedience.", "Milgram", 1963, "The Journal of Abnormal and Social Psychology", { "is-referenced-by-count": 3900 }),
+  cr("Somebody Else's Study", "Milgrom", 1963, "A Journal", { "is-referenced-by-count": 9000 }),
+], [{ title: "Obedience", author_name: ["Stanley Milgram"], first_publish_year: 1963, key: "/works/OL1W", edition_count: 4 }]), async (asked) => {
+  const r = await authorWorks({ author: "Milgram", topic: "people memory mind", words: "people obeyed orders strongest electric shock", year: 1963 });
+  assert.deepEqual(r.works.map((w) => w.title), ["Behavioral Study of obedience.", "Obedience", "The Hospital for Joint Diseases"], "each index's best in turn");
+  assert.equal(asked.length, 2);
+  assert.ok(asked.every((u) => /Milgram/.test(u) && /1963/.test(u) && !/obeyed|shock|memory/.test(u)), "the name and the year, nothing the writer wrote");
+}));
+
+test("server: the sentence's words choose between that year's works, and no answer for the year falls back to the subject", async () => {
+  const items = [
+    cr("A Popular Handbook of Soil", "Twenge", 2017, "Soils", { "is-referenced-by-count": 300 }),
+    cr("Loneliness and Phones", "Twenge", 2017, "Psychology", { "is-referenced-by-count": 20 }),
+  ];
+  await withFetch(byYear(items), async () => {
+    assert.equal((await authorWorks({ author: "Twenge", words: "teenagers phones loneliness", year: 2017 })).works[0].title, "Loneliness and Phones");
+    assert.equal((await authorWorks({ author: "Twenge", words: "", year: 2017 })).works[0].title, "A Popular Handbook of Soil");
+  });
+  await withFetch({ ...byYear([]), "query.bibliographic": { message: { items: [cr("Phones and Teens", "Twenge", 2019, "Psychology")] } }, "openlibrary.org": { docs: [] } }, async (asked) => {
+    const r = await authorWorks({ author: "Twenge", topic: "phones teens", words: "loneliness", year: 2017 });
+    assert.deepEqual(r.works.map((w) => w.title), ["Phones and Teens"]);
+    assert.ok(asked.every((u) => !/loneliness/.test(u)), "the sentence's words go to no index, here either");
+  });
+});
+
+test("server: a lookup Crossref refuses for coming too fast is asked again, one that timed out is not", async () => {
+  const real = globalThis.fetch;
+  let n = 0;
+  globalThis.fetch = async (url) => {
+    if (!String(url).includes("crossref")) return { ok: true, status: 200, json: async () => ({ docs: [] }) };
+    if (n++ === 0) return { ok: false, status: 429, json: async () => ({}) };
+    return { ok: true, status: 200, json: async () => ({ message: { items: [cr("Behavioral Study of obedience.", "Milgram", 1963, "Journal")] } }) };
+  };
+  try {
+    assert.equal((await authorWorks({ author: "Milgram", year: 1963 })).works.length, 1);
+    assert.equal(n, 2);
+  } finally { globalThis.fetch = real; }
+  assert.match(readFileSync(path.join(HERE, "..", "lib", "evidence.js"), "utf8"), /if \(!left \|\| Date\.now\(\) - at > 2_000\) throw err;/);
+});
 
 /* ── the extension: what is sent, and how the answer reads ─────────────── */
 

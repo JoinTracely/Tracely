@@ -12,6 +12,7 @@ chasing a number nobody is measuring any more.
 | `revision/` | Fix-in-doc revision checks. | its README |
 | `kinds/` | The model's kind of writing (`/api/kind`) on the extension's three corpora of 937 documents, beside the rules (`readKind`). About 0.1¢ a document: $0.31 for the fresh set, $0.94 for all three. | `kinds/run.mjs` (against production, beta pool), then `kinds/score.mjs` (free) |
 | `citefit/` | The wrong-source check (`/api/check` with `citeFit: true`) on 90 cited sentences written blind, 36 more that cite a work by name over a Works Cited, and the owner's twenty-sentence answer key. Twelve checks, a few cents. The bar for `FEATURES.citeFit` is at the top of the script. | `citefit/run.mjs --out …` (against production; beta pool with the token, else one anonymous free install), then `--score` (free) |
+| `citedwork/` | "Find the cited work". **Free, and the exam before any citation change:** `node eval/citedwork/names.mjs` (72 famous works cited by a name and a year; bar 60), plus `server/test/citation-exam.test.js`, which scores `runs/2026-12-23-read.json` in every `npm test`. Paid, a few cents: `run.mjs` (the model's check on 36 real and 11 invented citations). | `citedwork/names.mjs` |
 | `annotations/` + `scripts/validate-annotations.mjs` | Hand labels for the desktop retrieval eval and their validator. | `npm run eval:validate` |
 | `RUBRIC.md` | The grading rubric the server's `/api/grade` prompt is built from (`server/shared/rubric.js`; `server/test/rubric.test.js` pins the port). | — |
 
