@@ -624,7 +624,9 @@ helpers, "what a verdict is about") reads each verdict again against what
 the check said, with no new call:
 - **"false" whose fix changes only the citation** → `wrong_source`, amber
   "Wrong source cited", keeping the check's explanation and fix
-  (`citationOnlyFix`).
+  (`citationOnlyFix`). Since 2026-12-23 the server answers those itself for
+  a build that sends `citeFit: true`, with no fix: that citation was the
+  model's own, never looked up (`citationOnlyFixes`, `server/lib/citeFit.js`).
 - **"false" on a premise-and-conclusion sentence** ("Because P, C",
   "P, proving that C", "P; therefore C", "P, these findings show that C")
   whose fix keeps the premise word for word and whose explanation says it

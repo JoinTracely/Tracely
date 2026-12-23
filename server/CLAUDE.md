@@ -301,10 +301,15 @@ is the whole toolchain, and it also runs the extension's tests (`test/ext-*`).
     (`eval/citefit/runs/2026-12-23.json`): 36 of 46 wrong sources caught, 0
     of 88 that fit or can't be judged called wrong. The bar is at the top of
     `eval/citefit/run.mjs`.
-  - Known gap from that run: 5 of the 10 misses were true facts the check
-    itself called `false` only because of who was cited ("The statistic is
-    accurate, but the cited institutional attribution is incorrect"), so they
-    are red and never reach this check, which reads only accurate ones.
+  - 5 of that run's 10 misses were true facts the check itself called
+    `false` only because of who was cited ("The statistic is accurate, but the
+    cited authority is misattributed"). The extension showed them as "Wrong
+    source cited" already, but with the check's rewrite, whose citation the
+    model wrote itself ("(UNESCO Institute for Statistics, 2024)"), and Fix it
+    typed it. Since 2026-12-23 `citationOnlyFixes` answers `wrong_source` with
+    no rewrite for those, before the call and with none of its own, so the
+    card searches. Only for a build that sends `citeFit: true`; an older one
+    keeps the `false`.
 - **The extension's routes are FROZEN while a Web Store build is in review**:
   `/api/status /api/check /api/flow /api/sources /api/cite-url /api/docs/apply
   /api/entitlement`. Their response fields, error `kind`/`message` text, the

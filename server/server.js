@@ -10,7 +10,7 @@ import { runCitedCheck, citedCheckInput, citedCheckKey, cachedCitedCheck, rememb
 import { runOffTopic, offTopicInput, offTopicKey, cachedOffTopic, rememberOffTopic } from "./lib/offTopic.js";
 import { runSourceFix, sourceFixInput, sourceFixKey, cachedSourceFix, rememberSourceFix } from "./lib/sourceFix.js";
 import { runFitFix, fitFixInput, fitFixKey, cachedFitFix, rememberFitFix } from "./lib/fitFix.js";
-import { citeFitCandidates, runCiteFit, applyCiteFit } from "./lib/citeFit.js";
+import { citationOnlyFixes, citeFitCandidates, runCiteFit, applyCiteFit } from "./lib/citeFit.js";
 import * as reasoning from "./lib/reasoning.js";
 import * as evidence from "./lib/evidence.js";
 import * as store from "./lib/store.js";
@@ -1835,6 +1835,7 @@ const server = http.createServer(async (req, res) => {
        * failure leaves the check's own answer. */
       let findings = result.findings;
       if (citeFit === true && !deep && !gate.demo) {
+        findings = citationOnlyFixes(sentences, findings, text); // a "false" that is only about who is cited, with no made-up citation to paste
         const items = citeFitCandidates(sentences, findings, text);
         if (items.length && admitExtraCalls(gate, worstRoute, modelUsed, 1)) {
           try {
