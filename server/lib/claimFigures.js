@@ -182,6 +182,25 @@ export function figuresOf(text) {
   return out;
 }
 
+/* The one or more numbers a rewrite changed, when it changed nothing else and
+ * each by 1% at most: [{ was, now }] as written, or null. For the fact check's
+ * own "false" (factcheck.js closeNumbers). A year is no figure here, so a
+ * wrong date is never "close". */
+const CLOSE = 0.01;
+const DIGITS = /\d[\d,]*(?:\.\d+)?/g;
+export function closeNumberFix(text, rewrite) {
+  const a = String(text ?? ""), b = String(rewrite ?? "");
+  const words = (s) => s.replace(DIGITS, "#").toLowerCase().replace(/[^\p{L}\p{N}#%$]+/gu, " ").trim();
+  if (!a || !b || words(a) !== words(b)) return null;
+  const was = a.match(DIGITS) ?? [], now = b.match(DIGITS) ?? [];
+  const changed = was.map((w, i) => ({ was: w.replace(/,$/, ""), now: now[i].replace(/,$/, "") })).filter((x) => x.was !== x.now);
+  const A = figuresOf(a), B = figuresOf(b);
+  if (!changed.length || A.length !== B.length) return null;
+  const moved = A.map((f, i) => [f, B[i]]).filter(([f, g]) => f.value !== g.value);
+  if (moved.length !== changed.length) return null; // a year or a label changed too
+  return moved.every(([f, g]) => f.kind === g.kind && Math.abs(f.value - g.value) <= CLOSE * Math.max(Math.abs(f.value), Math.abs(g.value))) ? changed : null;
+}
+
 /* Does a figure from the quote show the sentence's figure? */
 export function figureMatches(c, q) {
   if (c.kind !== q.kind) return false;
