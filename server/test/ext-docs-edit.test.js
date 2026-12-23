@@ -2005,10 +2005,10 @@ test("content.js: Add Works Cited — each cited work looked up, the ones a reco
   assert.equal(tip.label, "No References");
   assert.match(tip.message, /^You cite \(Weatherford, 2004\), \(Shiraishi\), \(Allsen, 2001\)\.$/);
   w.tipsById.set(tip.id, tip);
-  // Weatherford: one work of his from 2004. Allsen: two from 2001 — no telling which. Shiraishi: none about the claim.
+  // Weatherford: one work of his from 2004. Allsen: two from 2001, no telling which. Shiraishi: none that backs the sentence.
   w.lookups.set("Weatherford", { resolved: true, matches: [RECORD, { ...RECORD, title: "The Secret History of the Mongol Queens", year: 2010 }], byAuthor: { name: "Weatherford", offClaim: [] } });
   w.lookups.set("Allsen", { resolved: true, matches: [{ ...RECORD, authors: ["Thomas Allsen"], title: "Culture and Conquest", year: 2001 }, { ...RECORD, authors: ["Thomas Allsen"], title: "Commodity and Exchange", year: 2001 }], byAuthor: { name: "Allsen", offClaim: ["routes"] } });
-  w.lookups.set("Shiraishi", { resolved: true, matches: [{ ...RECORD, authors: ["Noriko Shiraishi"], title: "Ceramics of Japan", year: 1999 }], byAuthor: { name: "Shiraishi", offClaim: ["courts"] } });
+  w.lookups.set("Shiraishi", { resolved: false, matches: [], note: "" });
   await w.probeInDoc();
   assert.equal(await w.docAddWorksCited(tip.id), true);
   const sent = ops().filter((o) => !o.dryRun && o.op !== "ping");

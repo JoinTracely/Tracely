@@ -49,7 +49,7 @@ const X = vm.runInContext(`${HELPERS()}
   ({ inTextCitationsOf, lookupableCitation, flaggedCitationOf, citedRefQuery, citedYearOf, referenceEntryFor, citationUses,
      citedLookupPlan, citedYearNote, citedWorkSource, citedWorkEntry, citationPage, markerWithPage, swapCitation,
      claimSentenceIndex, tipCitedTarget, citedFailureNote, CITED_COPY, citedWorkHtml, citationTips, referenceTips, segmentText, formatCitation })`,
-vm.createContext({}));
+vm.createContext({ URL }));
 
 // The owner's sentence, and the note after it.
 const CITED = "Some researchers have argued that literacy expanded in parts of the empire, but the extent remains uncertain (Genghis Khan and the, 2022).";
@@ -170,7 +170,11 @@ test("the panel card shows the record's own lines, the year note, and a resolved
   assert.match(html, /The work you cited/);
   assert.match(html, /Jack Weatherford · 2004 · Open Library/);
   assert.match(html, /This record is from 2004; your citation says 2022\./);
-  assert.match(html, /this is where your citation points, not proof the sentence is true/);
+  assert.match(html, /This matches your citation, “Genghis Khan and the, 2022”\. Check it's the one you read\./);
+  assert.match(html, /<span class="src-ico"><img src="[^"]*favicons/, "every source has its site's icon");
+  const backed = X.citedWorkHtml({ ...c, matches: [{ ...c.matches[0], quote: "Literacy spread.", readFrom: "page" }] }, () => "");
+  assert.match(backed, /The source says: “Literacy spread\.”/);
+  assert.doesNotMatch(backed, /Check it's the one you read/);
   const miss = X.citedWorkHtml({ loading: false, resolved: false, note: "Not found in Crossref or Open Library.", target: { segHash: "h" }, plan: {} }, () => "");
   assert.match(miss, /Not found in Crossref or Open Library\./);
   assert.match(miss, /Sources for the sentence instead/);
@@ -358,7 +362,7 @@ function loadDocsCited(text, verdicts, answer) {
     const citedMap = new Map(), citedFallback = new Map(); // docsMode's state
     let copiedCitedKey = null;
     ${slice('    /* ── "Find the cited work" ─', "    /* ── editing the document")}
-    ({ decorateCard, findCitedWork, findClaimSource, replaceFor, citedMap, popSteps, segments, allTips })`, ctx);
+    ({ decorateCard, findCitedWork, findClaimSource, replaceFor, citedMap, popSteps, sourcesMap, segments, allTips })`, ctx);
   return { w, ctx, fetched };
 }
 
@@ -421,6 +425,20 @@ test("Docs panel: the owner's excuse is deleted, and the citation it excuses loo
   essay.w.decorateCard(v, () => "");
   assert.match(v.html(), /class="act primary" data-claim-src="[^"]+">Find a source</);
   assert.ok(!/data-cited=/.test(v.html()));
+});
+
+test("Docs panel: the sources a lookup fell into stay under its note once the hover card is closed", async () => {
+  // 2026-12-23: Escape on the card left "Sources for the sentence instead:" in the panel with nothing under it.
+  const { w } = loadDocsCited(OWNER, {}, NOT_FOUND);
+  const excuse = w.allTips().find((t) => t.kind === "excuse");
+  const claim = w.segments.find((s) => s.text === CITED).hash;
+  const listed = () => { const card = fakeCard(excuse.id, { tip: true }); w.decorateCard(card, (seg) => `[sources for ${seg.text.slice(0, 24)}]`); return card.html(); };
+  await w.findCitedWork(excuse.id);
+  w.sourcesMap.set(claim, { loading: false, list: [{ title: "A", url: "https://a.org" }] });
+  w.popSteps.clear();
+  assert.match(listed(), /Sources for the sentence instead:.*\[sources for Some researchers have ar\]/s);
+  w.sourcesMap.clear();
+  assert.ok(!/\[sources for/.test(listed()), "nothing searched, nothing listed");
 });
 
 test("Docs panel: a note whose fix is taking words out gets Delete; a quote missing its page gets the page box", () => {

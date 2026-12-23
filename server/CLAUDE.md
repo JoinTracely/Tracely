@@ -212,7 +212,14 @@ is the whole toolchain, and it also runs the extension's tests (`test/ext-*`).
   its own daily count (`DAILY_CITED_CHECK`), a 2 s floor, an in-memory
   answer cache. The extension asks since 2.21.104 (`FEATURES.citedCheck`),
   after `eval/citedwork/run.mjs` on 2026-12-20: every cited work it was shown
-  kept (29 of 29), 24 of the same authors' other works left out.
+  kept (29 of 29), 24 of the same authors' other works left out. With `read: true` (2.21.122+,
+  2026-12-23) each record with a DOI is also read, as a source search reads its
+  results (`readCitedWorks` → `sourceVerify.js`): `read` is backs (with
+  `quote`, `readFrom`), contradicts, topic, unread or retracted. Two calls at
+  most, both under the route's worst case, each charged; only a DOI is fetched,
+  never an address the caller sends. `/api/compare-source` with `author` lists
+  that author's works only for a caller that sends `checked: true`; an earlier
+  build gets none, says the citation names too little and searches.
 - **`/api/off-topic`** (2026-12-20, `lib/offTopic.js`, prompt
   `lib/prompts/offTopic.js`, SHA-pinned): which sentences don't belong in
   their document at all (owner: a Fortnite line at the end of a physics

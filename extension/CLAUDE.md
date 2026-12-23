@@ -367,9 +367,9 @@ Tests: `server/test/ext-live-check.test.js`, `ext-lookup-first.test.js`.
 ## Citations in context
 
 Since 2.21.30: a citation that names only a person ("(Shiraishi)") asks
-`/api/compare-source` with `author` + the essay's subject words and shows that
-author's works on the subject (`authorWorks`), saying when no title is about
-the sentence's claim; an older server answers as before. A sentence excusing a
+`/api/compare-source` with `author` + the essay's subject words. Since 2.21.122
+what comes back is only a list of candidates: each is checked against the
+sentence before it is offered ("The work you cited", below). A sentence excusing a
 missing detail ("does not need a publication date because…") is the writer's
 note: never a verdict on it, its card offers Delete and Find the cited work,
 never a search to cite it. **One underline per span:** a note over the whole
@@ -2911,25 +2911,45 @@ it (`citableWorks`, after `lookupCitedWork` and `lookupAuthorWorks`):
   ("in 2000 schools") and a decade are not years. The gap must be 2 years
   for a record with a DOI and 10 for a book without one (its year is the
   first edition's).
-- **The model's check** (`citedFits`, POST `/api/cited-check`, server
-  `lib/citedCheck.js`), behind `FEATURES.citedCheck`, **on since 2.21.104**.
-  Measured 2026-12-20 (`eval/citedwork/run.mjs`, paid, under $0.10, the
-  47 labelled citations of 2026-12-16): of 34 real citations the lookup
-  found something for, the cited work was among the records 29 times and
-  kept all 29; 24 of the same authors' 53 other works were left out
-  (Superfreakonomics for Freakonomics, Watson and Crick's "Genetical
-  Implications" for the structure paper), 17 still offered as "is"; both
-  invented citations that found something were caught. `score.mjs` tells
-  the cited work from the others by `eval/citedwork/works.json`. It sends the sentence, its
-  citation and at most three records' catalogue fields. "not" leaves a
-  record out with its reason; "is", "unsure", a failure or an older server
-  leave it offered. Never asked about an author's other works (`byAuthor`).
-  Keep it on only while `score.mjs` shows no cited work lost.
+- **The server's check** (`citedFits`, POST `/api/cited-check`, server
+  `lib/citedCheck.js`), behind `FEATURES.citedCheck`: could the record be the
+  work the citation means (`fit`), and what does its own text say of the
+  sentence (`read`, since 2.21.122)? It sends the sentence, its citation and
+  at most three records' catalogue fields.
 
-A record left out is named on the card ("Left out one record that can't be
-this source. …", `leftOut`). When none is left the lookup reads as not
-found, so the card searches for a source for the sentence, as it does for a
-citation nothing matches (`findCitedWork` → `startClaimSources`).
+**Tracely is the filter (2.21.122).** Owner, 2026-12-23, of "(Kiger)" on
+"About 500 people were working there that afternoon", answered with a review
+of "Buried Structures" and one of "To Advance Knowledge": "make it so tracely
+will never suggest a source that doesnt work with it. Tracely is the filter,
+Whatever the person chooses should technically be correct; it's just up to
+personal preference." Both had matched the essay's word "York" by their
+publisher's city, an author's other works were never sent to the model, and
+the card said only that no title mentioned the claim. `citedWhyNot` decides:
+
+| The record | Offered |
+|---|---|
+| Read, and a quote from it backs the sentence | yes, first, with the quote |
+| Not readable (most books), and the model is sure it is the work cited | yes: "Check it's the one you read" |
+| The same, for a name with no year ("(Kiger)") | no: it is nobody's work in particular |
+| Read, and it doesn't say the sentence, or says otherwise | no |
+| The model says not, or can't tell; retracted; the check had no answer | no |
+
+A work whose year the citation gives ("(Weatherford, 2004)") counts as named;
+the same author's works of other years need a quote. A reference entry has no
+sentence, so it is checked against itself and never read. When nothing is
+left, the card says why in one line and searches for sources that back the
+sentence (`findCitedWork` → `startClaimSources`). A source that search finds by the person the citation
+names goes first and the card says so (`backingSources`' `text`,
+`citedNoteFor`): "(Kiger)" turned out to be Patrick J. Kiger's History.com
+article, under a note saying nobody could tell. What was left out beside a
+work that is offered is not mentioned. Every work shows its site's icon.
+
+Measured 2026-12-23 on the saved run of 2026-12-20 and the live reader (the
+same code, `/api/verify-sources`): of the 29 real citations whose work was
+found, 26 still offer it, and the authors' other works offered fell from 29 to
+9, 2 of them with a quote that backs the sentence. The 3 lost have an abstract
+that doesn't state the claim (the gorilla study's says nothing of a gorilla),
+and their cards search instead. `eval/models/FINDINGS.md` has the table.
 
 **Never a broken citation in the text.** `runDocEdit` refuses a job with a
 step that breaks text that wasn't broken (`brokenStep` → `breaksText`:

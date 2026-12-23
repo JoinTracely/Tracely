@@ -269,10 +269,11 @@ export async function searchOpenAlex(q, { headers = HEADERS, apiKey = "" } = {})
 function crossrefItemToSource(item) {
   return {
     doi: normalizeDoi(item.DOI),
-    title: item.title?.[0] ?? "",
+    // Crossref keeps a title's markup ("<scp>roger l. geiger</scp>. <i>To Advance Knowledge</i>"): never shown, never typed into a reference list.
+    title: stripMarkup(item.title?.[0]) ?? "",
     authors: (item.author ?? []).map((a) => [a.given, a.family].filter(Boolean).join(" ")).filter(Boolean),
     year: item.issued?.["date-parts"]?.[0]?.[0] ?? null,
-    venue: item["container-title"]?.[0] ?? item.publisher ?? null,
+    venue: stripMarkup(item["container-title"]?.[0] ?? item.publisher),
     venueType: classifyVenueType({ provider: "crossref", type: item.type, venue: item["container-title"]?.[0] }),
     url: item.URL ?? null,
     abstract: stripMarkup(item.abstract),
@@ -495,21 +496,28 @@ export const COMPARE_RESOLVE_FLOOR = 0.5;
  * case folded — Crossref's author search is fuzzy), and only where the title
  * or its venue shares a subject word (a common surname has works on every
  * subject). Word match is by the first five letters, so "Mongol" finds
- * "Mongoru" and "Mongolian". At most five records, each the index's own; none
- * of this says a work backs the sentence — the extension says which titles
- * share the claim's own words, and nothing more. */
+ * "Mongoru" and "Mongolian". At most five records, each the index's own, the
+ * cited year's first.
+ *
+ * None of this says a work backs the sentence. Owner, 2026-12-23: "(Kiger)" on
+ * the Triangle fire listed a review of "Buried Structures" and one of "To
+ * Advance Knowledge", because both titles end in their publisher's "New York"
+ * and the essay says York. So these are candidates only: the route gives them
+ * to a caller that says it checks each one (`checked`), and the extension
+ * offers only what /api/cited-check read and found to back the sentence, or a
+ * work of the cited year it is sure is the one cited. */
 const foldName = (s) => String(s ?? "").normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
 const stem5 = (w) => w.slice(0, 5);
 // Words too general to tie a namesake's work to the essay on their own: a
 // "Trade Credit" paper and an "Empire, Rogue States" paper are not the Mongol
 // Empire essay's subject. They still count beside a specific word.
-const GENERAL_SUBJECT = new Set("empire empires trade history histories world people state states society culture cultures economy economic government power century period region country nation nations policy politics religion science health education school schools students language languages war wars city cities land family women children life".split(" ").map(stem5));
+const GENERAL_SUBJECT = new Set("york london press university city empire empires trade history histories world people state states society culture cultures economy economic government power century period region country nation nations policy politics religion science health education school schools students language languages war wars city cities land family women children life".split(" ").map(stem5));
 function subjectHit(text, subject) {
   const have = new Set((foldName(text).match(/\p{L}{4,}/gu) ?? []).map(stem5));
   const shared = subject.map(stem5).filter((w) => have.has(w));
   return shared.some((w) => !GENERAL_SUBJECT.has(w)) || new Set(shared).size >= 2;
 }
-export async function authorWorks({ author, topic } = {}) {
+export async function authorWorks({ author, topic, year = null } = {}) {
   const name = String(author ?? "").replace(/\s+/g, " ").trim().slice(0, 60);
   const subject = [...new Set(foldName(topic).match(/\p{L}{4,}/gu) ?? [])].slice(0, 6);
   if (!name) return { author: "", subject, works: [] };
@@ -528,6 +536,7 @@ export async function authorWorks({ author, topic } = {}) {
   ]);
   const works = dedupeSources([...cr, ...ol])
     .filter((w) => w.title && (!subject.length || subjectHit(`${w.title} ${w.venue ?? ""}`, subject)))
+    .sort((a, b) => Number(b.year === year) - Number(a.year === year)) // stable: the index's own order otherwise
     .slice(0, 5);
   return { author: name, subject, works };
 }

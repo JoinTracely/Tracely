@@ -109,7 +109,9 @@ server looks your citation up at Crossref and Open Library (below). Our
 server then asks **OpenAI** whether each work it found (at most three) could
 be the one your sentence cites. It sends the sentence, its
 citation, and each work's title, authors, year and journal or publisher, and
-never the rest of the document.
+never the rest of the document. It also reads each work's abstract or open
+copy, and has OpenAI check that it says what your sentence says, the same way
+it checks the results of a source search (below).
 
 **What kind of writing it is.** Tracely asks once per document what kind of
 writing it is (an essay, a lab report, a letter), so it

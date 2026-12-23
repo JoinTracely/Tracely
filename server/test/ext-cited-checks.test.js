@@ -6,8 +6,12 @@
  * citations like this never happen again", then "do the full ai call thing".
  *
  *   - workTooEarly: free. A work can't be the source of events after it.
- *   - citedFits: the model (POST /api/cited-check), behind
- *     FEATURES.citedCheck, off until eval/citedwork/run.mjs has measured it.
+ *   - citedFits: the server (POST /api/cited-check): whether it could be the
+ *     work cited, and what its own text says of the sentence.
+ *   - citableWorks: only what fits is offered. Owner, 2026-12-23, after
+ *     "(Kiger)" beside the Triangle fire listed a review of "Buried
+ *     Structures": "make it so tracely will never suggest a source that
+ *     doesnt work with it. Tracely is the filter".
  *   - openMarks / breaksText / brokenStep: runDocEdit and replaceInField
  *     refuse an edit that breaks text that wasn't broken.
  *
@@ -34,13 +38,13 @@ function slice(from, to) {
 }
 const DATES = slice("  const LOOKS_AHEAD = ", "  // Said plainly when the record");
 const MARKS = slice("  function openMarks(", "  function citeIntoSentence(");
-const COPY = slice("  const CITED_COPY = {", "  // TEST ANCHOR (server/test/ext-*) — do not rename or re-indent the next line.\n  function esc(");
+const COPY = slice("  const shortTitle = ", "  // TEST ANCHOR (server/test/ext-*) — do not rename or re-indent the next line.\n  function esc(");
 const SOURCE = slice("  function citedWorkSource(", "  // The marker and the reference entry for a record.");
 const LOOKUP = slice("  async function lookupCitedWork(", "  /* ── widget chrome (shared shadow-DOM shell)");
 
 function load({ citedCheck = false, api = async () => { throw new Error("no server"); } } = {}) {
-  const ctx = vm.createContext({ FEATURES: { citedCheck }, api, citedFailureNote: () => "failed", offlineError: () => false, refWords: (s) => String(s).toLowerCase().split(/\W+/).filter(Boolean) });
-  vm.runInContext(`${DATES}\n${MARKS}\n${COPY}\n${SOURCE}\n${LOOKUP}\n;globalThis.X = { workTooEarly, openMarks, breaksText, brokenStep, BROKEN_EDIT_NOTE, CITED_COPY, citedFits, citableWorks, lookupCitedWork, lookupAuthorWorks };`, ctx);
+  const ctx = vm.createContext({ FEATURES: { citedCheck }, api, citedFailureNote: () => "failed", offlineError: () => false, setTimeout: (fn) => { fn(); }, refWords: (s) => String(s).toLowerCase().split(/\W+/).filter(Boolean) });
+  vm.runInContext(`${DATES}\n${MARKS}\n${COPY}\n${SOURCE}\n${LOOKUP}\n;globalThis.X = { workTooEarly, openMarks, breaksText, brokenStep, BROKEN_EDIT_NOTE, CITED_COPY, citedFits, citedWhyNot, citableWorks, lookupCitedWork, lookupAuthorWorks };`, ctx);
   return ctx.X;
 }
 const NOW = 2026;
@@ -122,50 +126,134 @@ test("Find the cited work: a record too early for the sentence is left out, and 
   const r = plain(await X.lookupCitedWork(plan()));
   assert.equal(r.resolved, false, "not offered: findCitedWork then searches for a source for the sentence");
   assert.deepEqual(r.matches, []);
-  assert.match(r.note, /^A work matches your citation, but it can't be where this sentence comes from\. “Maps” came out in 1912, before 1943, which your sentence is about\.$/);
+  assert.equal(r.note, "“Maps” came out in 1912, before 1943, which your sentence is about.");
 });
 
-test("Find the cited work: what is left is offered, and the card says what was left out", async () => {
+test("Find the cited work: what is left is offered, and nothing is said of the rest", async () => {
   const X = load({ api: async () => ({ resolved: true, matches: [MAPS, { ...MAPS, title: "The World War, 1939 to 1945", year: 1950 }] }) });
   const r = plain(await X.lookupCitedWork(plan()));
   assert.equal(r.resolved, true);
   assert.deepEqual(r.matches.map((m) => m.title), ["The World War, 1939 to 1945"]);
-  assert.equal(r.leftOut.length, 1);
-  assert.match(X.CITED_COPY.leftOut(r.leftOut), /^Left out one record that can't be this source\. “Maps” came out in 1912/);
+  assert.deepEqual(Object.keys(r).sort(), ["matches", "note", "resolved"]);
   // A reference entry carries no sentence: nothing to check it against.
   const entry = plain(await X.lookupCitedWork(plan({ sentence: "", raw: "" })));
   assert.equal(entry.matches.length, 2);
 });
 
-test("the model's check, when switched on: a record it calls not is left out with its reason; a failure changes nothing", async () => {
-  const sent = [];
-  const api = async (route, body) => {
-    sent.push([route, body]);
-    if (route === "/api/compare-source") return { resolved: true, matches: [RECORD_2020, { ...RECORD_2020, title: "Obituary: Ann Lee", doi: "10.1/obit" }] };
-    return { works: [{ id: "w1", fit: "is", reason: "" }, { id: "w2", fit: "not", reason: "This is an obituary about Lee, not a study by her." }] };
+/* A server that finds `works` and answers /api/cited-check with `says`, by title. */
+function serverOf(works, says, sent = [], byAuthor = false) {
+  return async (route, body) => {
+    sent.push([route, plain(body)]);
+    if (route === "/api/compare-source") return byAuthor ? { matches: [], resolved: false, authorWorks: { author: body.author, works } } : { resolved: true, matches: works };
+    return { works: body.works.map((w) => ({ id: w.id, fit: "unsure", reason: "", ...says[w.title] })) };
   };
-  const X = load({ citedCheck: true, api });
-  const p = plan({ sentence: "Teens who use screens at night sleep less (Lee 2020).", raw: "(Lee 2020)", display: "Lee 2020" });
-  const r = plain(await X.lookupCitedWork(p));
-  assert.deepEqual(r.matches.map((m) => m.title), ["Sleep and screens in adolescents"]);
-  assert.deepEqual(r.leftOut, ["This is an obituary about Lee, not a study by her."]);
-  const [, body] = sent.find(([route]) => route === "/api/cited-check");
-  assert.deepEqual(Object.keys(body).sort(), ["citation", "sentence", "works"], "the sentence, its citation and the records; nothing of the document");
-  assert.equal(body.citation, "(Lee 2020)");
-  assert.deepEqual(plain(body.works[0]), { id: "w1", title: "Sleep and screens in adolescents", authors: ["Ann Lee"], year: 2020, venue: "Sleep", venueType: "journal" });
+}
+const LEE = plan({ sentence: "Teens who use screens at night sleep less (Lee 2020).", raw: "(Lee 2020)", display: "Lee 2020" });
+const lee = (title, doi = "10.1/x") => ({ ...RECORD_2020, title, doi });
 
-  const down = load({ citedCheck: true, api: async (route) => { if (route === "/api/compare-source") return { resolved: true, matches: [RECORD_2020] }; throw new Error("503"); } });
-  assert.deepEqual(plain(await down.lookupCitedWork(p)).matches.map((m) => m.title), ["Sleep and screens in adolescents"], "the server failed: offered as before");
-  const old = load({ citedCheck: true, api: async (route) => (route === "/api/compare-source" ? { resolved: true, matches: [RECORD_2020] } : {}) });
-  assert.equal(plain(await old.lookupCitedWork(p)).matches.length, 1, "an answer without works: offered as before");
+test("only what fits is offered: it backs the sentence, or it is surely the work cited and could not be opened", async () => {
+  const sent = [];
+  const says = {
+    Backs: { fit: "is", read: "backs", quote: "Screen use after 9 pm cut sleep by 40 minutes.", readFrom: "abstract" },
+    Book: { fit: "is", read: "unread" },
+    Topic: { fit: "is", read: "topic", readFrom: "abstract" },
+    Otherwise: { fit: "is", read: "contradicts", quote: "Screens had no effect on sleep.", readFrom: "page" },
+    Obituary: { fit: "not", reason: "This is an obituary about Lee.", read: "unread" },
+    Unsure: { fit: "unsure", read: "unread" },
+    Retracted: { fit: "is", read: "retracted" },
+  };
+  const offered = async (...titles) => {
+    const X = load({ citedCheck: true, api: serverOf(titles.map((t) => lee(t)), says, sent) });
+    return plain(await X.lookupCitedWork(LEE));
+  };
+  const both = await offered("Book", "Backs", "Topic");
+  assert.deepEqual(both.matches.map((m) => m.title), ["Backs", "Book"], "the one with a receipt goes first; the one read and not saying it is gone");
+  assert.equal(both.matches[0].quote, says.Backs.quote);
+  assert.equal(both.matches[0].readFrom, "abstract");
+  assert.equal(both.matches[1].quote, undefined);
+  for (const [title, note] of [
+    ["Topic", "“Topic” matches your citation, but Tracely found nothing in its abstract that says this."],
+    ["Otherwise", "“Otherwise” matches your citation, but it says otherwise: “Screens had no effect on sleep.”"],
+    ["Obituary", "This is an obituary about Lee."],
+    ["Unsure", "“Unsure” may not be the work you cited."],
+    ["Retracted", "“Retracted” matches your citation, but it was retracted."],
+  ]) {
+    const r = await offered(title);
+    assert.equal(r.resolved, false, `${title}: not offered, so the card searches for a source that backs the sentence`);
+    assert.deepEqual(r.matches, []);
+    assert.equal(r.note, note);
+  }
+  const [, body] = sent.find(([route]) => route === "/api/cited-check");
+  assert.deepEqual(Object.keys(body).sort(), ["citation", "read", "sentence", "works"], "the sentence, its citation and the records; nothing of the document");
+  assert.equal(body.read, true);
+  assert.equal(body.citation, "(Lee 2020)");
+  assert.deepEqual(body.works[0], { id: "w1", title: "Book", authors: ["Ann Lee"], year: 2020, venue: "Sleep", venueType: "journal", doi: "10.1/x" });
 });
 
-test("the model is never asked while the switch is off, nor about an author's other works", async () => {
-  const routes = [];
-  const X = load({ citedCheck: true, api: async (route) => { routes.push(route); return route === "/api/compare-source" ? { authorWorks: { works: [MAPS, { ...MAPS, title: "Climate and Weather", year: 1950 }] } } : assert.fail("not asked"); } });
-  const r = plain(await X.lookupAuthorWorks({ ...plan(), thin: true, author: "Dickson", topic: "war", claimTerms: [] }));
-  assert.deepEqual(r.matches.map((m) => m.title), ["Climate and Weather"], "the date check still applies");
-  assert.equal(r.leftOut.length, 1);
-  assert.deepEqual(routes, ["/api/compare-source"]);
-  assert.match(SRC, /    citedCheck: true, /, "on since 2.21.104 (eval/citedwork/run.mjs, 2026-12-20)");
+test("the owner's case: a name alone offers only a work Tracely read and can quote", async () => {
+  const KIGER = plan({ thin: true, author: "Kiger", topic: "factory fire workers york", citedYear: null, display: "Kiger", raw: "(Kiger)", sentence: "About 500 people were working there that afternoon (Kiger)." });
+  const review = { title: "Book Reviews : Buried Structures, Static and Dynamic Strength", authors: ["S.A. Kiger"], year: 1986, venue: "The Shock and Vibration Digest", venueType: "journal", doi: "10.1177/058310248601800507", provider: "crossref" };
+  const geiger = { ...review, title: "To Advance Knowledge: The Growth of American Research Universities", authors: ["Joseph C. Kiger"], year: 1988, doi: "10.1086/ahr/93.1.238" };
+  const sent = [];
+  // Even a model sure that one is the work: a bare name is nobody's work in particular.
+  const none = plain(await load({ citedCheck: true, api: serverOf([review, geiger], { [review.title]: { fit: "is", read: "unread" }, [geiger.title]: { fit: "is", read: "topic", readFrom: "abstract" } }, sent, true) }).lookupCitedWork(KIGER));
+  assert.deepEqual([none.resolved, none.matches], [false, []]);
+  assert.equal(none.note, "“Kiger” is only a name, so a reader can't tell which work you mean. Cite a source that backs the sentence.");
+  assert.deepEqual(sent[0], ["/api/compare-source", { citedRef: "Kiger", author: "Kiger", topic: "factory fire workers york", checked: true }]);
+  const fire = { ...review, title: "The Triangle Fire", year: 2011, doi: "10.1/fire" };
+  const one = plain(await load({ citedCheck: true, api: serverOf([review, fire], { [fire.title]: { fit: "is", read: "backs", quote: "Some 500 people were at work that afternoon.", readFrom: "page" } }, [], true) }).lookupCitedWork(KIGER));
+  assert.deepEqual(one.matches.map((m) => m.title), ["The Triangle Fire"]);
+  assert.equal(one.byAuthor.name, "Kiger");
+  // The server lists no more than it can judge, and an earlier server answers without the field.
+  assert.equal(plain(await load({ citedCheck: true, api: async () => ({ matches: [], resolved: false }) }).lookupCitedWork(KIGER)).note, none.note);
+});
+
+test("a name and a year: that year's works, offered when the model is sure; another year's only with a receipt", async () => {
+  const W = plan({ thin: true, author: "Weatherford", topic: "mongol empire", citedYear: "2004", display: "Weatherford, 2004", raw: "(Weatherford, 2004)", sentence: "Literacy spread across the empire (Weatherford, 2004)." });
+  const khan = { title: "Genghis Khan and the Making of the Modern World", authors: ["Jack Weatherford"], year: 2004, venueType: "book", provider: "openlibrary", url: "https://openlibrary.org/works/OL2W" };
+  const queens = { ...khan, title: "The Secret History of the Mongol Queens", year: 2010 };
+  const says = { [khan.title]: { fit: "is", read: "unread" }, [queens.title]: { fit: "is", read: "unread" } };
+  const sent = [];
+  const r = plain(await load({ citedCheck: true, api: serverOf([queens, khan], says, sent, true) }).lookupCitedWork(W));
+  assert.deepEqual(r.matches.map((m) => m.title), [khan.title]);
+  assert.equal(sent[0][1].year, 2004);
+  assert.deepEqual(sent[1][1].works.map((w) => w.title), [khan.title], "the other year's is not even asked about");
+  const other = plain(await load({ citedCheck: true, api: serverOf([queens], says, [], true) }).lookupCitedWork(W));
+  assert.equal(other.resolved, false);
+  assert.match(other.note, /^“Weatherford, 2004” doesn't name enough of a work/);
+});
+
+test("no answer, nothing offered: the card searches instead. Asked again once when it only came too soon", async () => {
+  const found = async (route) => { if (route === "/api/compare-source") return { resolved: true, matches: [RECORD_2020] }; throw Object.assign(new Error("503"), { kind: "server" }); };
+  const down = plain(await load({ citedCheck: true, api: found }).lookupCitedWork(LEE));
+  assert.deepEqual(down, { resolved: false, matches: [], note: "failed", failed: true });
+  const odd = plain(await load({ citedCheck: true, api: async (route) => (route === "/api/compare-source" ? { resolved: true, matches: [RECORD_2020] } : {}) }).lookupCitedWork(LEE));
+  assert.equal(odd.failed, true, "an answer without works is no answer");
+  let n = 0;
+  const soon = async (route) => {
+    if (route === "/api/compare-source") return { resolved: true, matches: [RECORD_2020] };
+    if (n++ === 0) throw Object.assign(new Error("Slow down"), { kind: "cited_check_rate" });
+    return { works: [{ id: "w1", fit: "is", reason: "", read: "unread" }] };
+  };
+  assert.equal(plain(await load({ citedCheck: true, api: soon }).lookupCitedWork(LEE)).matches.length, 1);
+  assert.equal(n, 2);
+});
+
+test("a reference entry is checked against itself, and never read: it makes no claim", async () => {
+  const sent = [];
+  const ENTRY = "Lee, Ann. Sleep and screens in adolescents. Sleep, 2020.";
+  const p = plan({ sentence: "", raw: "", about: ENTRY, display: ENTRY, citedRef: "Lee Ann Sleep and screens in adolescents Sleep 2020" });
+  const says = { [RECORD_2020.title]: { fit: "is" }, "Sleep and light": { fit: "unsure" } };
+  const r = plain(await load({ citedCheck: true, api: serverOf([RECORD_2020, lee("Sleep and light")], says, sent) }).lookupCitedWork(p));
+  assert.deepEqual(r.matches.map((m) => m.title), [RECORD_2020.title]);
+  assert.equal(sent[1][1].read, false);
+  assert.equal(sent[1][1].sentence, ENTRY);
+  assert.ok(!("doi" in sent[1][1].works[0]));
+});
+
+test("every work a card lists went through the filter", () => {
+  assert.match(SRC, /    citedCheck: true, /);
+  assert.equal(SRC.split("await citableWorks(").length - 1, 2, "by citation and by author");
+  assert.equal(SRC.split('api("/api/compare-source"').length - 1, 2, "no other lookup of a cited work");
+  assert.ok(!/None of these titles mentions|on your essay's subject in Crossref/.test(SRC), "the card no longer lists works and says they may not fit");
 });

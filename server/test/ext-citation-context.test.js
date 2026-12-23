@@ -69,19 +69,33 @@ test("server: an author's works on the essay's subject — namesakes and general
 test("server: no author, no works; the route answers the additive field and leaves a plain lookup as it was", async () => {
   assert.deepEqual(plain(await authorWorks({ author: "", topic: "x" })).works, []);
   assert.match(SERVER, /if \(typeof author === "string" && author\.trim\(\)\) \{/);
+  assert.match(SERVER, /if \(checked !== true\) \{ json\(res, 200, \{ matches: \[\], nearMisses: \[\], resolved: false \}, cors\); return; \}/, "a build that would list them unchecked gets none");
   assert.match(SERVER, /json\(res, 200, \{ matches: \[\], nearMisses: \[\], resolved: false, authorWorks: works \}, cors\);/);
   assert.match(SERVER, /json\(res, 200, await evidence\.compareSource\(\{ citedRef: citedRef\.slice\(0, 1000\) \}\), cors\);/, "a request without `author` is answered exactly as before");
 });
 
+test("server: the publisher's city is not the essay's subject, and a title comes without its markup", () => withFetch({
+  "api.crossref.org": { message: { items: [
+    cr("Book Reviews : Buried Structures, Static and Dynamic Strength: Chapman and Hall, New York, NY 1985", "Kiger", 1986, "The Shock and Vibration Digest"),
+    cr("<scp>roger l. geiger</scp>. <i>To Advance Knowledge</i>. New York: Oxford University Press. 1986", "Kiger", 1988, "The American Historical Review"),
+    cr("The <i>Triangle</i> Factory Fire &amp; Its Laws", "Kiger", 2011, "<b>Labor</b> History"),
+    cr("Fire Safety in the Factory", "Kiger", 1999, "Safety"),
+  ] } },
+  "openlibrary.org": { docs: [] },
+}, async () => {
+  const r = await authorWorks({ author: "Kiger", topic: "factory fire workers york", year: 1999 });
+  assert.deepEqual(r.works.map((w) => [w.title, w.venue]), [["Fire Safety in the Factory", "Safety"], ["The Triangle Factory Fire & Its Laws", "Labor History"]], "the cited year's first");
+}));
+
 /* ── the extension: what is sent, and how the answer reads ─────────────── */
 
-const HELPERS = `const CHECK_INTERVAL_MS = 10000; const FEATURES = { citeHintsToggle: false };
+const HELPERS = `const CHECK_INTERVAL_MS = 10000; const FEATURES = { citeHintsToggle: false, citedCheck: true };
   function hashText(s) { return "h" + s.length + s.slice(0, 24); }
   ${sliceBetween(SRC, "  const ISSUE_VERDICTS =", "  /* Card titles")}
   ${sliceBetween(SRC, "  // Bibliography block", "  function wireChrome(")}`;
-function load(answer) {
-  const ctx = vm.createContext({ calls: [], console });
-  ctx.api = async (p, b) => { ctx.calls.push({ p, b: plain(b) }); if (answer instanceof Error) throw answer; return answer; };
+function load(answer, says = {}) {
+  const ctx = vm.createContext({ calls: [], console, setTimeout, URL });
+  ctx.api = async (p, b) => { ctx.calls.push({ p, b: plain(b) }); if (answer instanceof Error) throw answer; return p === "/api/cited-check" ? { works: b.works.map((w) => ({ id: w.id, fit: "unsure", reason: "", read: "unread", ...says[w.title] })) } : answer; };
   const X = vm.runInContext(`${HELPERS}
     ${sliceBetween(SRC, "  function offlineError(err) {", "  /* The live source search (POST /api/sources/stream")}
     ${sliceBetween(SRC, '  /* "Find the cited work": one /api/compare-source call', "  /* ── widget chrome (shared shadow-DOM shell)")}
@@ -99,44 +113,42 @@ test("extension: a surname-only citation asks for the author's works on the essa
   assert.equal(plan.thin, true);
   assert.equal(plan.author, "Shiraishi");
   assert.match(plan.topic, /\bmongols?\b/, "the essay's subject");
-  assert.ok(plan.claimTerms.includes("literacy"), "the claim's own word");
-  assert.ok(!plan.claimTerms.includes("shiraishi") && !plan.claimTerms.includes("empire"), "never the citation, never the whole essay's subject");
   await X.lookupCitedWork(plan);
-  assert.deepEqual(ctx.calls[0], { p: "/api/compare-source", b: { citedRef: "Shiraishi", author: "Shiraishi", topic: plan.topic } });
+  assert.deepEqual(ctx.calls[0], { p: "/api/compare-source", b: { citedRef: "Shiraishi", author: "Shiraishi", topic: plan.topic, checked: true } });
   for (const [inner, author] of [["Khan, 2022", "Khan"], ["Lee 45", "Lee"], ["Lee and Kim", "Lee"], ["Lee et al., n.d.", "Lee"], ["Genghis Khan and the, 2022", null], ["Weatherford", "Weatherford"]]) {
     const p = X.citedLookupPlan({ kind: "sentence", sentence: `A claim (${inner}).`, raw: `(${inner})`, inner }, "Some text.");
     assert.equal(p.author, p.thin ? author : null, inner);
   }
 });
 
-test("extension: the works come back as the card's records, and when no title is about the claim it says so", async () => {
+test("extension: of an author's works, the one that backs the sentence is the card's, with its receipt", async () => {
   const works = [
     { title: "Archaeological Sources", authors: ["Noriyuki Shiraishi"], year: 2023, venue: "The Cambridge History of the Mongol Empire", venueType: "chapter", doi: "10.1017/9781316337424.041", provider: "crossref" },
     { title: "Seasonal Migrations of the Mongol Emperors and the Peri-Urban Area of Kharakhorum", authors: ["Noriyuki Shiraishi"], year: 2004, venue: "International Journal of Asian Studies", venueType: "journal", doi: "10.1017/s1479591404000075", provider: "crossref" },
   ];
-  const { X } = load({ matches: [], resolved: false, authorWorks: { author: "Shiraishi", works } });
+  const quote = "Literacy spread in the empire's towns during the thirteenth century.";
+  const { X } = load({ matches: [], resolved: false, authorWorks: { author: "Shiraishi", works } }, { [works[0].title]: { fit: "is", read: "backs", quote, readFrom: "abstract" }, [works[1].title]: { fit: "is", read: "topic", readFrom: "abstract" } });
   const plan = X.citedLookupPlan({ kind: "sentence", sentence: SENT, raw: "(Shiraishi)", inner: "Shiraishi", segHash: "h1" }, DOC);
   const r = plain(await X.lookupCitedWork(plan));
   assert.equal(r.resolved, true);
-  assert.deepEqual(r.matches.map((m) => m.title), works.map((w) => w.title));
+  assert.deepEqual(r.matches.map((m) => m.title), ["Archaeological Sources"]);
   assert.equal(r.byAuthor.name, "Shiraishi");
-  assert.ok(r.byAuthor.offClaim.includes("literacy"));
   const html = X.citedWorkHtml({ ...r, plan, target: { segHash: "h1" } }, () => "");
-  assert.match(html, /Works by Shiraishi on this subject/);
-  assert.match(html, /“Shiraishi” names a person, not a work\./);
-  assert.match(html, /None of these titles mentions “literacy”/);
+  assert.match(html, /A work by Shiraishi that fits/);
+  assert.ok(html.includes(`The source says: “${quote}”`), "the receipt");
+  assert.match(html, /<span class="src-ico"><img src="[^"]*favicons/, "its site's icon");
+  assert.ok(!html.includes("Check it's the one you read"), "a receipt needs no such line");
   assert.equal(X.sameCitation("(Shiraishi)", X.formatCitation({ title: "Archaeological Sources", authors: ["Noriyuki Shiraishi"], year: 2023, kind: "book" }, "mla").marker, "mla"), true, "MLA already cites it: the entry is what is added");
 });
 
-test("extension: none found says a reader can't find it; an older server says what it said before", async () => {
-  const plan = { thin: true, author: "Khan", topic: "mongol", claimTerms: [], display: "Khan, 2022" };
-  const none = plain(await load({ matches: [], resolved: false, authorWorks: { author: "Khan", works: [] } }).X.lookupCitedWork(plan));
-  assert.equal(none.resolved, false);
-  assert.match(none.note, /No journal article or book by Khan is on your essay's subject, so a reader can't find this source from “Khan, 2022”\. Name the work/);
-  const old = load({ matches: [{ title: "Some Khan paper", authors: ["A Khan"] }], resolved: true }).X;
-  const r = plain(await old.lookupCitedWork(plan));
-  assert.equal(r.resolved, false, "a one-word lookup's matches are never offered");
-  assert.equal(r.note, old.CITED_COPY.thin("Khan, 2022"));
+test("extension: none that backs it says so and lists nothing, whatever the server found", async () => {
+  const plan = { thin: true, author: "Khan", topic: "mongol", citedYear: null, sentence: "Trade grew (Khan).", raw: "(Khan)", display: "Khan" };
+  const works = [{ title: "Some Khan paper", authors: ["A Khan"], year: 2001, doi: "10.1/k" }];
+  for (const answer of [{ matches: [], resolved: false, authorWorks: { author: "Khan", works: [] } }, { matches: [], resolved: false, authorWorks: { author: "Khan", works } }, { matches: works, resolved: true }]) {
+    const { X } = load(answer);
+    const r = plain(await X.lookupCitedWork(plan));
+    assert.deepEqual([r.resolved, r.matches, r.note], [false, [], X.CITED_COPY.nameOnly("Khan")]);
+  }
 });
 
 /* ── the excuse ─────────────────────────────────────────────────────────── */

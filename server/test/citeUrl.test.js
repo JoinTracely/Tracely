@@ -437,3 +437,10 @@ test("fetchUrlMetadata reads a bounded prefix of the body, even one that never e
   assert.deepEqual(src.authors, ["Doe, Jane"]);
   assert.ok(pulled * 64 * 1024 <= MAX_HTML_CHARS * 2 + 3 * 64 * 1024, `read ${pulled} chunks`);
 });
+
+// The Triangle fire page this found prints its WordPress login as the byline, which made "(SPlunkett)" (2026-12-23).
+test("a site login is not an author; a name that looks a little like one is", () => {
+  const by = (name) => extractCitationMeta(`<html><head><title>The Triangle Factory Fire</title><meta name="author" content="${name}"></head><body><h1>The Triangle Factory Fire</h1></body></html>`, "https://rockwellcenter.org/a", NOW).authors;
+  for (const login of ["SPlunkett", "jsmith12", "news_desk", "JDoe2"]) assert.deepEqual(by(login) ?? [], [], login);
+  for (const name of ["Sarah Plunkett", "OConnor", "McKinsey", "Jane McDonald", "José García"]) assert.ok((by(name) ?? []).length === 1, name);
+});
