@@ -230,8 +230,8 @@ function looksOutsideIndex(text, nowYear) {
 
 // ── providers ──────────────────────────────────────────────────────────
 
-async function fetchJson(url, headers = HEADERS) {
-  const res = await fetch(url, { headers, signal: AbortSignal.timeout(GUARDS.providerTimeoutMs) });
+async function fetchJson(url, headers = HEADERS, timeoutMs = GUARDS.providerTimeoutMs) {
+  const res = await fetch(url, { headers, signal: AbortSignal.timeout(timeoutMs) });
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
   return res.json();
 }
@@ -517,10 +517,59 @@ function subjectHit(text, subject) {
   const shared = subject.map(stem5).filter((w) => have.has(w));
   return shared.some((w) => !GENERAL_SUBJECT.has(w)) || new Set(shared).size >= 2;
 }
-export async function authorWorks({ author, topic, year = null } = {}) {
+/* "(Milgram, 1963)": what that person published that year, the most used work
+ * first. The subject search above asks for the essay's repeated words, and a
+ * famous work rarely has them in its title: on 32 famous works cited by one
+ * name and a year it put the right one among the three the check is shown 0
+ * times. By author and year, ranked by how often a work is cited (Crossref) or
+ * reprinted (Open Library), by the sentence's words in its title and by its
+ * having one author, as the citation has, it is there for NAMES_SCORE
+ * (eval/citedwork/names.mjs, 2026-12-23). Only the name and the
+ * year are sent to the two indexes: the sentence's words rank here. */
+const YEAR_RETRY_MS = 1_300;
+async function worksOfYear(name, year, words) {
+  const want = foldName(name);
+  const said = new Set((foldName(words).match(/\p{L}{4,}/gu) ?? []).map(stem5));
+  // An article by several people is not cited by one name (that is "et al."); a library lists a book's illustrators as authors.
+  const alone = (w) => (w.authors.length !== 1 ? 0 : w.provider === "crossref" ? 4 : 0.5);
+  const score = (w, used) => Math.log10(1 + used)
+    + 2 * new Set((foldName(w.title).match(/\p{L}{4,}/gu) ?? []).map(stem5).filter((x) => said.has(x))).size
+    + alone(w);
+  const best = (list) => list.filter(([w]) => w.title && Math.abs((w.year ?? 0) - year) <= 1).map(([w, used]) => [w, score(w, used)]).sort((a, b) => b[1] - a[1]).map(([w]) => w);
+  // Crossref takes 2 to 7 s for a year's works and answers a fourth request at once with "429, slow down", so a
+  // lookup beside others lost the right work for 4 of the 52 in one run. A longer limit, and a refusal is asked again.
+  const patient = async (url) => {
+    for (let left = 2; ; left--) {
+      const at = Date.now();
+      try { return await fetchJson(url, HEADERS, 9_000); } catch (err) {
+        if (!left || Date.now() - at > 2_000) throw err;
+        await new Promise((r) => setTimeout(r, YEAR_RETRY_MS + Math.random() * 900)); // apart, or lookups refused together ask together again
+      }
+    }
+  };
+  const [cr, ol] = await Promise.all([
+    patient(`https://api.crossref.org/works?query.author=${encodeURIComponent(name)}&filter=from-pub-date:${year},until-pub-date:${year}&rows=40&sort=is-referenced-by-count&order=desc&select=DOI,title,author,issued,container-title,type,URL,publisher,is-referenced-by-count`)
+      .then((d) => best((d.message?.items ?? []).filter((it) => (it.author ?? []).some((a) => foldName(a.family) === want)).map((it) => [crossrefItemToSource(it), Number(it["is-referenced-by-count"]) || 0])))
+      .catch(() => []),
+    patient(`https://openlibrary.org/search.json?q=${encodeURIComponent(`author:"${name.replace(/["\\]/g, " ")}" AND first_publish_year:${year}`)}&sort=editions&limit=20&fields=title,author_name,first_publish_year,key,edition_count`)
+      .then((d) => best((d.docs ?? []).filter((x) => (x.author_name ?? []).some((a) => foldName(String(a).split(/\s+/).pop()) === want)).map((x) => [openLibraryWork(x), 10 * (Number(x.edition_count) || 0)])))
+      .catch(() => []),
+  ]);
+  // An article, then two books: a year has far more books by a surname than articles by that person alone.
+  const inTurn = [];
+  for (let i = 0; i < Math.max(cr.length, ol.length); i++) inTurn.push(cr[i], ol[2 * i], ol[2 * i + 1]);
+  return dedupeSources(inTurn.filter(Boolean)).slice(0, 5);
+}
+const openLibraryWork = (x) => ({
+  doi: null, title: x.title ?? "", authors: x.author_name ?? [], year: x.first_publish_year ?? null, venue: null, venueType: "book",
+  url: x.key ? `https://openlibrary.org${x.key}` : null, abstract: null, provider: "openlibrary", oaUrl: null,
+});
+export async function authorWorks({ author, topic, words = "", year = null } = {}) {
   const name = String(author ?? "").replace(/\s+/g, " ").trim().slice(0, 60);
   const subject = [...new Set(foldName(topic).match(/\p{L}{4,}/gu) ?? [])].slice(0, 6);
   if (!name) return { author: "", subject, works: [] };
+  const dated = Number.isInteger(year) ? await worksOfYear(name, year, words || topic) : [];
+  if (dated.length) return { author: name, subject, works: dated };
   const want = foldName(name);
   const q = subject.join(" ");
   const [cr, ol] = await Promise.all([
@@ -528,10 +577,7 @@ export async function authorWorks({ author, topic, year = null } = {}) {
       .then((d) => (d.message?.items ?? []).filter((it) => (it.author ?? []).some((a) => foldName(a.family) === want)).map(crossrefItemToSource))
       .catch(() => []),
     fetchJson(`https://openlibrary.org/search.json?author=${encodeURIComponent(name)}${q ? `&q=${encodeURIComponent(q)}` : ""}&limit=10&fields=title,author_name,first_publish_year,key`)
-      .then((d) => (d.docs ?? []).filter((x) => (x.author_name ?? []).some((a) => foldName(String(a).split(/\s+/).pop()) === want)).map((x) => ({
-        doi: null, title: x.title ?? "", authors: x.author_name ?? [], year: x.first_publish_year ?? null, venue: null, venueType: "book",
-        url: x.key ? `https://openlibrary.org${x.key}` : null, abstract: null, provider: "openlibrary", oaUrl: null,
-      })))
+      .then((d) => (d.docs ?? []).filter((x) => (x.author_name ?? []).some((a) => foldName(String(a).split(/\s+/).pop()) === want)).map(openLibraryWork))
       .catch(() => []),
   ]);
   const works = dedupeSources([...cr, ...ol])

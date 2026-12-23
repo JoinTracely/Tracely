@@ -308,7 +308,9 @@ reason it gave for each line it shaded.
   search when our server has it turned on (below). When you click "Find the cited work",
   our server sends that citation's words (author, title words, year), or the
   matching entry from your reference list, to Crossref and Open Library
-  (openlibrary.org) to look the work up.
+  (openlibrary.org) to look the work up. When it gives only a name, or nothing
+  is found for its year, up to four of the words your document uses most go
+  with it.
 - **OpenAlex's search** (api.openalex.org) and **Brave Search**
   (api.search.brave.com), when our server has them turned on, for finding
   sources: each receives the sentence being looked up, with most of its citation

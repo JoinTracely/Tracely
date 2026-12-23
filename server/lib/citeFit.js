@@ -1,9 +1,9 @@
 /* The wrong-source check (lib/prompts/citeFit.js): whether the source a
  * cited sentence names could be where its claim comes from. POST /api/check
  * runs it after the fact check, only when the extension asks (`citeFit:
- * true`, 2.21.60) and only on the cited sentences the check called accurate:
- * a false or doubtful sentence already has a card, and the check's own
- * pinned prompt is untouched. One call per check, the fast model at low. A
+ * true`, 2.21.60) and only on the cited sentences the check called accurate
+ * or doubted only for who is cited: any other false or doubtful sentence
+ * already has a card, and the check's own pinned prompt is untouched. One call per check, the fast model at low. A
  * "false" that is only about who is cited needs no call (citationOnlyFixes).
  *
  * Only "wrong" changes anything: that sentence's finding becomes
@@ -106,15 +106,29 @@ export function citationOnlyFixes(sentences, findings, text = "") {
   });
 }
 
-/* The sentences worth asking about: cited, and called accurate by the check.
- * With no findings yet (null: the live check, which asks beside the check and
- * not after it), every cited one: applyCiteFit still changes only those the
- * check then calls accurate. */
+/* A doubt that is only about who is cited, by the check's own words: it says
+ * the fact holds, or that it is misattributed, and faults the attribution.
+ * 2026-12-23: "The brain uses about 20 percent of the body's energy (Orwell,
+ * 1949)." came back questionable ("The figure is broadly accurate, but the
+ * specific Orwell attribution cannot be verified"), so it was shown as a claim
+ * in doubt and never as a wrong source. Every such line of the measured run is
+ * one (eval/citefit/runs/2026-12-23.json: five of the twelve not called
+ * accurate, and none of the seven about the claim). It only ever counts
+ * beside the wrong-source check's own "wrong". */
+const FACT_HOLDS = /\b(?:is|are|was|were|appears?|seems?|looks?)\s+(?:(?:broadly|largely|generally|roughly|essentially|otherwise|itself|still|also)\s+){0,2}(?:accurate|correct|right|true|plausible|sound|well[- ]established|well[- ]supported)\b|\bmis(?:attributed|identified|credited)\b/i;
+const ABOUT_SOURCE = /\b(?:(?:mis)?attribut\w+|mis(?:identified|credited)|cited|citation|citing|source|agency|authority|publisher)\b/i;
+export const doubtsOnlySource = (explanation) => FACT_HOLDS.test(String(explanation ?? "")) && ABOUT_SOURCE.test(String(explanation ?? ""));
+const worthAsking = (f) => f?.verdict === "accurate" || ((f?.verdict === "questionable" || f?.verdict === "false") && doubtsOnlySource(f.explanation));
+
+/* The sentences worth asking about: cited, and called accurate by the check or
+ * doubted only for who is cited (worthAsking). With no findings yet (null: the
+ * live check, which asks beside the check and not after it), every cited one:
+ * applyCiteFit still changes only those. */
 export function citeFitCandidates(sentences, findings, text = "") {
-  const accurate = findings === null ? null : new Set((findings ?? []).filter((f) => f?.verdict === "accurate").map((f) => f.id));
+  const ask = findings === null ? null : new Set((findings ?? []).filter(worthAsking).map((f) => f.id));
   const out = [];
   for (const s of sentences ?? []) {
-    if (accurate && !accurate.has(s.id)) continue;
+    if (ask && !ask.has(s.id)) continue;
     const cited = citedName(s.text, text);
     const entry = cited ? entryOf(cited, text) : "";
     if (cited) out.push({ id: s.id, text: s.text, cited, ...(entry ? { entry } : {}) });
@@ -188,12 +202,12 @@ export async function runCiteFit({ items, model, effort, mock = false, timeoutMs
   return { verdicts: validateCiteFit(raw.parsed, items), model: raw.model, usage: raw.usage };
 }
 
-// The check's findings with each "wrong" in place of its "accurate".
+// The check's findings with each "wrong" in place of its "accurate", or of a doubt that is only about the source.
 export function applyCiteFit(findings, verdicts) {
   const wrong = new Map((verdicts ?? []).filter((v) => v.fit === "wrong").map((v) => [v.id, v]));
   return (findings ?? []).map((f) => {
     const v = wrong.get(f.id);
-    return v && f.verdict === "accurate"
+    return v && worthAsking(f)
       ? { id: f.id, verdict: "wrong_source", explanation: v.explanation, revision: "", confidence: "medium", ...(v.source ? { source: v.source } : {}) }
       : f;
   });

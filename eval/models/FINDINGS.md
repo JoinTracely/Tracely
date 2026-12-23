@@ -882,3 +882,46 @@ record: 27,392 tokens in, 2,571 out, about 2 cents.
   "(Kiger)" listed four works before (a survey of heat packs for IV needles
   among them) and none backs the sentence. The web search on the same sentence
   found one that does: "approximately 500 employees".
+
+## The citation exam (2026-12-23)
+
+Owner: "how come more and more problems keep coming up?" Each citation fix had
+been tried on the example that prompted it. These three were scored on all the
+saved data, and the scoring stays: `server/test/citation-exam.test.js` in every
+`npm test`, and `eval/citedwork/names.mjs` (free, two to three minutes).
+
+**Extras beside the right work** (`runs/2026-12-23-read.json`: 29 real citations
+whose work was found, 2 invented ones that found something, 5 real ones whose
+own work was not found). The table above says 9 others offered; the exam, which
+runs the extension's own code, counts 11 for that version.
+
+| Rule | Cited work kept, of 29 | Others offered |
+|---|---|---|
+| Shipped in 2.21.122 | 26 | 11 |
+| Only works with the cited number of authors | 22 | 9 |
+| Only the cited year, when there is one | 24 | 10 |
+| **Beside one with the cited number of authors, only those (2.21.123)** | **26** | **9** |
+
+**A name and a year, "(Milgram, 1963)"**: is the right work among the three
+records the check is shown?
+
+| Search | 52 tuned on | 20 picked afterwards |
+|---|---|---|
+| By the essay's repeated words (2.21.122) | 1 | not run |
+| By author and year, most used first, articles and books in turn | 45 to 48 | 14 (the only blind score) |
+| **The same, an article by one person, then two books** | **EXAM_DEV** | EXAM_UNSEEN |
+
+- Tuned on the 52 only. Their misses are works an index has no record of for
+  that year (Kuhn 1962, Alexander 2010, Wilson 1987 among them).
+- Tried through the live model with the records it found: Milgram, Putnam and
+  Walker were offered. Of five searches that missed the right work (Ioannidis,
+  Carr, Wilson, Kuhn, Alexander), none offered a wrong one.
+- Crossref refuses a fourth lookup at once (429). Runs at three at a time lost 4
+  to 6 of the 52 that way, so the server asks again and the exam goes two at a
+  time.
+
+**A true fact with the wrong source.** Twelve measured lines were called false
+or questionable. The wording rule picks the five whose only fault was the
+source and none of the seven whose claim was wrong or shaky, and all three live
+wordings of the owner's Orwell line. Not yet measured live: the fit check's own
+"wrong" is needed as well, and it runs only on the deployed server.
