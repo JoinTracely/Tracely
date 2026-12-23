@@ -61,6 +61,10 @@ test("the account prefix is read off /document/u/<n>/d/ URLs", () => {
   assert.equal(docAccountPrefix(`/document/u/0/d/${ID}/edit`), "/u/0");
   assert.equal(docAccountPrefix(`https://docs.google.com/document/d/${ID}/edit`), "");
   assert.equal(docAccountPrefix("/document/u/0/"), "", "the docs list page names an account but no doc");
+  // A new Doc: the page was opened at /create, before it had an id.
+  assert.equal(docAccountPrefix("https://docs.google.com/document/u/1/create?usp=docs_home", `https://docs.google.com/document/d/${ID}/edit`), "/u/1");
+  assert.equal(docAccountPrefix("https://docs.google.com/document/create?authuser=2"), "/u/2");
+  assert.equal(docAccountPrefix("https://docs.google.com/document/create", `https://docs.google.com/document/u/3/d/${ID}/edit`), "/u/3");
   assert.equal(docAccountPrefix(`https://docs.google.com/spreadsheets/u/1/d/${ID}/edit`), "");
   assert.equal(docAccountPrefix(undefined, "", null), "");
   assert.equal(docAccountPrefix("http://[bad"), "", "an unparseable URL is skipped, never thrown");

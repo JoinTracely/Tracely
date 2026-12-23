@@ -4,7 +4,8 @@
  *     PISA and neuroplasticity to NASA): the owner chose an amber "Wrong
  *     source" card. The server's wrong-source check (lib/citeFit.js,
  *     test/cite-fit.test.js) answers "wrong_source", only to a build that
- *     asks (FEATURES.citeFit, off until measured: eval/citefit/run.mjs).
+ *     asks (FEATURES.citeFit, on since 2.21.119: the owner, 2026-12-23, of
+ *     a "(Wolfe)" with no mark, "Isnt this supposed to have yellow?").
  *   - "Correct fact, missing citation" where an organisation is named and
  *     not cited ("The Centers for Disease Control and Prevention
  *     recommends …"): "named sources only", the extension's "Source not
@@ -24,14 +25,14 @@ const HERE = path.dirname(fileURLToPath(import.meta.url));
 const SRC = readFileSync(path.join(HERE, "..", "..", "extension", "content.js"), "utf8");
 const X = vm.runInContext(`
   const CHECK_INTERVAL_MS = 10000;
-  const FEATURES = { citeHintsToggle: false };
+  const FEATURES = { citeHintsToggle: false, citeFit: true };
   function hashText(s) { return s; }
   ${sliceBetween(SRC, "  const ISSUE_VERDICTS =", "  /* Card titles")}
   ${sliceBetween(SRC, "  const VERDICT_LABEL =", '  /* A "Needs evidence" sentence')}
   ${sliceBetween(SRC, "  // The mark vocabulary is the desktop app's", "  const MARK_PENDING")}
   ${sliceBetween(SRC, "  const MARK_PATTERN =", "  const MARK_ICON_RANK")}
   ${sliceBetween(SRC, "  // Bibliography block", "  function wireChrome(")}
-  ({ flagShown, isGeneralStatement, citationHygieneTips, orgCredited, replacedCitationOf, flaggedCitationOf, verdictCat, ISSUE_VERDICTS, VERDICT_LABEL, MARK_COLORS, VERDICT_WASH, VERDICT_TEXT, MARK_PATTERN, MARK_ICON })`, vm.createContext({}));
+  ({ FEATURES, fitKey, askedFit, sourceUnasked, fitKeySeen, flagShown, isGeneralStatement, citationHygieneTips, orgCredited, replacedCitationOf, flaggedCitationOf, verdictCat, ISSUE_VERDICTS, VERDICT_LABEL, MARK_COLORS, VERDICT_WASH, VERDICT_TEXT, MARK_PATTERN, MARK_ICON })`, vm.createContext({}));
 
 const byN = (n) => CITATION_KEY.find((x) => x.n === n).text;
 
@@ -59,8 +60,56 @@ test("a source picked for a wrong-source sentence takes the wrong citation's pla
   assert.equal(X.replacedCitationOf("accurate", byN(8)), null);
 });
 
-test("the check asks for the wrong-source check only while FEATURES.citeFit is on, and it is off until measured", () => {
-  assert.match(SRC, /citeFit: false, {7}\/\/ \/api\/check also asks/);
+/* Owner, 2026-12-23: a Doc on Apollo 11 whose television audience cites
+ * "(Wolfe)", listed as Tom Wolfe's book on the Mercury astronauts. */
+const WOLFE = "An estimated 600 million people around the world watched the landing on television (Wolfe).";
+const ENTRY = "Wolfe, Tom. The Right Stuff. Farrar, Straus and Giroux, 1979.";
+const DOC = `Apollo 11 landed in 1969. ${WOLFE}\n\nWork Cited\n${ENTRY}`;
+
+test("the right source takes the place of a wrong \"(Wolfe)\", not a seat beside it", () => {
+  assert.equal(X.replacedCitationOf("wrong_source", WOLFE)?.raw, "(Wolfe)");
+  assert.equal(X.replacedCitationOf("accurate", WOLFE), null);
+  assert.equal(X.replacedCitationOf("wrong_source", "It was watched by millions (Wolfe), many of them children (Lee)."), null, "two of them: never a guess");
+  assert.equal(X.replacedCitationOf("wrong_source", "It was watched by millions (Wolfe) and more (NASA, 2019).")?.raw, "(NASA, 2019)", "the dated one, as before");
+});
+
+test("a verdict remembers which entry it was asked about, and is asked again when that changes", () => {
+  const seg = { hash: "w", text: WOLFE };
+  const asked = { verdict: "accurate", ...X.askedFit(WOLFE, DOC) };
+  assert.equal(asked.fit, ENTRY, "the entry's own hash (the harness hashes to the text)");
+  const twice = (f, text) => [X.sourceUnasked(f, seg, text), X.sourceUnasked(f, seg, text)];
+  X.fitKeySeen.clear();
+  assert.deepEqual(twice(asked, DOC), [false, false], "asked, and nothing changed: never again");
+  assert.deepEqual(twice({ verdict: "accurate" }, DOC), [false, true], "a verdict from before 2.21.119: once the entry is seen the same on two reads");
+  X.fitKeySeen.clear();
+  const early = { verdict: "accurate", ...X.askedFit(WOLFE, WOLFE) };
+  assert.equal(early.fit, undefined, "no Works Cited yet: the server read no citation there");
+  assert.deepEqual(twice(early, WOLFE), [false, false]);
+  assert.deepEqual(twice(early, DOC), [false, true], "the Works Cited is added: asked");
+  X.fitKeySeen.clear();
+  assert.equal(X.sourceUnasked(early, seg, DOC.replace("Farrar, Straus and Giroux, 1979.", "Farr")), false, "still being typed");
+  assert.equal(X.sourceUnasked(early, seg, DOC), false, "changed since the last read");
+  assert.equal(X.sourceUnasked(early, seg, DOC), true);
+  X.fitKeySeen.clear();
+  const wrong = { verdict: "wrong_source", fit: ENTRY };
+  assert.deepEqual(twice(wrong, DOC), [false, false]);
+  assert.deepEqual(twice(wrong, DOC.replace(ENTRY, "Wolfe, Ann. Watching Apollo: Television and the Moon Landing. 2009.")), [false, true], "the entry was the mistake, and is put right");
+});
+
+test("a verdict with another problem, a lookup's answer or Tracely's own fix is never asked again", () => {
+  const seg = { hash: "w", text: WOLFE };
+  for (const f of [undefined, { verdict: "false" }, { verdict: "accurate", lookup: "backed" }, { verdict: "accurate", fixed: true }, { verdict: "wrong_source" }]) {
+    X.fitKeySeen.clear();
+    assert.deepEqual([X.sourceUnasked(f, seg, DOC), X.sourceUnasked(f, seg, DOC)], [false, false], JSON.stringify(f));
+  }
+  assert.equal(X.fitKey("Venus takes 243 days (OECD, 2023).", ""), "1", "a dated citation is asked about with no entry");
+  assert.equal(X.fitKey("Venus takes 243 days.", DOC), "");
+  assert.match(X.fitKey("The mission cost billions (NASA).", "x\nWorks Cited\nNational Aeronautics and Space Administration. Apollo 11. 2019."), /^National Aeronautics/);
+  assert.equal((SRC.match(/\.\.\.askedFit\(todo\.find\(\(x\) => x\.hash === f\.id\)\?\.text, (?:docText|fieldText)\)/g) ?? []).length, 2, "kept with the verdict in both modes");
+});
+
+test("the check asks for the wrong-source check only while FEATURES.citeFit is on", () => {
+  assert.match(SRC, /citeFit: true, {8}\/\/ \/api\/check also asks/);
   const asks = SRC.match(/\.\.\.\(FEATURES\.citeFit \? \{ citeFit: true \} : \{\}\)/g) ?? [];
   assert.equal(asks.length, 2, "the Docs check and the field check");
 });

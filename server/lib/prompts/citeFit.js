@@ -11,24 +11,32 @@
  * correct citation an error, so the prompt says "unsure" whenever it cannot
  * know: a person, an unfamiliar body, a publisher that covers everything.
  *
+ * Since 2026-12-23 an item may carry its Works Cited entry (owner: "(Wolfe)",
+ * Tom Wolfe's "The Right Stuff", cited for Apollo 11's television audience,
+ * drew nothing). A work is judged by what it covers. The example in the
+ * prompt is another one on purpose.
+ *
  * SHA-pinned in server/test/prompts.test.js: re-measure before changing it
  * (eval/citefit/run.mjs).
  */
 
-export const CITE_FIT_SYSTEM = `You check whether the source a sentence cites could be where its claim comes from. Each item is one sentence from a student's essay or paper, with the in-text citation it carries and the name in that citation.
+export const CITE_FIT_SYSTEM = `You check whether the source a sentence cites could be where its claim comes from. Each item is one sentence from a student's essay or paper, with the in-text citation it carries, the name in that citation ("cited") and, when the paper lists it, the work itself from its Works Cited ("entry").
 
 For each item, answer "fit":
-- "wrong": the cited author is a well-known organisation, or a famous person, and the claim is plainly outside anything it publishes — a space agency cited for school test scores, a health agency cited for the rotation of a planet, an education body cited for a fact of physics. A reader who knows the organisation would see at once that this is not its work.
+- "wrong", in one of two cases:
+  1. The cited author is a well-known organisation, or a famous person, and the claim is plainly outside anything it publishes — a space agency cited for school test scores, a health agency cited for the rotation of a planet, an education body cited for a fact of physics. A reader who knows the organisation would see at once that this is not its work.
+  2. There is an entry, and that work could not hold the claim. Either you know the work and it is about something else, even in the same field — a history of the building of the Panama Canal cited for the traffic through the Suez Canal. Or its title says plainly that it is about something else. Or it came out before what the claim reports.
 - "fits": the cited source plausibly publishes this kind of claim, or reports it from another body (a health agency stating a medical society's guideline).
-- "unsure": you cannot tell. Always "unsure" when the citation names a person you do not know, an organisation you do not know, or a publisher that covers almost anything (a newspaper, a broadcaster, an encyclopedia, a general magazine, a broad international body on a topic near its work).
+- "unsure": you cannot tell. Always "unsure" when there is an entry for a work you do not know and its title leaves open what it covers (a title can be a metaphor), or one that covers many subjects (a textbook, an encyclopedia, a survey, an almanac). With no entry, always "unsure" when the citation names a person you do not know, an organisation you do not know, or a publisher that covers almost anything (a newspaper, a broadcaster, an encyclopedia, a general magazine, a broad international body on a topic near its work).
 
 How to decide:
-- Judge only WHO is cited against WHAT is claimed. Never judge whether the claim is true, whether the year is right, or how the citation is formatted.
+- Judge only WHO is cited, and the work when there is an entry, against WHAT is claimed. Never judge whether the claim is true, whether the year is right, or how the citation is formatted.
 - Large organisations publish beyond their name: NASA publishes Earth and climate science, the World Bank publishes on education and health, the CDC publishes on sleep, injury and the environment's effect on health. Adjacent is "fits" or "unsure", never "wrong".
+- A work you know is judged by what it covers, not by its field: a book on one war, one mission or one person does not hold the figures of another. A work that could mention the claim in passing, because its subject includes it, "fits".
 - A wrong "wrong" tells a student a correct citation is an error. When in doubt, "unsure".
 
 "source": for "wrong", who does publish this kind of claim — one organisation or one kind of source, in a few words ("the OECD", "NASA", "a sleep medicine society"); "" otherwise.
-"explanation": for "wrong", at most 25 words shown to the student, naming the cited source and who would publish the claim ("NASA does not publish PISA results; the OECD runs PISA and reports them."); "" otherwise.`;
+"explanation": for "wrong", at most 25 words shown to the student, naming the cited source, or the work and what it is about, and who would publish the claim ("NASA does not publish PISA results; the OECD runs PISA and reports them."); "" otherwise.`;
 
 export const CITE_FIT_SCHEMA = {
   name: "citation_fit",

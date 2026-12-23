@@ -502,6 +502,27 @@ marker (`LIST_MARK`, after any indent) out of its sentences, in both modes.
 
 Tests: `server/test/ext-splitter.test.js`.
 
+**A new Doc** (2.21.119). Owner, 2026-12-23: "sometimes when you first type a
+wrong sentence, it flags but doesnt underline, and you need to refresh the
+screen for it to underline". docs.new, "Blank document" and New in Drive open
+`/document/create`, and Google writes `/document/d/<id>/edit` over that
+address with no new page load. `docs-hook.js` was registered only for
+`/document/d/…`, so it was never in that page: no text layer, no underline, no
+in-doc edit, until a refresh. The owner's own reading had shown it
+(`layer: 0`, 13 findings), and it fits the 2026-12-11 report ("some
+computers", some buttons do nothing).
+- The manifest registers the hook at `/document/create` too, with or without
+  `/u/<n>/`. The list of Docs still has none.
+- Docs mode needs the Doc's id, so at `/create` it waits for it
+  (`awaitNewDoc`, two minutes at most). It used to not start at all when it
+  got there first.
+- The account slot is read from `/document/u/<n>/create` too.
+- **Checked on a stand-in** that opens at `/create` and rewrites its address,
+  with the hook only where the manifest puts it: on 2.21.118 a badge of 1 and
+  no underline, or no Tracely at all; on 2.21.119 the underline, both ways.
+  That Google does the same is inferred from the symptom: not checked in real
+  Docs. Tests: `server/test/ext-new-doc.test.js`, `models.test.js`.
+
 **More than 40 findings** (2.21.114). The same day, a longer list: "why
 didnt it flag the rest of the stuff?", and a tester: "i put a bullet point
 of 50 fake facts and it highlighted like 45 and left 5 out … they were all
@@ -598,7 +619,7 @@ and:
   definition of "incoherent", which two similar sentences got.
 
 The check has no verdict for a wrong citation: `wrong_source` comes only
-from the separate citeFit call, which is off. So `classifyFinding` (shared
+from the separate citeFit call (on since 2.21.119). So `classifyFinding` (shared
 helpers, "what a verdict is about") reads each verdict again against what
 the check said, with no new call:
 - **"false" whose fix changes only the citation** → `wrong_source`, amber
@@ -1943,11 +1964,23 @@ the eight citation problems. The owner chose:
   asks a separate question after it: could the cited source be where this
   claim comes from? (`server/lib/citeFit.js`, its own pinned prompt.) It
   answers `wrong_source` only to a build that sends `citeFit: true`.
-  - **Behind `FEATURES.citeFit`, which is off** until `eval/citefit/run.mjs`
-    has measured it against production.
+  - **`FEATURES.citeFit` is on since 2.21.119,** unmeasured. Owner,
+    2026-12-23, of a true sentence on who watched Apollo 11, cited "(Wolfe)"
+    over a Works Cited listing Tom Wolfe's "The Right Stuff": "Isnt this
+    supposed to have yellow? Please fix it". The bar to keep it on is at the
+    top of `eval/citefit/run.mjs`; below it, turn it off.
+  - **MLA's name alone counts** when the paper's list has its entry, and the
+    model reads that entry, so a work is judged by what it covers.
+  - **`fit` on a verdict** is the entry it was asked with (`fitKey`). A cited
+    sentence the check called fine is asked once more when that changes
+    (`sourceUnasked`): a Doc read before 2.21.119, a Works Cited typed after
+    the sentence, or an entry put right. The entry has to look the same on
+    two reads first, so one being typed costs nothing.
   - **The card:** amber, under Citations, with Find a source. A source cited
     from it replaces the wrong citation (`replacedCitationOf`), and "Find the
-    cited work" is not offered, because it is the wrong work.
+    cited work" is not offered, because it is the wrong work. That goes for
+    a bare "(Wolfe)" too (`bareCitationOf`): the new source used to land
+    beside it.
 - **"Correct fact, missing citation": named sources only.** A sentence that
   credits a named organisation with a finding, a recommendation or a
   publication, with no citation, gets "Source not cited". Examples: "The
@@ -2550,7 +2583,8 @@ General (`SECTION_MOVED`).
   in-doc edits both need `docs-hook.js` in the page before Docs starts. Read
   `marks` like this:
   - `hook: false`: the page hook never answered the ping, so it is not in
-    that page. No underline can be placed and every in-doc edit fails.
+    that page. No underline can be placed and every in-doc edit fails. Until
+    2.21.119 that was every new Doc before its first refresh.
   - `hook: true`, `layer: false`, `via: "canvas"`: Docs did not draw its
     annotation layer. `ledger: true` with `drawnMost: 0` means the canvas
     fallback found no place either.

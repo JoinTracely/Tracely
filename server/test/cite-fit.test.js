@@ -11,7 +11,7 @@ import { readFileSync, mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { citedName, citeFitCandidates, validateCiteFit, applyCiteFit, runCiteFit, CITE_FIT_MAX } from "../lib/citeFit.js";
+import { citedName, entryOf, citeFitCandidates, validateCiteFit, applyCiteFit, runCiteFit, CITE_FIT_MAX } from "../lib/citeFit.js";
 import { CITE_FIT_SYSTEM, CITE_FIT_SCHEMA } from "../lib/prompts/citeFit.js";
 import { assertStrictSchema } from "../lib/llm.js";
 
@@ -33,6 +33,60 @@ test("the name a citation gives: author and year, MLA's author and page — neve
     ["It was signed in (1919).", ""],
   ];
   for (const [s, want] of cases) assert.equal(citedName(s), want, s);
+});
+
+/* Owner, 2026-12-23, a Doc on Apollo 11: "An estimated 600 million people …
+ * (Wolfe)." over "Work Cited", "Wolfe, Tom. The Right Stuff. …": "Isnt this
+ * supposed to have yellow?" */
+const APOLLO = [
+  "Apollo 11 was a NASA mission that carried three astronauts to the Moon.",
+  "An estimated 600 million people around the world watched the landing on television (Wolfe). The crew came home (Optional).",
+  "Work Cited",
+  "Wolfe, Tom. The Right Stuff. Farrar, Straus and Giroux, 1979.",
+  "National Aeronautics and Space Administration. Apollo 11 Mission Overview. 2019.",
+  "Centers for Disease Control and Prevention. (2024). Sleep in teens. cdc.gov.",
+].join("\n");
+const WOLFE = "An estimated 600 million people around the world watched the landing on television (Wolfe).";
+
+test("MLA's name alone is a citation when the paper's own list has its entry, and only then", () => {
+  assert.equal(citedName(WOLFE, APOLLO), "Wolfe");
+  assert.equal(citedName(WOLFE), "", "no list: nothing says it is a citation");
+  assert.equal(citedName("The crew came home (Optional).", APOLLO), "");
+  assert.equal(citedName("The mission cost billions (NASA).", APOLLO), "NASA");
+  assert.equal(citedName("Teens need sleep (Centers for Disease Control and Prevention).", APOLLO), "Centers for Disease Control and Prevention");
+  assert.equal(citedName("He flew twice (Wolfe 45).", APOLLO), "Wolfe", "author and page as before");
+});
+
+test("the entry a name belongs to: under any heading students write, by the full name or its initials", () => {
+  assert.match(entryOf("Wolfe", APOLLO), /^Wolfe, Tom\. The Right Stuff/);
+  assert.match(entryOf("NASA", APOLLO), /^National Aeronautics/);
+  assert.match(entryOf("CDC", APOLLO), /^Centers for Disease Control/);
+  assert.equal(entryOf("Wolf", APOLLO), "", "a different surname");
+  assert.equal(entryOf("WHO", APOLLO), "");
+  assert.equal(entryOf("Wolfe", "Wolfe, in 1979, wrote a book about astronauts."), "", "prose is not a list");
+  for (const head of ["Works Cited", "Work Cited:", "WORKS CITED", "References", "Bibliography", "Sources", "List of References"]) assert.match(entryOf("Wolfe", `Text.\n${head}\n1. Wolfe, Tom. The Right Stuff. 1979.`), /^Wolfe/, head);
+  assert.ok(entryOf("Wolfe", `Works Cited\nWolfe, Tom. ${"x".repeat(900)}`).length <= 300);
+});
+
+test("the measuring script sends every blind work's sentence with its entry, and each is a citation here", async () => {
+  const { CITE_FIT_WORKS } = await import("./fixtures/cite-fit-works.js");
+  assert.equal(CITE_FIT_WORKS.length, 36);
+  for (const e of ["wrong", "fits", "either"]) assert.equal(CITE_FIT_WORKS.filter((x) => x.expect === e).length, 12, e);
+  const text = `${CITE_FIT_WORKS.map((x) => x.text).join("\n")}\n\nWorks Cited\n${CITE_FIT_WORKS.map((x) => x.entry).join("\n")}`;
+  for (const x of CITE_FIT_WORKS) assert.equal(entryOf(citedName(x.text, text), text), x.entry.slice(0, 300), x.text);
+  assert.doesNotMatch(CITE_FIT_SYSTEM, /Carson|McCullough|Skloot|Tuchman|Krakauer/, "none of them is an example in the prompt");
+});
+
+test("the model reads the entry with the citation, and the server passes the paper's text for it", async () => {
+  const got = citeFitCandidates([{ id: "w", text: WOLFE }, { id: "o", text: "Venus turns slowly (OECD, 2023)." }], [{ id: "w", verdict: "accurate" }, { id: "o", verdict: "accurate" }], APOLLO);
+  assert.deepEqual(got, [
+    { id: "w", text: WOLFE, cited: "Wolfe", entry: "Wolfe, Tom. The Right Stuff. Farrar, Straus and Giroux, 1979." },
+    { id: "o", text: "Venus turns slowly (OECD, 2023).", cited: "OECD" },
+  ]);
+  assert.match(SERVER, /citeFitCandidates\(sentences, findings, text\)/);
+  const r = await runCiteFit({ items: got, model: "gpt-5.6-luna", mock: true });
+  assert.equal(r.verdicts[0].fit, "wrong");
+  assert.match(r.verdicts[0].explanation, /The Right Stuff/);
 });
 
 test("only the cited sentences the check called accurate are asked about, at most CITE_FIT_MAX", () => {
@@ -81,6 +135,8 @@ test("the prompt: judge who is cited, never the claim; 'unsure' when it can't kn
   assert.match(CITE_FIT_SYSTEM, /Never judge whether the claim is true/);
   assert.match(CITE_FIT_SYSTEM, /When in doubt, "unsure"/);
   assert.match(CITE_FIT_SYSTEM, /a person you do not know/);
+  assert.match(CITE_FIT_SYSTEM, /a title can be a metaphor/, "a work it doesn't know is never judged by a title that hides its subject");
+  assert.doesNotMatch(CITE_FIT_SYSTEM, /Wolfe|Right Stuff|Apollo/, "the owner's case is not in the prompt: it has to be judged");
   assert.deepEqual(CITE_FIT_SCHEMA.schema.properties.items.items.properties.fit.enum, ["wrong", "fits", "unsure"]);
   assert.doesNotThrow(() => assertStrictSchema(CITE_FIT_SCHEMA.schema, "citeFit"));
 });

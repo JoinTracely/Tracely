@@ -172,7 +172,7 @@ const PINNED = {
   GRADE_SYSTEM_PROMPT: [grade, "5fb4215534fef78fba4b2f506110ba4061c9796f3bca13a01c9040955af72f1a"],
   SOURCE_SEARCH_SYSTEM_PROMPT: [sources, "1c2a55d43f15bfbb9ef61273bc6316ba1558f0a955c362483d5bea93ec841e0a"],
   KIND_SYSTEM_PROMPT: [kind, "4790128ed3056efe8e91216cb96f526cb0fa187c9a5b7b3d9a92cfee6a81d062"], // eval/kinds/run.mjs
-  CITE_FIT_SYSTEM: [citeFit, "1edfda805a61c54554a6a65b2a76774f9ccb2d21e3c239249466f898c539439f"], // eval/citefit/run.mjs
+  CITE_FIT_SYSTEM: [citeFit, "3b10898cff8c62ad68c150b4edcb739919b9fe6967937089ae06a21b3925be60"], // eval/citefit/run.mjs; 2026-12-23: a work is judged by its Works Cited entry (asked for by the owner)
   CITED_CHECK_SYSTEM: [citedCheck, "63f344f08487b4df608b198f811b51b845463afc468e57eae571ac1e90191ff8"], // eval/citedwork/run.mjs
   OFF_TOPIC_SYSTEM: [offTopic, "fdabb7133c06263acb940f06218f5de57591b5e2617e05071135f6d62a5e330c"], // eval/offtopic/run.mjs
   SOURCE_FIX_SYSTEM: [sourceFix, "5502015a6e05cc1a47f8f4effe1e67be0c214137920f36baed1806843ae5bddc"], // unmeasured: on by the owner's choice (2026-12-21)

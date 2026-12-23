@@ -206,6 +206,15 @@ const DOC_URLS = [
   "https://docs.google.com/document/u/1/d/1J6UBuUcjzmmFmtMhmScUGc4iTRkKv-RFAXGy2U6tWfo/edit?usp=sharing",
   "https://docs.google.com/document/u/12/d/1J6UBuUcjzmmFmtMhmScUGc4iTRkKv-RFAXGy2U6tWfo/edit#heading=h.abc",
 ];
+const NEW_DOC_URLS = [
+  // A new Doc opens here, and Google writes /document/d/<id>/ over it with no
+  // new page load: without the hook at this address nothing was underlined
+  // until a refresh (owner, 2026-12-23; content.js awaitNewDoc).
+  "https://docs.google.com/document/create",
+  "https://docs.google.com/document/create?usp=drive_web&folder=0AAbc",
+  "https://docs.google.com/document/u/0/create?usp=docs_home&ths=true",
+  "https://docs.google.com/document/u/1/create",
+];
 // /document/* also matches the docs LIST page, where the flag can do nothing
 // and only widens the surface we touch.
 const NOT_DOC_URLS = [
@@ -228,6 +237,16 @@ test("the Docs hook runs on every Doc URL, signed-in account prefix or not", () 
   // is set too late to be read.
   assert.equal(hook.world, "MAIN");
   assert.equal(hook.run_at, "document_start");
+});
+
+test("the Docs hook runs where a new Doc opens, and content.js waits there for the Doc's own address", () => {
+  const hook = JSON.parse(read("manifest.json")).content_scripts.find((c) => (c.js ?? []).includes("docs-hook.js"));
+  const waits = new RegExp(read("content.js").match(/NEW_DOC_PATH = \/(.+?)\/;/)[1]);
+  for (const url of NEW_DOC_URLS) {
+    assert.ok(hook.matches.some((p) => matchesPattern(p, url)), `docs-hook.js does not run on ${url}`);
+    assert.ok(waits.test(new URL(url).pathname), `content.js does not wait on ${url}`);
+  }
+  for (const url of NOT_DOC_URLS) assert.ok(!waits.test(new URL(url).pathname), url);
 });
 
 test("the Docs hook is scoped to documents, not to all of /document/*", () => {

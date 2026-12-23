@@ -1835,7 +1835,7 @@ const server = http.createServer(async (req, res) => {
        * failure leaves the check's own answer. */
       let findings = result.findings;
       if (citeFit === true && !deep && !gate.demo) {
-        const items = citeFitCandidates(sentences, findings);
+        const items = citeFitCandidates(sentences, findings, text);
         if (items.length && admitExtraCalls(gate, worstRoute, modelUsed, 1)) {
           try {
             const fit = await runCiteFit({ items, model: modelUsed, effort: "low", mock: MOCK });
