@@ -267,6 +267,18 @@ is the whole toolchain, and it also runs the extension's tests (`test/ext-*`).
   count (`DAILY_FIT_FIX`, 40/300/300), a 1 s floor, an in-memory answer
   cache. On since 2.21.118 (`FEATURES.fitFix`), unmeasured. Tests:
   `test/fit-fix.test.js`.
+  Since 2026-12-23 (owner: "Fix both", after two live answers missed):
+  - **The title counts.** The message names the title (`titleOf`, the heading
+    lines above the first paragraph) at its start and end, and the answer says
+    whether the fix supports it. One that argues against it is sent back once;
+    if it still does, it is kept as `direction: "opposite"`, which the card
+    says. It is never kept back: the title itself may be the false part.
+  - **A rewrite with no source has to lead on.** The next sentence is quoted
+    when it concludes from the last one, and a sentence that only calls
+    something "a question" or "important" (`HOLLOW`) is no answer.
+  - **One retry.** An answer that fails a check is asked for once more with
+    the reason, so a write is at most two calls (`WORST_CALL` counts both).
+    A plan is never retried.
 - **The wrong-source check** (2026-10-15, `lib/citeFit.js`, prompt
   `lib/prompts/citeFit.js`, SHA-pinned). `/api/check` runs it only when the
   request says `citeFit: true`, and never on Explain in depth or the try-out.
