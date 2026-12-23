@@ -53,6 +53,34 @@ on subtle claims; retired ids from old builds are translated to their tier
 (`usage.input_tokens_details.cache_write_tokens`, 1.25x input on all three
 models); the free check cap stays 400.
 
+## 2026-12-23: the live check's groups of four
+
+The live check (`POST /api/check/stream`) sends each call's answers as it
+finishes, so smaller calls are seen sooner. Groups of 4 against today's groups
+of 8, on the four labelled checksets (178 sentences), two rounds each, on
+production, `gpt-5.6-luna` as the server sends it. A request of 4 sentences
+with the whole document is one group of 4. About 12 cents.
+
+| | groups of 8 | groups of 4 |
+|---|---|---|
+| Acceptable verdicts, of those answered | 338 of 350 (96.6%) | 342 of 356 (96.1%) |
+| Not answered (a call that hung) | 6 | 0 |
+| Wrong facts called false | 85 of 90 | 84 of 90 |
+| Uncited facts flagged | 58 of 64 | 57 of 64 |
+| Correct sentences flagged | 2 of 116 | 1 of 116 |
+| Sentences whose verdict changed between rounds | 13 (6 of them the hung call) | 6 |
+| One call, median / p90 / slowest | 6.3 / 8.4 / 60.2 s | 3.6 / 5.4 / 9.0 s |
+| Cost of all 356 | 6.7 cents | 5.1 cents |
+
+- **No less accurate**, within what two rounds of 178 can show: a difference
+  of a few sentences would not be seen. Four sentences did worse in groups of
+  4 and nine better, six of those the hung call.
+- **No dearer.** The document is sent again with each call, but a group of 4
+  writes less per sentence (35,500 output tokens in all against 49,700).
+  With nothing cached it is 8.0 cents against 8.5.
+- Requests were 3 s apart here, and run together in production, so expect
+  less caching than this.
+
 ## 2026-12-23: right numbers called wrong, and close numbers looked up
 
 Live at `05c0a91`, 60 one-line sentences twice (six checks, about 3 cents): 20

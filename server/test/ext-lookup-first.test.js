@@ -173,15 +173,20 @@ test("which five: statistics first, then a named or cited source, then a study, 
   assert.deepEqual([...X.lookupPicks(items, 0)], []);
 });
 
-test("paced like a person pressing: three a minute, the server allows a caller four", () => {
+test("paced: six a minute, two at a time, where the server allows a caller eight searches", () => {
   const X = load();
   const now = 10_000_000;
-  assert.equal(X.LOOKUP.perMinute, 3);
+  assert.equal(X.LOOKUP.perMinute, 6);
+  assert.equal(X.LOOKUP.atOnce, 2);
+  assert.equal(X.LOOKUP.perCheck, 5, "the same searches as before 2.21.121, only sooner");
+  const allowed = Number(readFileSync(new URL("../shared/guards.js", import.meta.url), "utf8").match(/callerSourcesPerMinute: (\d+)/)[1]);
+  assert.ok(allowed >= X.LOOKUP.perMinute + 2, `the writer's own searches still fit in the server's ${allowed} a minute`);
   assert.equal(X.lookupWaitMs([], now), 0);
-  assert.equal(X.lookupWaitMs([now - 5_000, now - 1_000], now), 0);
-  const wait = X.lookupWaitMs([now - 50_000, now - 20_000, now - 1_000], now);
-  assert.ok(wait > 9_000 && wait < 11_000, `the oldest of the three leaves the minute in ~10 s: ${wait}`);
-  assert.equal(X.lookupWaitMs([now - 70_000, now - 20_000, now - 1_000], now), 0, "a start over a minute ago no longer counts");
+  const five = [40_000, 30_000, 20_000, 10_000, 1_000].map((ago) => now - ago);
+  assert.equal(X.lookupWaitMs(five, now), 0);
+  const wait = X.lookupWaitMs([now - 50_000, ...five], now);
+  assert.ok(wait > 9_000 && wait < 11_000, `the oldest of the six leaves the minute in ~10 s: ${wait}`);
+  assert.equal(X.lookupWaitMs([now - 70_000, ...five], now), 0, "a start over a minute ago no longer counts");
 });
 
 test("Sources you could cite: a claim that checks out and cites nothing, never a flag", () => {
@@ -234,11 +239,12 @@ test("verdicts saved with the doc keep their lookup: refuted and unverified are 
 
 /* ── the queue, in Docs mode ─────────────────────────────────────────── */
 
-function docsQueue({ segs, verdicts, outcomes, prefs = {}, inflight = 0, signedOut = false, elsewhere = {}, text = "" }) {
+function docsQueue({ segs, verdicts, outcomes, prefs = {}, inflight = 0, signedOut = false, elsewhere = {}, text = "", slow = false }) {
   const clock = { t: 5_000_000 };
   const ctx = context(clock);
   ctx.log = { searches: [], renders: 0 };
-  ctx.seed = { segs, verdicts, outcomes, prefs, inflight, signedOut, elsewhere, text };
+  ctx.seed = { segs, verdicts, outcomes, prefs, inflight, signedOut, elsewhere, text, slow };
+  ctx.realTick = () => new Promise((r) => setImmediate(r));
   return vm.runInContext(`${SHARED({ lookupFirst: true, quoteTips: true })}
     notePrefs(seed.prefs);
     const segments = seed.segs.map((s) => ({ checkable: true, ...s }));
@@ -264,6 +270,7 @@ function docsQueue({ segs, verdicts, outcomes, prefs = {}, inflight = 0, signedO
     async function fetchSources(hash, auto, opts) {
       const seg = segments.find((s) => s.hash === hash);
       log.searches.push({ hash, auto, lookup: opts?.lookup === true, at: Date.now(), tags: opts?.tags });
+      if (seed.slow) { log.now = (log.now ?? 0) + 1; log.most = Math.max(log.most ?? 0, log.now); await realTick(); await realTick(); log.now--; }
       const got = seed.outcomes[hash];
       if (got === "fail") return true;
       if (got === "limit") { lookupsOut = true; return true; }
@@ -274,7 +281,7 @@ function docsQueue({ segs, verdicts, outcomes, prefs = {}, inflight = 0, signedO
       return true;
     }
     ${between("    /* The claims looked up before they are flagged (LOOKUP_FIRST): every", '    // "Paste a URL and cite it"')}
-    ({ lookUpClaims, lookupCandidates, autoFindSources, cache, sourcesMap, flagShown, citedLater, docGenre, settings, log, couldCiteItems: () => couldCiteItems(segments, cache, dismissed, sourcesMap) })`, ctx);
+    ({ newCheck: () => { lookupLeft = null; }, lookUpClaims, lookupCandidates, autoFindSources, cache, sourcesMap, flagShown, citedLater, docGenre, settings, log, couldCiteItems: () => couldCiteItems(segments, cache, dismissed, sourcesMap) })`, ctx);
 }
 
 /* Owner's test essay, 2026-12-23: a made-up survey drew nothing, because the
@@ -329,7 +336,7 @@ test("both modes' lookup queues ask what covers a sentence, and everything drawn
   assert.equal((SRC.match(/let citedLater = new Map\(\);/g) || []).length, 2);
 });
 
-test("Docs: each check's claims are looked up, up to five, three a minute, each verdict decided by what it found", async () => {
+test("Docs: each check's claims are looked up, up to five, each verdict decided by what it found", async () => {
   const segs = [
     { hash: "s1", text: FIGURE },
     { hash: "s2", text: NEA },
@@ -369,7 +376,10 @@ test("Docs: each check's claims are looked up, up to five, three a minute, each 
   assert.equal(v("s8").lookup, undefined, "a general statement waits: it is looked up last (2.21.105, ext-fit-check.test.js)");
   assert.deepEqual([...Q.couldCiteItems().map((s) => s.hash)], ["s1"], "the backed one is offered to cite");
 
-  // A later check reaches the sixth, then the general statement; nothing is looked up twice.
+  // The same check asks no more of them; a later one reaches the sixth, then the general statement. Nothing is looked up twice.
+  await Q.autoFindSources([]);
+  assert.equal(Q.log.searches.length, 5, "five a check, however many parts it answers in");
+  Q.newCheck();
   await Q.autoFindSources([]);
   assert.equal(v("s6").lookup, "unverified");
   assert.equal(v("s8").lookup, "unverified");
@@ -377,16 +387,39 @@ test("Docs: each check's claims are looked up, up to five, three a minute, each 
   assert.equal(Q.log.searches.length, 7);
 });
 
-test("Docs: the lookups are paced at three a minute", async () => {
-  const segs = Array.from({ length: 5 }, (_, i) => ({ hash: `p${i}`, text: `In 20${10 + i}, ${40 + i} percent of students used a laptop in class.` }));
+test("Docs: the lookups are paced at six a minute", async () => {
+  const segs = Array.from({ length: 8 }, (_, i) => ({ hash: `p${i}`, text: `In 20${10 + i}, ${40 + i} percent of students used a laptop in class.` }));
   const verdicts = Object.fromEntries(segs.map((s) => [s.hash, { verdict: "questionable", confidence: "high" }]));
   const Q = docsQueue({ segs, verdicts, outcomes: {} });
   await Q.autoFindSources([]);
+  Q.newCheck();
+  await Q.autoFindSources([]);
   const at = Q.log.searches.map((s) => s.at);
-  assert.equal(at.length, 5);
-  assert.equal(at[2] - at[0] < 60_000, true, "three start at once");
-  assert.ok(at[3] - at[0] >= 60_000, `the fourth waits for the first to leave the minute: ${at[3] - at[0]} ms`);
-  assert.ok(at[4] - at[1] >= 60_000);
+  assert.equal(at.length, 8);
+  assert.equal(at[5] - at[0] < 60_000, true, "six in the first minute");
+  assert.ok(at[6] - at[0] >= 60_000, `the seventh waits for the first to leave the minute: ${at[6] - at[0]} ms`);
+  assert.ok(at[7] - at[1] >= 60_000);
+});
+
+/* 2.21.121: a live check answers in parts (ext-live-check.test.js), so its
+ * claims are looked up while it is still answering, two at a time. */
+test("Docs: two lookups run at once, never three", async () => {
+  const segs = Array.from({ length: 5 }, (_, i) => ({ hash: `p${i}`, text: `In 20${10 + i}, ${40 + i} percent of students used a laptop in class.` }));
+  const Q = docsQueue({ segs, verdicts: Object.fromEntries(segs.map((s) => [s.hash, { verdict: "questionable", confidence: "high" }])), outcomes: {}, slow: true });
+  await Q.autoFindSources([]);
+  assert.equal(Q.log.searches.length, 5);
+  assert.equal(Q.log.most, 2);
+});
+
+test("Docs: while a check is still answering only statistics are looked up; the rest once it ends, within the same five", async () => {
+  const plain = "A recent study found that students who use AI write longer essays.";
+  const segs = [{ hash: "s6", text: plain }, { hash: "s1", text: FIGURE }, ...Array.from({ length: 5 }, (_, i) => ({ hash: `p${i}`, text: `In 20${10 + i}, ${40 + i} percent of students used a laptop in class.` }))];
+  const Q = docsQueue({ segs, verdicts: { s6: { verdict: "questionable", confidence: "high" }, s1: { verdict: "needs_citation", confidence: "high" } }, outcomes: {} });
+  await Q.autoFindSources([], true);
+  assert.deepEqual([...Q.log.searches.map((s) => s.hash)], ["s1"], "the first part: its statistic, not the study before it");
+  for (const s of segs.slice(2)) Q.cache.set(s.hash, { verdict: "questionable", confidence: "high" });
+  await Q.autoFindSources([]);
+  assert.deepEqual([...Q.log.searches.map((s) => s.hash)], ["s1", "p0", "p1", "p2", "p3"], "five in all");
 });
 
 test("Docs: each lookup carries its labels, never text: its kind, its place among the picks, what this Doc and this computer already had (ext-cost-counters)", async () => {
@@ -438,8 +471,9 @@ test("wired: a lookup asks for verify: true, in both modes, and its failure is n
   assert.equal((SRC.match(/const lookup = arguments\[2\]\?\.lookup === true;/g) || []).length, 2);
   assert.equal((SRC.match(/correction: \(!lookup && f\?\.revision\) \|\| undefined,/g) || []).length, 2, "a lookup searches the sentence as written, never the check's rewrite");
   assert.equal((SRC.match(/if \(lookup\) \{\n(?:\s*\/\/[^\n]*\n)+\s+if \(err\?\.kind === "plan_limit"\) lookupsOut = true;\n\s+return( true)?;/g) || []).length, 2, "out of lookups stops them; nothing reaches the card or the header");
-  assert.equal((SRC.match(/if \(lookupFirstOn\(\)\) return lookUpClaims\(\);/g) || []).length, 2, "autoFindSources, both modes");
-  assert.equal((SRC.match(/for \(const \[at, \{ hash, text \}\] of lookupPicks\(lookupCandidates\(\)\)\.entries\(\)\) \{/g) || []).length, 2);
+  assert.equal((SRC.match(/if \(lookupFirstOn\(\)\) return lookUpClaims\(early\);/g) || []).length, 2, "autoFindSources, both modes");
+  assert.equal((SRC.match(/const queue = \[\.\.\.lookupPicks\(lookupCandidates\(\), lookupLeft \?\? LOOKUP\.perCheck, lookupEarly\)\.entries\(\)\];/g) || []).length, 2);
+  assert.equal((SRC.match(/await Promise\.all\(Array\.from\(\{ length: LOOKUP\.atOnce \}, async \(\) => \{/g) || []).length, 2);
   assert.equal((SRC.match(/await fetchSources\(hash, true, \{ lookup: true, tags: lookupTagsFor\(hash, text, at \+ 1\) \}\);/g) || []).length, 2);
   assert.equal((SRC.match(/\} else if \(!lookupKicked && lookupFirstOn\(\)\) \{/g) || []).length, 2, "verdicts kept from an earlier visit are looked up once");
   assert.equal((SRC.match(/const couldCiteHtml = typeof lookupFirstOn === "function" && lookupFirstOn\(\)/g) || []).length, 2, "both panels offer Sources you could cite");

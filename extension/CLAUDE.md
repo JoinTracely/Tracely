@@ -331,6 +331,39 @@ shared helpers).
 Tests: `server/test/ext-search-context.test.js`, which includes the server's
 `claimWindow` on the claim the review lost at offset 8,001.
 
+## Answers as they come (2.21.121)
+
+Owner, 2026-12-23: "is there a way we could have it check faster? Like
+grammarly does", then "Build all three". A pasted 25-sentence essay showed
+nothing for 17 s, although most answers were in at 5 s.
+
+- **Each part is drawn as it arrives** (`checkSentences`,
+  `POST /api/check/stream`, `FEATURES.liveCheck`). The server checks up to
+  four sentences a call and sends each call's answers when it finishes. Both
+  `cycle()`s take them with `take`, which keeps only what is new: the last
+  event repeats every answer, and a lookup or a fix may have moved a sentence
+  on since. A later answer for a sentence replaces an earlier one (a wrong
+  source is found beside the check, not after it). An older server is asked
+  the old way (`liveCheckMissing`); a check it took on and lost is an error,
+  never asked again, because that would pay twice.
+- **A finished sentence or a paste is read at once** (`endsSentence`,
+  `inputEndsSentence`, `sentenceDone`): 1.5 s later in a Doc, because
+  Google's export has the text only once it is saved, with one more read if
+  it had nothing new; 0.35 s later in a field. A running check finishes
+  first. Never sooner than `READ_FLOOR_MS` after the last read, nor while
+  Google is throttling. The timer's 3 s reads now stop 12 s after the last
+  key (30 s before), so a Doc is not read more often overall.
+- **Lookups start with the first part, two at a time.** While the check is
+  still answering, only statistics are looked up, since they always come first;
+  the rest is picked from the whole answer. `lookupLeft` holds a check to the
+  same five in all its parts, so nothing costs more.
+
+Timed on the Docs stand-in with the real model, one run each, old then new:
+the first fact underlined after a paste 22.6 s and 4.2 s, the last 22.6 s and
+11.8 s; a typed sentence 3.3 to 5.2 s and 2.8 to 3.4 s (three each); five
+lookups of 12 s decided in 92 s and 40 s. Not timed in a real Google Doc.
+Tests: `server/test/ext-live-check.test.js`, `ext-lookup-first.test.js`.
+
 ## Citations in context
 
 Since 2.21.30: a citation that names only a person ("(Shiraishi)") asks
@@ -698,9 +731,10 @@ quiet cite button) for a claim that checks out but cites nothing. The
 - **What is looked up.** Every sentence `flagShown(…, beforeLookup)` would
   show, so a named or unnamed source's claim is looked up rather than given
   way to its note. Up to `LOOKUP.perCheck` (5) a check, picked statistics
-  first, then a named or cited source, then a study (`lookupPicks`). One at
-  a time, after the writer's own search, at most 3 a minute
-  (`lookupWaitMs`; the server allows a caller 4). A later check picks up
+  first, then a named or cited source, then a study (`lookupPicks`). Two
+  at a time (`LOOKUP.atOnce`), after the writer's own search, at most 6 a
+  minute (`lookupWaitMs`; the server allows a caller 8). One at a time and
+  3 a minute until 2.21.121 ("Answers as they come"). A later check picks up
   the rest (`lookupAgain` goes round once more for a check that landed
   mid-run). Verdicts kept from an earlier visit are looked up once
   (`lookupKicked`).
@@ -1234,7 +1268,7 @@ Three things made it look dead, and each is fixed:
   never the other way round. Before, a press during the automatic "Needs
   evidence" search found the one slot taken, and the card flipped back
   without a word. Two presses on two sentences both run; the server allows
-  a caller 4 a minute.
+  a caller 8 a minute (4 until 2026-12-23).
 - **A failed search says why, in the card that asked** (`sourceFailures`,
   `searchFailureNote`). The server's limit messages are shown as they are.
   `no_key`, `server` and 5xx answers read "Tracely's source search isn't

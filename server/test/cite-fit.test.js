@@ -158,6 +158,11 @@ test("a 'false' that is only about who is cited is a wrong source, with no made-
   assert.equal(year.revision, "");
   const list = "Text.\n\nWork Cited\nWolfe, Tom. The Right Stuff. Farrar, Straus and Giroux, 1979.";
   assert.equal(one("An estimated 600 million people watched (Wolfe).", "An estimated 600 million people watched (NASA).", {}, list).verdict, "wrong_source", "a name alone, when the list has it");
+  // Live, 2026-12-23, on the every-feature essay: what the fix put there did not read as a citation.
+  const orwell = "\n\nWorks Cited\nOrwell, George. Nineteen Eighty-Four. Secker and Warburg, 1949.", slept = "About 72.7 percent of high school students slept too little on school nights in 2015";
+  assert.deepEqual(one(`${slept} (Orwell 12).`, `${slept} (2015 student-health survey).`, {}, orwell),
+    { id: "s", verdict: "wrong_source", explanation: "The fact is right, but the source looks wrong: not Orwell.", revision: "", confidence: "medium", source: "" });
+  assert.equal(one(`${slept} (Orwell 12).`, `${slept} (it was 60 percent).`, {}, orwell).verdict, "false", "a figure in the bracket may be the correction");
   const left = (was, fix, over, text) => assert.equal(one(was, fix, over, text).verdict, over?.verdict ?? "false", fix);
   left("Students averaged 476 points in reading (OECD, 2023).", "Students averaged 472 points in reading (OECD, 2023).");
   left("Students averaged 476 points in reading (NASA, 2023).", "Students averaged 472 points in reading (OECD, 2023).");
@@ -188,10 +193,12 @@ test("the mock answers by keyword, so a test page shows the card", async () => {
 });
 
 test("the route asks only when the request does, never for Explain in depth or the try-out, and admits the call like a shard", () => {
-  const route = SERVER.slice(SERVER.indexOf('if (req.method === "POST" && api === "/api/check")'), SERVER.indexOf('if (req.method === "POST" && (url.pathname === "/api/sources"'));
-  assert.match(route, /citeFit === true && !deep && !gate\.demo\) \{\s*findings = citationOnlyFixes\(sentences, findings, text\);/, "an older build keeps the answer it knows");
+  const route = SERVER.slice(SERVER.indexOf('if (req.method === "POST" && (api === "/api/check" || api === "/api/check/stream"))'), SERVER.indexOf('if (req.method === "POST" && (url.pathname === "/api/sources"'));
+  assert.match(route, /const fitWanted = citeFit === true && !deep && !gate\.demo;/, "an older build keeps the answer it knows");
+  assert.match(route, /if \(fitWanted\) \{\s*findings = citationOnlyFixes\(sentences, findings, text\);/);
   assert.match(route, /admitExtraCalls\(gate, worstRoute, modelUsed, 1\)/);
-  assert.match(route, /json\(res, 200, \{ \.\.\.result, findings,/);
+  assert.match(route, /const body = \{ \.\.\.result, findings,/);
+  assert.match(route, /if \(!live\) \{ json\(res, 200, body, cors\); return; \}/);
 });
 
 // The real server, in mock mode, the way kind.test.js drives it.

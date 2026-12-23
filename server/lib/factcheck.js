@@ -155,6 +155,13 @@ export function checkPromptBytes({ text, sentences }) {
  * one more worst case per extra shard); refused, the check runs as one call,
  * exactly as before. Overridable for the eval harness's sweeps. */
 export const CHECK_SHARD_SENTENCES = Math.max(1, Number(process.env.TRACELY_CHECK_SHARD) || 8);
+/* The live check's groups (POST /api/check/stream, extension 2.21.121+). Its
+ * answers are shown as each call finishes, so smaller calls are what a writer
+ * sees sooner: measured 2026-12-23 on a 25-sentence essay, groups of 4
+ * answered in 1.5-5.4 s (one 11.8 s) where groups of 8 took 4.9-11.5 s and
+ * the whole check, answered at once, 17 s. Accuracy: eval/models/FINDINGS.md,
+ * 2026-12-23. */
+export const CHECK_LIVE_SHARD_SENTENCES = Math.max(1, Number(process.env.TRACELY_CHECK_LIVE_SHARD) || 4);
 
 /* How long one call of at most CHECK_SHARD_SENTENCES sentences may take.
  *
@@ -191,6 +198,10 @@ export function shardSentences(sentences, size = CHECK_SHARD_SENTENCES) {
  * n extra concurrent calls; refused, it runs as one call. It is asked for 1
  * before each missed-id retry too (checkBatch): refused, the missed ids
  * stand, and the client asks for them again on its next cycle. */
+/* `shardSize` is the most sentences in one call. Refused the room for that
+ * many calls, the check falls back to CHECK_SHARD_SENTENCES, then to one.
+ * `onFindings(findings)` hears each call's answers as it finishes (the live
+ * check); what is returned is the same either way. */
 /* `maxTokens` overrides the route's output ceiling (16,000) — server.js
  * passes 2,000 for an "Explain in depth" check on the thorough model, which is
  * what makes that call's worst case (shared/plan.js THOROUGH_RESERVE_USD) a
@@ -213,18 +224,24 @@ export function shardSentences(sentences, size = CHECK_SHARD_SENTENCES) {
  * "many times it says that text too large, cant scan"). The answered shards
  * were billed either way, so keeping them costs nothing more, and the failed
  * shard alone is re-sent, where the whole batch was. */
-export async function runFactCheck({ text, sentences, model, effort, mock = false, admitSplit = null, admitCalls = null, maxTokens = undefined, shardTimeoutMs = undefined, onShardFailure = null, cacheKey = undefined }) {
+export async function runFactCheck({ text, sentences, model, effort, mock = false, admitSplit = null, admitCalls = null, maxTokens = undefined, shardTimeoutMs = undefined, onShardFailure = null, cacheKey = undefined, shardSize = CHECK_SHARD_SENTENCES, onFindings = null }) {
   const chosenModel = chooseModel(model);
-  if (mock) return mockFindings(sentences, chosenModel);
+  const tell = (r) => { try { onFindings?.(r.findings); } catch { /* the reader's trouble, never the check's */ } return r; };
+  if (mock) return tell(mockFindings(sentences, chosenModel));
   const context = checkContext(text);
   // `effort` used to be destructured here and then dropped, so the slider
   // moved the model and nothing else. undefined falls to lib/llm.js's
   // DEFAULT_EFFORT rather than to OpenAI's much costlier default.
-  const shards = shardSentences(sentences);
-  if (shards.length === 1 || !callsAdmitted(admitCalls, shards.length - 1)) {
-    return checkBatch({ text: context, sentences, model: chosenModel, effort, admitSplit, admitCalls, maxTokens, shardTimeoutMs, cacheKey });
+  let shards = shardSentences(sentences, shardSize);
+  let admitted = shards.length === 1 || callsAdmitted(admitCalls, shards.length - 1);
+  if (!admitted && shardSize < CHECK_SHARD_SENTENCES) {
+    shards = shardSentences(sentences);
+    admitted = shards.length === 1 || callsAdmitted(admitCalls, shards.length - 1);
   }
-  const settled = await Promise.allSettled(shards.map((s) => checkBatch({ text: context, sentences: s, model: chosenModel, effort, admitSplit, admitCalls, maxTokens, shardTimeoutMs, cacheKey })));
+  if (shards.length === 1 || !admitted) {
+    return tell(await checkBatch({ text: context, sentences, model: chosenModel, effort, admitSplit, admitCalls, maxTokens, shardTimeoutMs, cacheKey }));
+  }
+  const settled = await Promise.allSettled(shards.map((s) => checkBatch({ text: context, sentences: s, model: chosenModel, effort, admitSplit, admitCalls, maxTokens, shardTimeoutMs, cacheKey }).then(tell)));
   const done = settled.filter((r) => r.status === "fulfilled").map((r) => r.value);
   const rejected = settled.filter((r) => r.status === "rejected").map((r) => r.reason);
   const partial = rejected.length > 0 && done.length > 0 && shardTimeoutMs !== undefined;

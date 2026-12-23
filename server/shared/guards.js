@@ -78,7 +78,12 @@ export const SPEND = {
   // 10s); 20 leaves room for several tabs and a manual "check now" without
   // ever throttling honest use. Keyed on the CALLER, never on the address.
   callerChecksPerMinute: 20,
-  callerSourcesPerMinute: 4,
+  // 8 since 2026-12-23 (it was 4): the extension looks up to six claims up a
+  // minute (content.js LOOKUP.perMinute, 2.21.121), leaving two for the
+  // writer's own searches. What one caller can spend is bounded by the hour
+  // and the day (callerVerifySearchesPerHour, appCallerSearchesPerHour, the
+  // plan's own counts), which are unchanged.
+  callerSourcesPerMinute: 8,
   // "Find the cited work" (/api/compare-source): a free Crossref + Open
   // Library lookup, one per click. Ten a minute is more than a writer working
   // down a reference list clicks, and bounds what one caller can send on.

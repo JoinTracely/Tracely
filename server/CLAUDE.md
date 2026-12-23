@@ -287,6 +287,21 @@ is the whole toolchain, and it also runs the extension's tests (`test/ext-*`).
   never "close". No prompt change and no extra call of its own; each one costs
   a lookup, about 2 cents, from the writer's `VERIFY_LIMITS`. Measured in
   `eval/models/FINDINGS.md`. Tests: `close-numbers.test.js`.
+- **The live check** (`POST /api/check/stream`, 2026-12-23, extension
+  2.21.121): `/api/check`, answering in parts. One handler, one count, one
+  charge, the same final body. Events: `checking`, then `findings` as each
+  call finishes (a later one for an id replaces it), then `done` with
+  `/api/check`'s body, or `error`. A refusal is plain JSON with its status
+  before anything streams; `deep` is refused.
+  - It splits into calls of 4 (`CHECK_LIVE_SHARD_SENTENCES`,
+    `TRACELY_CHECK_LIVE_SHARD`), not 8. Refused the room for that many calls,
+    it uses 8, then one call. Measured no less accurate and no dearer
+    (`eval/models/FINDINGS.md`, 2026-12-23).
+  - The wrong-source check runs beside it, over every cited sentence, and only
+    changes the ones the check calls accurate. After it, that call held a
+    finished check back 5 s or more. On both routes it now gives up at 30 s
+    (`CHECK_SHARD_TIMEOUT_MS`); it could hang for two minutes.
+  - Tests: `test/ext-live-check.test.js`, `test/factcheck-shards.test.js`.
 - **The wrong-source check** (2026-10-15, `lib/citeFit.js`, prompt
   `lib/prompts/citeFit.js`, SHA-pinned). `/api/check` runs it only when the
   request says `citeFit: true`, and never on Explain in depth or the try-out.

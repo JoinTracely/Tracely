@@ -200,7 +200,7 @@ test("sources: a site the writer never wants is left out, every part of it; Only
 });
 
 test("wired: the evidence search, the preview and Review all follow Settings; a change reaches an open page at once", () => {
-  assert.equal((SRC.match(/async function autoFindSources\(findings\) \{\n\s+if \(prefs\.autoEvidence === false\) return;/g) || []).length, 2, "both modes");
+  assert.equal((SRC.match(/async function autoFindSources\(findings, early = false\) \{\n\s+if \(prefs\.autoEvidence === false\) return;/g) || []).length, 2, "both modes");
   assert.match(SRC, /if \(previewDocEdit && prefs\.previewEdits !== false && !job\.previewed && !editGate\.approved\.has\(key\)\) \{/);
   assert.match(SRC, /fixTour = \{ queue: \[\], running: false, instant: prefs\.reviewTyping === false \};/);
   const docs = SRC.slice(SRC.indexOf("  function docsMode()"), SRC.indexOf("  function fieldMode()"));

@@ -86,26 +86,35 @@ function citesOf(sentence, listed) {
  * those as "Wrong source cited" (its citationOnlyFix), and its Fix it typed
  * that citation, a work nobody had looked up. Here it is wrong_source with
  * nothing to paste, so the card searches for a real one. A rewrite that
- * changes a word of the claim, or only the citation's year, is left alone. */
+ * changes a word of the claim, or only the citation's year, is left alone.
+ * What it puts there need not read as a citation: "(Orwell 12)" came back as
+ * "(2015 student-health survey)". One with a figure in it, "(it was 60
+ * percent)", may be correcting the claim, so it stays "false". */
 const wordsOnly = (s) => s.toLowerCase().replace(/[^\p{L}\p{N}%]+/gu, " ").trim();
 const withoutCites = (s, cites) => wordsOnly([...cites].reverse().reduce((t, c) => `${t.slice(0, c.start)} ${t.slice(c.end)}`, String(s)));
+const bracketsOf = (s) => [...String(s ?? "").matchAll(/\([^()\n]{2,120}\)/g)].map((m) => ({ text: m[0], start: m.index, end: m.index + m[0].length }));
 export function citationOnlyFixes(sentences, findings, text = "") {
   const said = new Map((sentences ?? []).map((s) => [s.id, String(s.text ?? "")]));
   return (findings ?? []).map((f) => {
     if (f?.verdict !== "false" || !f.revision || !said.has(f.id)) return f;
     const was = citesOf(said.get(f.id), (name) => entryOf(name, text)), now = citesOf(f.revision, () => true);
     const gone = was.find((c) => !now.some((x) => x.name === c.name)), put = now.find((c) => !was.some((x) => x.name === c.name));
-    if (!gone || !put || withoutCites(said.get(f.id), was) !== withoutCites(f.revision, now)) return f;
-    return { id: f.id, verdict: "wrong_source", explanation: `The fact is right, but the source looks wrong: likely ${put.name}, not ${gone.name}.`, revision: "", confidence: "medium", source: put.name.slice(0, 80) };
+    if (!gone) return f;
+    const added = put ? now : [...now, ...bracketsOf(f.revision).filter((b) => !said.get(f.id).includes(b.text) && !now.some((c) => c.start === b.start) && !/\d/.test(b.text.replace(/\b(?:19|20)\d\d\b/g, "")))].sort((a, b) => a.start - b.start);
+    if (added.length < was.length || withoutCites(said.get(f.id), was) !== withoutCites(f.revision, added)) return f;
+    return { id: f.id, verdict: "wrong_source", explanation: `The fact is right, but the source looks wrong: ${put ? `likely ${put.name}, ` : ""}not ${gone.name}.`, revision: "", confidence: "medium", source: put ? put.name.slice(0, 80) : "" };
   });
 }
 
-// The sentences worth asking about: cited, and called accurate by the check.
+/* The sentences worth asking about: cited, and called accurate by the check.
+ * With no findings yet (null: the live check, which asks beside the check and
+ * not after it), every cited one: applyCiteFit still changes only those the
+ * check then calls accurate. */
 export function citeFitCandidates(sentences, findings, text = "") {
-  const accurate = new Set((findings ?? []).filter((f) => f?.verdict === "accurate").map((f) => f.id));
+  const accurate = findings === null ? null : new Set((findings ?? []).filter((f) => f?.verdict === "accurate").map((f) => f.id));
   const out = [];
   for (const s of sentences ?? []) {
-    if (!accurate.has(s.id)) continue;
+    if (accurate && !accurate.has(s.id)) continue;
     const cited = citedName(s.text, text);
     const entry = cited ? entryOf(cited, text) : "";
     if (cited) out.push({ id: s.id, text: s.text, cited, ...(entry ? { entry } : {}) });
@@ -168,13 +177,13 @@ function mockCiteFit(items) {
   });
 }
 
-export async function runCiteFit({ items, model, effort, mock = false }) {
+export async function runCiteFit({ items, model, effort, mock = false, timeoutMs = undefined }) {
   const chosenModel = chooseModel(model);
   if (!items?.length) return { verdicts: [], model: chosenModel, usage: null };
   if (mock) return { verdicts: mockCiteFit(items), model: `${chosenModel} (mock)`, usage: { input: 0, output: 0, cached: 0 } };
   const raw = await structuredCall({
     model: chosenModel, system: CITE_FIT_SYSTEM, user: userPrompt(items),
-    schema: CITE_FIT_SCHEMA.schema, maxTokens: CITE_FIT_MAX_TOKENS, what: "citation fit", name: CITE_FIT_SCHEMA.name, effort,
+    schema: CITE_FIT_SCHEMA.schema, maxTokens: CITE_FIT_MAX_TOKENS, what: "citation fit", name: CITE_FIT_SCHEMA.name, effort, timeoutMs,
   });
   return { verdicts: validateCiteFit(raw.parsed, items), model: raw.model, usage: raw.usage };
 }
