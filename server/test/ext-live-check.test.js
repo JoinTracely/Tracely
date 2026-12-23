@@ -131,6 +131,15 @@ test("content: each part of the check is heard in order, and its answer is done'
   assert.deepEqual(calls.map((c) => c.url), ["/api/check/stream"]);
 });
 
+test("the two together: the content script reads the real server, one answer for every sentence", async () => {
+  const { X, calls } = loadTransport(async (url) => post(new URL(url).pathname, calls.at(-1).body, "livecheck-4"));
+  const heard = [];
+  const data = await X.checkSentences({ text: TEXT, sentences: SENTENCES, citeFit: true }, (l) => heard.push(...l.map((f) => f.id)));
+  assert.deepEqual(calls.map((c) => c.url), ["/api/check/stream"]);
+  assert.deepEqual(plain(data.findings.map((f) => f.id)), SENTENCES.map((x) => x.id));
+  assert.deepEqual([...new Set(heard)].sort(), SENTENCES.map((x) => x.id));
+});
+
 test("content: an older server is asked the old way, once and then always; switched off, always", async () => {
   for (const refusal of [jsonRes(404, { error: { kind: "not_found", message: "Not found" } }), jsonRes(403, { error: { kind: "forbidden", message: "Origin not allowed for this endpoint" } })]) {
     const { X, calls } = loadTransport((url) => (url.endsWith("/stream") ? refusal : jsonRes(200, { findings: [] })));
