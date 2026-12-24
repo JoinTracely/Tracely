@@ -1,0 +1,1633 @@
+{
+ "meta": {
+  "what": "production /api/verify-sources on the 108 judged sources whose passages the 2026-12-23 picking changes: the old passages, the old ones shortened, and the new ones shortened the same way",
+  "base": "https://api.jointracely.com",
+  "model": "gpt-5.6-luna",
+  "startedAt": "2026-12-24T06:24:06.514Z",
+  "finishedAt": "2026-12-24T06:30:28.835Z",
+  "calls": 141,
+  "cents": 9.55
+ },
+ "results": {
+  "1007|ex-01-c2-1": {
+   "majority": "backs",
+   "old": {
+    "verdict": "topic",
+    "quote": null
+   },
+   "oldShortened": {
+    "verdict": "topic",
+    "quote": null
+   },
+   "new": {
+    "verdict": "topic",
+    "quote": null
+   }
+  },
+  "1007|ex-01-c2-5": {
+   "majority": "backs",
+   "old": {
+    "verdict": "topic",
+    "quote": null
+   },
+   "oldShortened": {
+    "verdict": "topic",
+    "quote": null
+   },
+   "new": {
+    "verdict": "topic",
+    "quote": null
+   }
+  },
+  "1007|ex-01-c3-1": {
+   "majority": "topic",
+   "old": {
+    "verdict": "backs",
+    "quote": "Later school start times may both increase the sleep of adolescents and decrease their risk of motor vehicle crashes"
+   },
+   "oldShortened": {
+    "verdict": "topic",
+    "quote": null
+   },
+   "new": {
+    "verdict": "topic",
+    "quote": null
+   }
+  },
+  "1007|ex-01-c3-4": {
+   "majority": "topic",
+   "old": {
+    "verdict": "topic",
+    "quote": null
+   },
+   "oldShortened": {
+    "verdict": "topic",
+    "quote": null
+   },
+   "new": {
+    "verdict": "topic",
+    "quote": null
+   }
+  },
+  "1007|ex-01-c4-1": {
+   "majority": "topic",
+   "old": {
+    "verdict": "topic",
+    "quote": null
+   },
+   "oldShortened": {
+    "verdict": "topic",
+    "quote": null
+   },
+   "new": {
+    "verdict": "topic",
+    "quote": null
+   }
+  },
+  "1007|ex-01-c4-2": {
+   "majority": "topic",
+   "old": {
+    "verdict": "topic",
+    "quote": null
+   },
+   "oldShortened": {
+    "verdict": "topic",
+    "quote": null
+   },
+   "new": {
+    "verdict": "topic",
+    "quote": null
+   }
+  },
+  "1007|ex-01-c4-5": {
+   "majority": "topic",
+   "old": {
+    "verdict": "topic",
+    "quote": null
+   },
+   "oldShortened": {
+    "verdict": "topic",
+    "quote": null
+   },
+   "new": {
+    "verdict": "topic",
+    "quote": null
+   }
+  },
+  "1007|ex-01-c5-1": {
+   "majority": "topic",
+   "old": {
+    "verdict": "topic",
+    "quote": null
+   },
+   "oldShortened": {
+    "verdict": "topic",
+    "quote": null
+   },
+   "new": {
+    "verdict": "topic",
+    "quote": null
+   }
+  },
+  "1007|ex-01-c5-2": {
+   "majority": "topic",
+   "old": {
+    "verdict": "topic",
+    "quote": null
+   },
+   "oldShortened": {
+    "verdict": "topic",
+    "quote": null
+   },
+   "new": {
+    "verdict": "topic",
+    "quote": null
+   }
+  },
+  "1007|ex-01-c5-3": {
+   "majority": "topic",
+   "old": {
+    "verdict": "topic",
+    "quote": null
+   },
+   "oldShortened": {
+    "verdict": "topic",
+    "quote": null
+   },
+   "new": {
+    "verdict": "topic",
+    "quote": null
+   }
+  },
+  "1007|ex-01-c5-5": {
+   "majority": "topic",
+   "old": {
+    "verdict": "topic",
+    "quote": null
+   },
+   "oldShortened": {
+    "verdict": "topic",
+    "quote": null
+   },
+   "new": {
+    "verdict": "topic",
+    "quote": null
+   }
+  },
+  "1007|ex-02-c1-3": {
+   "majority": "backs",
+   "old": {
+    "verdict": "backs",
+    "quote": "Home working led to a 13% performance increase"
+   },
+   "oldShortened": {
+    "verdict": "backs",
+    "quote": "Home working led to a 13% performance increase, of which 9% was from working more minutes per shift"
+   },
+   "new": {
+    "verdict": "backs",
+    "quote": "Call center employees who volunteered to WFH were randomly assigned either to work from home or in the office for nine months. Home working led to a 13% performance increase"
+   }
+  },
+  "1007|ex-02-c1-4": {
+   "majority": "backs",
+   "old": {
+    "verdict": "backs",
+    "quote": "Home working led to a 13% performance increase"
+   },
+   "oldShortened": {
+    "verdict": "backs",
+    "quote": "Home working led to a 13% performance increase, of which about 9% was from working more minutes per shift"
+   },
+   "new": {
+    "verdict": "backs",
+    "quote": "Call center employees who volunteered to WFH were randomly assigned to work from home or in the office for 9 months. Home working led to a 13% performance increase"
+   }
+  },
+  "1007|ex-02-c2-5": {
+   "majority": "backs",
+   "old": {
+    "verdict": "topic",
+    "quote": null
+   },
+   "oldShortened": {
+    "verdict": "backs",
+    "quote": "KBRA releases research discussing how the nationwide shift to remote or hybrid work coupled with the downsizing of tech sector employment and, in some urban centers, oversupply of commercial real estate, have contributed to record commercial office vacancies and rising loan delinquencies across…"
+   },
+   "new": {
+    "verdict": "backs",
+    "quote": "KBRA releases research discussing how the nationwide shift to remote or hybrid work coupled with the downsizing of tech sector employment and, in some urban centers, oversupply of commercial real estate, have contributed to record commercial office vacancies and rising loan delinquencies across…"
+   }
+  },
+  "1007|ex-03-c2-3": {
+   "majority": "backs",
+   "old": {
+    "verdict": "backs",
+    "quote": "Movable type was first created by Bi Sheng (990-1051"
+   },
+   "oldShortened": {
+    "verdict": "backs",
+    "quote": "Movable type was first created by Bi Sheng (990-1051"
+   },
+   "new": {
+    "verdict": "topic",
+    "quote": null
+   }
+  },
+  "1007|ex-03-c3-2": {
+   "majority": "backs",
+   "old": {
+    "verdict": "topic",
+    "quote": null
+   },
+   "oldShortened": {
+    "verdict": "topic",
+    "quote": null
+   },
+   "new": {
+    "verdict": "topic",
+    "quote": null
+   }
+  },
+  "1007|ex-03-c3-3": {
+   "majority": "backs",
+   "old": {
+    "verdict": "topic",
+    "quote": null
+   },
+   "oldShortened": {
+    "verdict": "topic",
+    "quote": null
+   },
+   "new": {
+    "verdict": "topic",
+    "quote": null
+   }
+  },
+  "1007|ex-03-c3-4": {
+   "majority": "backs",
+   "old": {
+    "verdict": "topic",
+    "quote": null
+   },
+   "oldShortened": {
+    "verdict": "topic",
+    "quote": null
+   },
+   "new": {
+    "verdict": "topic",
+    "quote": null
+   }
+  },
+  "1007|ex-03-c4-3": {
+   "majority": "topic",
+   "old": {
+    "verdict": "topic",
+    "quote": null
+   },
+   "oldShortened": {
+    "verdict": "topic",
+    "quote": null
+   },
+   "new": {
+    "verdict": "topic",
+    "quote": null
+   }
+  },
+  "1007|ex-03-c4-4": {
+   "majority": "backs",
+   "old": {
+    "verdict": "backs",
+    "quote": "Between 1500 and 1600, European cities where printing presses were established in the 1400s grew 60% faster than otherwise similar cities. Cities that adopted printing in the 1400s had no prior advantage"
+   },
+   "oldShortened": {
+    "verdict": "backs",
+    "quote": "Between 1500 and 1600, European cities where printing presses were established in the 1400s grew 60% faster than otherwise similar cities"
+   },
+   "new": {
+    "verdict": "backs",
+    "quote": "Between 1500 and 1600, European cities where printing presses were established in the 1400s grew 60% faster than otherwise similar cities"
+   }
+  },
+  "1007|ex-03-c5-2": {
+   "majority": "topic",
+   "old": {
+    "verdict": "topic",
+    "quote": null
+   },
+   "oldShortened": {
+    "verdict": "topic",
+    "quote": null
+   },
+   "new": {
+    "verdict": "topic",
+    "quote": null
+   }
+  },
+  "1007|ex-04-c1-2": {
+   "majority": "contradicts",
+   "old": {
+    "verdict": "contradicts",
+    "quote": "Sub-Saharan Africa has also made progress, with electricity access rising from 26 percent in 2000 to 51 percent in 2021"
+   },
+   "oldShortened": {
+    "verdict": "contradicts",
+    "quote": "Sub-Saharan Africa has also made progress, with electricity access rising from 26 percent in 2000 to 51 percent in 2021"
+   },
+   "new": {
+    "verdict": "contradicts",
+    "quote": "Sub-Saharan Africa has also made progress, with electricity access rising from 26 percent in 2000 to 51 percent in 2021"
+   }
+  },
+  "1007|ex-04-c1-3": {
+   "majority": "topic",
+   "old": {
+    "verdict": "topic",
+    "quote": null
+   },
+   "oldShortened": {
+    "verdict": "topic",
+    "quote": null
+   },
+   "new": {
+    "verdict": "topic",
+    "quote": null
+   }
+  },
+  "1007|ex-04-c2-1": {
+   "majority": "offtopic",
+   "old": {
+    "verdict": "backs",
+    "quote": "The four solar pumping systems described at the end of this publication range from 128 to 420 watts, or 0.2 to 0.6 horsepower. If you are familiar with irrigation pumps ranging from several to 100 horsepower or more, you’ll need to scale down your expectations"
+   },
+   "oldShortened": {
+    "verdict": "topic",
+    "quote": null
+   },
+   "new": {
+    "verdict": "backs",
+    "quote": "The four solar pumping systems described at the end of this publication range from 128 to 420 watts, or 0.2 to 0.6 horsepower. If you are familiar with irrigation pumps ranging from several to 100 horsepower or more, you’ll need to scale down your expectations"
+   }
+  },
+  "1007|ex-04-c2-3": {
+   "majority": "offtopic",
+   "old": {
+    "verdict": "topic",
+    "quote": null
+   },
+   "oldShortened": {
+    "verdict": "topic",
+    "quote": null
+   },
+   "new": {
+    "verdict": "topic",
+    "quote": null
+   }
+  },
+  "1007|ex-04-c2-5": {
+   "majority": "offtopic",
+   "old": {
+    "verdict": "topic",
+    "quote": null
+   },
+   "oldShortened": {
+    "verdict": "topic",
+    "quote": null
+   },
+   "new": {
+    "verdict": "topic",
+    "quote": null
+   }
+  },
+  "1007|ex-04-c3-1": {
+   "majority": "backs",
+   "old": {
+    "verdict": "topic",
+    "quote": null
+   },
+   "oldShortened": {
+    "verdict": "topic",
+    "quote": null
+   },
+   "new": {
+    "verdict": "topic",
+    "quote": null
+   }
+  },
+  "1007|ex-04-c3-2": {
+   "majority": "backs",
+   "old": {
+    "verdict": "topic",
+    "quote": null
+   },
+   "oldShortened": {
+    "verdict": "topic",
+    "quote": null
+   },
+   "new": {
+    "verdict": "topic",
+    "quote": null
+   }
+  },
+  "1007|ex-04-c3-3": {
+   "majority": "backs",
+   "old": {
+    "verdict": "topic",
+    "quote": null
+   },
+   "oldShortened": {
+    "verdict": "topic",
+    "quote": null
+   },
+   "new": {
+    "verdict": "topic",
+    "quote": null
+   }
+  },
+  "1007|ex-04-c4-1": {
+   "majority": "backs",
+   "old": {
+    "verdict": "backs",
+    "quote": "Global electricity access reached 92 per cent in 2023, up from 84 per cent in 2010, with the number of people without electricity dropping to 666.4 million ‒ 18.8 million fewer than in 2022"
+   },
+   "oldShortened": {
+    "verdict": "topic",
+    "quote": null
+   },
+   "new": {
+    "verdict": "backs",
+    "quote": "sub-Saharan Africa saw little progress, with its unconnected population barely changing from 566 million to 565 million—despite coverage rising from 33 to 53 per cent"
+   }
+  },
+  "1007|ex-04-c4-2": {
+   "majority": "backs",
+   "old": {
+    "verdict": "topic",
+    "quote": null
+   },
+   "oldShortened": {
+    "verdict": "topic",
+    "quote": null
+   },
+   "new": {
+    "verdict": "backs",
+    "quote": "In sub-Saharan Africa, due to population growth, the number of people without access has remained stubbornly stagnant since 2010"
+   }
+  },
+  "1007|ex-04-c4-3": {
+   "majority": "backs",
+   "old": {
+    "verdict": "topic",
+    "quote": null
+   },
+   "oldShortened": {
+    "verdict": "backs",
+    "quote": "Importantly, though, while the number of people without access to electricity has overall increased within sub-Saharan Africa, from 33 percent in 2010 to 46 percent in 2019, the share has actually dropped due to rapid population growth"
+   },
+   "new": {
+    "verdict": "backs",
+    "quote": "while the number of people without access to electricity has overall increased within sub-Saharan Africa, from 33 percent in 2010 to 46 percent in 2019, the share has actually dropped due to rapid population growth"
+   }
+  },
+  "1007|ex-04-c4-4": {
+   "majority": "topic",
+   "old": {
+    "verdict": "backs",
+    "quote": "The number of people worldwide lacking access to electricity in 2023 declined to 750 million people, about 10 million less than in 2022"
+   },
+   "oldShortened": {
+    "verdict": "topic",
+    "quote": null
+   },
+   "new": {
+    "verdict": "topic",
+    "quote": null
+   }
+  },
+  "1007|ex-04-c4-5": {
+   "majority": "topic",
+   "old": {
+    "verdict": "topic",
+    "quote": null
+   },
+   "oldShortened": {
+    "verdict": "topic",
+    "quote": null
+   },
+   "new": {
+    "verdict": "contradicts",
+    "quote": "the number of people without access to electricity rose from about 430 million to 590 million"
+   }
+  },
+  "1007|ex-05-c1-1": {
+   "majority": "topic",
+   "old": {
+    "verdict": "topic",
+    "quote": null
+   },
+   "oldShortened": {
+    "verdict": "topic",
+    "quote": null
+   },
+   "new": {
+    "verdict": "topic",
+    "quote": null
+   }
+  },
+  "1007|ex-05-c3-1": {
+   "majority": "backs",
+   "old": {
+    "verdict": "backs",
+    "quote": "Some researchers argue this justifies precautionary regulation; others argue that effect sizes this small do not survive the bar for serious policy intervention"
+   },
+   "oldShortened": {
+    "verdict": "backs",
+    "quote": "Some researchers argue this justifies precautionary regulation; others argue that effect sizes this small do not survive the bar for serious policy intervention"
+   },
+   "new": {
+    "verdict": "backs",
+    "quote": "Some researchers argue this justifies precautionary regulation; others argue that effect sizes this small do not survive the bar for serious policy intervention"
+   }
+  },
+  "1007|ex-05-c3-2": {
+   "majority": "backs",
+   "old": {
+    "verdict": "backs",
+    "quote": "Studies tracking teens for years find a genuine link to anxiety. But social media is one piece of the puzzle, not the whole story"
+   },
+   "oldShortened": {
+    "verdict": "backs",
+    "quote": "2. The Effects Are Real, But Smaller Than the Headlines"
+   },
+   "new": {
+    "verdict": "backs",
+    "quote": "Studies tracking teens for years find a genuine link to anxiety. But social media is one piece of the puzzle, not the whole story"
+   }
+  },
+  "1007|ex-05-c3-3": {
+   "majority": "unsure",
+   "old": {
+    "verdict": "topic",
+    "quote": null
+   },
+   "oldShortened": {
+    "verdict": "topic",
+    "quote": null
+   },
+   "new": {
+    "verdict": "topic",
+    "quote": null
+   }
+  },
+  "1007|ex-05-c4-2": {
+   "majority": "topic",
+   "old": {
+    "verdict": "topic",
+    "quote": null
+   },
+   "oldShortened": {
+    "verdict": "topic",
+    "quote": null
+   },
+   "new": {
+    "verdict": "topic",
+    "quote": null
+   }
+  },
+  "1007|ex-06-c1-3": {
+   "majority": "backs",
+   "old": {
+    "verdict": "topic",
+    "quote": null
+   },
+   "oldShortened": {
+    "verdict": "topic",
+    "quote": null
+   },
+   "new": {
+    "verdict": "topic",
+    "quote": null
+   }
+  },
+  "1007|ex-06-c1-4": {
+   "majority": "backs",
+   "old": {
+    "verdict": "topic",
+    "quote": null
+   },
+   "oldShortened": {
+    "verdict": "backs",
+    "quote": "revised, corrected, and illustrated with a new introduction, by the author"
+   },
+   "new": {
+    "verdict": "topic",
+    "quote": null
+   }
+  },
+  "1007|ex-06-c2-1": {
+   "majority": "backs",
+   "old": {
+    "verdict": "backs",
+    "quote": "One paragraph, 98 words out 75,000 depict the creature creation"
+   },
+   "oldShortened": {
+    "verdict": "backs",
+    "quote": "One paragraph, 98 words out 75,000 depict the creature creation"
+   },
+   "new": {
+    "verdict": "backs",
+    "quote": "the novel spends an amazingly little amount of time or text on the creation itself. One paragraph, 98 words out 75,000 depict the creature creation"
+   }
+  },
+  "1007|ex-06-c2-2": {
+   "majority": "topic",
+   "old": {
+    "verdict": "topic",
+    "quote": null
+   },
+   "oldShortened": {
+    "verdict": "topic",
+    "quote": null
+   },
+   "new": {
+    "verdict": "topic",
+    "quote": null
+   }
+  },
+  "1007|ex-06-c2-3": {
+   "majority": "topic",
+   "old": {
+    "verdict": "topic",
+    "quote": null
+   },
+   "oldShortened": {
+    "verdict": "topic",
+    "quote": null
+   },
+   "new": {
+    "verdict": "topic",
+    "quote": null
+   }
+  },
+  "1007|ex-06-c3-1": {
+   "majority": "topic",
+   "old": {
+    "verdict": "backs",
+    "quote": "I found on the ground a leathern portmanteau, containing several articles of dress and some books"
+   },
+   "oldShortened": {
+    "verdict": "topic",
+    "quote": null
+   },
+   "new": {
+    "verdict": "topic",
+    "quote": null
+   }
+  },
+  "1007|ex-06-c3-2": {
+   "majority": "topic",
+   "old": {
+    "verdict": "backs",
+    "quote": "I discovered that he uttered many of the same sounds when he read as when he talked"
+   },
+   "oldShortened": {
+    "verdict": "topic",
+    "quote": null
+   },
+   "new": {
+    "verdict": "topic",
+    "quote": null
+   }
+  },
+  "1007|ex-06-c3-3": {
+   "majority": "topic",
+   "old": {
+    "verdict": "topic",
+    "quote": null
+   },
+   "oldShortened": {
+    "verdict": "topic",
+    "quote": null
+   },
+   "new": {
+    "verdict": "topic",
+    "quote": null
+   }
+  },
+  "1007|ex-06-c3-4": {
+   "majority": "topic",
+   "old": {
+    "verdict": "backs",
+    "quote": "The monster speaks of waking in Victor’s apartment with no language or knowledge of the world, then retreating into the woods to wander helplessly, searching for food and warmth, and finally taking shelter in a shack alongside a little cottage. Realizing that his appearance provokes only hatred and…"
+   },
+   "oldShortened": {
+    "verdict": "topic",
+    "quote": null
+   },
+   "new": {
+    "verdict": "topic",
+    "quote": null
+   }
+  },
+  "1007|ex-06-c3-5": {
+   "majority": "topic",
+   "old": {
+    "verdict": "backs",
+    "quote": "What do you make of the creature’s experience reading books from Goethe, Milton, and Plutarch? What does he learn? What does he not know"
+   },
+   "oldShortened": {
+    "verdict": "topic",
+    "quote": null
+   },
+   "new": {
+    "verdict": "topic",
+    "quote": null
+   }
+  },
+  "1007|ex-07-c1-2": {
+   "majority": "backs",
+   "old": {
+    "verdict": "topic",
+    "quote": null
+   },
+   "oldShortened": {
+    "verdict": "topic",
+    "quote": null
+   },
+   "new": {
+    "verdict": "backs",
+    "quote": "there were an estimated 4·95 million (3·62–6·57) deaths associated with bacterial AMR in 2019, including 1·27 million (95% UI 0·911–1·71) deaths attributable to bacterial AMR"
+   }
+  },
+  "1007|ex-07-c2-1": {
+   "majority": "backs",
+   "old": {
+    "verdict": "topic",
+    "quote": null
+   },
+   "oldShortened": {
+    "verdict": "topic",
+    "quote": null
+   },
+   "new": {
+    "verdict": "backs",
+    "quote": "At least 30% of outpatient antibiotic prescriptions in the United States are unnecessary"
+   }
+  },
+  "1007|ex-07-c2-2": {
+   "majority": "backs",
+   "old": {
+    "verdict": "topic",
+    "quote": null
+   },
+   "oldShortened": {
+    "verdict": "topic",
+    "quote": null
+   },
+   "new": {
+    "verdict": "backs",
+    "quote": "Of the estimated 154 million prescriptions for antibiotics written in doctor’s offices and emergency departments each year, 30 percent are unnecessary"
+   }
+  },
+  "1007|ex-07-c2-3": {
+   "majority": "backs",
+   "old": {
+    "verdict": "topic",
+    "quote": null
+   },
+   "oldShortened": {
+    "verdict": "topic",
+    "quote": null
+   },
+   "new": {
+    "verdict": "contradicts",
+    "quote": "From 2012 to 2017, the number of antimicrobial-resistant infections seen in hospitals dropped 27%"
+   }
+  },
+  "1007|ex-07-c2-4": {
+   "majority": "backs",
+   "old": {
+    "verdict": "topic",
+    "quote": null
+   },
+   "oldShortened": {
+    "verdict": "topic",
+    "quote": null
+   },
+   "new": {
+    "verdict": "backs",
+    "quote": "At least 30 percent of these antibiotic prescriptions were unnecessary"
+   }
+  },
+  "1007|ex-07-c2-5": {
+   "majority": "topic",
+   "old": {
+    "verdict": "topic",
+    "quote": null
+   },
+   "oldShortened": {
+    "verdict": "topic",
+    "quote": null
+   },
+   "new": {
+    "verdict": "topic",
+    "quote": null
+   }
+  },
+  "1007|ex-08-c3-1": {
+   "majority": "topic",
+   "old": {
+    "verdict": "topic",
+    "quote": null
+   },
+   "oldShortened": {
+    "verdict": "topic",
+    "quote": null
+   },
+   "new": {
+    "verdict": "topic",
+    "quote": null
+   }
+  },
+  "1009|ex-01-c2-1": {
+   "majority": "topic",
+   "old": {
+    "verdict": "topic",
+    "quote": null
+   },
+   "oldShortened": {
+    "verdict": "topic",
+    "quote": null
+   },
+   "new": {
+    "verdict": "topic",
+    "quote": null
+   }
+  },
+  "1009|ex-01-c2-2": {
+   "majority": "topic",
+   "old": {
+    "verdict": "topic",
+    "quote": null
+   },
+   "oldShortened": {
+    "verdict": "topic",
+    "quote": null
+   },
+   "new": {
+    "verdict": "topic",
+    "quote": null
+   }
+  },
+  "1009|ex-01-c2-5": {
+   "majority": "topic",
+   "old": {
+    "verdict": "topic",
+    "quote": null
+   },
+   "oldShortened": {
+    "verdict": "topic",
+    "quote": null
+   },
+   "new": {
+    "verdict": "topic",
+    "quote": null
+   }
+  },
+  "1009|ex-01-c3-1": {
+   "majority": "backs",
+   "old": {
+    "verdict": "topic",
+    "quote": null
+   },
+   "oldShortened": {
+    "verdict": "topic",
+    "quote": null
+   },
+   "new": {
+    "verdict": "backs",
+    "quote": "Moving the school start time 1 hour later for all of the adolescents in 1 large county school district (the only county to do so during the period of this study) resulted in meaningful increases in sleep time, an increase in the percentage of students who got an adequate amount of sleep, and a…"
+   }
+  },
+  "1009|ex-01-c3-3": {
+   "majority": "topic",
+   "old": {
+    "verdict": "backs",
+    "quote": "research also shows that there is a reduction of teen driver motor vehicle crashes when high school start times are delayed"
+   },
+   "oldShortened": {
+    "verdict": "backs",
+    "quote": "research also shows that there is a reduction of teen driver motor vehicle crashes when high school start times are delayed"
+   },
+   "new": {
+    "verdict": "backs",
+    "quote": "research also shows that there is a reduction of teen driver motor vehicle crashes when high school start times are delayed"
+   }
+  },
+  "1009|ex-01-c5-1": {
+   "majority": "topic",
+   "old": {
+    "verdict": "topic",
+    "quote": null
+   },
+   "oldShortened": {
+    "verdict": "topic",
+    "quote": null
+   },
+   "new": {
+    "verdict": "topic",
+    "quote": null
+   }
+  },
+  "1009|ex-01-c5-2": {
+   "majority": "topic",
+   "old": {
+    "verdict": "topic",
+    "quote": null
+   },
+   "oldShortened": {
+    "verdict": "topic",
+    "quote": null
+   },
+   "new": {
+    "verdict": "topic",
+    "quote": null
+   }
+  },
+  "1009|ex-01-c5-4": {
+   "majority": "topic",
+   "old": {
+    "verdict": "topic",
+    "quote": null
+   },
+   "oldShortened": {
+    "verdict": "topic",
+    "quote": null
+   },
+   "new": {
+    "verdict": "topic",
+    "quote": null
+   }
+  },
+  "1009|ex-02-c1-3": {
+   "majority": "backs",
+   "old": {
+    "verdict": "backs",
+    "quote": "Home working led to a 13% performance increase, of which 9% was from working more minutes per shift (fewer breaks and sick days) and 4% from more calls per minute"
+   },
+   "oldShortened": {
+    "verdict": "backs",
+    "quote": "Home working led to a 13% performance increase, of which 9% was from working more minutes per shift (fewer breaks and sick days) and 4% from more calls per minute"
+   },
+   "new": {
+    "verdict": "backs",
+    "quote": "Call center employees who volunteered to WFH were randomly assigned either to work from home or in the office for nine months. Home working led to a 13% performance increase"
+   }
+  },
+  "1009|ex-02-c1-4": {
+   "majority": "backs",
+   "old": {
+    "verdict": "backs",
+    "quote": "They find that the home worker group increased its productivity by 13 percent over the trial's nine month lifetime, with no measurable difference in the quality of calls"
+   },
+   "oldShortened": {
+    "verdict": "backs",
+    "quote": "They find that the home worker group increased its productivity by 13 percent over the trial's nine month lifetime"
+   },
+   "new": {
+    "verdict": "backs",
+    "quote": "They find that the home worker group increased its productivity by 13 percent over the trial's nine month lifetime, with no measurable difference in the quality of calls"
+   }
+  },
+  "1009|ex-02-c1-5": {
+   "majority": "backs",
+   "old": {
+    "verdict": "topic",
+    "quote": null
+   },
+   "oldShortened": {
+    "verdict": "topic",
+    "quote": null
+   },
+   "new": {
+    "verdict": "topic",
+    "quote": null
+   }
+  },
+  "1009|ex-02-c2-3": {
+   "majority": "backs",
+   "old": {
+    "verdict": "topic",
+    "quote": null
+   },
+   "oldShortened": {
+    "verdict": "topic",
+    "quote": null
+   },
+   "new": {
+    "verdict": "backs",
+    "quote": "As of June 2024, the average office vacancy rate in America's 50 largest metro areas was 20.1%—the highest since at least 1979"
+   }
+  },
+  "1009|ex-02-c3-2": {
+   "majority": "backs",
+   "old": {
+    "verdict": "backs",
+    "quote": "work from home 5 days a week) encounter comparable and diminished prospects for promotion and salary increases"
+   },
+   "oldShortened": {
+    "verdict": "backs",
+    "quote": "The tendency of managers to exhibit a diminished preference for promoting workers who WFH"
+   },
+   "new": {
+    "verdict": "backs",
+    "quote": "The tendency of managers to exhibit a diminished preference for promoting workers who WFH can be attributed to several factors"
+   }
+  },
+  "1009|ex-03-c2-2": {
+   "majority": "backs",
+   "old": {
+    "verdict": "contradicts",
+    "quote": "In Asia, only the Koreans managed to take the decisive step: almost simultaneously with Gutenberg's invention"
+   },
+   "oldShortened": {
+    "verdict": "contradicts",
+    "quote": "almost simultaneously with Gutenberg's invention, they developed an alphabetical script called \"Han'gul"
+   },
+   "new": {
+    "verdict": "topic",
+    "quote": null
+   }
+  },
+  "1009|ex-03-c2-4": {
+   "majority": "backs",
+   "old": {
+    "verdict": "backs",
+    "quote": "Korean movable type is recognized to have been developed during the Goryeo dynasty by at least the early part of the 13th century. This Korean accomplishment is generally estimated to have been invented approximately two centuries after the development of Chinese clay type and approximately two…"
+   },
+   "oldShortened": {
+    "verdict": "backs",
+    "quote": "Korean movable type is recognized to have been developed during the Goryeo dynasty by at least the early part of the 13th century"
+   },
+   "new": {
+    "verdict": "backs",
+    "quote": "Korean movable type is recognized to have been developed during the Goryeo dynasty by at least the early part of the 13th century. This Korean accomplishment is generally estimated to have been invented approximately two centuries after the development of Chinese clay type and approximately two…"
+   }
+  },
+  "1009|ex-03-c3-3": {
+   "majority": "topic",
+   "old": {
+    "verdict": "topic",
+    "quote": null
+   },
+   "oldShortened": {
+    "verdict": "topic",
+    "quote": null
+   },
+   "new": {
+    "verdict": "topic",
+    "quote": null
+   }
+  },
+  "1009|ex-03-c3-5": {
+   "majority": "topic",
+   "old": {
+    "verdict": "topic",
+    "quote": null
+   },
+   "oldShortened": {
+    "verdict": "topic",
+    "quote": null
+   },
+   "new": {
+    "verdict": "backs",
+    "quote": "Martin Luther quickly saw the advantages of making his vernacular treatises available cheaply to a growing body of avid lay followers"
+   }
+  },
+  "1009|ex-03-c5-5": {
+   "majority": "offtopic",
+   "old": {
+    "verdict": "topic",
+    "quote": null
+   },
+   "oldShortened": {
+    "verdict": "topic",
+    "quote": null
+   },
+   "new": {
+    "verdict": "topic",
+    "quote": null
+   }
+  },
+  "1009|ex-04-c1-1": {
+   "majority": "topic",
+   "old": {
+    "verdict": "topic",
+    "quote": null
+   },
+   "oldShortened": {
+    "verdict": "topic",
+    "quote": null
+   },
+   "new": {
+    "verdict": "topic",
+    "quote": null
+   }
+  },
+  "1009|ex-04-c1-3": {
+   "majority": "topic",
+   "old": {
+    "verdict": "topic",
+    "quote": null
+   },
+   "oldShortened": {
+    "verdict": "topic",
+    "quote": null
+   },
+   "new": {
+    "verdict": "topic",
+    "quote": null
+   }
+  },
+  "1009|ex-04-c1-4": {
+   "majority": "contradicts",
+   "old": {
+    "verdict": "contradicts",
+    "quote": "Although electricity access in the region has expanded from around 30% of the population in 2012 to 50% in 2024"
+   },
+   "oldShortened": {
+    "verdict": "topic",
+    "quote": null
+   },
+   "new": {
+    "verdict": "contradicts",
+    "quote": "Although electricity access in the region has expanded from around 30% of the population in 2012 to 50% in 2024"
+   }
+  },
+  "1009|ex-04-c1-5": {
+   "majority": "contradicts",
+   "old": {
+    "verdict": "contradicts",
+    "quote": "the share of people in Sub-Saharan Africa with electricity has doubled , rising from 26% to 53%"
+   },
+   "oldShortened": {
+    "verdict": "contradicts",
+    "quote": "the share of people in Sub-Saharan Africa with electricity has doubled , rising from 26% to 53%"
+   },
+   "new": {
+    "verdict": "topic",
+    "quote": null
+   }
+  },
+  "1009|ex-04-c2-3": {
+   "majority": "topic",
+   "old": {
+    "verdict": "topic",
+    "quote": null
+   },
+   "oldShortened": {
+    "verdict": "topic",
+    "quote": null
+   },
+   "new": {
+    "verdict": "topic",
+    "quote": null
+   }
+  },
+  "1009|ex-04-c2-5": {
+   "majority": "topic",
+   "old": {
+    "verdict": "topic",
+    "quote": null
+   },
+   "oldShortened": {
+    "verdict": "topic",
+    "quote": null
+   },
+   "new": {
+    "verdict": "topic",
+    "quote": null
+   }
+  },
+  "1009|ex-04-c3-1": {
+   "majority": "backs",
+   "old": {
+    "verdict": "topic",
+    "quote": null
+   },
+   "oldShortened": {
+    "verdict": "topic",
+    "quote": null
+   },
+   "new": {
+    "verdict": "topic",
+    "quote": null
+   }
+  },
+  "1009|ex-04-c3-2": {
+   "majority": "backs",
+   "old": {
+    "verdict": "topic",
+    "quote": null
+   },
+   "oldShortened": {
+    "verdict": "topic",
+    "quote": null
+   },
+   "new": {
+    "verdict": "topic",
+    "quote": null
+   }
+  },
+  "1009|ex-04-c4-1": {
+   "majority": "backs",
+   "old": {
+    "verdict": "topic",
+    "quote": null
+   },
+   "oldShortened": {
+    "verdict": "topic",
+    "quote": null
+   },
+   "new": {
+    "verdict": "topic",
+    "quote": null
+   }
+  },
+  "1009|ex-04-c4-2": {
+   "majority": "backs",
+   "old": {
+    "verdict": "topic",
+    "quote": null
+   },
+   "oldShortened": {
+    "verdict": "topic",
+    "quote": null
+   },
+   "new": {
+    "verdict": "topic",
+    "quote": null
+   }
+  },
+  "1009|ex-04-c4-3": {
+   "majority": "backs",
+   "old": {
+    "verdict": "topic",
+    "quote": null
+   },
+   "oldShortened": {
+    "verdict": "topic",
+    "quote": null
+   },
+   "new": {
+    "verdict": "topic",
+    "quote": null
+   }
+  },
+  "1009|ex-04-c4-5": {
+   "majority": "backs",
+   "old": {
+    "verdict": "backs",
+    "quote": "As a result, the number of people without access to electricity has remained largely unchanged since 2020"
+   },
+   "oldShortened": {
+    "verdict": "topic",
+    "quote": null
+   },
+   "new": {
+    "verdict": "topic",
+    "quote": null
+   }
+  },
+  "1009|ex-05-c1-1": {
+   "majority": "contradicts",
+   "old": {
+    "verdict": "topic",
+    "quote": null
+   },
+   "oldShortened": {
+    "verdict": "topic",
+    "quote": null
+   },
+   "new": {
+    "verdict": "topic",
+    "quote": null
+   }
+  },
+  "1009|ex-05-c1-4": {
+   "majority": "contradicts",
+   "old": {
+    "verdict": "topic",
+    "quote": null
+   },
+   "oldShortened": {
+    "verdict": "topic",
+    "quote": null
+   },
+   "new": {
+    "verdict": "topic",
+    "quote": null
+   }
+  },
+  "1009|ex-05-c2-2": {
+   "majority": "topic",
+   "old": {
+    "verdict": "topic",
+    "quote": null
+   },
+   "oldShortened": {
+    "verdict": "topic",
+    "quote": null
+   },
+   "new": {
+    "verdict": "topic",
+    "quote": null
+   }
+  },
+  "1009|ex-05-c2-3": {
+   "majority": "contradicts",
+   "old": {
+    "verdict": "topic",
+    "quote": null
+   },
+   "oldShortened": {
+    "verdict": "topic",
+    "quote": null
+   },
+   "new": {
+    "verdict": "contradicts",
+    "quote": "Given the lack of evidence for strong connections between the amount of time that adolescents spend on social media and related technologies and their mental health, the question becomes: why has digital technology so quickly and adamantly been identified as a cause of recent upticks in adolescent…"
+   }
+  },
+  "1009|ex-06-c1-1": {
+   "majority": "backs",
+   "old": {
+    "verdict": "topic",
+    "quote": null
+   },
+   "oldShortened": {
+    "verdict": "topic",
+    "quote": null
+   },
+   "new": {
+    "verdict": "topic",
+    "quote": null
+   }
+  },
+  "1009|ex-06-c1-2": {
+   "majority": "topic",
+   "old": {
+    "verdict": "topic",
+    "quote": null
+   },
+   "oldShortened": {
+    "verdict": "topic",
+    "quote": null
+   },
+   "new": {
+    "verdict": "topic",
+    "quote": null
+   }
+  },
+  "1009|ex-06-c1-4": {
+   "majority": "backs",
+   "old": {
+    "verdict": "topic",
+    "quote": null
+   },
+   "oldShortened": {
+    "verdict": "topic",
+    "quote": null
+   },
+   "new": {
+    "verdict": "topic",
+    "quote": null
+   }
+  },
+  "1009|ex-06-c2-1": {
+   "majority": "backs",
+   "old": {
+    "verdict": "topic",
+    "quote": null
+   },
+   "oldShortened": {
+    "verdict": "topic",
+    "quote": null
+   },
+   "new": {
+    "verdict": "topic",
+    "quote": null
+   }
+  },
+  "1009|ex-06-c2-2": {
+   "majority": "backs",
+   "old": {
+    "verdict": "topic",
+    "quote": null
+   },
+   "oldShortened": {
+    "verdict": "topic",
+    "quote": null
+   },
+   "new": {
+    "verdict": "topic",
+    "quote": null
+   }
+  },
+  "1009|ex-06-c2-3": {
+   "majority": "backs",
+   "old": {
+    "verdict": "topic",
+    "quote": null
+   },
+   "oldShortened": {
+    "verdict": "topic",
+    "quote": null
+   },
+   "new": {
+    "verdict": "topic",
+    "quote": null
+   }
+  },
+  "1009|ex-06-c3-3": {
+   "majority": "topic",
+   "old": {
+    "verdict": "topic",
+    "quote": null
+   },
+   "oldShortened": {
+    "verdict": "topic",
+    "quote": null
+   },
+   "new": {
+    "verdict": "topic",
+    "quote": null
+   }
+  },
+  "1009|ex-07-c1-2": {
+   "majority": "backs",
+   "old": {
+    "verdict": "topic",
+    "quote": null
+   },
+   "oldShortened": {
+    "verdict": "topic",
+    "quote": null
+   },
+   "new": {
+    "verdict": "backs",
+    "quote": "We estimated that, in 2019, 1·27 million deaths (95% uncertainty interval [UI] 0·911–1·71) were directly attributable to resistance"
+   }
+  },
+  "1009|ex-07-c2-1": {
+   "majority": "topic",
+   "old": {
+    "verdict": "topic",
+    "quote": null
+   },
+   "oldShortened": {
+    "verdict": "topic",
+    "quote": null
+   },
+   "new": {
+    "verdict": "backs",
+    "quote": "At least 30% of outpatient antibiotic prescriptions in the United States are unnecessary"
+   }
+  },
+  "1009|ex-07-c2-3": {
+   "majority": "topic",
+   "old": {
+    "verdict": "topic",
+    "quote": null
+   },
+   "oldShortened": {
+    "verdict": "contradicts",
+    "quote": "From 2012 to 2017, the number of antimicrobial-resistant infections seen in hospitals dropped 27%"
+   },
+   "new": {
+    "verdict": "topic",
+    "quote": null
+   }
+  },
+  "1009|ex-07-c2-4": {
+   "majority": "topic",
+   "old": {
+    "verdict": "topic",
+    "quote": null
+   },
+   "oldShortened": {
+    "verdict": "topic",
+    "quote": null
+   },
+   "new": {
+    "verdict": "topic",
+    "quote": null
+   }
+  },
+  "1009|ex-07-c4-2": {
+   "majority": "topic",
+   "old": {
+    "verdict": "topic",
+    "quote": null
+   },
+   "oldShortened": {
+    "verdict": "topic",
+    "quote": null
+   },
+   "new": {
+    "verdict": "topic",
+    "quote": null
+   }
+  },
+  "1009|ex-07-c4-4": {
+   "majority": "topic",
+   "old": {
+    "verdict": "topic",
+    "quote": null
+   },
+   "oldShortened": {
+    "verdict": "topic",
+    "quote": null
+   },
+   "new": {
+    "verdict": "topic",
+    "quote": null
+   }
+  },
+  "1009|ex-08-c1-1": {
+   "majority": "offtopic",
+   "old": {
+    "verdict": "topic",
+    "quote": null
+   },
+   "oldShortened": {
+    "verdict": "topic",
+    "quote": null
+   },
+   "new": {
+    "verdict": "topic",
+    "quote": null
+   }
+  },
+  "1009|ex-08-c2-1": {
+   "majority": "topic",
+   "old": {
+    "verdict": "topic",
+    "quote": null
+   },
+   "oldShortened": {
+    "verdict": "topic",
+    "quote": null
+   },
+   "new": {
+    "verdict": "topic",
+    "quote": null
+   }
+  },
+  "1009|ex-08-c2-2": {
+   "majority": "topic",
+   "old": {
+    "verdict": "topic",
+    "quote": null
+   },
+   "oldShortened": {
+    "verdict": "topic",
+    "quote": null
+   },
+   "new": {
+    "verdict": "topic",
+    "quote": null
+   }
+  },
+  "1009|ex-08-c2-5": {
+   "majority": "topic",
+   "old": {
+    "verdict": "topic",
+    "quote": null
+   },
+   "oldShortened": {
+    "verdict": "topic",
+    "quote": null
+   },
+   "new": {
+    "verdict": "topic",
+    "quote": null
+   }
+  },
+  "1009|ex-09-c3-5": {
+   "majority": "backs",
+   "old": {
+    "verdict": "backs",
+    "quote": "A single unit of structured parking adds an average of $50,000 in per-unit costs, but costs can be higher in some metro areas"
+   },
+   "oldShortened": {
+    "verdict": "backs",
+    "quote": "A single unit of structured parking adds an average of $50,000 in per-unit costs, but costs can be higher in some metro areas"
+   },
+   "new": {
+    "verdict": "backs",
+    "quote": "A single unit of structured parking adds an average of $50,000 in per-unit costs, but costs can be higher in some metro areas"
+   }
+  }
+ }
+}

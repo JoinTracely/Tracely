@@ -277,12 +277,32 @@ Two changes to `server/lib/sourceVerify.js`:
 - **Cost:** the passages changed on 108 sources, by about 210 input tokens a
   search (0.004 cents). Picking takes about 1 ms longer a page.
 - **What this does not show:**
-  - Whether luna now says yes. Being shown the sentence is not accepting it,
-    and a fourth passage could also change a verdict that was right. That
-    takes a paid run of the verifier, with `context` sent.
+  - Whether luna then says yes: the paid run below.
   - Fresh data. The changes were made from these 6 sources, so 3 of 6 is
     what they were built for, not a forecast. The quotes were taken from
     passages the old picking chose, and the new one keeps those by design.
+
+**Does luna then say yes?** (paid, 141 calls, 9.5 cents, `runs/2026-12-24-verify-prod-excerpts.json`)
+Production still runs the old picking, so the passages were sent to it as each
+source's `abstract`. It keeps at most 1,800 characters whole, and the new
+passages are mostly longer. So the claim's own three were shortened by whole
+sentences until they fit, and "old, shortened" is the same text without the
+extra passage. The Lancet's own three differ, so its "old, shortened" is its
+old three. One call a claim, only the 108 changed sources.
+
+| 108 sources, 47 of them good | Old | Old, shortened | New, shortened |
+|---|---|---|---|
+| Good sources backed | 14 | 15 | 22 |
+| Says "backs" / judges agree | 22 / 14 | 16 / 15 | 26 / 22 |
+| Says "contradicts" / judges agree | 4 / 3 | 4 / 2 | 5 / 3 |
+
+- **For it:** against the old passages, 10 good sources gained (7 claims) and
+  2 lost (2 claims), and no more wrong "backs".
+- **Against it:** one run. The old passages got the same answer as on
+  2026-10-30 for only 74 of 95 sources, and in that run they backed 21 of 43
+  good ones, where the new ones back 20 of the same 43 today. 5 of the
+  10 gained were backed then too. Repeat it before calling it a gain.
+- Of the 3 deciding sentences now shown, luna accepted one, the Lancet's.
 
 ## Files
 
