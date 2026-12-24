@@ -1,0 +1,1945 @@
+{
+ "meta": {
+  "what": "/api/check, plain facts",
+  "base": "https://api.jointracely.com",
+  "releases": [
+   "0a708f3"
+  ],
+  "pool": "anonymous free",
+  "startedAt": "2026-12-24T00:28:14.454Z"
+ },
+ "answers": {
+  "notes:1:63c4cfff": {
+   "how": "notes",
+   "round": 1,
+   "release": "0a708f3",
+   "sentences": [
+    "63c4cfff"
+   ],
+   "findings": [
+    {
+     "id": "63c4cfff",
+     "verdict": "false",
+     "explanation": "The sentence gives the wrong year for Columbus's first voyage to the Americas.",
+     "revision": "Christopher Columbus first sailed to the Americas in 1492."
+    }
+   ],
+   "usage": {
+    "input": 1470,
+    "output": 151,
+    "cached": 1412,
+    "cacheWrite": 55
+   },
+   "ms": 1656
+  },
+  "notes:1:49182080": {
+   "how": "notes",
+   "round": 1,
+   "release": "0a708f3",
+   "sentences": [
+    "49182080"
+   ],
+   "findings": [
+    {
+     "id": "49182080",
+     "verdict": "false",
+     "explanation": "144 equals 12 squared, whereas 14 squared equals 196.",
+     "revision": "The square root of 144 is 12."
+    }
+   ],
+   "usage": {
+    "input": 1464,
+    "output": 122,
+    "cached": 1412,
+    "cacheWrite": 49
+   },
+   "ms": 1554
+  },
+  "notes:1:8cd057c7": {
+   "how": "notes",
+   "round": 1,
+   "release": "0a708f3",
+   "sentences": [
+    "8cd057c7"
+   ],
+   "findings": [
+    {
+     "id": "8cd057c7",
+     "verdict": "false",
+     "explanation": "Mercury has the smallest average distance from the Sun, but Venus has the highest average surface temperature.",
+     "revision": "Venus is the hottest planet in the solar system."
+    }
+   ],
+   "usage": {
+    "input": 1467,
+    "output": 146,
+    "cached": 1412,
+    "cacheWrite": 52
+   },
+   "ms": 1584
+  },
+  "notes:1:7e73470d": {
+   "how": "notes",
+   "round": 1,
+   "release": "0a708f3",
+   "sentences": [
+    "7e73470d"
+   ],
+   "findings": [
+    {
+     "id": "7e73470d",
+     "verdict": "false",
+     "explanation": "Australia’s national capital is Canberra, not Sydney.",
+     "revision": "Canberra is the capital of Australia."
+    }
+   ],
+   "usage": {
+    "input": 2922,
+    "output": 101,
+    "cached": 2824,
+    "cacheWrite": 92
+   },
+   "ms": 1633
+  },
+  "notes:1:5f653c8d": {
+   "how": "notes",
+   "round": 1,
+   "release": "0a708f3",
+   "sentences": [
+    "5f653c8d"
+   ],
+   "findings": [
+    {
+     "id": "5f653c8d",
+     "verdict": "false",
+     "explanation": "India's first prime minister was Jawaharlal Nehru, who took office in 1947.",
+     "revision": "Jawaharlal Nehru was the first prime minister of India."
+    }
+   ],
+   "usage": {
+    "input": 1470,
+    "output": 165,
+    "cached": 1412,
+    "cacheWrite": 55
+   },
+   "ms": 1769
+  },
+  "notes:1:3bde6cc5": {
+   "how": "notes",
+   "round": 1,
+   "release": "0a708f3",
+   "sentences": [
+    "3bde6cc5"
+   ],
+   "findings": [
+    {
+     "id": "3bde6cc5",
+     "verdict": "false",
+     "explanation": "The sentence gives the wrong year; adoption occurred in 1776.",
+     "revision": "The Declaration of Independence was adopted in 1776."
+    }
+   ],
+   "usage": {
+    "input": 1469,
+    "output": 141,
+    "cached": 1412,
+    "cacheWrite": 54
+   },
+   "ms": 1569
+  },
+  "notes:1:6a83655e": {
+   "how": "notes",
+   "round": 1,
+   "release": "0a708f3",
+   "sentences": [
+    "6a83655e"
+   ],
+   "findings": [
+    {
+     "id": "6a83655e",
+     "verdict": "false",
+     "explanation": "Turkey's capital is Ankara; Istanbul is its largest city.",
+     "revision": "Ankara is the capital of Turkey."
+    }
+   ],
+   "usage": {
+    "input": 1461,
+    "output": 102,
+    "cached": 1412,
+    "cacheWrite": 46
+   },
+   "ms": 1580
+  },
+  "notes:1:11e8e11b": {
+   "how": "notes",
+   "round": 1,
+   "release": "0a708f3",
+   "sentences": [
+    "11e8e11b"
+   ],
+   "findings": [
+    {
+     "id": "11e8e11b",
+     "verdict": "false",
+     "explanation": "The sentence incorrectly identifies Saturn as the solar system's largest planet.",
+     "revision": "Jupiter is the largest planet in the solar system."
+    }
+   ],
+   "usage": {
+    "input": 2937,
+    "output": 143,
+    "cached": 2824,
+    "cacheWrite": 107
+   },
+   "ms": 1908
+  },
+  "notes:1:1fb25b99": {
+   "how": "notes",
+   "round": 1,
+   "release": "0a708f3",
+   "sentences": [
+    "1fb25b99"
+   ],
+   "findings": [
+    {
+     "id": "1fb25b99",
+     "verdict": "false",
+     "explanation": "Madison served as the fourth president, from 1809 to 1817.",
+     "revision": "James Madison was the fourth president of the United States."
+    }
+   ],
+   "usage": {
+    "input": 1468,
+    "output": 118,
+    "cached": 1412,
+    "cacheWrite": 53
+   },
+   "ms": 1488
+  },
+  "notes:1:d9c2795e": {
+   "how": "notes",
+   "round": 1,
+   "release": "0a708f3",
+   "sentences": [
+    "d9c2795e"
+   ],
+   "findings": [
+    {
+     "id": "d9c2795e",
+     "verdict": "false",
+     "explanation": "The heart has four chambers, not three.",
+     "revision": "The human heart has four chambers."
+    }
+   ],
+   "usage": {
+    "input": 1460,
+    "output": 119,
+    "cached": 1412,
+    "cacheWrite": 45
+   },
+   "ms": 1524
+  },
+  "notes:1:e73d69f6": {
+   "how": "notes",
+   "round": 1,
+   "release": "0a708f3",
+   "sentences": [
+    "e73d69f6"
+   ],
+   "findings": [
+    {
+     "id": "e73d69f6",
+     "verdict": "false",
+     "explanation": "The novel was written by John Steinbeck, not F. Scott Fitzgerald.",
+     "revision": "John Steinbeck wrote The Grapes of Wrath."
+    }
+   ],
+   "usage": {
+    "input": 1470,
+    "output": 124,
+    "cached": 1412,
+    "cacheWrite": 55
+   },
+   "ms": 1356
+  },
+  "notes:1:262300d5": {
+   "how": "notes",
+   "round": 1,
+   "release": "0a708f3",
+   "sentences": [
+    "262300d5"
+   ],
+   "findings": [
+    {
+     "id": "262300d5",
+     "verdict": "false",
+     "explanation": "The sentence incorrectly identifies Venus as the closest planet to the Sun.",
+     "revision": "Mercury is the closest planet to the Sun."
+    }
+   ],
+   "usage": {
+    "input": 1464,
+    "output": 121,
+    "cached": 1412,
+    "cacheWrite": 49
+   },
+   "ms": 2050
+  },
+  "notes:1:ed49dc9b": {
+   "how": "notes",
+   "round": 1,
+   "release": "0a708f3",
+   "sentences": [
+    "ed49dc9b"
+   ],
+   "findings": [
+    {
+     "id": "ed49dc9b",
+     "verdict": "false",
+     "explanation": "Canada is not the largest country by area; Russia holds that position.",
+     "revision": "Russia is the largest country in the world by area."
+    }
+   ],
+   "usage": {
+    "input": 1468,
+    "output": 125,
+    "cached": 1412,
+    "cacheWrite": 53
+   },
+   "ms": 1399
+  },
+  "notes:1:c7fc5861": {
+   "how": "notes",
+   "round": 1,
+   "release": "0a708f3",
+   "sentences": [
+    "c7fc5861"
+   ],
+   "findings": [
+    {
+     "id": "c7fc5861",
+     "verdict": "false",
+     "explanation": "The sentence gives the wrong number of legs; spiders characteristically have eight.",
+     "revision": "Spiders have eight legs."
+    }
+   ],
+   "usage": {
+    "input": 1457,
+    "output": 104,
+    "cached": 1412,
+    "cacheWrite": 42
+   },
+   "ms": 1160
+  },
+  "notes:1:7f59ce47": {
+   "how": "notes",
+   "round": 1,
+   "release": "0a708f3",
+   "sentences": [
+    "7f59ce47"
+   ],
+   "findings": [
+    {
+     "id": "7f59ce47",
+     "verdict": "false",
+     "explanation": "The sentence incorrectly identifies the Atlantic as the largest ocean.",
+     "revision": "The Pacific is the largest ocean in the world."
+    }
+   ],
+   "usage": {
+    "input": 1466,
+    "output": 108,
+    "cached": 1412,
+    "cacheWrite": 51
+   },
+   "ms": 1332
+  },
+  "notes:1:78b1eb01": {
+   "how": "notes",
+   "round": 1,
+   "release": "0a708f3",
+   "sentences": [
+    "78b1eb01"
+   ],
+   "findings": [
+    {
+     "id": "78b1eb01",
+     "verdict": "false",
+     "explanation": "Marie Antoinette was queen consort of France from 1774 until 1792.",
+     "revision": "Marie Antoinette was the queen of France."
+    }
+   ],
+   "usage": {
+    "input": 1466,
+    "output": 82,
+    "cached": 1412,
+    "cacheWrite": 51
+   },
+   "ms": 1049
+  },
+  "notes:1:d927514f": {
+   "how": "notes",
+   "round": 1,
+   "release": "0a708f3",
+   "sentences": [
+    "d927514f"
+   ],
+   "findings": [
+    {
+     "id": "d927514f",
+     "verdict": "false",
+     "explanation": "Canada's capital is Ottawa, not Toronto.",
+     "revision": "Ottawa is the capital of Canada."
+    }
+   ],
+   "usage": {
+    "input": 1458,
+    "output": 69,
+    "cached": 1412,
+    "cacheWrite": 43
+   },
+   "ms": 880
+  },
+  "notes:1:8121ec38": {
+   "how": "notes",
+   "round": 1,
+   "release": "0a708f3",
+   "sentences": [
+    "8121ec38"
+   ],
+   "findings": [
+    {
+     "id": "8121ec38",
+     "verdict": "false",
+     "explanation": "The sentence attributes Brave New World to the wrong author.",
+     "revision": "Aldous Huxley wrote Brave New World."
+    }
+   ],
+   "usage": {
+    "input": 1459,
+    "output": 121,
+    "cached": 1412,
+    "cacheWrite": 44
+   },
+   "ms": 1477
+  },
+  "notes:1:f4be9a10": {
+   "how": "notes",
+   "round": 1,
+   "release": "0a708f3",
+   "sentences": [
+    "f4be9a10"
+   ],
+   "findings": [
+    {
+     "id": "f4be9a10",
+     "verdict": "false",
+     "explanation": "The standard anatomical count for an adult human skeleton is 206 bones.",
+     "revision": "The adult human body has 206 bones."
+    }
+   ],
+   "usage": {
+    "input": 1464,
+    "output": 128,
+    "cached": 1412,
+    "cacheWrite": 49
+   },
+   "ms": 1741
+  },
+  "notes:1:898d700a": {
+   "how": "notes",
+   "round": 1,
+   "release": "0a708f3",
+   "sentences": [
+    "898d700a"
+   ],
+   "findings": [
+    {
+     "id": "898d700a",
+     "verdict": "false",
+     "explanation": "World War II ended in 1945, not 1944.",
+     "revision": "World War II ended in 1945."
+    }
+   ],
+   "usage": {
+    "input": 1463,
+    "output": 177,
+    "cached": 1412,
+    "cacheWrite": 48
+   },
+   "ms": 1818
+  },
+  "notes:1:63b19bc3": {
+   "how": "notes",
+   "round": 1,
+   "release": "0a708f3",
+   "sentences": [
+    "63b19bc3"
+   ],
+   "findings": [
+    {
+     "id": "63b19bc3",
+     "verdict": "false",
+     "explanation": "Grant served as president after the Civil War, not during it.",
+     "revision": "Ulysses S. Grant was president of the United States after the Civil War."
+    }
+   ],
+   "usage": {
+    "input": 1480,
+    "output": 157,
+    "cached": 1412,
+    "cacheWrite": 65
+   },
+   "ms": 1583
+  },
+  "notes:1:89280028": {
+   "how": "notes",
+   "round": 1,
+   "release": "0a708f3",
+   "sentences": [
+    "89280028"
+   ],
+   "findings": [
+    {
+     "id": "89280028",
+     "verdict": "false",
+     "explanation": "The 2018 FIFA World Cup was won by France, which defeated Croatia in the final.",
+     "revision": "France won the 2018 FIFA World Cup."
+    }
+   ],
+   "usage": {
+    "input": 1464,
+    "output": 118,
+    "cached": 1412,
+    "cacheWrite": 49
+   },
+   "ms": 1326
+  },
+  "notes:1:cf7e078f": {
+   "how": "notes",
+   "round": 1,
+   "release": "0a708f3",
+   "sentences": [
+    "cf7e078f"
+   ],
+   "findings": [
+    {
+     "id": "cf7e078f",
+     "verdict": "false",
+     "explanation": "The sentence incorrectly identifies oxygen as the atmosphere's most abundant gas.",
+     "revision": "Nitrogen is the most abundant gas in Earth's atmosphere."
+    }
+   ],
+   "usage": {
+    "input": 1467,
+    "output": 133,
+    "cached": 1412,
+    "cacheWrite": 52
+   },
+   "ms": 1586
+  },
+  "notes:1:ca7b4001": {
+   "how": "notes",
+   "round": 1,
+   "release": "0a708f3",
+   "sentences": [
+    "ca7b4001"
+   ],
+   "findings": [
+    {
+     "id": "ca7b4001",
+     "verdict": "false",
+     "explanation": "The sentence gives the wrong year; the Wall opened and effectively fell on November 9, 1989.",
+     "revision": "The Berlin Wall fell in 1989."
+    }
+   ],
+   "usage": {
+    "input": 1464,
+    "output": 125,
+    "cached": 1412,
+    "cacheWrite": 49
+   },
+   "ms": 1783
+  },
+  "notes:1:2fe2cd6a": {
+   "how": "notes",
+   "round": 1,
+   "release": "0a708f3",
+   "sentences": [
+    "2fe2cd6a"
+   ],
+   "findings": [
+    {
+     "id": "2fe2cd6a",
+     "verdict": "false",
+     "explanation": "The painting is by Vincent van Gogh, not Claude Monet.",
+     "revision": "Vincent van Gogh painted The Starry Night."
+    }
+   ],
+   "usage": {
+    "input": 1463,
+    "output": 129,
+    "cached": 1412,
+    "cacheWrite": 48
+   },
+   "ms": 2332
+  },
+  "notes:1:17cda09e": {
+   "how": "notes",
+   "round": 1,
+   "release": "0a708f3",
+   "sentences": [
+    "17cda09e"
+   ],
+   "findings": [
+    {
+     "id": "17cda09e",
+     "verdict": "false",
+     "explanation": "The sentence incorrectly states that a hexagon has five sides; a hexagon is a six-sided polygon.",
+     "revision": "A hexagon has six sides."
+    }
+   ],
+   "usage": {
+    "input": 1460,
+    "output": 112,
+    "cached": 1412,
+    "cacheWrite": 45
+   },
+   "ms": 1376
+  },
+  "notes:1:7ad42cca": {
+   "how": "notes",
+   "round": 1,
+   "release": "0a708f3",
+   "sentences": [
+    "7ad42cca"
+   ],
+   "findings": [
+    {
+     "id": "7ad42cca",
+     "verdict": "false",
+     "explanation": "The sentence reverses the numbers of hydrogen and oxygen atoms in a water molecule.",
+     "revision": "A water molecule is made of two hydrogen atoms and one oxygen atom."
+    }
+   ],
+   "usage": {
+    "input": 1473,
+    "output": 123,
+    "cached": 1412,
+    "cacheWrite": 58
+   },
+   "ms": 1677
+  },
+  "notes:1:0ab16f7b": {
+   "how": "notes",
+   "round": 1,
+   "release": "0a708f3",
+   "sentences": [
+    "0ab16f7b"
+   ],
+   "findings": [
+    {
+     "id": "0ab16f7b",
+     "verdict": "false",
+     "explanation": "General relativity was developed by Albert Einstein, not Isaac Newton.",
+     "revision": "Albert Einstein developed the theory of general relativity."
+    }
+   ],
+   "usage": {
+    "input": 1468,
+    "output": 134,
+    "cached": 1412,
+    "cacheWrite": 53
+   },
+   "ms": 1468
+  },
+  "notes:1:ca87776f": {
+   "how": "notes",
+   "round": 1,
+   "release": "0a708f3",
+   "sentences": [
+    "ca87776f"
+   ],
+   "findings": [
+    {
+     "id": "ca87776f",
+     "verdict": "false",
+     "explanation": "The book was written by Charles Darwin, not Gregor Mendel.",
+     "revision": "Charles Darwin wrote On the Origin of Species."
+    }
+   ],
+   "usage": {
+    "input": 1466,
+    "output": 140,
+    "cached": 1412,
+    "cacheWrite": 51
+   },
+   "ms": 1694
+  },
+  "notes:1:58da2a55": {
+   "how": "notes",
+   "round": 1,
+   "release": "0a708f3",
+   "sentences": [
+    "58da2a55"
+   ],
+   "findings": [
+    {
+     "id": "58da2a55",
+     "verdict": "false",
+     "explanation": "New Zealand's capital is Wellington, not Auckland.",
+     "revision": "Wellington is the capital of New Zealand."
+    }
+   ],
+   "usage": {
+    "input": 1463,
+    "output": 75,
+    "cached": 1412,
+    "cacheWrite": 48
+   },
+   "ms": 1159
+  },
+  "notes:1:487ac530": {
+   "how": "notes",
+   "round": 1,
+   "release": "0a708f3",
+   "sentences": [
+    "487ac530"
+   ],
+   "findings": [
+    {
+     "id": "487ac530",
+     "verdict": "false",
+     "explanation": "The poem's author is John Milton.",
+     "revision": "John Milton wrote Paradise Lost."
+    }
+   ],
+   "usage": {
+    "input": 1456,
+    "output": 113,
+    "cached": 1412,
+    "cacheWrite": 41
+   },
+   "ms": 2610
+  },
+  "notes:1:f38869fe": {
+   "how": "notes",
+   "round": 1,
+   "release": "0a708f3",
+   "sentences": [
+    "f38869fe"
+   ],
+   "findings": [
+    {
+     "id": "f38869fe",
+     "verdict": "false",
+     "explanation": "Hamilton did not serve as president; Thomas Jefferson was the third president.",
+     "revision": "Thomas Jefferson was the third president of the United States."
+    }
+   ],
+   "usage": {
+    "input": 1466,
+    "output": 131,
+    "cached": 1412,
+    "cacheWrite": 51
+   },
+   "ms": 2335
+  },
+  "notes:1:b90bcc24": {
+   "how": "notes",
+   "round": 1,
+   "release": "0a708f3",
+   "sentences": [
+    "b90bcc24"
+   ],
+   "findings": [
+    {
+     "id": "b90bcc24",
+     "verdict": "false",
+     "explanation": "Thomas Edison did not invent the telephone; Alexander Graham Bell is generally credited with its invention.",
+     "revision": "Alexander Graham Bell invented the telephone."
+    }
+   ],
+   "usage": {
+    "input": 1456,
+    "output": 153,
+    "cached": 1412,
+    "cacheWrite": 41
+   },
+   "ms": 2103
+  },
+  "notes:1:4d8721b1": {
+   "how": "notes",
+   "round": 1,
+   "release": "0a708f3",
+   "sentences": [
+    "4d8721b1"
+   ],
+   "findings": [
+    {
+     "id": "4d8721b1",
+     "verdict": "false",
+     "explanation": "The Amazon River is not in Africa; it is in South America.",
+     "revision": "The Amazon River is in South America."
+    }
+   ],
+   "usage": {
+    "input": 1461,
+    "output": 79,
+    "cached": 1412,
+    "cacheWrite": 46
+   },
+   "ms": 1039
+  },
+  "notes:1:91daa16c": {
+   "how": "notes",
+   "round": 1,
+   "release": "0a708f3",
+   "sentences": [
+    "91daa16c"
+   ],
+   "findings": [
+    {
+     "id": "91daa16c",
+     "verdict": "false",
+     "explanation": "The painting is attributed to Leonardo da Vinci.",
+     "revision": "Leonardo da Vinci painted the Mona Lisa."
+    }
+   ],
+   "usage": {
+    "input": 1459,
+    "output": 137,
+    "cached": 1412,
+    "cacheWrite": 44
+   },
+   "ms": 1488
+  },
+  "notes:1:21844e3d": {
+   "how": "notes",
+   "round": 1,
+   "release": "0a708f3",
+   "sentences": [
+    "21844e3d"
+   ],
+   "findings": [
+    {
+     "id": "21844e3d",
+     "verdict": "false",
+     "explanation": "Brazil’s capital is Brasília, not Rio de Janeiro.",
+     "revision": "Brasília is the capital of Brazil."
+    }
+   ],
+   "usage": {
+    "input": 1464,
+    "output": 126,
+    "cached": 1412,
+    "cacheWrite": 49
+   },
+   "ms": 2193
+  },
+  "notes:1:43a09d7a": {
+   "how": "notes",
+   "round": 1,
+   "release": "0a708f3",
+   "sentences": [
+    "43a09d7a"
+   ],
+   "findings": [
+    {
+     "id": "43a09d7a",
+     "verdict": "false",
+     "explanation": "Jefferson followed John Adams as the third U.S. president, not the second.",
+     "revision": "Thomas Jefferson was the third president of the United States."
+    }
+   ],
+   "usage": {
+    "input": 1469,
+    "output": 130,
+    "cached": 1412,
+    "cacheWrite": 54
+   },
+   "ms": 2583
+  },
+  "notes:1:550241bd": {
+   "how": "notes",
+   "round": 1,
+   "release": "0a708f3",
+   "sentences": [
+    "550241bd"
+   ],
+   "findings": [
+    {
+     "id": "550241bd",
+     "verdict": "false",
+     "explanation": "The sentence attributes Jane Austen’s novel to Charles Dickens.",
+     "revision": "Jane Austen wrote Pride and Prejudice."
+    }
+   ],
+   "usage": {
+    "input": 1460,
+    "output": 102,
+    "cached": 1412,
+    "cacheWrite": 45
+   },
+   "ms": 1497
+  },
+  "notes:1:aa4be7ac": {
+   "how": "notes",
+   "round": 1,
+   "release": "0a708f3",
+   "sentences": [
+    "aa4be7ac"
+   ],
+   "findings": [
+    {
+     "id": "aa4be7ac",
+     "verdict": "false",
+     "explanation": "The Apollo 11 lunar landing occurred in 1969.",
+     "revision": "Apollo 11 landed on the Moon in 1969."
+    }
+   ],
+   "usage": {
+    "input": 1470,
+    "output": 129,
+    "cached": 1412,
+    "cacheWrite": 55
+   },
+   "ms": 1550
+  },
+  "notes:1:36f0b52a": {
+   "how": "notes",
+   "round": 1,
+   "release": "0a708f3",
+   "sentences": [
+    "36f0b52a"
+   ],
+   "findings": [
+    {
+     "id": "36f0b52a",
+     "verdict": "false",
+     "explanation": "Antibiotics target bacteria, not viruses.",
+     "revision": "Antibiotics kill bacteria, not viruses."
+    }
+   ],
+   "usage": {
+    "input": 1458,
+    "output": 121,
+    "cached": 1412,
+    "cacheWrite": 43
+   },
+   "ms": 1758
+  },
+  "notes:1:3c233ebe": {
+   "how": "notes",
+   "round": 1,
+   "release": "0a708f3",
+   "sentences": [
+    "3c233ebe"
+   ],
+   "findings": [
+    {
+     "id": "3c233ebe",
+     "verdict": "false",
+     "explanation": "The sentence assigns silver’s symbol, Ag, to gold.",
+     "revision": "The chemical symbol for gold is Au."
+    }
+   ],
+   "usage": {
+    "input": 1461,
+    "output": 143,
+    "cached": 1412,
+    "cacheWrite": 46
+   },
+   "ms": 4123
+  },
+  "notes:1:c3bc1eb7": {
+   "how": "notes",
+   "round": 1,
+   "release": "0a708f3",
+   "sentences": [
+    "c3bc1eb7"
+   ],
+   "findings": [
+    {
+     "id": "c3bc1eb7",
+     "verdict": "false",
+     "explanation": "K2 is not the world's tallest mountain; Mount Everest holds that distinction.",
+     "revision": "Mount Everest is the tallest mountain in the world."
+    }
+   ],
+   "usage": {
+    "input": 1466,
+    "output": 124,
+    "cached": 1412,
+    "cacheWrite": 51
+   },
+   "ms": 1442
+  },
+  "post:1:c7fc5861": {
+   "how": "post",
+   "round": 1,
+   "release": "0a708f3",
+   "sentences": [
+    "c7fc5861"
+   ],
+   "findings": [
+    {
+     "id": "c7fc5861",
+     "verdict": "false",
+     "explanation": "The sentence gives the wrong number of legs; spiders are arachnids with eight legs.",
+     "revision": "Spiders have eight legs."
+    }
+   ],
+   "usage": {
+    "input": 1492,
+    "output": 107,
+    "cached": 1412,
+    "cacheWrite": 77
+   },
+   "ms": 1319
+  },
+  "post:1:ca87776f": {
+   "how": "post",
+   "round": 1,
+   "release": "0a708f3",
+   "sentences": [
+    "ca87776f"
+   ],
+   "findings": [
+    {
+     "id": "ca87776f",
+     "verdict": "false",
+     "explanation": "The sentence attributes Darwin’s book to Gregor Mendel.",
+     "revision": "Charles Darwin wrote On the Origin of Species."
+    }
+   ],
+   "usage": {
+    "input": 1502,
+    "output": 131,
+    "cached": 1412,
+    "cacheWrite": 87
+   },
+   "ms": 1524
+  },
+  "post:1:17cda09e": {
+   "how": "post",
+   "round": 1,
+   "release": "0a708f3",
+   "sentences": [
+    "17cda09e"
+   ],
+   "findings": [
+    {
+     "id": "17cda09e",
+     "verdict": "false",
+     "explanation": "The sentence gives the wrong number of sides for a hexagon.",
+     "revision": "A hexagon has six sides."
+    }
+   ],
+   "usage": {
+    "input": 1495,
+    "output": 68,
+    "cached": 1412,
+    "cacheWrite": 80
+   },
+   "ms": 1001
+  },
+  "post:1:b90bcc24": {
+   "how": "post",
+   "round": 1,
+   "release": "0a708f3",
+   "sentences": [
+    "b90bcc24"
+   ],
+   "findings": [
+    {
+     "id": "b90bcc24",
+     "verdict": "false",
+     "explanation": "The sentence wrongly attributes the telephone's invention to Thomas Edison.",
+     "revision": "Alexander Graham Bell invented the telephone."
+    }
+   ],
+   "usage": {
+    "input": 1491,
+    "output": 130,
+    "cached": 1412,
+    "cacheWrite": 76
+   },
+   "ms": 1484
+  },
+  "post:1:7ad42cca": {
+   "how": "post",
+   "round": 1,
+   "release": "0a708f3",
+   "sentences": [
+    "7ad42cca"
+   ],
+   "findings": [
+    {
+     "id": "7ad42cca",
+     "verdict": "false",
+     "explanation": "The sentence reverses the numbers of hydrogen and oxygen atoms in water’s molecular formula, H₂O.",
+     "revision": "A water molecule is made of two hydrogen atoms and one oxygen atom."
+    }
+   ],
+   "usage": {
+    "input": 1508,
+    "output": 120,
+    "cached": 1412,
+    "cacheWrite": 93
+   },
+   "ms": 1425
+  },
+  "post:1:550241bd": {
+   "how": "post",
+   "round": 1,
+   "release": "0a708f3",
+   "sentences": [
+    "550241bd"
+   ],
+   "findings": [
+    {
+     "id": "550241bd",
+     "verdict": "false",
+     "explanation": "Pride and Prejudice was written by Jane Austen, not Charles Dickens.",
+     "revision": "Jane Austen wrote Pride and Prejudice."
+    }
+   ],
+   "usage": {
+    "input": 1495,
+    "output": 97,
+    "cached": 1412,
+    "cacheWrite": 80
+   },
+   "ms": 1163
+  },
+  "post:1:e73d69f6": {
+   "how": "post",
+   "round": 1,
+   "release": "0a708f3",
+   "sentences": [
+    "e73d69f6"
+   ],
+   "findings": [
+    {
+     "id": "e73d69f6",
+     "verdict": "false",
+     "explanation": "The sentence attributes Steinbeck's novel The Grapes of Wrath to F. Scott Fitzgerald.",
+     "revision": "John Steinbeck wrote The Grapes of Wrath."
+    }
+   ],
+   "usage": {
+    "input": 1505,
+    "output": 119,
+    "cached": 1412,
+    "cacheWrite": 90
+   },
+   "ms": 1671
+  },
+  "post:1:f38869fe": {
+   "how": "post",
+   "round": 1,
+   "release": "0a708f3",
+   "sentences": [
+    "f38869fe"
+   ],
+   "findings": [
+    {
+     "id": "f38869fe",
+     "verdict": "false",
+     "explanation": "Hamilton was never president; Thomas Jefferson was the third president of the United States.",
+     "revision": "Thomas Jefferson was the third president of the United States."
+    }
+   ],
+   "usage": {
+    "input": 1501,
+    "output": 91,
+    "cached": 1412,
+    "cacheWrite": 86
+   },
+   "ms": 2035
+  },
+  "post:1:2fe2cd6a": {
+   "how": "post",
+   "round": 1,
+   "release": "0a708f3",
+   "sentences": [
+    "2fe2cd6a"
+   ],
+   "findings": [
+    {
+     "id": "2fe2cd6a",
+     "verdict": "false",
+     "explanation": "The painting is by Vincent van Gogh, not Claude Monet.",
+     "revision": "Vincent van Gogh painted The Starry Night."
+    }
+   ],
+   "usage": {
+    "input": 1498,
+    "output": 126,
+    "cached": 1495,
+    "cacheWrite": 0
+   },
+   "ms": 1634
+  },
+  "post:1:d927514f": {
+   "how": "post",
+   "round": 1,
+   "release": "0a708f3",
+   "sentences": [
+    "d927514f"
+   ],
+   "findings": [
+    {
+     "id": "d927514f",
+     "verdict": "false",
+     "explanation": "Toronto is not Canada's capital; Ottawa is.",
+     "revision": "Ottawa is the capital of Canada."
+    }
+   ],
+   "usage": {
+    "input": 1493,
+    "output": 69,
+    "cached": 1412,
+    "cacheWrite": 78
+   },
+   "ms": 1585
+  },
+  "post:1:21844e3d": {
+   "how": "post",
+   "round": 1,
+   "release": "0a708f3",
+   "sentences": [
+    "21844e3d"
+   ],
+   "findings": [
+    {
+     "id": "21844e3d",
+     "verdict": "false",
+     "explanation": "Brazil’s capital is Brasília, not Rio de Janeiro.",
+     "revision": "Brasília is the capital of Brazil."
+    }
+   ],
+   "usage": {
+    "input": 1499,
+    "output": 102,
+    "cached": 1412,
+    "cacheWrite": 84
+   },
+   "ms": 1353
+  },
+  "post:1:63b19bc3": {
+   "how": "post",
+   "round": 1,
+   "release": "0a708f3",
+   "sentences": [
+    "63b19bc3"
+   ],
+   "findings": [
+    {
+     "id": "63b19bc3",
+     "verdict": "false",
+     "explanation": "Grant was Union general during the Civil War, but he did not become president until after it ended.",
+     "revision": "Ulysses S. Grant was a leading Union general during the Civil War."
+    }
+   ],
+   "usage": {
+    "input": 1515,
+    "output": 164,
+    "cached": 1412,
+    "cacheWrite": 100
+   },
+   "ms": 1809
+  },
+  "post:1:487ac530": {
+   "how": "post",
+   "round": 1,
+   "release": "0a708f3",
+   "sentences": [
+    "487ac530"
+   ],
+   "findings": [
+    {
+     "id": "487ac530",
+     "verdict": "false",
+     "explanation": "John Milton wrote Paradise Lost; Shakespeare did not.",
+     "revision": "John Milton wrote Paradise Lost."
+    }
+   ],
+   "usage": {
+    "input": 1491,
+    "output": 94,
+    "cached": 1412,
+    "cacheWrite": 76
+   },
+   "ms": 1124
+  },
+  "post:1:49182080": {
+   "how": "post",
+   "round": 1,
+   "release": "0a708f3",
+   "sentences": [
+    "49182080"
+   ],
+   "findings": [
+    {
+     "id": "49182080",
+     "verdict": "false",
+     "explanation": "144 equals 12 × 12; 14 × 14 equals 196.",
+     "revision": "The square root of 144 is 12."
+    }
+   ],
+   "usage": {
+    "input": 1499,
+    "output": 110,
+    "cached": 1412,
+    "cacheWrite": 84
+   },
+   "ms": 1262
+  },
+  "post:1:89280028": {
+   "how": "post",
+   "round": 1,
+   "release": "0a708f3",
+   "sentences": [
+    "89280028"
+   ],
+   "findings": [
+    {
+     "id": "89280028",
+     "verdict": "false",
+     "explanation": "Argentina did not win the 2018 tournament; France defeated Croatia in the final.",
+     "revision": "France won the 2018 FIFA World Cup."
+    }
+   ],
+   "usage": {
+    "input": 1499,
+    "output": 124,
+    "cached": 1412,
+    "cacheWrite": 84
+   },
+   "ms": 1494
+  },
+  "post:1:1fb25b99": {
+   "how": "post",
+   "round": 1,
+   "release": "0a708f3",
+   "sentences": [
+    "1fb25b99"
+   ],
+   "findings": [
+    {
+     "id": "1fb25b99",
+     "verdict": "false",
+     "explanation": "Madison served as president from 1809 to 1817, preceding fifth president James Monroe.",
+     "revision": "James Madison was the fourth president of the United States."
+    }
+   ],
+   "usage": {
+    "input": 2975,
+    "output": 191,
+    "cached": 2824,
+    "cacheWrite": 145
+   },
+   "ms": 2600
+  },
+  "post:1:aa4be7ac": {
+   "how": "post",
+   "round": 1,
+   "release": "0a708f3",
+   "sentences": [
+    "aa4be7ac"
+   ],
+   "findings": [
+    {
+     "id": "aa4be7ac",
+     "verdict": "false",
+     "explanation": "The sentence gives the wrong year; Apollo 11 landed on the Moon in 1969.",
+     "revision": "Apollo 11 landed on the Moon in 1969."
+    }
+   ],
+   "usage": {
+    "input": 1505,
+    "output": 124,
+    "cached": 1412,
+    "cacheWrite": 90
+   },
+   "ms": 2225
+  },
+  "post:1:d9c2795e": {
+   "how": "post",
+   "round": 1,
+   "release": "0a708f3",
+   "sentences": [
+    "d9c2795e"
+   ],
+   "findings": [
+    {
+     "id": "d9c2795e",
+     "verdict": "false",
+     "explanation": "The sentence incorrectly states that the human heart has three chambers; it has four.",
+     "revision": "The human heart has four chambers."
+    }
+   ],
+   "usage": {
+    "input": 1495,
+    "output": 97,
+    "cached": 1412,
+    "cacheWrite": 80
+   },
+   "ms": 1106
+  },
+  "post:1:4d8721b1": {
+   "how": "post",
+   "round": 1,
+   "release": "0a708f3",
+   "sentences": [
+    "4d8721b1"
+   ],
+   "findings": [
+    {
+     "id": "4d8721b1",
+     "verdict": "false",
+     "explanation": "The sentence places the Amazon River on the wrong continent.",
+     "revision": "The Amazon River is in South America."
+    }
+   ],
+   "usage": {
+    "input": 1496,
+    "output": 104,
+    "cached": 1412,
+    "cacheWrite": 81
+   },
+   "ms": 1271
+  },
+  "post:1:5f653c8d": {
+   "how": "post",
+   "round": 1,
+   "release": "0a708f3",
+   "sentences": [
+    "5f653c8d"
+   ],
+   "findings": [
+    {
+     "id": "5f653c8d",
+     "verdict": "false",
+     "explanation": "Gandhi was not prime minister. Jawaharlal Nehru became India's first prime minister in 1947.",
+     "revision": "Jawaharlal Nehru was the first prime minister of India."
+    }
+   ],
+   "usage": {
+    "input": 1504,
+    "output": 140,
+    "cached": 1412,
+    "cacheWrite": 89
+   },
+   "ms": 1494
+  },
+  "post:1:898d700a": {
+   "how": "post",
+   "round": 1,
+   "release": "0a708f3",
+   "sentences": [
+    "898d700a"
+   ],
+   "findings": [
+    {
+     "id": "898d700a",
+     "verdict": "false",
+     "explanation": "World War II ended in 1945, not 1944.",
+     "revision": "World War II ended in 1945."
+    }
+   ],
+   "usage": {
+    "input": 1498,
+    "output": 115,
+    "cached": 1412,
+    "cacheWrite": 83
+   },
+   "ms": 1321
+  },
+  "post:1:c3bc1eb7": {
+   "how": "post",
+   "round": 1,
+   "release": "0a708f3",
+   "sentences": [
+    "c3bc1eb7"
+   ],
+   "findings": [
+    {
+     "id": "c3bc1eb7",
+     "verdict": "false",
+     "explanation": "K2 is not the tallest mountain; Mount Everest holds that distinction by elevation above sea level.",
+     "revision": "Mount Everest is the tallest mountain in the world."
+    }
+   ],
+   "usage": {
+    "input": 1501,
+    "output": 133,
+    "cached": 1412,
+    "cacheWrite": 86
+   },
+   "ms": 1469
+  },
+  "post:1:cf7e078f": {
+   "how": "post",
+   "round": 1,
+   "release": "0a708f3",
+   "sentences": [
+    "cf7e078f"
+   ],
+   "findings": [
+    {
+     "id": "cf7e078f",
+     "verdict": "false",
+     "explanation": "The sentence incorrectly identifies oxygen as the atmosphere's most abundant gas.",
+     "revision": "Nitrogen is the most abundant gas in Earth's atmosphere."
+    }
+   ],
+   "usage": {
+    "input": 2971,
+    "output": 191,
+    "cached": 2824,
+    "cacheWrite": 141
+   },
+   "ms": 3422
+  },
+  "post:1:0ab16f7b": {
+   "how": "post",
+   "round": 1,
+   "release": "0a708f3",
+   "sentences": [
+    "0ab16f7b"
+   ],
+   "findings": [
+    {
+     "id": "0ab16f7b",
+     "verdict": "false",
+     "explanation": "General relativity was developed by Albert Einstein, not Isaac Newton.",
+     "revision": "Albert Einstein developed the theory of general relativity."
+    }
+   ],
+   "usage": {
+    "input": 1502,
+    "output": 131,
+    "cached": 1412,
+    "cacheWrite": 87
+   },
+   "ms": 1497
+  },
+  "post:1:91daa16c": {
+   "how": "post",
+   "round": 1,
+   "release": "0a708f3",
+   "sentences": [
+    "91daa16c"
+   ],
+   "findings": [
+    {
+     "id": "91daa16c",
+     "verdict": "false",
+     "explanation": "The Mona Lisa was painted by Leonardo da Vinci, not Michelangelo.",
+     "revision": "Leonardo da Vinci painted the Mona Lisa."
+    }
+   ],
+   "usage": {
+    "input": 1494,
+    "output": 105,
+    "cached": 1412,
+    "cacheWrite": 79
+   },
+   "ms": 1242
+  },
+  "post:1:262300d5": {
+   "how": "post",
+   "round": 1,
+   "release": "0a708f3",
+   "sentences": [
+    "262300d5"
+   ],
+   "findings": [
+    {
+     "id": "262300d5",
+     "verdict": "false",
+     "explanation": "Venus is not the closest planet to the Sun; Mercury is.",
+     "revision": "Mercury is the closest planet to the Sun."
+    }
+   ],
+   "usage": {
+    "input": 1498,
+    "output": 111,
+    "cached": 1412,
+    "cacheWrite": 83
+   },
+   "ms": 1964
+  },
+  "post:1:ed49dc9b": {
+   "how": "post",
+   "round": 1,
+   "release": "0a708f3",
+   "sentences": [
+    "ed49dc9b"
+   ],
+   "findings": [
+    {
+     "id": "ed49dc9b",
+     "verdict": "false",
+     "explanation": "Canada is not the largest country by area; Russia holds that position.",
+     "revision": "Russia is the largest country in the world by area."
+    }
+   ],
+   "usage": {
+    "input": 1503,
+    "output": 108,
+    "cached": 1412,
+    "cacheWrite": 88
+   },
+   "ms": 1270
+  },
+  "post:1:8cd057c7": {
+   "how": "post",
+   "round": 1,
+   "release": "0a708f3",
+   "sentences": [
+    "8cd057c7"
+   ],
+   "findings": [
+    {
+     "id": "8cd057c7",
+     "verdict": "false",
+     "explanation": "Mercury is not the hottest planet; Venus has the highest average surface temperature.",
+     "revision": "Venus is the hottest planet in the solar system."
+    }
+   ],
+   "usage": {
+    "input": 1501,
+    "output": 108,
+    "cached": 1412,
+    "cacheWrite": 86
+   },
+   "ms": 1363
+  },
+  "post:1:7f59ce47": {
+   "how": "post",
+   "round": 1,
+   "release": "0a708f3",
+   "sentences": [
+    "7f59ce47"
+   ],
+   "findings": [
+    {
+     "id": "7f59ce47",
+     "verdict": "false",
+     "explanation": "The sentence incorrectly identifies the Atlantic as the largest ocean.",
+     "revision": "The Pacific is the largest ocean in the world."
+    }
+   ],
+   "usage": {
+    "input": 1501,
+    "output": 103,
+    "cached": 1412,
+    "cacheWrite": 86
+   },
+   "ms": 1320
+  },
+  "post:1:78b1eb01": {
+   "how": "post",
+   "round": 1,
+   "release": "0a708f3",
+   "sentences": [
+    "78b1eb01"
+   ],
+   "findings": [
+    {
+     "id": "78b1eb01",
+     "verdict": "false",
+     "explanation": "Marie Antoinette was queen consort of France from 1774 until 1792, not queen of England.",
+     "revision": "Marie Antoinette was the queen of France."
+    }
+   ],
+   "usage": {
+    "input": 1501,
+    "output": 94,
+    "cached": 1412,
+    "cacheWrite": 86
+   },
+   "ms": 1243
+  },
+  "post:1:f4be9a10": {
+   "how": "post",
+   "round": 1,
+   "release": "0a708f3",
+   "sentences": [
+    "f4be9a10"
+   ],
+   "findings": [
+    {
+     "id": "f4be9a10",
+     "verdict": "false",
+     "explanation": "The standard anatomical count for an adult human skeleton is 206 bones.",
+     "revision": "The adult human body has 206 bones."
+    }
+   ],
+   "usage": {
+    "input": 1499,
+    "output": 120,
+    "cached": 1412,
+    "cacheWrite": 84
+   },
+   "ms": 2539
+  },
+  "post:1:8121ec38": {
+   "how": "post",
+   "round": 1,
+   "release": "0a708f3",
+   "sentences": [
+    "8121ec38"
+   ],
+   "findings": [
+    {
+     "id": "8121ec38",
+     "verdict": "false",
+     "explanation": "Brave New World was written by Aldous Huxley, not George Orwell.",
+     "revision": "Aldous Huxley wrote Brave New World."
+    }
+   ],
+   "usage": {
+    "input": 1494,
+    "output": 123,
+    "cached": 1412,
+    "cacheWrite": 79
+   },
+   "ms": 1314
+  },
+  "post:1:63c4cfff": {
+   "how": "post",
+   "round": 1,
+   "release": "0a708f3",
+   "sentences": [
+    "63c4cfff"
+   ],
+   "findings": [
+    {
+     "id": "63c4cfff",
+     "verdict": "false",
+     "explanation": "The first voyage began in 1492; 1482 is incorrect.",
+     "revision": "Christopher Columbus first sailed to the Americas in 1492."
+    }
+   ],
+   "usage": {
+    "input": 1505,
+    "output": 115,
+    "cached": 1412,
+    "cacheWrite": 90
+   },
+   "ms": 1179
+  },
+  "post:1:43a09d7a": {
+   "how": "post",
+   "round": 1,
+   "release": "0a708f3",
+   "sentences": [
+    "43a09d7a"
+   ],
+   "findings": [
+    {
+     "id": "43a09d7a",
+     "verdict": "false",
+     "explanation": "The sentence misidentifies Jefferson's presidential order.",
+     "revision": "Thomas Jefferson was the third president of the United States."
+    }
+   ],
+   "usage": {
+    "input": 1504,
+    "output": 112,
+    "cached": 1412,
+    "cacheWrite": 89
+   },
+   "ms": 1342
+  },
+  "post:1:11e8e11b": {
+   "how": "post",
+   "round": 1,
+   "release": "0a708f3",
+   "sentences": [
+    "11e8e11b"
+   ],
+   "findings": [
+    {
+     "id": "11e8e11b",
+     "verdict": "false",
+     "explanation": "Saturn is not the largest planet; Jupiter is.",
+     "revision": "Jupiter is the largest planet in the solar system."
+    }
+   ],
+   "usage": {
+    "input": 1502,
+    "output": 79,
+    "cached": 1412,
+    "cacheWrite": 87
+   },
+   "ms": 1383
+  },
+  "post:1:ca7b4001": {
+   "how": "post",
+   "round": 1,
+   "release": "0a708f3",
+   "sentences": [
+    "ca7b4001"
+   ],
+   "findings": [
+    {
+     "id": "ca7b4001",
+     "verdict": "false",
+     "explanation": "The sentence gives the wrong year; the Wall fell in 1989.",
+     "revision": "The Berlin Wall fell in 1989."
+    }
+   ],
+   "usage": {
+    "input": 1499,
+    "output": 128,
+    "cached": 1412,
+    "cacheWrite": 84
+   },
+   "ms": 2168
+  },
+  "post:1:6a83655e": {
+   "how": "post",
+   "round": 1,
+   "release": "0a708f3",
+   "sentences": [
+    "6a83655e"
+   ],
+   "findings": [
+    {
+     "id": "6a83655e",
+     "verdict": "false",
+     "explanation": "Turkey’s capital is Ankara, not Istanbul.",
+     "revision": "Ankara is the capital of Turkey."
+    }
+   ],
+   "usage": {
+    "input": 1495,
+    "output": 112,
+    "cached": 1412,
+    "cacheWrite": 80
+   },
+   "ms": 1380
+  },
+  "post:1:36f0b52a": {
+   "how": "post",
+   "round": 1,
+   "release": "0a708f3",
+   "sentences": [
+    "36f0b52a"
+   ],
+   "findings": [
+    {
+     "id": "36f0b52a",
+     "verdict": "false",
+     "explanation": "Antibiotics treat bacterial infections, whereas viral infections require different treatments or supportive care.",
+     "revision": "Antibiotics kill bacteria, not viruses."
+    }
+   ],
+   "usage": {
+    "input": 1492,
+    "output": 107,
+    "cached": 1412,
+    "cacheWrite": 77
+   },
+   "ms": 1348
+  },
+  "post:1:58da2a55": {
+   "how": "post",
+   "round": 1,
+   "release": "0a708f3",
+   "sentences": [
+    "58da2a55"
+   ],
+   "findings": [
+    {
+     "id": "58da2a55",
+     "verdict": "false",
+     "explanation": "Auckland is New Zealand’s largest city, while Wellington has been the capital since 1865.",
+     "revision": "Wellington is the capital of New Zealand."
+    }
+   ],
+   "usage": {
+    "input": 2964,
+    "output": 144,
+    "cached": 2824,
+    "cacheWrite": 134
+   },
+   "ms": 1935
+  },
+  "post:1:3bde6cc5": {
+   "how": "post",
+   "round": 1,
+   "release": "0a708f3",
+   "sentences": [
+    "3bde6cc5"
+   ],
+   "findings": [
+    {
+     "id": "3bde6cc5",
+     "verdict": "false",
+     "explanation": "The sentence gives the wrong year; the Continental Congress adopted the Declaration on July 4, 1776.",
+     "revision": "The Declaration of Independence was adopted in 1776."
+    }
+   ],
+   "usage": {
+    "input": 1504,
+    "output": 122,
+    "cached": 1412,
+    "cacheWrite": 89
+   },
+   "ms": 1322
+  },
+  "post:1:7e73470d": {
+   "how": "post",
+   "round": 1,
+   "release": "0a708f3",
+   "sentences": [
+    "7e73470d"
+   ],
+   "findings": [
+    {
+     "id": "7e73470d",
+     "verdict": "false",
+     "explanation": "Australia's national capital is Canberra.",
+     "revision": "Canberra is the capital of Australia."
+    }
+   ],
+   "usage": {
+    "input": 2957,
+    "output": 118,
+    "cached": 2871,
+    "cacheWrite": 80
+   },
+   "ms": 2494
+  },
+  "post:1:3c233ebe": {
+   "how": "post",
+   "round": 1,
+   "release": "0a708f3",
+   "sentences": [
+    "3c233ebe"
+   ],
+   "findings": [
+    {
+     "id": "3c233ebe",
+     "verdict": "false",
+     "explanation": "The sentence assigns silver's symbol, Ag, to gold. Gold is represented by Au.",
+     "revision": "The chemical symbol for gold is Au."
+    }
+   ],
+   "usage": {
+    "input": 1496,
+    "output": 102,
+    "cached": 1412,
+    "cacheWrite": 81
+   },
+   "ms": 1269
+  }
+ }
+}

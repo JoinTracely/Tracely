@@ -97,10 +97,12 @@ the answer. No prompt changed. Replayed over the saved answers, in every
   most 8 (`SECOND_LOOK_TIMEOUT_MS`): 2 of these checks hung until they timed out.
 - **Not covered:** the eighth miss, called "no_claim" and so not asked about
   again; and sentences checked together (2 of 42 missed in groups of four).
-- **Not measured:** the deployed code itself, and true sentences harder than
-  this set's. `essays:1` sends the 35 from the labelled checksets that a second
-  look could be asked about. A wrong first answer was only ever replaced in
-  replay, so run both after the deploy (README of `eval/`, `plainfacts/`).
+- **Deployed (`0a708f3`, 2026-12-24):** the false ones again, 42 under "Notes"
+  and 42 at the end of a short post (`runs/after-deploy.json`, about 2 cents):
+  **84 of 84 called false**, median 1.5 s, slowest 4.1 s.
+- **Not measured yet:** true sentences on the deployed code. `notes:1t,essays:1`
+  sends the 42 look-alikes and the 35 harder ones from the labelled checksets
+  that a second look could be asked about; the bar is none called false.
 
 ## 2026-12-23: the live check's groups of four
 
@@ -995,3 +997,8 @@ sentences.
 Of 88 right ones, 2 were doubted as claims and 3 were refused by a different
 rule (the catalogue's own author list is longer than the citation's). 16 more
 swaps were not reached in the time the run had.
+
+On the deployed route (2026-12-24): all three Orwell books found for the brain
+sentence came back `not`, and "(Mueller & Oppenheimer, 2014)" kept their paper,
+with a quote. The card then said the citation "doesn't name enough of a work":
+`lookupAuthorWorks` drops the reason it was given (`fit.why`).
