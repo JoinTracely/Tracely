@@ -1002,3 +1002,33 @@ On the deployed route (2026-12-24): all three Orwell books found for the brain
 sentence came back `not`, and "(Mueller & Oppenheimer, 2014)" kept their paper,
 with a quote. The card then said the citation "doesn't name enough of a work",
 dropping the reason it was given; fixed in 2.21.124 (`citedMissNote`).
+
+## Finding the cited work: "et al.", two names, and books (2026-12-24)
+
+Owner: "Improve vide and ibid". The 72 saved works are all cited by one name.
+A blind list of 120 (`eval/citedwork/cites.json`, a third each by one name, two
+names and "et al.") was written by an agent that had not seen the ranking. Half
+was used to change it, half was scored once, after it was frozen. No model, no
+cost. A hit is the right work among the three the extension checks.
+
+| | Live code | This change |
+|---|---|---|
+| The 60 held back | 43 | 51 |
+| one name (19) | 17 | 17 |
+| two names (21) | 16 | 17 |
+| "et al." (20) | 10 | 17 |
+| The 60 it was changed on | 37 | 47 |
+| The 72 famous works | 65 | 69 |
+
+- **"Et al."** was asked for as one person's work, and a paper by one author
+  ranks first, so the team's came last. The extension now says `several`.
+- **Two names and a year** took Crossref's own first five. Now up to 40 of
+  their works that year are ranked by how often they are cited.
+- **Books** count by any edition of the cited year, because Open Library's
+  first year is often wrong. Alone, that changed nothing on the 60 it was changed on; on
+  the 72 it found four more. A reprint counts for a thirtieth of a new book.
+- **Still missed:** what neither index holds under that year (old JSTOR papers
+  such as Singer 1972, Pew and government reports, conference papers), and
+  books by people with a common surname.
+- **What this does not show:** what the model's check then keeps. It is the
+  filter, and it is unchanged.

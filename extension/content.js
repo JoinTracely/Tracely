@@ -7386,7 +7386,8 @@
   /* A citation that gives only a name, or a name and a year: that author's
      works on the essay's subject (/api/compare-source with `author`), each
      one checked before it is offered (citableWorks). `checked` tells the
-     server so; without it, it lists none. A work of the cited year is offered
+     server so; without it, it lists none. `several` says "et al.": a team's
+     paper, not one person's (2.21.125). A work of the cited year is offered
      when the model is sure it is the one cited. With no year, a name fits any
      of that person's works, so only one Tracely read and can quote for the
      sentence is. Owner, 2026-12-23, of "(Kiger)" beside "about 500 people
@@ -7397,7 +7398,7 @@
     const year = /^\d{4}$/.test(String(plan.citedYear ?? "")) ? Number(plan.citedYear) : null;
     const none = { resolved: false, matches: [], note: year ? CITED_COPY.thin(plan.display) : CITED_COPY.nameOnly(plan.display) };
     try {
-      const data = await api("/api/compare-source", { citedRef: plan.author, author: plan.author, topic: plan.topic, ...(year ? { year, words: plan.words ?? "" } : {}), checked: true });
+      const data = await api("/api/compare-source", { citedRef: plan.author, author: plan.author, topic: plan.topic, ...(year ? { year, words: plan.words ?? "", ...(/\bet al\b/i.test(plan.display) ? { several: true } : {}) } : {}), checked: true });
       const works = Array.isArray(data?.authorWorks?.works) ? data.authorWorks.works : [];
       const found = works.filter((m) => m && typeof m.title === "string" && m.title.trim()).map(citedWorkSource);
       const dated = year ? found.filter((m) => Math.abs((m.year ?? 0) - year) <= 1) : [];

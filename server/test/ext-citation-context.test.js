@@ -20,7 +20,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { sliceBetween } from "./helpers/anchors.js";
-import { authorWorks } from "../lib/evidence.js";
+import { authorWorks, compareSource } from "../lib/evidence.js";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.join(HERE, "..", "..");
@@ -103,6 +103,25 @@ test("server: a name and a year asks for that year's works, most cited first, wi
   assert.ok(asked.every((u) => /Milgram/.test(u) && /1963/.test(u) && !/obeyed|shock|memory/.test(u)), "the name and the year, nothing the writer wrote");
 }));
 
+test("server: \"et al.\" is a team's paper with that person first, one name is one person's", () => withFetch(byYear([
+  cr("Auscultation of the Heart", "Felitti", 1998, "Chest", { "is-referenced-by-count": 40 }),
+  cr("A Trial Someone Else Led", "Felitti", 1998, "Trials", { "is-referenced-by-count": 9000, author: [{ family: "Boone" }, { family: "Felitti" }, { family: "Marks" }] }),
+  cr("Relationship of Childhood Abuse to Causes of Death", "Felitti", 1998, "AJPM", { "is-referenced-by-count": 8000, author: [{ family: "Felitti" }, { family: "Anda" }, { family: "Marks" }] }),
+]), async () => {
+  const first = async (several) => (await authorWorks({ author: "Felitti", year: 1998, several })).works[0].title;
+  assert.equal(await first(true), "Relationship of Childhood Abuse to Causes of Death");
+  assert.equal(await first(false), "Auscultation of the Heart");
+}));
+
+test("server: a book counts by any edition of the cited year, and a new book beats an old one's reprint", () => withFetch(byYear([], [
+  { title: "Alice's Adventures in Wonderland", author_name: ["Lewis Carroll"], first_publish_year: 1865, key: "/works/OL1W", edition_count: 3000, readinglog_count: 900 },
+  { title: "Endless Forms Most Beautiful", author_name: ["Sean B. Carroll"], first_publish_year: 2005, key: "/works/OL2W", edition_count: 10, readinglog_count: 32 },
+]), async (asked) => {
+  const { works } = await authorWorks({ author: "Carroll", year: 2005 });
+  assert.deepEqual(works.map((w) => [w.title, w.year]), [["Endless Forms Most Beautiful", 2005], ["Alice's Adventures in Wonderland", 2005]], "a reprint is given the year the citation dates");
+  assert.ok(asked.some((u) => /openlibrary/.test(u) && /publish_year:2005/.test(decodeURIComponent(u)) && !/first_publish_year:/.test(decodeURIComponent(u))));
+}));
+
 test("server: the sentence's words choose between that year's works, and no answer for the year falls back to the subject", async () => {
   const items = [
     cr("A Popular Handbook of Soil", "Twenge", 2017, "Soils", { "is-referenced-by-count": 300 }),
@@ -118,6 +137,21 @@ test("server: the sentence's words choose between that year's works, and no answ
     assert.ok(asked.every((u) => !/loneliness/.test(u)), "the sentence's words go to no index, here either");
   });
 });
+
+test("server: two names and a year: their own works of that year, the most used first", () => withFetch({
+  "query.author=": { message: { items: [
+    cr("Berry-producing Shrubs", "Ripple", 2012, "Forests", { "is-referenced-by-count": 30, author: [{ family: "Ripple" }, { family: "Beschta" }] }),
+    cr("Trophic Cascades in Yellowstone", "Ripple", 2012, "Biological Conservation", { "is-referenced-by-count": 700, author: [{ family: "Ripple" }, { family: "Beschta" }] }),
+    cr("A Bigger Team's Review", "Ripple", 2012, "Science", { "is-referenced-by-count": 5000, author: [{ family: "Ripple" }, { family: "Beschta" }, { family: "Estes" }] }),
+    cr("Someone Else's Work", "Ripple", 2012, "Science", { "is-referenced-by-count": 9000 }),
+  ] } },
+  "query.bibliographic": { message: { items: [] } }, "openlibrary.org": { docs: [] },
+}, async (asked) => {
+  const r = await compareSource({ citedRef: "Ripple & Beschta, 2012" });
+  assert.deepEqual(r.matches.slice(0, 2).map((m) => m.title), ["Trophic Cascades in Yellowstone", "Berry-producing Shrubs"]);
+  assert.ok(!JSON.stringify(r).includes("700"), "the count ranks here and is in no answer");
+  assert.equal(asked.filter((u) => u.includes("crossref")).length, 2);
+}));
 
 test("server: a lookup Crossref refuses for coming too fast is asked again, one that timed out is not", async () => {
   const real = globalThis.fetch;
@@ -162,6 +196,11 @@ test("extension: a surname-only citation asks for the author's works on the essa
   assert.match(plan.topic, /\bmongols?\b/, "the essay's subject");
   await X.lookupCitedWork(plan);
   assert.deepEqual(ctx.calls[0], { p: "/api/compare-source", b: { citedRef: "Shiraishi", author: "Shiraishi", topic: plan.topic, checked: true } });
+  for (const [inner, several] of [["Milgram, 1963", undefined], ["Felitti et al., 1998", true]]) {
+    ctx.calls.length = 0;
+    await X.lookupCitedWork(X.citedLookupPlan({ kind: "sentence", sentence: `A claim (${inner}).`, raw: `(${inner})`, inner }, "Some text."));
+    assert.equal(ctx.calls[0].b.several, several, inner);
+  }
   for (const [inner, author] of [["Khan, 2022", "Khan"], ["Lee 45", "Lee"], ["Lee and Kim", "Lee"], ["Lee et al., n.d.", "Lee"], ["Genghis Khan and the, 2022", null], ["Weatherford", "Weatherford"]]) {
     const p = X.citedLookupPlan({ kind: "sentence", sentence: `A claim (${inner}).`, raw: `(${inner})`, inner }, "Some text.");
     assert.equal(p.author, p.thin ? author : null, inner);
