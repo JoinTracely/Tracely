@@ -306,6 +306,29 @@ test("compareSource: a genuine ref resolves, and a coincidental year adds nothin
   }
 });
 
+/* Live, 2026-12-24: Crossref refused two searches at once and the card said
+ * "(Mueller & Oppenheimer, 2014)" was in no index. */
+test("compareSource: a search Crossref refuses is asked again, and one it never answers is not called 'not found'", async () => {
+  const real = globalThis.fetch;
+  const item = { DOI: "10.1177/0956797614524581", title: ["The Pen Is Mightier Than the Keyboard"], author: [{ given: "Pam", family: "Mueller" }, { given: "Daniel", family: "Oppenheimer" }], issued: { "date-parts": [[2014]] }, type: "journal-article", "container-title": ["Psychological Science"] };
+  let refused = 0;
+  const answer = (down) => async (url) => {
+    if (!String(url).includes("api.crossref.org")) return { ok: true, status: 200, json: async () => ({ docs: [] }) };
+    if (down || refused++ < 2) return { ok: false, status: down ? 503 : 429, json: async () => ({}) };
+    return { ok: true, status: 200, json: async () => ({ message: { items: [item] } }) };
+  };
+  try {
+    globalThis.fetch = answer(false);
+    const found = await compareSource({ citedRef: "Mueller & Oppenheimer, 2014" });
+    assert.equal(found.resolved, true);
+    assert.equal(found.matches[0].title, item.title[0]);
+    globalThis.fetch = answer(true);
+    const none = await compareSource({ citedRef: "Mueller & Oppenheimer, 2014" });
+    assert.equal(none.resolved, false);
+    assert.match(none.resolvedNote, /^The index of published papers is busy right now/);
+  } finally { globalThis.fetch = real; }
+});
+
 test("compareSource: zero hits keeps the not-found caveat", async () => {
   const restore = stubFetch([], []);
   try {
