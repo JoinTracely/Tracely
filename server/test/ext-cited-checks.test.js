@@ -223,6 +223,30 @@ test("a name and a year: that year's works, offered when the model is sure; anot
   assert.match(other.note, /^“Weatherford, 2004” doesn't name enough of a work/);
 });
 
+/* Live, 2026-12-24: the brain's share of energy "(Orwell, 1949)" found 1984,
+ * rightly offered nothing, and the card said the citation "doesn't name enough
+ * of a work". */
+test("a name and a year whose works don't fit: the card names the likeliest and says so, never that the citation names too little", async () => {
+  const W = plan({ thin: true, author: "Orwell", topic: "brain energy", citedYear: "1949", display: "Orwell, 1949", raw: "(Orwell, 1949)", sentence: "The brain uses about 20 percent of the body's energy (Orwell, 1949)." });
+  const novel = { title: "1984", authors: ["George Orwell"], year: 1949, venueType: "book", provider: "openlibrary", url: "https://openlibrary.org/works/OL1W" };
+  const both = { ...novel, title: "Airstrip One: 1950", authors: ["Frank H. Underhill", "George Orwell"] };
+  const noteOf = async (top, more = {}) => {
+    const r = plain(await load({ citedCheck: true, api: serverOf([both, novel], { [novel.title]: top, [both.title]: { fit: "not", reason: "This is a journal article about Airstrip One, not the brain.", read: "unread" }, ...more }, [], true) }).lookupCitedWork(W));
+    assert.deepEqual([r.resolved, r.matches], [false, []]);
+    return r.note;
+  };
+  const PLAIN = "“1984” matches your citation, but it doesn't back this sentence.";
+  // The model's own words, three real runs: they change, and may not name the book.
+  for (const reason of ["1984 concerns totalitarian Britain, not brain energy use; neuroscience and medical sources publish this claim.", "Orwell’s novel concerns totalitarian Britain, not brain energy consumption.", "Orwell’s 1984 is a dystopian novel, not a source on brain metabolism."])
+    assert.equal(await noteOf({ fit: "not", reason, read: "unread" }), PLAIN);
+  assert.equal(await noteOf({ fit: "is", read: "topic", readFrom: "abstract" }), "“1984” matches your citation, but Tracely found nothing in its abstract that says this.");
+  assert.equal(await noteOf({ fit: "is", read: "contradicts", quote: "The brain uses half.", readFrom: "page" }), "“1984” matches your citation, but it says otherwise: “The brain uses half.”");
+  assert.equal(await noteOf({ fit: "unsure", read: "unread" }), "“1984” may not be the work you cited.");
+  // No work with as many authors as the citation names: none is held up as the one meant.
+  const X = load({ citedCheck: true, api: serverOf([both], { [both.title]: { fit: "not", reason: "A journal article.", read: "unread" } }, [], true) });
+  assert.equal(plain(await X.lookupCitedWork(W)).note, "Nothing by Orwell that fits this citation backs the sentence.");
+});
+
 test("no answer, nothing offered: the card searches instead. Asked again once when it only came too soon", async () => {
   const found = async (route) => { if (route === "/api/compare-source") return { resolved: true, matches: [RECORD_2020] }; throw Object.assign(new Error("503"), { kind: "server" }); };
   const down = plain(await load({ citedCheck: true, api: found }).lookupCitedWork(LEE));

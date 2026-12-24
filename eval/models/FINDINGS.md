@@ -1000,5 +1000,5 @@ swaps were not reached in the time the run had.
 
 On the deployed route (2026-12-24): all three Orwell books found for the brain
 sentence came back `not`, and "(Mueller & Oppenheimer, 2014)" kept their paper,
-with a quote. The card then said the citation "doesn't name enough of a work":
-`lookupAuthorWorks` drops the reason it was given (`fit.why`).
+with a quote. The card then said the citation "doesn't name enough of a work",
+dropping the reason it was given; fixed in 2.21.124 (`citedMissNote`).
