@@ -191,13 +191,13 @@ function mockCiteFit(items) {
   });
 }
 
-export async function runCiteFit({ items, model, effort, mock = false, timeoutMs = undefined }) {
+export async function runCiteFit({ items, model, effort, mock = false, timeoutMs = undefined, maxTokens = CITE_FIT_MAX_TOKENS, call = structuredCall }) {
   const chosenModel = chooseModel(model);
   if (!items?.length) return { verdicts: [], model: chosenModel, usage: null };
   if (mock) return { verdicts: mockCiteFit(items), model: `${chosenModel} (mock)`, usage: { input: 0, output: 0, cached: 0 } };
-  const raw = await structuredCall({
+  const raw = await call({
     model: chosenModel, system: CITE_FIT_SYSTEM, user: userPrompt(items),
-    schema: CITE_FIT_SCHEMA.schema, maxTokens: CITE_FIT_MAX_TOKENS, what: "citation fit", name: CITE_FIT_SCHEMA.name, effort, timeoutMs,
+    schema: CITE_FIT_SCHEMA.schema, maxTokens, what: "citation fit", name: CITE_FIT_SCHEMA.name, effort, timeoutMs,
   });
   return { verdicts: validateCiteFit(raw.parsed, items), model: raw.model, usage: raw.usage };
 }

@@ -236,6 +236,22 @@ async function fetchJson(url, headers = HEADERS, timeoutMs = GUARDS.providerTime
   return res.json();
 }
 
+/* Crossref takes 2 to 7 s for a search and answers a fourth request at once
+ * with "429, slow down", so a lookup beside others came back empty: for 4 of
+ * 52 famous works in one measured run, and live for "(Mueller & Oppenheimer,
+ * 2014)" (2026-12-24), which the card then said was in no index. A longer
+ * limit, and a refusal is asked again. */
+const ASK_AGAIN_MS = 1_300;
+async function patientJson(url) {
+  for (let left = 2; ; left--) {
+    const at = Date.now();
+    try { return await fetchJson(url, HEADERS, 9_000); } catch (err) {
+      if (!left || Date.now() - at > 2_000) throw err;
+      await new Promise((r) => setTimeout(r, ASK_AGAIN_MS + Math.random() * 900)); // apart, or lookups refused together ask together again
+    }
+  }
+}
+
 function invertAbstract(idx) {
   if (!idx || typeof idx !== "object") return null;
   const words = [];
@@ -450,13 +466,13 @@ export async function gatherEvidence({ claim, query, claimType } = {}) {
 // its print issue are routinely a year apart), five of them.
 async function crossrefBibliographic(ref, { year = null } = {}) {
   const near = year ? `&filter=from-pub-date:${year - 1},until-pub-date:${year + 1}&rows=5` : "&rows=3";
-  const data = await fetchJson(`https://api.crossref.org/works?query.bibliographic=${encodeURIComponent(ref)}${near}`);
+  const data = await patientJson(`https://api.crossref.org/works?query.bibliographic=${encodeURIComponent(ref)}${near}`);
   return (data.message?.items ?? []).map(crossrefItemToSource).filter((s) => s.title);
 }
 
 // Works whose author field carries these names: an author-date citation with no year.
 async function crossrefByAuthors(surnames) {
-  const data = await fetchJson(`https://api.crossref.org/works?query.author=${encodeURIComponent(surnames.join(" "))}&rows=5`);
+  const data = await patientJson(`https://api.crossref.org/works?query.author=${encodeURIComponent(surnames.join(" "))}&rows=5`);
   return (data.message?.items ?? []).map(crossrefItemToSource).filter((s) => s.title);
 }
 
@@ -527,7 +543,6 @@ function subjectHit(text, subject) {
  * 65 of 72, live
  * (eval/citedwork/names.mjs, 2026-12-23). Only the name and the
  * year are sent to the two indexes: the sentence's words rank here. */
-const YEAR_RETRY_MS = 1_300;
 async function worksOfYear(name, year, words) {
   const want = foldName(name);
   const said = new Set((foldName(words).match(/\p{L}{4,}/gu) ?? []).map(stem5));
@@ -537,22 +552,11 @@ async function worksOfYear(name, year, words) {
     + 2 * new Set((foldName(w.title).match(/\p{L}{4,}/gu) ?? []).map(stem5).filter((x) => said.has(x))).size
     + alone(w);
   const best = (list) => list.filter(([w]) => w.title && Math.abs((w.year ?? 0) - year) <= 1).map(([w, used]) => [w, score(w, used)]).sort((a, b) => b[1] - a[1]).map(([w]) => w);
-  // Crossref takes 2 to 7 s for a year's works and answers a fourth request at once with "429, slow down", so a
-  // lookup beside others lost the right work for 4 of the 52 in one run. A longer limit, and a refusal is asked again.
-  const patient = async (url) => {
-    for (let left = 2; ; left--) {
-      const at = Date.now();
-      try { return await fetchJson(url, HEADERS, 9_000); } catch (err) {
-        if (!left || Date.now() - at > 2_000) throw err;
-        await new Promise((r) => setTimeout(r, YEAR_RETRY_MS + Math.random() * 900)); // apart, or lookups refused together ask together again
-      }
-    }
-  };
   const [cr, ol] = await Promise.all([
-    patient(`https://api.crossref.org/works?query.author=${encodeURIComponent(name)}&filter=from-pub-date:${year},until-pub-date:${year}&rows=40&sort=is-referenced-by-count&order=desc&select=DOI,title,author,issued,container-title,type,URL,publisher,is-referenced-by-count`)
+    patientJson(`https://api.crossref.org/works?query.author=${encodeURIComponent(name)}&filter=from-pub-date:${year},until-pub-date:${year}&rows=40&sort=is-referenced-by-count&order=desc&select=DOI,title,author,issued,container-title,type,URL,publisher,is-referenced-by-count`)
       .then((d) => best((d.message?.items ?? []).filter((it) => (it.author ?? []).some((a) => foldName(a.family) === want)).map((it) => [crossrefItemToSource(it), Number(it["is-referenced-by-count"]) || 0])))
       .catch(() => []),
-    patient(`https://openlibrary.org/search.json?q=${encodeURIComponent(`author:"${name.replace(/["\\]/g, " ")}" AND first_publish_year:${year}`)}&sort=editions&limit=20&fields=title,author_name,first_publish_year,key,edition_count`)
+    patientJson(`https://openlibrary.org/search.json?q=${encodeURIComponent(`author:"${name.replace(/["\\]/g, " ")}" AND first_publish_year:${year}`)}&sort=editions&limit=20&fields=title,author_name,first_publish_year,key,edition_count`)
       .then((d) => best((d.docs ?? []).filter((x) => (x.author_name ?? []).some((a) => foldName(String(a).split(/\s+/).pop()) === want)).map((x) => [openLibraryWork(x), 10 * (Number(x.edition_count) || 0)])))
       .catch(() => []),
   ]);
@@ -669,9 +673,11 @@ const yearGap = (m, year) => (!year ? 0 : Number.isInteger(m.year) ? Math.min(Ma
 export async function compareSource({ citedRef } = {}) {
   const ref = String(citedRef ?? "").trim();
   const cited = authorDateCitation(ref);
+  let silent = false; // a Crossref search had no answer: "not found" would be a guess
+  const none = () => { silent = true; return []; };
   const [cr, named, ol] = await Promise.all([
-    crossrefBibliographic(ref).catch(() => []),
-    !cited ? [] : (cited.year ? crossrefBibliographic(ref, { year: cited.year }) : crossrefByAuthors(cited.surnames)).catch(() => []),
+    crossrefBibliographic(ref).catch(none),
+    !cited ? [] : (cited.year ? crossrefBibliographic(ref, { year: cited.year }) : crossrefByAuthors(cited.surnames)).catch(none),
     openLibrarySearch(cited ? cited.surnames.join(" ") : ref).catch(() => []),
   ]);
   const matches = dedupeSources([...cr, ...named, ...ol]);
@@ -697,7 +703,9 @@ export async function compareSource({ citedRef } = {}) {
   const nearMisses = matches.filter((m) => !strong.includes(m));
   const resolved = strong.length > 0;
   const result = { matches: strong, nearMisses, resolved };
-  if (!resolved) {
+  if (!resolved && silent) {
+    result.resolvedNote = "The index of published papers is busy right now, so this citation couldn't be looked up. Try again in a minute.";
+  } else if (!resolved) {
     result.resolvedNote =
       (nearMisses.length > 0
         ? "No confident match in Crossref or Open Library — only loosely related items were found. "

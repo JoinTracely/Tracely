@@ -17,12 +17,22 @@
  * 2026-12-23, of "(Kiger)" on a sentence about the Triangle fire, answered
  * with a book review of "Buried Structures": "make it so tracely will never
  * suggest a source that doesnt work with it. Tracely is the filter". Only a
- * DOI is ever fetched, never an address the caller sends. */
+ * DOI is ever fetched, never an address the caller sends.
+ *
+ * Most books can't be read, and being the work cited is not the same as
+ * holding the claim: "(Orwell, 1949)" on the brain's share of energy found
+ * 1984, and "is" was the right answer (2026-12-24). So with `read` the
+ * wrong-source check's question (lib/citeFit.js, its own pinned prompt) is
+ * asked of each record beside the other two calls: is the claim inside what
+ * this work covers? A plain no makes a record nobody could read "not", with
+ * the reason. Measured live that day on works that can't be read: 0 of 83
+ * right ones ruled out, 8 of 8 swapped ones caught (eval/models/FINDINGS.md). */
 
 import { createHash } from "node:crypto";
 import { ALLOWED_MODELS, DEFAULT_MODEL, structuredCall } from "./llm.js";
 import { CITED_CHECK_SYSTEM, CITED_CHECK_SCHEMA } from "./prompts/citedCheck.js";
 import { verifySources } from "./sourceVerify.js";
+import { runCiteFit } from "./citeFit.js";
 import { normalizeDoi } from "./evidence.js";
 
 // The output ceiling, reasoning included; server.js WORST_CALL["/api/cited-check"] keeps the same number.
@@ -30,6 +40,9 @@ export const CITED_CHECK_MAX_TOKENS = 1_200;
 export const CITED_CHECK_MAX_WORKS = 3;
 // The reading's own ceiling (sourceVerify.js's one judge call); the route's worst case holds both.
 export const CITED_READ_MAX_TOKENS = 2_000;
+// The third call's, for at most three records, and how long the card waits for it.
+export const CITED_COVERS_MAX_TOKENS = 1_500;
+const CITED_COVERS_TIMEOUT_MS = 12_000;
 const DOI = /^10\.\d{4,9}\/[^\s"<>]+$/;
 const FITS = new Set(["not", "is", "unsure"]);
 
@@ -129,8 +142,16 @@ export async function readCitedWorks({ input, model, call = structuredCall, fetc
   return { reads, usage: out.usage ?? null };
 }
 
-/* `onReadUsage`: what the reading cost, told before this returns or throws, so
- * it is charged even when the other call fails. */
+// Each record as a Works Cited entry, for the wrong-source check.
+const coversItems = ({ sentence, citation, works }) => works.map((w) => ({
+  id: w.id, text: sentence, cited: citation.replace(/[()[\]]/g, "").trim() || w.authors[0] || w.title,
+  entry: [w.authors.slice(0, 4).join(", "), w.title, w.venue, w.year].filter(Boolean).join(". "),
+}));
+
+/* `onReadUsage`: what the reading, and the question of what each work covers,
+ * cost, told before this returns or throws, so it is charged even when the
+ * first call fails. `partial`: that question had no answer, so the results
+ * are not to be kept. */
 export async function runCitedCheck({ input, model, effort, mock = false, call = structuredCall, fetchImpl, deadlineMs, onReadUsage = null }) {
   const chosenModel = ALLOWED_MODELS.has(model) ? model : DEFAULT_MODEL;
   if (mock) {
@@ -138,16 +159,28 @@ export async function runCitedCheck({ input, model, effort, mock = false, call =
     const results = validateCitedCheck(input.read ? { items: input.works.map((w) => ({ id: w.id, fit: "is" })) } : null, input.works);
     return { results: input.read ? results.map((r) => ({ ...r, read: "unread" })) : results, model: `${chosenModel} (mock)`, usage: { input: 0, output: 0, cached: 0 } };
   }
-  const [fit, seen] = await Promise.allSettled([
+  const [fit, seen, covered] = await Promise.allSettled([
     call({
       model: chosenModel, system: CITED_CHECK_SYSTEM, user: citedCheckMessage(input),
       schema: CITED_CHECK_SCHEMA.schema, maxTokens: CITED_CHECK_MAX_TOKENS, what: "cited-work check", name: CITED_CHECK_SCHEMA.name, effort,
     }),
     input.read ? readCitedWorks({ input, model: chosenModel, call, fetchImpl, deadlineMs }) : null,
+    input.read ? runCiteFit({ items: coversItems(input), model: chosenModel, effort, timeoutMs: CITED_COVERS_TIMEOUT_MS, maxTokens: CITED_COVERS_MAX_TOKENS, call }) : null,
   ]);
   const reading = seen.status === "fulfilled" ? seen.value : null;
   if (reading?.usage) onReadUsage?.({ model: chosenModel, usage: reading.usage });
+  const covers = covered.status === "fulfilled" ? covered.value : null;
+  if (covers?.usage) onReadUsage?.({ model: chosenModel, usage: covers.usage });
   if (fit.status === "rejected") throw fit.reason;
   const results = validateCitedCheck(fit.value.parsed, input.works);
-  return { results: input.read ? results.map((r, i) => ({ ...r, ...(reading?.reads[i] ?? { read: "unread" }) })) : results, model: fit.value.model, usage: fit.value.usage };
+  if (!input.read) return { results, model: fit.value.model, usage: fit.value.usage };
+  const outside = new Map((covers?.verdicts ?? []).filter((v) => v.fit === "wrong").map((v) => [v.id, v.explanation]));
+  return {
+    results: results.map((r, i) => {
+      const seenAs = reading?.reads[i] ?? { read: "unread" };
+      const no = seenAs.read === "unread" && r.fit !== "not" ? outside.get(r.id) : null; // what its own text says outranks what the model knows of it
+      return { ...r, ...(no ? { fit: "not", reason: text(no, 200) } : {}), ...seenAs };
+    }),
+    model: fit.value.model, usage: fit.value.usage, ...(covers ? {} : { partial: true }),
+  };
 }

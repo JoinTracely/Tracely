@@ -889,7 +889,7 @@ const WORST_CALL = {
   "/api/off-topic": { input: 7_500, output: 1_500, webSearchCalls: 0 }, // lib/offTopic.js: 12,000 characters, 8,000 of sentences + the prompt; OFF_TOPIC_MAX_TOKENS
   "/api/source-fix": { input: 1_800, output: 800, webSearchCalls: 0 }, // lib/sourceFix.js: a sentence, its paragraph and one quote + the prompt; SOURCE_FIX_MAX_TOKENS
   "/api/fit-fix": { input: 16_000, output: 2_400, webSearchCalls: 0 }, // lib/fitFix.js: up to 8,800 characters of the text, the passage, three quotes + the prompt; FIT_FIX_MAX_TOKENS; twice, for the one retry
-  "/api/cited-check": { input: 6_000, output: 3_200, webSearchCalls: 0 }, // lib/citedCheck.js: a sentence, three records + the prompt, and with `read` their excerpts + the reader's prompt; CITED_CHECK_MAX_TOKENS + CITED_READ_MAX_TOKENS
+  "/api/cited-check": { input: 8_500, output: 4_700, webSearchCalls: 0 }, // lib/citedCheck.js: a sentence, three records + the prompt, and with `read` their excerpts + the reader's prompt, and the wrong-source prompt; CITED_CHECK_MAX_TOKENS + CITED_READ_MAX_TOKENS + CITED_COVERS_MAX_TOKENS
   // Output: the search's 3,000, the verifier's 2,000 and, when nothing backs
   // the sentence, the detail check's 1,500 (sourceVerify.js COVER_MAX_TOKENS).
   "/api/sources": { input: 48_000, output: 6_500, webSearchCalls: 3 },
@@ -2201,8 +2201,8 @@ const server = http.createServer(async (req, res) => {
       Object.assign(trace, { model: modelUsed, effort: level });
       const result = await runCitedCheck({ input, model: modelUsed, effort: level, mock: MOCK, onReadUsage: ({ model, usage }) => chargeCall(gate, { model, usage, pool: gate.pool }) });
       chargeCall(gate, { model: result.model ?? modelUsed, usage: result.usage, pool: gate.pool });
-      // A record with a DOI that could not be opened this time may open the next: not kept.
-      if (!MOCK && !(input.read && result.results.some((r, i) => r.read === "unread" && input.works[i].doi))) rememberCitedCheck(key, result.results);
+      // A record with a DOI that could not be opened this time may open the next, and a question left unanswered may be answered: not kept.
+      if (!MOCK && !result.partial && !(input.read && result.results.some((r, i) => r.read === "unread" && input.works[i].doi))) rememberCitedCheck(key, result.results);
       json(res, 200, { works: result.results, modelUsed, ms: Date.now() - started }, cors);
       return;
     }

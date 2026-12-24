@@ -2933,6 +2933,7 @@ the card said only that no title mentioned the claim. `citedWhyNot` decides:
 |---|---|
 | Read, and a quote from it backs the sentence | yes, first, with the quote |
 | Not readable (most books), and the model is sure it is the work cited | yes: "Check it's the one you read" |
+| The same, but its subject is plainly something else (*1984* for a fact about the brain; the server, 2026-12-24) | no |
 | The same, for a name with no year ("(Kiger)") | no: it is nobody's work in particular |
 | Read, and it doesn't say the sentence, or says otherwise | no |
 | The model says not, or can't tell; retracted; the check had no answer | no |
