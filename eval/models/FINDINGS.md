@@ -924,5 +924,25 @@ records the check is shown?
 **A true fact with the wrong source.** Twelve measured lines were called false
 or questionable. The wording rule picks the five whose only fault was the
 source and none of the seven whose claim was wrong or shaky, and all three live
-wordings of the owner's Orwell line. Not yet measured live: the fit check's own
-"wrong" is needed as well, and it runs only on the deployed server.
+wordings of the owner's Orwell line. Live after the deploy, three runs of ten
+sentences: 15 of 15 true facts with an impossible source called
+`wrong_source`, 9 of 9 rightly cited ones left alone, 6 of 6 false ones still
+false.
+
+**A book nobody can read has to cover the claim (2026-12-24).** The rerun after
+the deploy showed what finding more works brings: "(Orwell, 1949)" on the
+brain's share of energy now offered *1984*. It is the work cited, and the
+cited-work check asks only that. So `/api/cited-check` now also asks the
+wrong-source check's question of each record. Measured first through
+`/api/check` with `citeFit`, ten checks, about a cent: famous works and the
+saved set's unreadable ones with their own sentence, and works swapped between
+sentences.
+
+| | Judged | Called wrong |
+|---|---|---|
+| The right work, its own sentence | 83 | 0 |
+| Another sentence's work | 8 | 8 |
+
+Of 88 right ones, 2 were doubted as claims and 3 were refused by a different
+rule (the catalogue's own author list is longer than the citation's). 16 more
+swaps were not reached in the time the run had.

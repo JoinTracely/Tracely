@@ -160,21 +160,21 @@ test("read: what backs the sentence comes with its quote; what doesn't is said s
  * 1984. It is the work cited, so "is" was right, and it holds nothing of the
  * kind. A book can't be read, so what it is known to cover decides. */
 test("read: a work nobody could read, whose subject is something else, is not the source; one that was read is judged by its text", async () => {
-  const BRAIN = { read: true, sentence: "The brain uses about 20 percent of the body's energy (Orwell, 1949).", citation: "(Orwell, 1949)", works: [
+  const ORWELL = { read: true, sentence: "About 500 people were working there that afternoon (Orwell, 1949).", citation: "(Orwell, 1949)", works: [
     { title: "1984", authors: ["George Orwell"], year: 1949, venueType: "book" },
     { title: "The Triangle Fire", authors: ["A. Kiger"], year: 2011, doi: "10.1000/fire" },
-    { title: "The Human Brain", authors: ["A. Orwell"], year: 1949, venueType: "book" },
+    { title: "Fires in New York", authors: ["A. Orwell"], year: 1949, venueType: "book" },
   ] };
-  const why = "1984 is a novel about a totalitarian state, not the brain; cite a neuroscience source.";
+  const why = "1984 is a novel about a totalitarian state, not a factory fire; cite a historian.";
   const fits = ["w1", "w2", "w3"].map((id) => ({ id, fit: "is", reason: "" }));
-  const covers = [inside("w1", { inside: "no", fit: "wrong", explanation: why }), inside("w2", { inside: "no", fit: "wrong", explanation: "It is about a fire, not the brain." }), inside("w3")];
+  const covers = [inside("w1", { inside: "no", fit: "wrong", explanation: why }), inside("w2", { inside: "no", fit: "wrong", explanation: "It is about something else." }), inside("w3")];
   const w = world({ fits, covers, verdicts: [{ id: 0, verdict: "backs", scope: "same", quote: SAYS }] });
-  const r = await runCitedCheck({ input: citedCheckInput(BRAIN), model: "gpt-5.6-luna", effort: "low", call: w.call, fetchImpl: w.fetchImpl });
+  const r = await runCitedCheck({ input: citedCheckInput(ORWELL), model: "gpt-5.6-luna", effort: "low", call: w.call, fetchImpl: w.fetchImpl });
   assert.deepEqual(r.results.map((x) => [x.fit, x.read, x.reason]), [["not", "unread", why], ["is", "backs", ""], ["is", "unread", ""]]);
   assert.equal(r.partial, undefined);
   const asked = w.calls.find((c) => c.name === CITE_FIT_SCHEMA.name);
   assert.equal(asked.maxTokens, CITED_COVERS_MAX_TOKENS);
-  assert.match(asked.user, /\[w1\] The brain uses about 20 percent of the body's energy \(Orwell, 1949\)\.\ncited: Orwell, 1949\nentry: George Orwell\. 1984\. 1949/);
+  assert.match(asked.user, /\[w1\] About 500 people were working there that afternoon \(Orwell, 1949\)\.\ncited: Orwell, 1949\nentry: George Orwell\. 1984\. 1949/);
 });
 
 test("read: no answer about what a work covers takes nothing away, and is not kept", async () => {
