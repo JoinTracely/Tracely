@@ -242,8 +242,9 @@ test("a name and a year whose works don't fit: the card names the likeliest and 
   assert.equal(await noteOf({ fit: "is", read: "topic", readFrom: "abstract" }), "“1984” matches your citation, but Tracely found nothing in its abstract that says this.");
   assert.equal(await noteOf({ fit: "is", read: "contradicts", quote: "The brain uses half.", readFrom: "page" }), "“1984” matches your citation, but it says otherwise: “The brain uses half.”");
   assert.equal(await noteOf({ fit: "unsure", read: "unread" }), "“1984” may not be the work you cited.");
-  // No work with as many authors as the citation names: none is held up as the one meant.
-  const X = load({ citedCheck: true, api: serverOf([both], { [both.title]: { fit: "not", reason: "A journal article.", read: "unread" } }, [], true) });
+  // `both`, a book with one more author, ranked first above. An article with one more is nobody's match: none is held up as the one meant.
+  const article = { ...both, venueType: "journal", provider: "crossref", doi: "10.1/airstrip" };
+  const X = load({ citedCheck: true, api: serverOf([article], { [article.title]: { fit: "not", reason: "A journal article.", read: "unread" } }, [], true) });
   assert.equal(plain(await X.lookupCitedWork(W)).note, "Nothing by Orwell that fits this citation backs the sentence.");
 });
 

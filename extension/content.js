@@ -7498,7 +7498,8 @@
      model's change every time and often leave the title out. */
   function citedMissNote(plan, works, whys) {
     const named = citedAuthorCount(plan.raw || plan.display);
-    const i = named ? works.findIndex((m) => authorsAsCited(m, named)) : -1;
+    const exact = works.findIndex((m) => m.authors.length === named);
+    const i = !named ? -1 : exact >= 0 ? exact : works.findIndex((m) => authorsAsCited(m, named));
     if (i < 0 || !whys?.[i]) return CITED_COPY.noneFits(plan.author);
     return whys[i].startsWith(shortTitle(works[i])) ? whys[i] : CITED_COPY.notBacking(works[i]);
   }
