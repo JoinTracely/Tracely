@@ -14,6 +14,7 @@ import { citeFields, SOURCE_KINDS } from "./citeFields.js";
 import { isNarrowing } from "../shared/narrowing.js";
 import { trimSentence } from "./claimTrim.js";
 import { closeNumberFix } from "./claimFigures.js";
+import { wantsSecondLook, secondLookText, settleSecondLook, SECOND_LOOK_TIMEOUT_MS } from "./secondLook.js";
 import { searchProvider, searchQueryFor, candidateResults, strongFirst, citedNames, standardIds, namesStandard } from "./searchApi.js";
 
 // Re-exported so every existing importer (server.js, tests) is unaffected by
@@ -269,7 +270,7 @@ export async function runFactCheck({ text, sentences, model, effort, mock = fals
   };
 }
 
-async function checkBatch({ text, sentences, model, effort, admitSplit, admitCalls = null, maxTokens, shardTimeoutMs, cacheKey = undefined, retryMissing = true }) {
+async function checkBatch({ text, sentences, model, effort, admitSplit, admitCalls = null, maxTokens, shardTimeoutMs, cacheKey = undefined, retryMissing = true, secondLook = true }) {
   let result;
   try {
     result = await structuredCall({
@@ -333,6 +334,22 @@ async function checkBatch({ text, sentences, model, effort, admitSplit, admitCal
   if (missed.length && missed.length < sentences.length && retryMissing && callsAdmitted(admitCalls, 1)) {
     const again = await checkBatch({ text, sentences: missed, model, effort, admitSplit, admitCalls, maxTokens, shardTimeoutMs, cacheKey, retryMissing: false });
     return { findings: [...findings, ...again.findings], model: again.model, usage: addUsage(result.usage, again.usage) };
+  }
+
+  /* A lone sentence called accurate is asked about once more, on its own
+   * (lib/secondLook.js: plain false facts passed as accurate, 2026-12-23).
+   * One more small call, admitted like an extra shard; refused, failed or not
+   * back in 8 s, the first answer stands, and a failure's cost is still counted. Never under a
+   * route's own output ceiling ("Explain in depth", the try-out), whose worst
+   * case is sized for one call. */
+  if (secondLook && maxTokens === undefined && wantsSecondLook(sentences, findings) && callsAdmitted(admitCalls, 1)) {
+    const [s] = sentences;
+    try {
+      const again = await checkBatch({ text: secondLookText(s.text), sentences: [s], model, effort, admitSplit: () => false, maxTokens, shardTimeoutMs: Math.min(shardTimeoutMs ?? SECOND_LOOK_TIMEOUT_MS, SECOND_LOOK_TIMEOUT_MS), cacheKey, retryMissing: false, secondLook: false });
+      return { findings: [settleSecondLook(findings[0], again.findings[0])], model: result.model, usage: addUsage(result.usage, again.usage) };
+    } catch (err) {
+      return { findings, model: result.model, usage: err?.llm?.usage ? addUsage(result.usage, err.llm.usage) : result.usage };
+    }
   }
 
   return { findings, model: result.model, usage: result.usage };

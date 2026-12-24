@@ -53,6 +53,55 @@ on subtle claims; retired ids from old builds are translated to their tier
 (`usage.input_tokens_details.cache_write_tokens`, 1.25x input on all three
 models); the free check cap stays 400.
 
+## 2026-12-23: plain false facts called accurate, and a second look
+
+"Sydney is the capital of Australia." came back "accurate" in 9 of 13 checks.
+So: 42 well-known false facts and 42 true look-alikes (`eval/plainfacts/set.json`),
+one sentence to a check unless it says otherwise, on production,
+`gpt-5.6-luna` at medium as the server sends it. 294 checks, about 5 cents.
+The set was written before any of it was run; Sydney and Jefferson, the two
+that started this, are in it.
+
+| false facts, where the sentence was | caught |
+|---|---|
+| under a title naming its subject ("Australia"), two rounds | 84 of 84 |
+| under the title "Notes" | 38 of 42 |
+| at the end of a short post about something else | 38 of 42 |
+| in groups of four, under "Notes" | 40 of 42 |
+
+True ones called false: 1 of 42 alone ("Antibiotics kill bacteria."), 0 of 42
+in groups.
+
+**It is the model, not a rule of ours.** Every "false" put through the server's
+own rules offline leaves as "false" (42 of 42). Effort was medium throughout.
+And it is not chance: the eight misses are six sentences, five of them about
+a capital or a president's number, and the same request asked again was wrong
+again 8 times of 9. Six of the eight came back in 28 or 29 output tokens, the
+bare answer; the other two wrote 73 and 136 and were wrong all the same.
+
+**What changes the answer is the heading.** The missed sentences sent alone,
+under a heading made of their own names ("Sydney, Australia"):
+
+| asked again | called false | true ones called false |
+|---|---|---|
+| the same request | 1 of 9 | not run |
+| under its own names | 12 of 12 (six sentences, twice) | 0 of 42 |
+
+So a lone sentence called "accurate" is asked about once more that way
+(`lib/secondLook.js`), and only a "false" that states the right fact replaces
+the answer. No prompt changed. Replayed over the saved answers, in every
+`npm test` (`second-look.test.js`): **76 of 84 caught before, 83 of 84 after**.
+
+- **Cost:** one more call per lone sentence called accurate, 0.008 cents with
+  the instructions cached and 0.04 without. The answer comes 0.8 s later, at
+  most 8 (`SECOND_LOOK_TIMEOUT_MS`): 2 of these checks hung until they timed out.
+- **Not covered:** the eighth miss, called "no_claim" and so not asked about
+  again; and sentences checked together (2 of 42 missed in groups of four).
+- **Not measured:** the deployed code itself, and true sentences harder than
+  this set's. `essays:1` sends the 35 from the labelled checksets that a second
+  look could be asked about. A wrong first answer was only ever replaced in
+  replay, so run both after the deploy (README of `eval/`, `plainfacts/`).
+
 ## 2026-12-23: the live check's groups of four
 
 The live check (`POST /api/check/stream`) sends each call's answers as it
