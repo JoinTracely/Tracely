@@ -246,6 +246,44 @@ must show it. No model, no network.
   bacterial life"). It does not touch "contradicts": "half lacks power" and
   "51% have it" share a number and disagree.
 
+### Is the deciding text shown to the judge? (2026-12-23, free)
+
+The verifier judges a few passages of each source, not all of it. In the
+2026-10-30 run luna turned down 21 sources the judges call good, among those
+that it and at least two of them could read. For 6 of the 21, the sentence
+that decides it was on the page and never in the passages. `excerpts.mjs` reads all 310 sources from one saved copy of each
+page and compares two versions of the picking on the same text. No model.
+
+Two changes to `server/lib/sourceVerify.js`:
+
+- **A raised decimal point is a decimal point.** The Lancet's "1·27 million"
+  was read as 1 and 27.
+- **One more passage, picked with the sentence before the claim.** "People
+  without power" is about Sub-Saharan Africa only by the sentence before it.
+
+| 181 of the 310 sources can be read | Before | After |
+|---|---|---|
+| Quotes on record still shown (49 sources) | 47 | 47 |
+| Missed deciding sentences now shown (6) | 0 | 3 |
+
+- **Gained:** the Lancet's 1.27 million (the raised point), the UN's "566
+  million to 565 million" and the "flood of popular prints and pamphlets" (the
+  sentence before).
+- **Still missed:** `1007|ex-05-c4-4`, `1007|ex-06-c1-3`, `1009|ex-02-c1-5`.
+- **Tried and dropped:** letting the sentence before compete for the three
+  passages. At half weight it lost 3 of the 47 quotes. The extra passage
+  picked by the claim alone gained nothing, so the sentence before does the
+  work, not the longer text.
+- **Cost:** the passages changed on 108 sources, by about 210 input tokens a
+  search (0.004 cents). Picking takes about 1 ms longer a page.
+- **What this does not show:**
+  - Whether luna now says yes. Being shown the sentence is not accepting it,
+    and a fourth passage could also change a verdict that was right. That
+    takes a paid run of the verifier, with `context` sent.
+  - Fresh data. The changes were made from these 6 sources, so 3 of 6 is
+    what they were built for, not a forecast. The quotes were taken from
+    passages the old picking chose, and the new one keeps those by design.
+
 ## Files
 
 - `claims.mjs` — the 36 claims with their paragraphs; `--claims` filtering.
@@ -256,3 +294,4 @@ must show it. No model, no network.
   (`run-verify-prod.mjs`; 10-10 one verdict, 10-13 parts).
 - `judged/` — the three judges' verdicts on each run, with the majority.
 - `figures.mjs` — the figure rule (`server/lib/claimFigures.js`) on the recorded runs; free.
+- `excerpts.mjs` — which passages the judge is shown, before and after a change; free.

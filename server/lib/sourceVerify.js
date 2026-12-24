@@ -15,7 +15,8 @@
  *      OpenAlex (free, no key), and its open-access copy when the abstract
  *      alone does not settle it (abstractSettles); otherwise the page. From
  *      the WHOLE text, the best few passages by overlap with the claim's
- *      words and figures are kept (selectExcerpts, ~3 × 600 characters);
+ *      words and figures are kept (selectExcerpts, ~3 × 600 characters, and
+ *      one more for the sentence before the claim);
  *   2. ONE structured call on the search's own model judges all of them
  *      against the claim, from those excerpts only: backs / contradicts /
  *      topic, with a verbatim `quote` for the first two;
@@ -47,6 +48,7 @@ import { structuredCall } from "./llm.js";
 import { figuresShown } from "./claimFigures.js";
 import { staleFor } from "./claimRecency.js";
 import { trimSentence } from "./claimTrim.js";
+import { splitSentences } from "../shared/sentenceSplit.js";
 
 export const OPENALEX_WORK = "https://api.openalex.org/works/doi:";
 export const VERIFY_DEADLINE_MS = 4_000;
@@ -130,11 +132,13 @@ function htmlTitle(html) {
  * Accents and case folded; words of three letters or more that are not
  * function words, with a plural "s" taken off; numbers with their thousands
  * commas and a percent sign removed ("1,200" and "1200", "73%" and "73" are
- * the same figure). */
+ * the same figure). A raised decimal point is a decimal point, as it already is
+ * in claimFigures.js: The Lancet prints "1·27 million", which was read as 1 and
+ * 27, so the passage a "1.27 million" sentence needed was never picked. */
 const STOP = new Set("the and for from with that this these those into over under about have has had was were are is be been being its their our your his her a an of in on to by at as or not but than then also more most less such which who whom what when where while".split(" "));
 const stem = (w) => (w.length > 4 && w.endsWith("ies") ? `${w.slice(0, -3)}y` : w.length > 3 && w.endsWith("s") && !w.endsWith("ss") ? w.slice(0, -1) : w);
 export function claimTerms(text) {
-  const t = String(text ?? "").normalize("NFKD").replace(/[̀-ͯ]/g, "").toLowerCase();
+  const t = String(text ?? "").normalize("NFKD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/(\d)[·•](?=\d)/g, "$1.");
   const numbers = new Set((t.match(/\d[\d,]*(?:\.\d+)?/g) ?? []).map((x) => x.replace(/,/g, "").replace(/\.0+$/, "")).filter(Boolean));
   const words = new Set((t.match(/\p{L}+/gu) ?? []).filter((w) => w.length >= 3 && !STOP.has(w)).map(stem));
   return { numbers, words };
@@ -167,7 +171,27 @@ export function abstractSettles(abstract, claim) {
  * can still say "topic", which is the truth about such a source.
  * (The one 1,400-character selection this replaced picked single sentences
  * out of context and joined them with "…", so a quote across two of them was
- * words the source never wrote in that order.) */
+ * words the source never wrote in that order.)
+ *
+ * `before`: the sentence before the claim in the writer's text (sentenceBefore).
+ * "The number of people without power has stayed nearly flat" is about
+ * Sub-Saharan Africa only because the sentence before it says so, and the UN's
+ * line on exactly that was left out for one on the whole world. So ONE more
+ * passage is picked with that sentence's words and figures counted too, and it
+ * may sit right beside a picked one, where that line was. The claim's own
+ * `windows` are picked first and never change: letting the sentence before
+ * compete for them lost 3 of the 47 receipts on record to gain 2 passages
+ * (eval/goldset/excerpts.mjs, 2026-12-23). It only picks passages: the judge
+ * is still shown the claim alone. */
+const MIN_FIND_CHARS = 20; // a shorter claim could be found in the wrong place (claimWindow's rule)
+export function sentenceBefore(context, claim) {
+  const fold = (t) => String(t ?? "").replace(/\s+/g, " ").trim();
+  const text = fold(context);
+  const needle = fold(claim).slice(0, 80);
+  const at = needle.length >= MIN_FIND_CHARS ? text.indexOf(needle) : -1;
+  if (at <= 0) return "";
+  return splitSentences(text.slice(0, at).trim()).at(-1)?.text.trim() ?? "";
+}
 function chunk(sentence, size) {
   if (sentence.length <= size) return [sentence];
   const out = [];
@@ -179,57 +203,70 @@ function chunk(sentence, size) {
   if (cur) out.push(cur);
   return out;
 }
-export function selectExcerpts(texts, claim, { windows = EXCERPT_WINDOWS, size = EXCERPT_CHARS } = {}) {
+export function selectExcerpts(texts, claim, { windows = EXCERPT_WINDOWS, size = EXCERPT_CHARS, before = "" } = {}) {
   const docs = (Array.isArray(texts) ? texts : [])
     .map((t) => ({ from: t?.from === "abstract" ? "abstract" : "page", text: String(t?.text ?? "").replace(/\s+/g, " ").trim() }))
     .filter((t) => t.text);
   if (!docs.length) return [];
   if (docs.reduce((n, d) => n + d.text.length, 0) <= windows * size) return docs;
-  const want = claimTerms(claim);
+  const keysOf = ({ numbers, words }) => [...[...numbers].map((x) => `n:${x}`), ...[...words].map((w) => `w:${w}`)];
+  const own = new Set(keysOf(claimTerms(claim)));
+  const lead = new Set(keysOf(claimTerms(before)).filter((k) => !own.has(k))); // only what it adds
   const units = docs.map((d) => {
     const list = [];
     for (const sentence of d.text.split(/(?<=[.!?])\s+/)) {
       for (const piece of chunk(sentence, size)) {
-        const tt = claimTerms(piece);
-        const keys = new Set();
-        for (const x of tt.numbers) if (want.numbers.has(x)) keys.add(`n:${x}`);
-        for (const w of tt.words) if (want.words.has(w)) keys.add(`w:${w}`);
-        list.push({ text: piece, keys });
+        list.push({ text: piece, keys: new Set(keysOf(claimTerms(piece)).filter((k) => own.has(k) || lead.has(k))) });
       }
     }
     return list;
   });
   // The sentence at `at`, grown a sentence at a time — the next one first,
-  // then the one before — while the passage still fits in `size`.
-  const windowAt = (di, at) => {
+  // then the one before — while the passage still fits in `size` and stays
+  // out of `taken`, the passages it may not run into.
+  const windowAt = (di, at, taken = []) => {
     const list = units[di];
+    const free = (k) => !taken.some((p) => p.di === di && p.start <= k && k < p.end);
     let start = at, end = at + 1, len = list[at].text.length;
     for (let grew = true; grew;) {
       grew = false;
-      if (end < list.length && len + 1 + list[end].text.length <= size) { len += 1 + list[end].text.length; end++; grew = true; }
-      if (start > 0 && len + 1 + list[start - 1].text.length <= size) { len += 1 + list[start - 1].text.length; start--; grew = true; }
+      if (end < list.length && free(end) && len + 1 + list[end].text.length <= size) { len += 1 + list[end].text.length; end++; grew = true; }
+      if (start > 0 && free(start - 1) && len + 1 + list[start - 1].text.length <= size) { len += 1 + list[start - 1].text.length; start--; grew = true; }
     }
     const keys = new Set();
     for (let k = start; k < end; k++) for (const key of list[k].keys) keys.add(key);
     return { di, start, end, keys };
   };
-  const cands = [];
-  units.forEach((list, di) => list.forEach((u, k) => { if (u.keys.size) cands.push(windowAt(di, k)); }));
   const picked = [];
   const covered = new Set();
-  while (picked.length < windows) {
-    let best = null, bestScore = 0;
-    for (const w of cands) {
-      if (picked.some((p) => p.di === w.di && p.start < w.end && w.start < p.end)) continue;
-      let score = 0;
-      for (const key of w.keys) score += (key[0] === "n" ? 3 : 1) * (covered.has(key) ? 0.5 : 1);
-      if (score > bestScore) { best = w; bestScore = score; }
+  const inPicked = (di, k) => picked.some((p) => p.di === di && p.start <= k && k < p.end);
+  // Up to `limit` passages in all, scored by the terms `counts` accepts.
+  // `extra`: the one for the sentence before. It has to say something of that
+  // sentence's, and it may stop where a picked passage starts, which the
+  // claim's own never do: the line it is for is often the next one along.
+  const pick = (limit, counts, extra = false) => {
+    const cands = [];
+    units.forEach((list, di) => list.forEach((u, k) => {
+      if (![...u.keys].some(counts) || (extra && inPicked(di, k))) return;
+      const w = windowAt(di, k, extra ? picked : []);
+      if (!extra || [...w.keys].some((key) => lead.has(key))) cands.push(w);
+    }));
+    while (picked.length < limit) {
+      let best = null, bestScore = 0;
+      for (const w of cands) {
+        if (picked.some((p) => p.di === w.di && p.start < w.end && w.start < p.end)) continue;
+        let score = 0;
+        for (const key of w.keys) if (counts(key)) score += (key[0] === "n" ? 3 : 1) * (covered.has(key) ? 0.5 : 1);
+        if (score > bestScore) { best = w; bestScore = score; }
+      }
+      if (!best) break;
+      picked.push(best);
+      for (const key of best.keys) if (counts(key)) covered.add(key);
     }
-    if (!best) break;
-    picked.push(best);
-    for (const key of best.keys) covered.add(key);
-  }
+  };
+  pick(windows, (key) => own.has(key));
   if (!picked.length) for (let di = 0; di < docs.length && picked.length < windows; di++) picked.push(windowAt(di, 0));
+  if (lead.size) pick(picked.length + 1, () => true, true);
   return picked
     .sort((a, b) => a.di - b.di || a.start - b.start)
     .map((w) => ({ from: docs[w.di].from, text: units[w.di].slice(w.start, w.end).map((u) => u.text).join(" ") }));
@@ -419,8 +456,11 @@ export function openAccessPage(work) {
  * `reads`: how many sources had each READ_OUTCOMES outcome.
  * `pages` (optional): the search's shared fetch (citeMeta.js sharedPages),
  * so a page completing the citation already fetched is not fetched again.
- * Without it, the pages are this call's own. */
-export async function gatherEvidence(sources, claim, { fetchImpl = globalThis.fetch, deadlineMs = VERIFY_DEADLINE_MS, abstractOf = null, onRead = null, pages = null } = {}) {
+ * Without it, the pages are this call's own.
+ * `context` (optional): the writer's text around the claim. Only the sentence
+ * before the claim is read from it, to pick passages (selectExcerpts). */
+export async function gatherEvidence(sources, claim, { fetchImpl = globalThis.fetch, deadlineMs = VERIFY_DEADLINE_MS, abstractOf = null, onRead = null, pages = null, context = "" } = {}) {
+  const before = sentenceBefore(context, claim);
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), deadlineMs);
   const own = pages ? null : sharedPages({ fetchImpl });
@@ -477,7 +517,7 @@ export async function gatherEvidence(sources, claim, { fetchImpl = globalThis.fe
         why = page.why;
       }
     }
-    const passages = selectExcerpts(texts, claim);
+    const passages = selectExcerpts(texts, claim, { before });
     if (passages.reduce((n, p) => n + p.text.length, 0) < MIN_TEXT_CHARS) return texts.length ? "thin" : why;
     evidence.push({ i, passages });
     return texts.map((t) => t.from).join("+");
@@ -784,7 +824,7 @@ export async function verifySources({ claim, correction, sources, model, call = 
   const reading = performance.now();
   try {
     const onRead = typeof onProgress === "function" ? (i, r) => onProgress({ type: "read", i, ...r }) : null;
-    ({ evidence, retracted: out.retracted, reads: out.reads } = await gatherEvidence(list, claim, { fetchImpl, deadlineMs, abstractOf, onRead, pages }));
+    ({ evidence, retracted: out.retracted, reads: out.reads } = await gatherEvidence(list, claim, { fetchImpl, deadlineMs, abstractOf, onRead, pages, context }));
   } catch { /* nothing read */ }
   out.stages.read = since(reading);
   const read = new Set(evidence.map((e) => e.i));
