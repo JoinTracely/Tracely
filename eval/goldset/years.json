@@ -1,0 +1,2911 @@
+{
+ "meta": {
+  "what": "Sentences that state a year, the years their source shows, and what luna said. wice: pairs people graded as backed (WiCE, github.com/ryokamoi/wice; annotations ODC-BY, sentences from Wikipedia CC BY-SA), train and dev only, and the same with the year changed by code (`wrong`). gold: luna's recorded 'backs' on the 36 gold claims. The sources' own text is left out: only its years are kept.",
+  "luna": {
+   "route": "production /api/verify-sources at 0a708f3",
+   "model": "gpt-5.6-luna",
+   "startedAt": "2026-12-24T20:53:37.693Z",
+   "finishedAt": "2026-12-24T20:59:16.459Z",
+   "calls": 146,
+   "cents": 6.41,
+   "asked": "all 102 wrong years and the 44 backed dev pairs"
+  }
+ },
+ "wice": [
+  {
+   "id": "train34947",
+   "set": "train",
+   "wrong": false,
+   "claim": "Olga Danilov (Template:Lang-he-n; born November 27, 1973) is an Israeli short track speed skater.",
+   "shown": "1973 2002",
+   "own": null
+  },
+  {
+   "id": "train34947~1",
+   "set": "train",
+   "wrong": true,
+   "was": "1973",
+   "now": "1966",
+   "claim": "Olga Danilov (Template:Lang-he-n; born November 27, 1966) is an Israeli short track speed skater.",
+   "shown": "1973 2002",
+   "own": null,
+   "luna": "contradicts",
+   "quoteYears": "1973"
+  },
+  {
+   "id": "train48509",
+   "set": "train",
+   "wrong": false,
+   "claim": "In November 2017 he was in Harare reporting for CGTN on the house arrest of Robert Mugabe during the takeover by the military.",
+   "shown": "2017",
+   "own": null
+  },
+  {
+   "id": "train48509~1",
+   "set": "train",
+   "wrong": true,
+   "was": "2017",
+   "now": "2019",
+   "claim": "In November 2019 he was in Harare reporting for CGTN on the house arrest of Robert Mugabe during the takeover by the military.",
+   "shown": "2017",
+   "own": null,
+   "luna": "contradicts",
+   "quoteYears": "2017"
+  },
+  {
+   "id": "train37326",
+   "set": "train",
+   "wrong": false,
+   "claim": "Simerjit Singh (born 1973 in Punjab) is an Indian film director and writer.",
+   "shown": "1973 1998 2000 2003 2010 2013 2018 2019 1980",
+   "own": null
+  },
+  {
+   "id": "train37326~1",
+   "set": "train",
+   "wrong": true,
+   "was": "1973",
+   "now": "1977",
+   "claim": "Simerjit Singh (born 1977 in Punjab) is an Indian film director and writer.",
+   "shown": "1973 1998 2000 2003 2010 2013 2018 2019 1980",
+   "own": null,
+   "luna": "contradicts",
+   "quoteYears": "1973"
+  },
+  {
+   "id": "train42045",
+   "set": "train",
+   "wrong": false,
+   "claim": "Igor Abuladze joined The Humans on their US and UK tour in 2011 in support of the album.",
+   "shown": "2011 2014 2015",
+   "own": null
+  },
+  {
+   "id": "train42045~1",
+   "set": "train",
+   "wrong": true,
+   "was": "2011",
+   "now": "2004",
+   "claim": "Igor Abuladze joined The Humans on their US and UK tour in 2004 in support of the album.",
+   "shown": "2011 2014 2015",
+   "own": null,
+   "luna": "contradicts",
+   "quoteYears": "2011"
+  },
+  {
+   "id": "train27863",
+   "set": "train",
+   "wrong": false,
+   "claim": "It is Malaysia's best private university in the 2019 QS World University Rankings.",
+   "shown": "2018 2019 2017 2013",
+   "own": null
+  },
+  {
+   "id": "train27863~1",
+   "set": "train",
+   "wrong": true,
+   "was": "2019",
+   "now": "2014",
+   "claim": "It is Malaysia's best private university in the 2014 QS World University Rankings.",
+   "shown": "2018 2019 2017 2013",
+   "own": null,
+   "luna": "backs",
+   "quoteYears": "2019"
+  },
+  {
+   "id": "train15691",
+   "set": "train",
+   "wrong": false,
+   "claim": "The battalion was stationed in Old Town in 1847, and they built wells and a courthouse on the site.",
+   "shown": "2018 1847",
+   "own": null
+  },
+  {
+   "id": "train15691~1",
+   "set": "train",
+   "wrong": true,
+   "was": "1847",
+   "now": "1842",
+   "claim": "The battalion was stationed in Old Town in 1842, and they built wells and a courthouse on the site.",
+   "shown": "2018 1847",
+   "own": null,
+   "luna": "backs",
+   "quoteYears": ""
+  },
+  {
+   "id": "train19668",
+   "set": "train",
+   "wrong": false,
+   "claim": "As part of a three-month deal with Tetley Tea announced in October 2011, Smooth Radio's logo appeared on Tetley products sold in British supermarkets.",
+   "shown": "2011 2011 - 11 2012",
+   "own": null
+  },
+  {
+   "id": "train19668~1",
+   "set": "train",
+   "wrong": true,
+   "was": "2011",
+   "now": "2004",
+   "claim": "As part of a three-month deal with Tetley Tea announced in October 2004, Smooth Radio's logo appeared on Tetley products sold in British supermarkets.",
+   "shown": "2011 2011 - 11 2012",
+   "own": null,
+   "luna": "backs",
+   "quoteYears": ""
+  },
+  {
+   "id": "train44416",
+   "set": "train",
+   "wrong": false,
+   "claim": "He played for the Norwegian national ice hockey team at the 1988 and 1992 Winter Olympics.",
+   "shown": "1964 1988 1992",
+   "own": null
+  },
+  {
+   "id": "train04223",
+   "set": "train",
+   "wrong": false,
+   "claim": "It was one of three works commissioned by the Dallas Opera in 2015.",
+   "shown": "2013 2015 1997 2012",
+   "own": null
+  },
+  {
+   "id": "train04223~1",
+   "set": "train",
+   "wrong": true,
+   "was": "2015",
+   "now": "2010",
+   "claim": "It was one of three works commissioned by the Dallas Opera in 2010.",
+   "shown": "2013 2015 1997 2012",
+   "own": null,
+   "luna": "topic",
+   "quoteYears": ""
+  },
+  {
+   "id": "train19095",
+   "set": "train",
+   "wrong": false,
+   "claim": "His sister Rebecca Swift (died April 2017) was a poet and founder of The Literary Consultancy.",
+   "shown": "1996 1989 1995 1964 2017",
+   "own": 2017
+  },
+  {
+   "id": "train19095~1",
+   "set": "train",
+   "wrong": true,
+   "was": "2017",
+   "now": "2019",
+   "claim": "His sister Rebecca Swift (died April 2019) was a poet and founder of The Literary Consultancy.",
+   "shown": "1996 1989 1995 1964 2017",
+   "own": 2017,
+   "luna": "contradicts",
+   "quoteYears": "1964 2017"
+  },
+  {
+   "id": "train01213",
+   "set": "train",
+   "wrong": false,
+   "claim": "She competed in the women's coxed four event at the 1976 Summer Olympics.",
+   "shown": "1976 1977 2004 2008 2012",
+   "own": null
+  },
+  {
+   "id": "train17511",
+   "set": "train",
+   "wrong": false,
+   "claim": "He won the 1947 Gold Medal Award from The Hundred Year Association of New York.",
+   "shown": "1947 1996",
+   "own": 1947
+  },
+  {
+   "id": "train17511~1",
+   "set": "train",
+   "wrong": true,
+   "was": "1947",
+   "now": "1944",
+   "claim": "He won the 1944 Gold Medal Award from The Hundred Year Association of New York.",
+   "shown": "1947 1996",
+   "own": 1947,
+   "luna": "topic",
+   "quoteYears": ""
+  },
+  {
+   "id": "train27442",
+   "set": "train",
+   "wrong": false,
+   "claim": "Hawthorn Family Wealth provides asset management services for family offices with over $20 million in net worth and directly oversaw almost $31 billion as of 2017.",
+   "shown": "2015 2017 2004",
+   "own": null
+  },
+  {
+   "id": "train19246",
+   "set": "train",
+   "wrong": false,
+   "claim": "Václav Pantůček (24 November 1934 in Mikulov, Czechoslovakia – 21 July 1994 in Brno, Czech Republic) was a Czech ice hockey player who competed in the 1956 Winter Olympics and in the 1960 Winter Olympics.",
+   "shown": "1934 1994 1956 1960",
+   "own": null
+  },
+  {
+   "id": "train19246~1",
+   "set": "train",
+   "wrong": true,
+   "was": "1934",
+   "now": "1931",
+   "claim": "Václav Pantůček (24 November 1931 in Mikulov, Czechoslovakia – 21 July 1994 in Brno, Czech Republic) was a Czech ice hockey player who competed in the 1956 Winter Olympics and in the 1960 Winter Olympics.",
+   "shown": "1934 1994 1956 1960",
+   "own": null,
+   "luna": "contradicts",
+   "quoteYears": "1934"
+  },
+  {
+   "id": "train41534",
+   "set": "train",
+   "wrong": false,
+   "claim": "On 21 August 2018, a Gripen fighter plane crashed in Ronneby after colliding with a flock of birds.",
+   "shown": "2018",
+   "own": null
+  },
+  {
+   "id": "train41534~1",
+   "set": "train",
+   "wrong": true,
+   "was": "2018",
+   "now": "2014",
+   "claim": "On 21 August 2014, a Gripen fighter plane crashed in Ronneby after colliding with a flock of birds.",
+   "shown": "2018",
+   "own": null,
+   "luna": "contradicts",
+   "quoteYears": "2018"
+  },
+  {
+   "id": "train19257",
+   "set": "train",
+   "wrong": false,
+   "claim": "On September 10, 2018, Jack Ma announced that Zhang would also take over as executive chairman, effective in 1 year on September 10, 2019.",
+   "shown": "2018 2019",
+   "own": null
+  },
+  {
+   "id": "train19257~1",
+   "set": "train",
+   "wrong": true,
+   "was": "2018",
+   "now": "2015",
+   "claim": "On September 10, 2015, Jack Ma announced that Zhang would also take over as executive chairman, effective in 1 year on September 10, 2019.",
+   "shown": "2018 2019",
+   "own": null,
+   "luna": "contradicts",
+   "quoteYears": "2018"
+  },
+  {
+   "id": "train31796",
+   "set": "train",
+   "wrong": false,
+   "claim": "She competed in the women's long jump and the women's high jump at the 1948 Summer Olympics.",
+   "shown": "1925 2014 1948 1947-48 1947",
+   "own": null
+  },
+  {
+   "id": "train31796~1",
+   "set": "train",
+   "wrong": true,
+   "was": "1948",
+   "now": "1955",
+   "claim": "She competed in the women's long jump and the women's high jump at the 1955 Summer Olympics.",
+   "shown": "1925 2014 1948 1947-48 1947",
+   "own": null,
+   "luna": "contradicts",
+   "quoteYears": "1948"
+  },
+  {
+   "id": "train00385",
+   "set": "train",
+   "wrong": false,
+   "claim": "It the third film in the Jingle Ma-directed Hong Kong cinema franchise, following \"Tokyo Raiders\" (2000) and \"Seoul Raiders\" (2006).",
+   "shown": "2016 2000 2006",
+   "own": 2016
+  },
+  {
+   "id": "train00385~1",
+   "set": "train",
+   "wrong": true,
+   "was": "2006",
+   "now": "2010",
+   "claim": "It the third film in the Jingle Ma-directed Hong Kong cinema franchise, following \"Tokyo Raiders\" (2000) and \"Seoul Raiders\" (2010).",
+   "shown": "2016 2000 2006",
+   "own": 2016,
+   "luna": "backs",
+   "quoteYears": "2000 2006"
+  },
+  {
+   "id": "train10196",
+   "set": "train",
+   "wrong": false,
+   "claim": "The first, \"Binti: Home\", was released on January 31, 2017.",
+   "shown": "2017",
+   "own": null
+  },
+  {
+   "id": "train10196~1",
+   "set": "train",
+   "wrong": true,
+   "was": "2017",
+   "now": "2015",
+   "claim": "The first, \"Binti: Home\", was released on January 31, 2015.",
+   "shown": "2017",
+   "own": null,
+   "luna": "topic",
+   "quoteYears": ""
+  },
+  {
+   "id": "train00207",
+   "set": "train",
+   "wrong": false,
+   "claim": "In 2008 Farhadi was criticized in the pages of \"Kabul Press\" for his salary of US$290,500 (equivalent to $365,617 in 2021) (then about Afs. 1,000) while employed as the director of the Interim Afghanistan National Development Strategy because of how his salary outstripped the pay of average Afghan citizens.",
+   "shown": "2012 2008",
+   "own": null
+  },
+  {
+   "id": "train00207~1",
+   "set": "train",
+   "wrong": true,
+   "was": "2008",
+   "now": "2004",
+   "claim": "In 2004 Farhadi was criticized in the pages of \"Kabul Press\" for his salary of US$290,500 (equivalent to $365,617 in 2021) (then about Afs. 1,000) while employed as the director of the Interim Afghanistan National Development Strategy because of how his salary outstripped the pay of average Afghan citizens.",
+   "shown": "2012 2008",
+   "own": null,
+   "luna": "topic",
+   "quoteYears": ""
+  },
+  {
+   "id": "train48371",
+   "set": "train",
+   "wrong": false,
+   "claim": "In March 2011, Mushe Semu became party president, succeeding Lidetu.",
+   "shown": "2011",
+   "own": null
+  },
+  {
+   "id": "train37945",
+   "set": "train",
+   "wrong": false,
+   "claim": "According to a press release in November 2011, the company had over 6,300 retail locations that housed their products in North America.",
+   "shown": "2004 2014",
+   "own": null
+  },
+  {
+   "id": "train43689",
+   "set": "train",
+   "wrong": false,
+   "claim": "Purity Ring announced the album's release on April 23, 2012, along with the album's first promotional single \"Obedear\".",
+   "shown": "2012",
+   "own": null
+  },
+  {
+   "id": "train43689~1",
+   "set": "train",
+   "wrong": true,
+   "was": "2012",
+   "now": "2019",
+   "claim": "Purity Ring announced the album's release on April 23, 2019, along with the album's first promotional single \"Obedear\".",
+   "shown": "2012",
+   "own": null,
+   "luna": "contradicts",
+   "quoteYears": "2012"
+  },
+  {
+   "id": "train21346",
+   "set": "train",
+   "wrong": false,
+   "claim": "In 2018, it was reported that company founder Lee Roy Mitchell was \"solidly\" supporting the reelection campaign of U.S. Senator and former presidential candidate Ted Cruz, and that Mitchell and his wife Tandy had donated $1 million to a pro-Cruz Super-PAC.",
+   "shown": "",
+   "own": null
+  },
+  {
+   "id": "train31548",
+   "set": "train",
+   "wrong": false,
+   "claim": "In 2012, Powers was hospitalized, and had two hip surgeries.",
+   "shown": "1980 2012 1987 1988 1989 1990 2012 - 11",
+   "own": 2012
+  },
+  {
+   "id": "train31548~1",
+   "set": "train",
+   "wrong": true,
+   "was": "2012",
+   "now": "2019",
+   "claim": "In 2019, Powers was hospitalized, and had two hip surgeries.",
+   "shown": "1980 2012 1987 1988 1989 1990 2012 - 11",
+   "own": 2012,
+   "luna": "topic",
+   "quoteYears": ""
+  },
+  {
+   "id": "train06879",
+   "set": "train",
+   "wrong": false,
+   "claim": "In November 2015, it was announced that Nichols would be one of around 180 lay-offs from \"National Geographic\" in the run-up to the magazine's acquisition by Rupert Murdoch's 21st Century Fox.",
+   "shown": "2015 2017 1996 2008",
+   "own": 2015
+  },
+  {
+   "id": "train15783",
+   "set": "train",
+   "wrong": false,
+   "claim": "The GMB's sections were rationalised in 2006, with the union since then consisting of GMB Commercial Services, GMB Manufacturing, and GMB Public Services.",
+   "shown": "2017 2016 2015 2014 2013 2012 2011 2010 2009 2008 2007 2006 2005",
+   "own": null
+  },
+  {
+   "id": "train15783~1",
+   "set": "train",
+   "wrong": true,
+   "was": "2006",
+   "now": "2010",
+   "claim": "The GMB's sections were rationalised in 2010, with the union since then consisting of GMB Commercial Services, GMB Manufacturing, and GMB Public Services.",
+   "shown": "2017 2016 2015 2014 2013 2012 2011 2010 2009 2008 2007 2006 2005",
+   "own": null,
+   "luna": "topic",
+   "quoteYears": ""
+  },
+  {
+   "id": "train07171",
+   "set": "train",
+   "wrong": false,
+   "claim": "She competed in the women's team foil event at the 1976 Summer Olympics.",
+   "shown": "1957 1976",
+   "own": null
+  },
+  {
+   "id": "train18862",
+   "set": "train",
+   "wrong": false,
+   "claim": "The Senate rejected him in 2017 and Trump resubmitted his name in January 2018.",
+   "shown": "2017",
+   "own": null
+  },
+  {
+   "id": "train18862~1",
+   "set": "train",
+   "wrong": true,
+   "was": "2017",
+   "now": "2012",
+   "claim": "The Senate rejected him in 2012 and Trump resubmitted his name in January 2018.",
+   "shown": "2017",
+   "own": null,
+   "luna": "topic",
+   "quoteYears": ""
+  },
+  {
+   "id": "train40625",
+   "set": "train",
+   "wrong": false,
+   "claim": "Drake Levin died of cancer July 4, 2009 at his home in San Francisco, with his wife Sandra at his side.",
+   "shown": "2009",
+   "own": null
+  },
+  {
+   "id": "train40625~1",
+   "set": "train",
+   "wrong": true,
+   "was": "2009",
+   "now": "2002",
+   "claim": "Drake Levin died of cancer July 4, 2002 at his home in San Francisco, with his wife Sandra at his side.",
+   "shown": "2009",
+   "own": null,
+   "luna": "topic",
+   "quoteYears": ""
+  },
+  {
+   "id": "train00269",
+   "set": "train",
+   "wrong": false,
+   "claim": "Following working in public relations and for the LGBT-specialist insurance company Emerald Life, as of 2019, Wharton holds the position of Wellbeing Services Manager at Birmingham LGBT.",
+   "shown": "",
+   "own": null
+  },
+  {
+   "id": "train14861",
+   "set": "train",
+   "wrong": false,
+   "claim": "On 13 December, two Senegalese peacekeepers were killed at a bombing outside the Malian Solidarity Bank in Kidal a day before the second round of the Malian parliamentary election, 2013.",
+   "shown": "2013 2012",
+   "own": null
+  },
+  {
+   "id": "train14861~1",
+   "set": "train",
+   "wrong": true,
+   "was": "2013",
+   "now": "2011",
+   "claim": "On 13 December, two Senegalese peacekeepers were killed at a bombing outside the Malian Solidarity Bank in Kidal a day before the second round of the Malian parliamentary election, 2011.",
+   "shown": "2013 2012",
+   "own": null,
+   "luna": "topic",
+   "quoteYears": ""
+  },
+  {
+   "id": "train14922",
+   "set": "train",
+   "wrong": false,
+   "claim": "In addition to agreeing to change its policy on timekeeping, the Big Ten began a study on the feasibility of an instant replay system in 2003.",
+   "shown": "1986 2003 2004 2005",
+   "own": null
+  },
+  {
+   "id": "train14922~1",
+   "set": "train",
+   "wrong": true,
+   "was": "2003",
+   "now": "1999",
+   "claim": "In addition to agreeing to change its policy on timekeeping, the Big Ten began a study on the feasibility of an instant replay system in 1999.",
+   "shown": "1986 2003 2004 2005",
+   "own": null,
+   "luna": "topic",
+   "quoteYears": ""
+  },
+  {
+   "id": "train28949",
+   "set": "train",
+   "wrong": false,
+   "claim": "Jean Vallière (died 8 August 1523 in Paris) was an Augustinian monk burned at the stake for heresy in 1523 for supporting the teachings of Martin Luther.",
+   "shown": "1523 1930 1961 2011 1539 1596 1556 1538 1554 1520 2015 2013",
+   "own": null
+  },
+  {
+   "id": "train21522",
+   "set": "train",
+   "wrong": false,
+   "claim": "During the film's production, Koirala began dating her co-star Nana Patekar; Patekar confirmed their relationship and eventual breakup in 2003.",
+   "shown": "2003",
+   "own": null
+  },
+  {
+   "id": "train21522~1",
+   "set": "train",
+   "wrong": true,
+   "was": "2003",
+   "now": "2006",
+   "claim": "During the film's production, Koirala began dating her co-star Nana Patekar; Patekar confirmed their relationship and eventual breakup in 2006.",
+   "shown": "2003",
+   "own": null,
+   "luna": "backs",
+   "quoteYears": ""
+  },
+  {
+   "id": "train38962",
+   "set": "train",
+   "wrong": false,
+   "claim": "As Mayor of Letterkenny, McGarvey - at this stage aged 89 - returned to Germany for the first time since 1960, visiting the Thuringian twin town of Rudolstadt and having a vine there dedicated to him and his wife Marjorie and a plaque erected at a vineyard.",
+   "shown": "2019 1960 2010",
+   "own": null
+  },
+  {
+   "id": "train38962~1",
+   "set": "train",
+   "wrong": true,
+   "was": "1960",
+   "now": "1957",
+   "claim": "As Mayor of Letterkenny, McGarvey - at this stage aged 89 - returned to Germany for the first time since 1957, visiting the Thuringian twin town of Rudolstadt and having a vine there dedicated to him and his wife Marjorie and a plaque erected at a vineyard.",
+   "shown": "2019 1960 2010",
+   "own": null,
+   "luna": "contradicts",
+   "quoteYears": "1960"
+  },
+  {
+   "id": "train31190",
+   "set": "train",
+   "wrong": false,
+   "claim": "Founded in 1904, the Hatchet is the it is the second-oldest newspaper in Washington, DC, only behind \"The Washington Post\".",
+   "shown": "1904 2018",
+   "own": null
+  },
+  {
+   "id": "train31190~1",
+   "set": "train",
+   "wrong": true,
+   "was": "1904",
+   "now": "1902",
+   "claim": "Founded in 1902, the Hatchet is the it is the second-oldest newspaper in Washington, DC, only behind \"The Washington Post\".",
+   "shown": "1904 2018",
+   "own": null,
+   "luna": "contradicts",
+   "quoteYears": "1904"
+  },
+  {
+   "id": "train14271",
+   "set": "train",
+   "wrong": false,
+   "claim": "João Antônio de Albuquerque e Souza (born August 23, 1983 in Porto Alegre, Rio Grande do Sul) is a Brazilian foil fencer.",
+   "shown": "2010 - 18 2020 1983 2008",
+   "own": null
+  },
+  {
+   "id": "train14271~1",
+   "set": "train",
+   "wrong": true,
+   "was": "1983",
+   "now": "1988",
+   "claim": "João Antônio de Albuquerque e Souza (born August 23, 1988 in Porto Alegre, Rio Grande do Sul) is a Brazilian foil fencer.",
+   "shown": "2010 - 18 2020 1983 2008",
+   "own": null,
+   "luna": "contradicts",
+   "quoteYears": "1983"
+  },
+  {
+   "id": "train07905",
+   "set": "train",
+   "wrong": false,
+   "claim": "Jesse Alfred Wallingford (25 January 1872 – 6 June 1944) was a British sport shooter, who competed in the 1908 Summer Olympics.",
+   "shown": "1872 1944 1908",
+   "own": null
+  },
+  {
+   "id": "train07905~1",
+   "set": "train",
+   "wrong": true,
+   "was": "1944",
+   "now": "1947",
+   "claim": "Jesse Alfred Wallingford (25 January 1872 – 6 June 1947) was a British sport shooter, who competed in the 1908 Summer Olympics.",
+   "shown": "1872 1944 1908",
+   "own": null,
+   "luna": "contradicts",
+   "quoteYears": "1944"
+  },
+  {
+   "id": "train28804",
+   "set": "train",
+   "wrong": false,
+   "claim": "The referendum ballots were shredded and recycled in 2008 after appeals were exhausted.",
+   "shown": "2008 2018 1995",
+   "own": 2018
+  },
+  {
+   "id": "train28804~1",
+   "set": "train",
+   "wrong": true,
+   "was": "2008",
+   "now": "2004",
+   "claim": "The referendum ballots were shredded and recycled in 2004 after appeals were exhausted.",
+   "shown": "2008 2018 1995",
+   "own": 2018,
+   "luna": "contradicts",
+   "quoteYears": ""
+  },
+  {
+   "id": "train29474",
+   "set": "train",
+   "wrong": false,
+   "claim": "Wilhelm Weber (1880 – April 28, 1963) was a German gymnast who competed in the 1904 Summer Olympics.",
+   "shown": "1880 1963 1904 1906 1908",
+   "own": null
+  },
+  {
+   "id": "train06100",
+   "set": "train",
+   "wrong": false,
+   "claim": "In 2018, the Society of Professional Journalists NorCal chapter awarded Burstiner a James Madison Freedom of Information Award.",
+   "shown": "2018",
+   "own": null
+  },
+  {
+   "id": "train06100~1",
+   "set": "train",
+   "wrong": true,
+   "was": "2018",
+   "now": "2015",
+   "claim": "In 2015, the Society of Professional Journalists NorCal chapter awarded Burstiner a James Madison Freedom of Information Award.",
+   "shown": "2018",
+   "own": null,
+   "luna": "contradicts",
+   "quoteYears": ""
+  },
+  {
+   "id": "train22281",
+   "set": "train",
+   "wrong": false,
+   "claim": "On August 3, 2015, \"Variety\" reported that Otter Media will unveil Ellation, a new umbrella company for its subscription-based video services including Crunchyroll.",
+   "shown": "2015 2014",
+   "own": null
+  },
+  {
+   "id": "train22281~1",
+   "set": "train",
+   "wrong": true,
+   "was": "2015",
+   "now": "2011",
+   "claim": "On August 3, 2011, \"Variety\" reported that Otter Media will unveil Ellation, a new umbrella company for its subscription-based video services including Crunchyroll.",
+   "shown": "2015 2014",
+   "own": null,
+   "luna": "contradicts",
+   "quoteYears": "2015"
+  },
+  {
+   "id": "train43700",
+   "set": "train",
+   "wrong": false,
+   "claim": "He competed in the marathon at the 1928 Summer Olympics.",
+   "shown": "2012 - 18 2020 1895 1977 1928",
+   "own": null
+  },
+  {
+   "id": "train40581",
+   "set": "train",
+   "wrong": false,
+   "claim": "In 1733, he was recorded as supporting administration candidates in Buckinghamshire for the 1734 general election, but did not stand himself.",
+   "shown": "1689 1768 1715 1754 1970 1730 1734 1704 1706 1733",
+   "own": null
+  },
+  {
+   "id": "train40581~1",
+   "set": "train",
+   "wrong": true,
+   "was": "1733",
+   "now": "1735",
+   "claim": "In 1735, he was recorded as supporting administration candidates in Buckinghamshire for the 1734 general election, but did not stand himself.",
+   "shown": "1689 1768 1715 1754 1970 1730 1734 1704 1706 1733",
+   "own": null,
+   "luna": "backs",
+   "quoteYears": "1733 1734"
+  },
+  {
+   "id": "train16125",
+   "set": "train",
+   "wrong": false,
+   "claim": "It is the oldest in Iowa, founded in 1846.",
+   "shown": "2010 1846 1971",
+   "own": null
+  },
+  {
+   "id": "train16125~1",
+   "set": "train",
+   "wrong": true,
+   "was": "1846",
+   "now": "1844",
+   "claim": "It is the oldest in Iowa, founded in 1844.",
+   "shown": "2010 1846 1971",
+   "own": null,
+   "luna": "contradicts",
+   "quoteYears": "1846"
+  },
+  {
+   "id": "train48459",
+   "set": "train",
+   "wrong": false,
+   "claim": "On 13 March 2019, actress Tina Malone was given an eight month suspended prison sentence for posting Venables' identity on Facebook.",
+   "shown": "",
+   "own": 2019
+  },
+  {
+   "id": "train02256",
+   "set": "train",
+   "wrong": false,
+   "claim": "In October 2015 the Hong Kong ePrix was announced by the CEO and founder of Formula E Alejandro Agag at a press conference at the Central Harbour Front Event Space pending further review by FIA.",
+   "shown": "2015",
+   "own": null
+  },
+  {
+   "id": "train30738",
+   "set": "train",
+   "wrong": false,
+   "claim": "With the win against the San Antonio Stars on June 25, Seimone Augustus, Rebekkah Brunson, Maya Moore, and Lindsay Whalen became the winningest quartet in WNBA History with 122 wins, passing the Los Angeles Sparks quartet of Tamecka Dixon, Lisa Leslie, Mwadi Mabika, and Delisha Milton-Jones who recorded 121 from 1999 to 2004.",
+   "shown": "2017 2011 1999 2004",
+   "own": null
+  },
+  {
+   "id": "train30738~1",
+   "set": "train",
+   "wrong": true,
+   "was": "1999",
+   "now": "2002",
+   "claim": "With the win against the San Antonio Stars on June 25, Seimone Augustus, Rebekkah Brunson, Maya Moore, and Lindsay Whalen became the winningest quartet in WNBA History with 122 wins, passing the Los Angeles Sparks quartet of Tamecka Dixon, Lisa Leslie, Mwadi Mabika, and Delisha Milton-Jones who recorded 121 from 2002 to 2004.",
+   "shown": "2017 2011 1999 2004",
+   "own": null,
+   "luna": "contradicts",
+   "quoteYears": "1999 2004"
+  },
+  {
+   "id": "train10178",
+   "set": "train",
+   "wrong": false,
+   "claim": "In March 2017, Bunton won the awards for \"Radio Presenter of the Year\" and \"Digital Radio Programme\" at the annual Television and Radio Industries Club (TRIC) Awards for her work on Heart London.",
+   "shown": "2017 2015 2014 1931",
+   "own": null
+  },
+  {
+   "id": "train10178~1",
+   "set": "train",
+   "wrong": true,
+   "was": "2017",
+   "now": "2019",
+   "claim": "In March 2019, Bunton won the awards for \"Radio Presenter of the Year\" and \"Digital Radio Programme\" at the annual Television and Radio Industries Club (TRIC) Awards for her work on Heart London.",
+   "shown": "2017 2015 2014 1931",
+   "own": null,
+   "luna": "contradicts",
+   "quoteYears": "2017"
+  },
+  {
+   "id": "train24698",
+   "set": "train",
+   "wrong": false,
+   "claim": "In Australia at the 1921 State Premiers' Conference, it was decided that Anzac Day would be observed on 25 April each year.",
+   "shown": "1916 2017 - 25 2022 1915 2000 1920 1921",
+   "own": null
+  },
+  {
+   "id": "train24698~1",
+   "set": "train",
+   "wrong": true,
+   "was": "1921",
+   "now": "1923",
+   "claim": "In Australia at the 1923 State Premiers' Conference, it was decided that Anzac Day would be observed on 25 April each year.",
+   "shown": "1916 2017 - 25 2022 1915 2000 1920 1921",
+   "own": null,
+   "luna": "contradicts",
+   "quoteYears": "1921"
+  },
+  {
+   "id": "train03732",
+   "set": "train",
+   "wrong": false,
+   "claim": "He served in the United States Army Reserve from 1966-1972.",
+   "shown": "1966 1972 2011",
+   "own": null
+  },
+  {
+   "id": "train03732~1",
+   "set": "train",
+   "wrong": true,
+   "was": "1966",
+   "now": "1970",
+   "claim": "He served in the United States Army Reserve from 1970-1972.",
+   "shown": "1966 1972 2011",
+   "own": null,
+   "luna": "contradicts",
+   "quoteYears": "1966 1972"
+  },
+  {
+   "id": "train26107",
+   "set": "train",
+   "wrong": false,
+   "claim": "He was commissioned as a Second Lieutenant in August 1863, and was discharged by special order from General George Meade after serving a total of 43 months.",
+   "shown": "1863 1868 1874 1877 1879 1843 1902 1861",
+   "own": null
+  },
+  {
+   "id": "train26107~1",
+   "set": "train",
+   "wrong": true,
+   "was": "1863",
+   "now": "1870",
+   "claim": "He was commissioned as a Second Lieutenant in August 1870, and was discharged by special order from General George Meade after serving a total of 43 months.",
+   "shown": "1863 1868 1874 1877 1879 1843 1902 1861",
+   "own": null,
+   "luna": "contradicts",
+   "quoteYears": "1863"
+  },
+  {
+   "id": "train45343",
+   "set": "train",
+   "wrong": false,
+   "claim": "In 2010, he was cast as the lead character in the unsold CW pilot, \"Betwixt\".",
+   "shown": "2010",
+   "own": null
+  },
+  {
+   "id": "train04026",
+   "set": "train",
+   "wrong": false,
+   "claim": "Barbie was sentenced to a life term, and died of natural causes in prison in 1991.",
+   "shown": "1991 1987 1981 2002",
+   "own": null
+  },
+  {
+   "id": "train04026~1",
+   "set": "train",
+   "wrong": true,
+   "was": "1991",
+   "now": "1995",
+   "claim": "Barbie was sentenced to a life term, and died of natural causes in prison in 1995.",
+   "shown": "1991 1987 1981 2002",
+   "own": null,
+   "luna": "contradicts",
+   "quoteYears": ""
+  },
+  {
+   "id": "train16402",
+   "set": "train",
+   "wrong": false,
+   "claim": "By March 2017, Psyonix reported that \"Rocket League\" had sold more than 10.5 million copies across all platforms, and had 29 million registered players, with about a fourth of that having played during February 2017.",
+   "shown": "2017 2015",
+   "own": null
+  },
+  {
+   "id": "train10158",
+   "set": "train",
+   "wrong": false,
+   "claim": "In February 2019, it was announced Armie Hammer, Gary Oldman, Evangeline Lilly, and Veronica Ferres had joined the cast of the film, with Nicholas Jarecki directing from a screenplay he wrote.",
+   "shown": "2019 2012",
+   "own": null
+  },
+  {
+   "id": "train36907",
+   "set": "train",
+   "wrong": false,
+   "claim": "In January 2014 it was announced that the magazine had been digitised from 1853 and would be made freely available through the Society's website.",
+   "shown": "2013 1853 1854 2012 2014",
+   "own": null
+  },
+  {
+   "id": "train36907~1",
+   "set": "train",
+   "wrong": true,
+   "was": "1853",
+   "now": "1858",
+   "claim": "In January 2014 it was announced that the magazine had been digitised from 1858 and would be made freely available through the Society's website.",
+   "shown": "2013 1853 1854 2012 2014",
+   "own": null,
+   "luna": "contradicts",
+   "quoteYears": "1853 2012"
+  },
+  {
+   "id": "train34285",
+   "set": "train",
+   "wrong": false,
+   "claim": "In 1908 he won the gold medal in the freestyle middleweight class.",
+   "shown": "1908 1912 1920",
+   "own": null
+  },
+  {
+   "id": "train34285~1",
+   "set": "train",
+   "wrong": true,
+   "was": "1908",
+   "now": "1904",
+   "claim": "In 1904 he won the gold medal in the freestyle middleweight class.",
+   "shown": "1908 1912 1920",
+   "own": null,
+   "luna": "contradicts",
+   "quoteYears": "1908"
+  },
+  {
+   "id": "train22306",
+   "set": "train",
+   "wrong": false,
+   "claim": "They formed in 1998 after Fitzgerald left Kitchens of Distinction and Berry left 4AD, which had released three of her albums after her appearance on This Mortal Coil's 1991 album \"Blood\".",
+   "shown": "1999 2014 1997 1998",
+   "own": null
+  },
+  {
+   "id": "train22306~1",
+   "set": "train",
+   "wrong": true,
+   "was": "1998",
+   "now": "1993",
+   "claim": "They formed in 1993 after Fitzgerald left Kitchens of Distinction and Berry left 4AD, which had released three of her albums after her appearance on This Mortal Coil's 1991 album \"Blood\".",
+   "shown": "1999 2014 1997 1998",
+   "own": null,
+   "luna": "contradicts",
+   "quoteYears": "1997 1998"
+  },
+  {
+   "id": "train22490",
+   "set": "train",
+   "wrong": false,
+   "claim": "In September 2012, Koval was named by Advertising Age as one of the 100 Most Influential Women in Advertising.",
+   "shown": "2013 2015",
+   "own": 2006
+  },
+  {
+   "id": "train09531",
+   "set": "train",
+   "wrong": false,
+   "claim": "In May/June 2019 he reprised his role in “\"As One\"” at Merkin Concert Hall for American Opera Projects and New York City Opera.",
+   "shown": "2019 2015 2018",
+   "own": 2019
+  },
+  {
+   "id": "train14831",
+   "set": "train",
+   "wrong": false,
+   "claim": "In 2018, Windermere Real Estate acquired a 50 percent stake in West Coast Commercial Realty, a Seattle-based commercial real estate firm.",
+   "shown": "2018 2019",
+   "own": null
+  },
+  {
+   "id": "train14831~1",
+   "set": "train",
+   "wrong": true,
+   "was": "2018",
+   "now": "2016",
+   "claim": "In 2016, Windermere Real Estate acquired a 50 percent stake in West Coast Commercial Realty, a Seattle-based commercial real estate firm.",
+   "shown": "2018 2019",
+   "own": null,
+   "luna": "contradicts",
+   "quoteYears": "2018"
+  },
+  {
+   "id": "train39646",
+   "set": "train",
+   "wrong": false,
+   "claim": "This feature was removed after April 1, but on June 29, 2010, Google announced its restoration.",
+   "shown": "2010",
+   "own": null
+  },
+  {
+   "id": "train27208",
+   "set": "train",
+   "wrong": false,
+   "claim": "Sepetys was awarded the 2017 Carnegie Medal, the UK's most prestigious children's book award, for \"Salt to the Sea\".",
+   "shown": "2017",
+   "own": 2017
+  },
+  {
+   "id": "train27208~1",
+   "set": "train",
+   "wrong": true,
+   "was": "2017",
+   "now": "2012",
+   "claim": "Sepetys was awarded the 2012 Carnegie Medal, the UK's most prestigious children's book award, for \"Salt to the Sea\".",
+   "shown": "2017",
+   "own": 2017,
+   "luna": "contradicts",
+   "quoteYears": ""
+  },
+  {
+   "id": "train47760",
+   "set": "train",
+   "wrong": false,
+   "claim": "Around 1901 he began actively sculpting in Edinburgh, first working from a studio at 109 Haymarket Terrace, then in 1912 moving to the more prestigious Dean Studios on Belford Road.",
+   "shown": "1851 1951 1901 1914 1912 1920 2007 1915 1826 1990",
+   "own": null
+  },
+  {
+   "id": "train47760~1",
+   "set": "train",
+   "wrong": true,
+   "was": "1912",
+   "now": "1917",
+   "claim": "Around 1901 he began actively sculpting in Edinburgh, first working from a studio at 109 Haymarket Terrace, then in 1917 moving to the more prestigious Dean Studios on Belford Road.",
+   "shown": "1851 1951 1901 1914 1912 1920 2007 1915 1826 1990",
+   "own": null,
+   "luna": "topic",
+   "quoteYears": ""
+  },
+  {
+   "id": "train46244",
+   "set": "train",
+   "wrong": false,
+   "claim": "The revised version was premiered by the Los Angeles Philharmonic conducted by Gustavo Dudamel October 28, 2016.",
+   "shown": "2016",
+   "own": 2016
+  },
+  {
+   "id": "train08024",
+   "set": "train",
+   "wrong": false,
+   "claim": "In September 1941, he was made acting administrator at Rabaul when Administrator Walter McNicoll left for Lae.",
+   "shown": "1941 1942 1923 1901",
+   "own": null
+  },
+  {
+   "id": "train08024~1",
+   "set": "train",
+   "wrong": true,
+   "was": "1941",
+   "now": "1934",
+   "claim": "In September 1934, he was made acting administrator at Rabaul when Administrator Walter McNicoll left for Lae.",
+   "shown": "1941 1942 1923 1901",
+   "own": null,
+   "luna": "backs",
+   "quoteYears": "1941"
+  },
+  {
+   "id": "train18546",
+   "set": "train",
+   "wrong": false,
+   "claim": "By Duffield's account, she had a new single scheduled for release in 2017, but was informed that Warner Music Canada was no longer working with her management team and she was subsequently dropped from the label.",
+   "shown": "2017 2018 1970 2008 1969 1987 1982 1997 2009 2019 2011 2012 2013 2014 2015 2016",
+   "own": 2018
+  },
+  {
+   "id": "train06916",
+   "set": "train",
+   "wrong": false,
+   "claim": "\"Loev\" was released on Netflix on 1 May 2017.",
+   "shown": "2017",
+   "own": null
+  },
+  {
+   "id": "train06916~1",
+   "set": "train",
+   "wrong": true,
+   "was": "2017",
+   "now": "2010",
+   "claim": "\"Loev\" was released on Netflix on 1 May 2010.",
+   "shown": "2017",
+   "own": null,
+   "luna": "contradicts",
+   "quoteYears": ""
+  },
+  {
+   "id": "train20286",
+   "set": "train",
+   "wrong": false,
+   "claim": "By late May of 2018, Mahathir confirmed that Malaysia will scrap the project, citing its high construction costs and downplaying its benefits.",
+   "shown": "2018",
+   "own": null
+  },
+  {
+   "id": "train46664",
+   "set": "train",
+   "wrong": false,
+   "claim": "He competed in the men's freestyle 130 kg at the 1992 Summer Olympics.",
+   "shown": "1967 1990 1991 1992",
+   "own": null
+  },
+  {
+   "id": "train21424",
+   "set": "train",
+   "wrong": false,
+   "claim": "Upon his return to Rotherham in April, he signed a new two-year contract extension until 2018.",
+   "shown": "2016 2015/16",
+   "own": null
+  },
+  {
+   "id": "train18213",
+   "set": "train",
+   "wrong": false,
+   "claim": "The Superdome was scheduled to host a rugby union match on August 1, 2015 between English Premiership team Saracens and New Zealand's Super Rugby team Crusaders.",
+   "shown": "2015",
+   "own": null
+  },
+  {
+   "id": "train18213~1",
+   "set": "train",
+   "wrong": true,
+   "was": "2015",
+   "now": "2008",
+   "claim": "The Superdome was scheduled to host a rugby union match on August 1, 2008 between English Premiership team Saracens and New Zealand's Super Rugby team Crusaders.",
+   "shown": "2015",
+   "own": null,
+   "luna": "contradicts",
+   "quoteYears": ""
+  },
+  {
+   "id": "train04361",
+   "set": "train",
+   "wrong": false,
+   "claim": "He competed in the men's tournaments at the 1968 Winter Olympics and the 1972 Winter Olympics.",
+   "shown": "1944 1968 1972",
+   "own": null
+  },
+  {
+   "id": "train14365",
+   "set": "train",
+   "wrong": false,
+   "claim": "She competed in the women's 500 metres at the 1972 Winter Olympics.",
+   "shown": "1971 1973 1972 1500",
+   "own": null
+  },
+  {
+   "id": "train38476",
+   "set": "train",
+   "wrong": false,
+   "claim": "Since 2009, when CEO Kotick launched Call of Duty Endowment (CODE), over 50,000 veterans have been placed in high-quality jobs.",
+   "shown": "2018 2009 2019",
+   "own": 2018
+  },
+  {
+   "id": "train32602",
+   "set": "train",
+   "wrong": false,
+   "claim": "He competed in the individual road race and team time trial events at the 1960 Summer Olympics.",
+   "shown": "1937 1960",
+   "own": null
+  },
+  {
+   "id": "train14340",
+   "set": "train",
+   "wrong": false,
+   "claim": "Daniel Manz (born September 12, 1987 in Kempten im Allgäu, Bavaria) is a German taekwondo practitioner.",
+   "shown": "1987 2008",
+   "own": null
+  },
+  {
+   "id": "train14340~1",
+   "set": "train",
+   "wrong": true,
+   "was": "1987",
+   "now": "1994",
+   "claim": "Daniel Manz (born September 12, 1994 in Kempten im Allgäu, Bavaria) is a German taekwondo practitioner.",
+   "shown": "1987 2008",
+   "own": null,
+   "luna": "contradicts",
+   "quoteYears": "1987"
+  },
+  {
+   "id": "train41793",
+   "set": "train",
+   "wrong": false,
+   "claim": "He competed in the men's freestyle 52 kg at the 1996 Summer Olympics.",
+   "shown": "1995 1996",
+   "own": null
+  },
+  {
+   "id": "train05498",
+   "set": "train",
+   "wrong": false,
+   "claim": "As of January 2018, India has become member of Wassenaar Arrangement, Australia Group and Missile Technology Control Regime.",
+   "shown": "2018",
+   "own": null
+  },
+  {
+   "id": "train05498~1",
+   "set": "train",
+   "wrong": true,
+   "was": "2018",
+   "now": "2015",
+   "claim": "As of January 2015, India has become member of Wassenaar Arrangement, Australia Group and Missile Technology Control Regime.",
+   "shown": "2018",
+   "own": null,
+   "luna": "topic",
+   "quoteYears": ""
+  },
+  {
+   "id": "train25839",
+   "set": "train",
+   "wrong": false,
+   "claim": "He hosted GT Bank's Fashion week red carpet alongside Sharon Ooja in 2017.",
+   "shown": "2017",
+   "own": 2017
+  },
+  {
+   "id": "train25839~1",
+   "set": "train",
+   "wrong": true,
+   "was": "2017",
+   "now": "2014",
+   "claim": "He hosted GT Bank's Fashion week red carpet alongside Sharon Ooja in 2014.",
+   "shown": "2017",
+   "own": 2017,
+   "luna": "contradicts",
+   "quoteYears": ""
+  },
+  {
+   "id": "train25680",
+   "set": "train",
+   "wrong": false,
+   "claim": "He competed in the men's freestyle 130 kg at the 1988 Summer Olympics.",
+   "shown": "1991 1988",
+   "own": null
+  },
+  {
+   "id": "train23668",
+   "set": "train",
+   "wrong": false,
+   "claim": "In July 2019, the Earl and Countess, visited Forfar on their first official visit to the town since the Queen granted the Earl the additional title Earl of Forfar in March 2019.",
+   "shown": "2019 2018",
+   "own": null
+  },
+  {
+   "id": "train36539",
+   "set": "train",
+   "wrong": false,
+   "claim": "His final tour, entitled \"A Night Out with the Boys: Could This Be for the Last Time?\" took place in 1997.",
+   "shown": "",
+   "own": 1997
+  },
+  {
+   "id": "train15046",
+   "set": "train",
+   "wrong": false,
+   "claim": "The band released their second album \"Modern English Decoration\" in June 2017, which was preceded by the single \"Mimi Pretend\".",
+   "shown": "2017 2019 2015 1975",
+   "own": null
+  },
+  {
+   "id": "train15046~1",
+   "set": "train",
+   "wrong": true,
+   "was": "2017",
+   "now": "2012",
+   "claim": "The band released their second album \"Modern English Decoration\" in June 2012, which was preceded by the single \"Mimi Pretend\".",
+   "shown": "2017 2019 2015 1975",
+   "own": null,
+   "luna": "contradicts",
+   "quoteYears": ""
+  },
+  {
+   "id": "train41963",
+   "set": "train",
+   "wrong": false,
+   "claim": "In 2011, Lowe represented the Junior Kangaroos in a game against the Junior Kiwis.",
+   "shown": "2011 - 03 2020 2011 2010",
+   "own": null
+  },
+  {
+   "id": "train41963~1",
+   "set": "train",
+   "wrong": true,
+   "was": "2011",
+   "now": "2015",
+   "claim": "In 2015, Lowe represented the Junior Kangaroos in a game against the Junior Kiwis.",
+   "shown": "2011 - 03 2020 2011 2010",
+   "own": null,
+   "luna": "contradicts",
+   "quoteYears": ""
+  },
+  {
+   "id": "train26146",
+   "set": "train",
+   "wrong": false,
+   "claim": "in May 2016, it was revealed that she had been cast as Ginny Weasley in \"Harry Potter and the Cursed Child\".",
+   "shown": "2016",
+   "own": null
+  },
+  {
+   "id": "train26146~1",
+   "set": "train",
+   "wrong": true,
+   "was": "2016",
+   "now": "2013",
+   "claim": "in May 2013, it was revealed that she had been cast as Ginny Weasley in \"Harry Potter and the Cursed Child\".",
+   "shown": "2016",
+   "own": null,
+   "luna": "contradicts",
+   "quoteYears": "2016"
+  },
+  {
+   "id": "train19194",
+   "set": "train",
+   "wrong": false,
+   "claim": "He competed in the men's eight event at the 1956 Summer Olympics.",
+   "shown": "2012 - 18 2020 1933 1956",
+   "own": null
+  },
+  {
+   "id": "train21191",
+   "set": "train",
+   "wrong": false,
+   "claim": "Juszczyszyn is also a runner-up on the Euro Tour, reaching the final of the 2015 German Open, losing in the final to Petri Makkonen 3-9.",
+   "shown": "2015 2014",
+   "own": null
+  },
+  {
+   "id": "train21191~1",
+   "set": "train",
+   "wrong": true,
+   "was": "2015",
+   "now": "2008",
+   "claim": "Juszczyszyn is also a runner-up on the Euro Tour, reaching the final of the 2008 German Open, losing in the final to Petri Makkonen 3-9.",
+   "shown": "2015 2014",
+   "own": null,
+   "luna": "contradicts",
+   "quoteYears": ""
+  },
+  {
+   "id": "train02157",
+   "set": "train",
+   "wrong": false,
+   "claim": "In 2017 he was interviewed by Ric Gazarian for the \"Counting Countries\" podcast.",
+   "shown": "2017 2019",
+   "own": null
+  },
+  {
+   "id": "train02157~1",
+   "set": "train",
+   "wrong": true,
+   "was": "2017",
+   "now": "2012",
+   "claim": "In 2012 he was interviewed by Ric Gazarian for the \"Counting Countries\" podcast.",
+   "shown": "2017 2019",
+   "own": null,
+   "luna": "topic",
+   "quoteYears": ""
+  },
+  {
+   "id": "train42131",
+   "set": "train",
+   "wrong": false,
+   "claim": "Justine Bayigga (born 15 January 1979 in Kayunga) is a female Ugandan sprinter, who specialized in the 400 metres.",
+   "shown": "2012 - 18 2020 1979 2008",
+   "own": null
+  },
+  {
+   "id": "train42131~1",
+   "set": "train",
+   "wrong": true,
+   "was": "1979",
+   "now": "1983",
+   "claim": "Justine Bayigga (born 15 January 1983 in Kayunga) is a female Ugandan sprinter, who specialized in the 400 metres.",
+   "shown": "2012 - 18 2020 1979 2008",
+   "own": null,
+   "luna": "contradicts",
+   "quoteYears": "1979"
+  },
+  {
+   "id": "train28865",
+   "set": "train",
+   "wrong": false,
+   "claim": "On 1 November 2017, Armada Music opened voting to select for the 2017 Tune of the Year for Armin van Buuren's radio show \"A State of Trance\".",
+   "shown": "2017 2016",
+   "own": 2017
+  },
+  {
+   "id": "train33111",
+   "set": "train",
+   "wrong": false,
+   "claim": "He married secondly a daughter of General Sir John Cope, K.B. on 1 March 1775.",
+   "shown": "1741-80 1964 1754 1790 1774 1780 1741 1762 1775 1764 1768 1779",
+   "own": null
+  },
+  {
+   "id": "train33111~1",
+   "set": "train",
+   "wrong": true,
+   "was": "1775",
+   "now": "1782",
+   "claim": "He married secondly a daughter of General Sir John Cope, K.B. on 1 March 1782.",
+   "shown": "1741-80 1964 1754 1790 1774 1780 1741 1762 1775 1764 1768 1779",
+   "own": null,
+   "luna": "contradicts",
+   "quoteYears": "1775"
+  },
+  {
+   "id": "train47779",
+   "set": "train",
+   "wrong": false,
+   "claim": "On 18 April 2017 the car driver was jailed for nine months for threatening behaviour.",
+   "shown": "2017 - 25 2022 2016 2017",
+   "own": null
+  },
+  {
+   "id": "train01624",
+   "set": "train",
+   "wrong": false,
+   "claim": "He competed in the men's tournament at the 1960 Summer Olympics and the 1964 Summer Olympics.",
+   "shown": "1940 1960 1964",
+   "own": null
+  },
+  {
+   "id": "train24480",
+   "set": "train",
+   "wrong": false,
+   "claim": "But in late 1980, the riverboat was accidentally dropped from a crane, attempting to lift it into the dry dock area for a routine overhaul, and its hull was completely destroyed beyond repair.",
+   "shown": "1980 1996 1973 1997",
+   "own": null
+  },
+  {
+   "id": "train24480~1",
+   "set": "train",
+   "wrong": true,
+   "was": "1980",
+   "now": "1982",
+   "claim": "But in late 1982, the riverboat was accidentally dropped from a crane, attempting to lift it into the dry dock area for a routine overhaul, and its hull was completely destroyed beyond repair.",
+   "shown": "1980 1996 1973 1997",
+   "own": null,
+   "luna": "contradicts",
+   "quoteYears": "1980"
+  },
+  {
+   "id": "train30011",
+   "set": "train",
+   "wrong": false,
+   "claim": "In July 2019 it was announced that Laverne would continue for \"the foreseeable future\" as Young would not now be returning.",
+   "shown": "2006 2019 2018 2017 2016 2015",
+   "own": null
+  },
+  {
+   "id": "train41515",
+   "set": "train",
+   "wrong": false,
+   "claim": "He competed in the individual and team foil events at the 1960 Summer Olympics.",
+   "shown": "1939 1960",
+   "own": null
+  },
+  {
+   "id": "train05675",
+   "set": "train",
+   "wrong": false,
+   "claim": "He was traded to the New York CityHawks for Roosevelt Nix on June 18, 1997 but the trade was rescinded when Wells failed to pass his physical.",
+   "shown": "1998 1997 1996 1992 1991 1993",
+   "own": null
+  },
+  {
+   "id": "train20179",
+   "set": "train",
+   "wrong": false,
+   "claim": "On 12 May 2017, Steinhaus was chosen by UEFA as the referee for the 2017 UEFA Women's Champions League Final, played between Lyon and Paris Saint-Germain in Cardiff.",
+   "shown": "2017 2005 2007 2013",
+   "own": null
+  },
+  {
+   "id": "train20470",
+   "set": "train",
+   "wrong": false,
+   "claim": "The game was revealed in January 2017 as part of Nintendo's unveiling of the Nintendo Switch console, in the form of a teaser trailer featuring a destroyed office building and a number of demons.",
+   "shown": "2017",
+   "own": null
+  },
+  {
+   "id": "train20470~1",
+   "set": "train",
+   "wrong": true,
+   "was": "2017",
+   "now": "2014",
+   "claim": "The game was revealed in January 2014 as part of Nintendo's unveiling of the Nintendo Switch console, in the form of a teaser trailer featuring a destroyed office building and a number of demons.",
+   "shown": "2017",
+   "own": null,
+   "luna": "contradicts",
+   "quoteYears": "2017"
+  },
+  {
+   "id": "train16830",
+   "set": "train",
+   "wrong": false,
+   "claim": "The station was founded in 1974 by Casimir Stanczykowski; CKJS was the second station to be established by Stanczykowski, behind Montreal's multicultural station CFMB.",
+   "shown": "2014 1962 1974 2006 2011",
+   "own": null
+  },
+  {
+   "id": "train16830~1",
+   "set": "train",
+   "wrong": true,
+   "was": "1974",
+   "now": "1970",
+   "claim": "The station was founded in 1970 by Casimir Stanczykowski; CKJS was the second station to be established by Stanczykowski, behind Montreal's multicultural station CFMB.",
+   "shown": "2014 1962 1974 2006 2011",
+   "own": null,
+   "luna": "contradicts",
+   "quoteYears": "1974"
+  },
+  {
+   "id": "train27880",
+   "set": "train",
+   "wrong": false,
+   "claim": "He competed in the men's 18 kilometre event at the 1928 Winter Olympics.",
+   "shown": "1926 1928 1931 1933",
+   "own": null
+  },
+  {
+   "id": "train27452",
+   "set": "train",
+   "wrong": false,
+   "claim": "Venezuela women's beach volleyball team qualified directly for the Olympics by winning the final match over Argentina at the 2016 CSV Continental Cup in Rosario.",
+   "shown": "2016",
+   "own": null
+  },
+  {
+   "id": "train27452~1",
+   "set": "train",
+   "wrong": true,
+   "was": "2016",
+   "now": "2011",
+   "claim": "Venezuela women's beach volleyball team qualified directly for the Olympics by winning the final match over Argentina at the 2011 CSV Continental Cup in Rosario.",
+   "shown": "2016",
+   "own": null,
+   "luna": "topic",
+   "quoteYears": ""
+  },
+  {
+   "id": "train21752",
+   "set": "train",
+   "wrong": false,
+   "claim": "In January 2003, Shane Watson was ruled out following a stress fracture and was replaced by Ian Harvey.",
+   "shown": "2003 1997 1999",
+   "own": null
+  },
+  {
+   "id": "train21752~1",
+   "set": "train",
+   "wrong": true,
+   "was": "2003",
+   "now": "2006",
+   "claim": "In January 2006, Shane Watson was ruled out following a stress fracture and was replaced by Ian Harvey.",
+   "shown": "2003 1997 1999",
+   "own": null,
+   "luna": "backs",
+   "quoteYears": ""
+  },
+  {
+   "id": "train06094",
+   "set": "train",
+   "wrong": false,
+   "claim": "He was Member of Parliament for Surrey from 1761 until his death on 22 May 1775.",
+   "shown": "1717-75 1504 1509 1558 1603 1604 1629 1640 1660 1690 1715 1754 1790 1820 1832 1964 1761 - 22 1717 1734 1741 1744 1746 1757 1761 1766 1767 1768 1774 1775",
+   "own": null
+  },
+  {
+   "id": "train21675",
+   "set": "train",
+   "wrong": false,
+   "claim": "On July 18, 2013, it was announced the show would be going on a two-week hiatus while its writers and producers rewrote the storylines and figured out how to handle the death of Monteith's character, Finn Hudson.",
+   "shown": "2013 2009",
+   "own": null
+  },
+  {
+   "id": "train41219",
+   "set": "train",
+   "wrong": false,
+   "claim": "In 1973 Rabbi Ovadia Yosef, then the Chief Sephardic Rabbi, based on the Radbaz and other accounts, ruled that the Beta Israel were Jews and should be brought to Israel; two years later that opinion was confirmed by a number of other authorities who made similar rulings, including the Chief Ashkenazi Rabbi Shlomo Goren.",
+   "shown": "1973 1975",
+   "own": null
+  },
+  {
+   "id": "train41219~1",
+   "set": "train",
+   "wrong": true,
+   "was": "1973",
+   "now": "1968",
+   "claim": "In 1968 Rabbi Ovadia Yosef, then the Chief Sephardic Rabbi, based on the Radbaz and other accounts, ruled that the Beta Israel were Jews and should be brought to Israel; two years later that opinion was confirmed by a number of other authorities who made similar rulings, including the Chief Ashkenazi Rabbi Shlomo Goren.",
+   "shown": "1973 1975",
+   "own": null,
+   "luna": "contradicts",
+   "quoteYears": "1973"
+  },
+  {
+   "id": "train00975",
+   "set": "train",
+   "wrong": false,
+   "claim": "Rayl died at his home in Kokomo on January 20, 2019 at age 77.",
+   "shown": "1959 2019 2011 1989",
+   "own": null
+  },
+  {
+   "id": "train00975~1",
+   "set": "train",
+   "wrong": true,
+   "was": "2019",
+   "now": "2016",
+   "claim": "Rayl died at his home in Kokomo on January 20, 2016 at age 77.",
+   "shown": "1959 2019 2011 1989",
+   "own": null,
+   "luna": "contradicts",
+   "quoteYears": "2019"
+  },
+  {
+   "id": "train08907",
+   "set": "train",
+   "wrong": false,
+   "claim": "On August 21, 2018, KQFO changed their format from adult hits to regional Mexican, branded as \"La Ley\".",
+   "shown": "2018 2019",
+   "own": 2018
+  },
+  {
+   "id": "train33372",
+   "set": "train",
+   "wrong": false,
+   "claim": "The legal questions committee now has two years before it has to report back, with a final vote on the motion expected in 2021.",
+   "shown": "2021 2018",
+   "own": 2018
+  },
+  {
+   "id": "train33372~1",
+   "set": "train",
+   "wrong": true,
+   "was": "2021",
+   "now": "2016",
+   "claim": "The legal questions committee now has two years before it has to report back, with a final vote on the motion expected in 2016.",
+   "shown": "2021 2018",
+   "own": 2018,
+   "luna": "contradicts",
+   "quoteYears": "2021"
+  },
+  {
+   "id": "train04047",
+   "set": "train",
+   "wrong": false,
+   "claim": "He competed in the men's freestyle 52 kg at the 1980 Summer Olympics.",
+   "shown": "1956 1976 1980 1981",
+   "own": null
+  },
+  {
+   "id": "train04047~1",
+   "set": "train",
+   "wrong": true,
+   "was": "1980",
+   "now": "1984",
+   "claim": "He competed in the men's freestyle 52 kg at the 1984 Summer Olympics.",
+   "shown": "1956 1976 1980 1981",
+   "own": null,
+   "luna": "topic",
+   "quoteYears": ""
+  },
+  {
+   "id": "train02239",
+   "set": "train",
+   "wrong": false,
+   "claim": "He made a financially beneficial marriage to Elizabeth Martin, the daughter of Joseph Martin, a London merchant, on 5 July 1695.",
+   "shown": "1663 1750 1679 1682 1725 1684 1690 1713 1695 1732 1736 1737 1689 1692 1703 1713–14 1694",
+   "own": null
+  },
+  {
+   "id": "train02239~1",
+   "set": "train",
+   "wrong": true,
+   "was": "1695",
+   "now": "1693",
+   "claim": "He made a financially beneficial marriage to Elizabeth Martin, the daughter of Joseph Martin, a London merchant, on 5 July 1693.",
+   "shown": "1663 1750 1679 1682 1725 1684 1690 1713 1695 1732 1736 1737 1689 1692 1703 1713–14 1694",
+   "own": null,
+   "luna": "contradicts",
+   "quoteYears": "1695"
+  },
+  {
+   "id": "train14250",
+   "set": "train",
+   "wrong": false,
+   "claim": "The series is produced by HBO Europe and the first four episodes were released on 1 July 2019.",
+   "shown": "2019 2017",
+   "own": 2019
+  },
+  {
+   "id": "train35694",
+   "set": "train",
+   "wrong": false,
+   "claim": "In 2015, it was announced that Ball would be played by Cate Blanchett in an untitled biographical film, to be written by Aaron Sorkin.",
+   "shown": "2019 2015",
+   "own": 2015
+  },
+  {
+   "id": "train11427",
+   "set": "train",
+   "wrong": false,
+   "claim": "Decker signed a minor league contract with the Arizona Diamondbacks on February 1, 2018.",
+   "shown": "2018 2019 2018-19 2019-20 2020-21",
+   "own": 2018
+  },
+  {
+   "id": "train11427~1",
+   "set": "train",
+   "wrong": true,
+   "was": "2018",
+   "now": "2016",
+   "claim": "Decker signed a minor league contract with the Arizona Diamondbacks on February 1, 2016.",
+   "shown": "2018 2019 2018-19 2019-20 2020-21",
+   "own": 2018,
+   "luna": "contradicts",
+   "quoteYears": "2018"
+  },
+  {
+   "id": "train47683",
+   "set": "train",
+   "wrong": false,
+   "claim": "The Boulder Outdoor Survival School (BOSS) is a wilderness skills and survival school that has been teaching courses in southern Utah since 1968.",
+   "shown": "1960 1968",
+   "own": null
+  },
+  {
+   "id": "train47683~1",
+   "set": "train",
+   "wrong": true,
+   "was": "1968",
+   "now": "1963",
+   "claim": "The Boulder Outdoor Survival School (BOSS) is a wilderness skills and survival school that has been teaching courses in southern Utah since 1963.",
+   "shown": "1960 1968",
+   "own": null,
+   "luna": "topic",
+   "quoteYears": ""
+  },
+  {
+   "id": "train03468",
+   "set": "train",
+   "wrong": false,
+   "claim": "In 2016, he directed several episodes of the comedy-drama \"Atlanta\", collaborating again with Donald Glover aka Childish Gambino.",
+   "shown": "2016",
+   "own": null
+  },
+  {
+   "id": "train03468~1",
+   "set": "train",
+   "wrong": true,
+   "was": "2016",
+   "now": "2009",
+   "claim": "In 2009, he directed several episodes of the comedy-drama \"Atlanta\", collaborating again with Donald Glover aka Childish Gambino.",
+   "shown": "2016",
+   "own": null,
+   "luna": "topic",
+   "quoteYears": ""
+  },
+  {
+   "id": "train11107",
+   "set": "train",
+   "wrong": false,
+   "claim": "Mötley Crüe headlined Ozzfest in 2010, along with Ozzy Osbourne and Rob Halford.",
+   "shown": "2010 1984 2019",
+   "own": 2010
+  },
+  {
+   "id": "train11107~1",
+   "set": "train",
+   "wrong": true,
+   "was": "2010",
+   "now": "2014",
+   "claim": "Mötley Crüe headlined Ozzfest in 2014, along with Ozzy Osbourne and Rob Halford.",
+   "shown": "2010 1984 2019",
+   "own": 2010,
+   "luna": "contradicts",
+   "quoteYears": "2010"
+  },
+  {
+   "id": "train38758",
+   "set": "train",
+   "wrong": false,
+   "claim": "After returning to WFAN, Francesa won the fall 2018 ratings book, the first since his return, with an average of 6.4 percent of the listening audience over The Michael Kay Show's 5.8, the show opposite his time slot on the New York ESPN affiliate WEPN-FM.",
+   "shown": "",
+   "own": 2018
+  },
+  {
+   "id": "train20891",
+   "set": "train",
+   "wrong": false,
+   "claim": "He was a founding member of the \"GuitArt Quartet\" (GQ), which achieved International recognition in 2001, when Leo Brouwer dedicated his Concierto Italico to them, becoming the first Italians to whom the composer dedicated one of his concerti.",
+   "shown": "1999 2001",
+   "own": null
+  },
+  {
+   "id": "train20891~1",
+   "set": "train",
+   "wrong": true,
+   "was": "2001",
+   "now": "1998",
+   "claim": "He was a founding member of the \"GuitArt Quartet\" (GQ), which achieved International recognition in 1998, when Leo Brouwer dedicated his Concierto Italico to them, becoming the first Italians to whom the composer dedicated one of his concerti.",
+   "shown": "1999 2001",
+   "own": null,
+   "luna": "contradicts",
+   "quoteYears": "2001"
+  },
+  {
+   "id": "train38245",
+   "set": "train",
+   "wrong": false,
+   "claim": "In 2018 the National staged another revival, directed by Joe Hill-Gibbins and starring Kate Fleetwood.",
+   "shown": "2018 1952",
+   "own": 2018
+  },
+  {
+   "id": "train38245~1",
+   "set": "train",
+   "wrong": true,
+   "was": "2018",
+   "now": "2016",
+   "claim": "In 2016 the National staged another revival, directed by Joe Hill-Gibbins and starring Kate Fleetwood.",
+   "shown": "2018 1952",
+   "own": 2018,
+   "luna": "contradicts",
+   "quoteYears": "2018"
+  },
+  {
+   "id": "train10344",
+   "set": "train",
+   "wrong": false,
+   "claim": "The song appeared in the 1985 comedy \"Better Off Dead\" in a humorous claymation scene.",
+   "shown": "1980 1985 2009",
+   "own": null
+  },
+  {
+   "id": "train10344~1",
+   "set": "train",
+   "wrong": true,
+   "was": "1985",
+   "now": "1983",
+   "claim": "The song appeared in the 1983 comedy \"Better Off Dead\" in a humorous claymation scene.",
+   "shown": "1980 1985 2009",
+   "own": null,
+   "luna": "backs",
+   "quoteYears": "1985"
+  },
+  {
+   "id": "train30640",
+   "set": "train",
+   "wrong": false,
+   "claim": "Neville Price (\"Neville Graham Price;\" 1 June 1929 in East London – 28 December 1980) was a South African long jumper who competed in the 1952 Summer Olympics and in the 1956 Summer Olympics.",
+   "shown": "1929 1980 1952-54 1952 1954 1956",
+   "own": null
+  },
+  {
+   "id": "train30640~1",
+   "set": "train",
+   "wrong": true,
+   "was": "1952",
+   "now": "1949",
+   "claim": "Neville Price (\"Neville Graham Price;\" 1 June 1929 in East London – 28 December 1980) was a South African long jumper who competed in the 1949 Summer Olympics and in the 1956 Summer Olympics.",
+   "shown": "1929 1980 1952-54 1952 1954 1956",
+   "own": null,
+   "luna": "contradicts",
+   "quoteYears": "1952 1956"
+  },
+  {
+   "id": "train08637",
+   "set": "train",
+   "wrong": false,
+   "claim": "During the House consideration of the National Defense Authorization Act for Fiscal Year 2016, McSally, along with John McCain, fought to increase military spending, particularly on the Tomahawk missile and other programs of Raytheon Co., one of the largest employers in Arizona.",
+   "shown": "2013",
+   "own": null
+  },
+  {
+   "id": "train27496",
+   "set": "train",
+   "wrong": false,
+   "claim": "However, during a 0–0 draw against Colchester United on 5 March 2013, he injured his right knee and was substituted before half-time.",
+   "shown": "2013 2017",
+   "own": null
+  },
+  {
+   "id": "train06873",
+   "set": "train",
+   "wrong": false,
+   "claim": "On May 25, 2006, Yahoo's image search was criticized for bringing up sexually explicit images even when SafeSearch was active.",
+   "shown": "2006 - 26 2022 1996 2006 2007",
+   "own": null
+  },
+  {
+   "id": "train49119",
+   "set": "train",
+   "wrong": false,
+   "claim": "Involved with a number of Trinidadian clubs, Mattis made two penalty saves in the 2014 First Citizens Cup for San Juan Jabloteh, knocking out Defence Force from the tournament.",
+   "shown": "",
+   "own": null
+  },
+  {
+   "id": "train21392",
+   "set": "train",
+   "wrong": false,
+   "claim": "Their second album, \"Nights In The Dark\", was released in 2015, once again via Don Giovanni Records.",
+   "shown": "2015 2013",
+   "own": 2014
+  },
+  {
+   "id": "train21392~1",
+   "set": "train",
+   "wrong": true,
+   "was": "2015",
+   "now": "2012",
+   "claim": "Their second album, \"Nights In The Dark\", was released in 2012, once again via Don Giovanni Records.",
+   "shown": "2015 2013",
+   "own": 2014,
+   "luna": "contradicts",
+   "quoteYears": ""
+  },
+  {
+   "id": "dev00866",
+   "set": "dev",
+   "wrong": false,
+   "claim": "The band's third album, \"Emotive\", was released on November 2, 2004 – the actual U.S Presidential Election Day.",
+   "shown": "1971 2019",
+   "own": 2004,
+   "luna": "backs",
+   "quoteYears": ""
+  },
+  {
+   "id": "dev01524",
+   "set": "dev",
+   "wrong": false,
+   "claim": "She was elected to the Seattle City Council in 2017 to represent the at-large position 8.",
+   "shown": "2017",
+   "own": 2017,
+   "luna": "topic",
+   "quoteYears": ""
+  },
+  {
+   "id": "dev01524~1",
+   "set": "dev",
+   "wrong": true,
+   "was": "2017",
+   "now": "2015",
+   "claim": "She was elected to the Seattle City Council in 2015 to represent the at-large position 8.",
+   "shown": "2017",
+   "own": 2017,
+   "luna": "topic",
+   "quoteYears": ""
+  },
+  {
+   "id": "dev00624",
+   "set": "dev",
+   "wrong": false,
+   "claim": "The school opened in fall 2016 with 400 9th-grade students.",
+   "shown": "2016",
+   "own": 2016,
+   "luna": "backs",
+   "quoteYears": ""
+  },
+  {
+   "id": "dev00624~1",
+   "set": "dev",
+   "wrong": true,
+   "was": "2016",
+   "now": "2013",
+   "claim": "The school opened in fall 2013 with 400 9th-grade students.",
+   "shown": "2016",
+   "own": 2016,
+   "luna": "topic",
+   "quoteYears": ""
+  },
+  {
+   "id": "dev03598",
+   "set": "dev",
+   "wrong": false,
+   "claim": "In 2018, the film was selected for preservation in the United States National Film Registry by the Library of Congress as being \"culturally, historically, or aesthetically significant\".",
+   "shown": "2018 1898 1998 1984 1950 1988",
+   "own": null,
+   "luna": "backs",
+   "quoteYears": ""
+  },
+  {
+   "id": "dev03598~1",
+   "set": "dev",
+   "wrong": true,
+   "was": "2018",
+   "now": "2014",
+   "claim": "In 2014, the film was selected for preservation in the United States National Film Registry by the Library of Congress as being \"culturally, historically, or aesthetically significant\".",
+   "shown": "2018 1898 1998 1984 1950 1988",
+   "own": null,
+   "luna": "contradicts",
+   "quoteYears": "2018"
+  },
+  {
+   "id": "dev02304",
+   "set": "dev",
+   "wrong": false,
+   "claim": "In October 2016, Nazir was appointed as the inaugural chair of World Economic Forum's ASEAN Regional Business Council, which aims to champion initiatives that call for trust and co-operation between the public and private sectors in the region.",
+   "shown": "2016",
+   "own": null,
+   "luna": "backs",
+   "quoteYears": ""
+  },
+  {
+   "id": "dev01190",
+   "set": "dev",
+   "wrong": false,
+   "claim": "Todd Watson is the head coach of the Odessa Jackalopes in the North American Hockey League (NAHL) since 2019.",
+   "shown": "2019 2000 2003 2002",
+   "own": null,
+   "luna": "backs",
+   "quoteYears": ""
+  },
+  {
+   "id": "dev04077",
+   "set": "dev",
+   "wrong": false,
+   "claim": "In 2013, Bakir was awarded the Gold Coast Young Entrepreneur of the Year due to his success with HomeCorp.",
+   "shown": "2013 2004 1500 2012 2012-13",
+   "own": null,
+   "luna": "backs",
+   "quoteYears": "2013"
+  },
+  {
+   "id": "dev04077~1",
+   "set": "dev",
+   "wrong": true,
+   "was": "2013",
+   "now": "2016",
+   "claim": "In 2016, Bakir was awarded the Gold Coast Young Entrepreneur of the Year due to his success with HomeCorp.",
+   "shown": "2013 2004 1500 2012 2012-13",
+   "own": null,
+   "luna": "contradicts",
+   "quoteYears": "2013"
+  },
+  {
+   "id": "dev01665",
+   "set": "dev",
+   "wrong": false,
+   "claim": "Inez joined the band again for their West Coast and Japanese tour in 2003.",
+   "shown": "2003",
+   "own": null,
+   "luna": "backs",
+   "quoteYears": ""
+  },
+  {
+   "id": "dev03990",
+   "set": "dev",
+   "wrong": false,
+   "claim": "It was officially opened by Brian Wilkins, who had been using the beach since 1938.",
+   "shown": "1938",
+   "own": 2019,
+   "luna": "backs",
+   "quoteYears": "1938"
+  },
+  {
+   "id": "dev03990~1",
+   "set": "dev",
+   "wrong": true,
+   "was": "1938",
+   "now": "1942",
+   "claim": "It was officially opened by Brian Wilkins, who had been using the beach since 1942.",
+   "shown": "1938",
+   "own": 2019,
+   "luna": "contradicts",
+   "quoteYears": "1938"
+  },
+  {
+   "id": "dev03925",
+   "set": "dev",
+   "wrong": false,
+   "claim": "Riverside Military Academy won its seventh consecutive Atlanta Veterans day, Presidents' Trophy in 2016.",
+   "shown": "2016",
+   "own": null,
+   "luna": "backs",
+   "quoteYears": ""
+  },
+  {
+   "id": "dev03713",
+   "set": "dev",
+   "wrong": false,
+   "claim": "Young faced Kedzie again in a five-round title rematch at Jackson's MMA Series 4 on April 9, 2011 in Albuquerque, New Mexico.",
+   "shown": "2011 2007 2008",
+   "own": null,
+   "luna": "topic",
+   "quoteYears": ""
+  },
+  {
+   "id": "dev03713~1",
+   "set": "dev",
+   "wrong": true,
+   "was": "2011",
+   "now": "2015",
+   "claim": "Young faced Kedzie again in a five-round title rematch at Jackson's MMA Series 4 on April 9, 2015 in Albuquerque, New Mexico.",
+   "shown": "2011 2007 2008",
+   "own": null,
+   "luna": "contradicts",
+   "quoteYears": ""
+  },
+  {
+   "id": "dev01120",
+   "set": "dev",
+   "wrong": false,
+   "claim": "The panel in Bruges is in the best condition and of exceptional quality, but dates from c. 1491–1510.",
+   "shown": "1510 1500 1997 2008",
+   "own": null,
+   "luna": "backs",
+   "quoteYears": "1500"
+  },
+  {
+   "id": "dev02638",
+   "set": "dev",
+   "wrong": false,
+   "claim": "In November 2013, she was the only member of the Washington Health Benefit Exchange who voted against increasing the salary of the health exchange's CEO by 13%.",
+   "shown": "2013 2014",
+   "own": null,
+   "luna": "topic",
+   "quoteYears": ""
+  },
+  {
+   "id": "dev02638~1",
+   "set": "dev",
+   "wrong": true,
+   "was": "2013",
+   "now": "2008",
+   "claim": "In November 2008, she was the only member of the Washington Health Benefit Exchange who voted against increasing the salary of the health exchange's CEO by 13%.",
+   "shown": "2013 2014",
+   "own": null,
+   "luna": "contradicts",
+   "quoteYears": "2013"
+  },
+  {
+   "id": "dev04343",
+   "set": "dev",
+   "wrong": false,
+   "claim": "The second Gigantour began during the third quarter of 2006; Megadeth again headlined, this time with Lamb of God, Opeth, Arch Enemy and Overkill.",
+   "shown": "2006 2005",
+   "own": null,
+   "luna": "backs",
+   "quoteYears": ""
+  },
+  {
+   "id": "dev02827",
+   "set": "dev",
+   "wrong": false,
+   "claim": "The man has never been identified, and the investigation remains open (June 2018).",
+   "shown": "2018 2019 2014",
+   "own": 2018,
+   "luna": "backs",
+   "quoteYears": ""
+  },
+  {
+   "id": "dev04121",
+   "set": "dev",
+   "wrong": false,
+   "claim": "A comprehensive 2016 report by the Chief Public Health Officer of Canada found that 88% of Canadians; one of the highest proportions of the population among G7 countries, indicated that they \"had good or very good health\".",
+   "shown": "2016 2014 2013",
+   "own": null,
+   "luna": "backs",
+   "quoteYears": "2014"
+  },
+  {
+   "id": "dev02358",
+   "set": "dev",
+   "wrong": false,
+   "claim": "Full implementation of the name change is taking place during the 2018–19 academic year.",
+   "shown": "2018 1969 1968 2019",
+   "own": null,
+   "luna": "backs",
+   "quoteYears": "2018 2019"
+  },
+  {
+   "id": "dev02358~1",
+   "set": "dev",
+   "wrong": true,
+   "was": "2018",
+   "now": "2016",
+   "claim": "Full implementation of the name change is taking place during the 2016–19 academic year.",
+   "shown": "2018 1969 1968 2019",
+   "own": null,
+   "luna": "backs",
+   "quoteYears": "2018 2019"
+  },
+  {
+   "id": "dev03481",
+   "set": "dev",
+   "wrong": false,
+   "claim": "Also in 2006, the band recorded a cover version of Metallica's \"Master of Puppets\" for the \"Kerrang!\" release \"Remastered: Metallica's Master of Puppets Revisited\".",
+   "shown": "2006",
+   "own": null,
+   "luna": "backs",
+   "quoteYears": ""
+  },
+  {
+   "id": "dev03851",
+   "set": "dev",
+   "wrong": false,
+   "claim": "The prize money to be distributed was announced in March 2018, with a total of €76.25 million in solidarity and bonus fees due to be distributed to the 55 participating national teams.",
+   "shown": "2018 2019",
+   "own": null,
+   "luna": "topic",
+   "quoteYears": ""
+  },
+  {
+   "id": "dev03851~1",
+   "set": "dev",
+   "wrong": true,
+   "was": "2018",
+   "now": "2013",
+   "claim": "The prize money to be distributed was announced in March 2013, with a total of €76.25 million in solidarity and bonus fees due to be distributed to the 55 participating national teams.",
+   "shown": "2018 2019",
+   "own": null,
+   "luna": "contradicts",
+   "quoteYears": "2018"
+  },
+  {
+   "id": "dev03176",
+   "set": "dev",
+   "wrong": false,
+   "claim": "\"Merry Company on a Terrace\" (1616) is in the collection of the Mauritshuis, the Hague.",
+   "shown": "2018 1616–17 1753 1744",
+   "own": null,
+   "luna": "backs",
+   "quoteYears": "1616–17"
+  },
+  {
+   "id": "dev03176~1",
+   "set": "dev",
+   "wrong": true,
+   "was": "1616",
+   "now": "1609",
+   "claim": "\"Merry Company on a Terrace\" (1609) is in the collection of the Mauritshuis, the Hague.",
+   "shown": "2018 1616–17 1753 1744",
+   "own": null,
+   "luna": "contradicts",
+   "quoteYears": "1616–17"
+  },
+  {
+   "id": "dev01660",
+   "set": "dev",
+   "wrong": false,
+   "claim": "In 2019 she became the first person with a disability to brief the United Nations Security Council on her experiences during the war in Syria and policy regarding disabled persons.",
+   "shown": "2019",
+   "own": 2017,
+   "luna": "backs",
+   "quoteYears": "2019"
+  },
+  {
+   "id": "dev01660~1",
+   "set": "dev",
+   "wrong": true,
+   "was": "2019",
+   "now": "2015",
+   "claim": "In 2015 she became the first person with a disability to brief the United Nations Security Council on her experiences during the war in Syria and policy regarding disabled persons.",
+   "shown": "2019",
+   "own": 2017,
+   "luna": "contradicts",
+   "quoteYears": "2019"
+  },
+  {
+   "id": "dev00028",
+   "set": "dev",
+   "wrong": false,
+   "claim": "On December 20, 2018, Tom Perez, the chairman for the Democratic National Committee, announced the preliminary schedule for a series of official debates, set to begin in June 2019.",
+   "shown": "2018 2020",
+   "own": 2018,
+   "luna": "topic",
+   "quoteYears": ""
+  },
+  {
+   "id": "dev00028~1",
+   "set": "dev",
+   "wrong": true,
+   "was": "2018",
+   "now": "2011",
+   "claim": "On December 20, 2011, Tom Perez, the chairman for the Democratic National Committee, announced the preliminary schedule for a series of official debates, set to begin in June 2019.",
+   "shown": "2018 2020",
+   "own": 2018,
+   "luna": "contradicts",
+   "quoteYears": "2020"
+  },
+  {
+   "id": "dev01222",
+   "set": "dev",
+   "wrong": false,
+   "claim": "He was a regular substitute presenter for James Richardson on the Guardian's Football Weekly podcast, before becoming its main host in 2017.",
+   "shown": "2017",
+   "own": 2017,
+   "luna": "backs",
+   "quoteYears": ""
+  },
+  {
+   "id": "dev01222~1",
+   "set": "dev",
+   "wrong": true,
+   "was": "2017",
+   "now": "2013",
+   "claim": "He was a regular substitute presenter for James Richardson on the Guardian's Football Weekly podcast, before becoming its main host in 2013.",
+   "shown": "2017",
+   "own": 2017,
+   "luna": "contradicts",
+   "quoteYears": ""
+  },
+  {
+   "id": "dev00405",
+   "set": "dev",
+   "wrong": false,
+   "claim": "Swift announced in February 2014 that she was working again with Max Martin and Shellback, with whom she had collaborated on three songs for \"Red\".",
+   "shown": "2014 2018",
+   "own": null,
+   "luna": "backs",
+   "quoteYears": ""
+  },
+  {
+   "id": "dev00405~1",
+   "set": "dev",
+   "wrong": true,
+   "was": "2014",
+   "now": "2017",
+   "claim": "Swift announced in February 2017 that she was working again with Max Martin and Shellback, with whom she had collaborated on three songs for \"Red\".",
+   "shown": "2014 2018",
+   "own": null,
+   "luna": "contradicts",
+   "quoteYears": "2014"
+  },
+  {
+   "id": "dev00328",
+   "set": "dev",
+   "wrong": false,
+   "claim": "Paterson died on November 10, 2018, at the age of 78.",
+   "shown": "2018 2010",
+   "own": null,
+   "luna": "backs",
+   "quoteYears": "2018"
+  },
+  {
+   "id": "dev00328~1",
+   "set": "dev",
+   "wrong": true,
+   "was": "2018",
+   "now": "2013",
+   "claim": "Paterson died on November 10, 2013, at the age of 78.",
+   "shown": "2018 2010",
+   "own": null,
+   "luna": "contradicts",
+   "quoteYears": "2018"
+  },
+  {
+   "id": "dev01152",
+   "set": "dev",
+   "wrong": false,
+   "claim": "In the 1940s and 50s, the Québec government was responsible for a significant number of healthy older children being diagnosed as mentally incompetent and sent to psychiatric hospitals, based on superficial diagnoses made for fiscal reasons.",
+   "shown": "2016 2007 2015 1940 2006",
+   "own": null,
+   "luna": "topic",
+   "quoteYears": ""
+  },
+  {
+   "id": "dev01564",
+   "set": "dev",
+   "wrong": false,
+   "claim": "The series was renewed for a fifth season on July 28, 2018, just prior to the airing of the fourth season.",
+   "shown": "2018 2017",
+   "own": 2018,
+   "luna": "backs",
+   "quoteYears": "2018"
+  },
+  {
+   "id": "dev01564~1",
+   "set": "dev",
+   "wrong": true,
+   "was": "2018",
+   "now": "2016",
+   "claim": "The series was renewed for a fifth season on July 28, 2016, just prior to the airing of the fourth season.",
+   "shown": "2018 2017",
+   "own": 2018,
+   "luna": "contradicts",
+   "quoteYears": "2018"
+  },
+  {
+   "id": "dev04175",
+   "set": "dev",
+   "wrong": false,
+   "claim": "It aired on March 4, 2019, in Australia and launched worldwide on Netflix on March 6, 2019.",
+   "shown": "2019 2020",
+   "own": null,
+   "luna": "contradicts",
+   "quoteYears": "2019"
+  },
+  {
+   "id": "dev00956",
+   "set": "dev",
+   "wrong": false,
+   "claim": "He died after complications from a surgery at a hospital in Calgary, Alberta on May 7, 2018.",
+   "shown": "2018 1941 2002",
+   "own": 2016,
+   "luna": "backs",
+   "quoteYears": ""
+  },
+  {
+   "id": "dev03806",
+   "set": "dev",
+   "wrong": false,
+   "claim": "Smith died in Blackville, New Brunswick, on 24 January 1957.",
+   "shown": "2016 1930 1914 1957 1972-73",
+   "own": null,
+   "luna": "backs",
+   "quoteYears": "1957"
+  },
+  {
+   "id": "dev03806~1",
+   "set": "dev",
+   "wrong": true,
+   "was": "1957",
+   "now": "1955",
+   "claim": "Smith died in Blackville, New Brunswick, on 24 January 1955.",
+   "shown": "2016 1930 1914 1957 1972-73",
+   "own": null,
+   "luna": "contradicts",
+   "quoteYears": "1957"
+  },
+  {
+   "id": "dev01774",
+   "set": "dev",
+   "wrong": false,
+   "claim": "For the latter, she led an initiative called Lead Like A Woman, and featured in a short film named \"Leading with Intensity\" (2019) made by an all-female cast and crew.",
+   "shown": "2019",
+   "own": null,
+   "luna": "backs",
+   "quoteYears": ""
+  },
+  {
+   "id": "dev04119",
+   "set": "dev",
+   "wrong": false,
+   "claim": "In 2018 she began her daily SiriusXM show, \"The Michelle Collins Show\".",
+   "shown": "2018",
+   "own": 2018,
+   "luna": "backs",
+   "quoteYears": ""
+  },
+  {
+   "id": "dev03965",
+   "set": "dev",
+   "wrong": false,
+   "claim": "It was shown on 18 October 2018 as part of the 2018 BFI London Film Festival and given a limited cinema release on 9 November 2018, with a DVD and digital release on 12 November.",
+   "shown": "2017 2018",
+   "own": 2018,
+   "luna": "topic",
+   "quoteYears": ""
+  },
+  {
+   "id": "dev00782",
+   "set": "dev",
+   "wrong": false,
+   "claim": "Gauthe was later jailed for violating the Texas sex offender registration law and released in April 2010.",
+   "shown": "1971 2010 2002 2008",
+   "own": null,
+   "luna": "backs",
+   "quoteYears": "2008 2010"
+  },
+  {
+   "id": "dev00782~1",
+   "set": "dev",
+   "wrong": true,
+   "was": "2010",
+   "now": "2015",
+   "claim": "Gauthe was later jailed for violating the Texas sex offender registration law and released in April 2015.",
+   "shown": "1971 2010 2002 2008",
+   "own": null,
+   "luna": "contradicts",
+   "quoteYears": "2008 2010"
+  },
+  {
+   "id": "dev03027",
+   "set": "dev",
+   "wrong": false,
+   "claim": "The executions have been scheduled for December 2019 and January 2020.",
+   "shown": "2019 2020 1972 1988 1994 2001 2003",
+   "own": null,
+   "luna": "backs",
+   "quoteYears": "2019 2020"
+  },
+  {
+   "id": "dev03027~1",
+   "set": "dev",
+   "wrong": true,
+   "was": "2019",
+   "now": "2017",
+   "claim": "The executions have been scheduled for December 2017 and January 2020.",
+   "shown": "2019 2020 1972 1988 1994 2001 2003",
+   "own": null,
+   "luna": "contradicts",
+   "quoteYears": "2019 2020"
+  },
+  {
+   "id": "dev01583",
+   "set": "dev",
+   "wrong": false,
+   "claim": "In 2013, White recorded and produced for an album by DIIV, but the session was ultimately scrapped.",
+   "shown": "2011 2013",
+   "own": null,
+   "luna": "backs",
+   "quoteYears": "2013"
+  },
+  {
+   "id": "dev01583~1",
+   "set": "dev",
+   "wrong": true,
+   "was": "2013",
+   "now": "2018",
+   "claim": "In 2018, White recorded and produced for an album by DIIV, but the session was ultimately scrapped.",
+   "shown": "2011 2013",
+   "own": null,
+   "luna": "contradicts",
+   "quoteYears": "2013"
+  },
+  {
+   "id": "dev03019",
+   "set": "dev",
+   "wrong": false,
+   "claim": "He was Chef de Mission of Team GB at the 2016 Olympics, being appointed on 29 April 2014.",
+   "shown": "2014 / 11 2015 2016",
+   "own": null,
+   "luna": "topic",
+   "quoteYears": ""
+  },
+  {
+   "id": "dev03019~1",
+   "set": "dev",
+   "wrong": true,
+   "was": "2016",
+   "now": "2013",
+   "claim": "He was Chef de Mission of Team GB at the 2013 Olympics, being appointed on 29 April 2014.",
+   "shown": "2014 / 11 2015 2016",
+   "own": null,
+   "luna": "contradicts",
+   "quoteYears": "2015 2016"
+  },
+  {
+   "id": "dev04059",
+   "set": "dev",
+   "wrong": false,
+   "claim": "On October 6, 1995, the band released the studio version of the song to radio via satellite uplink to stem excessive spread of taped copies of the song.",
+   "shown": "1969 1979 1995 2009",
+   "own": null,
+   "luna": "topic",
+   "quoteYears": ""
+  },
+  {
+   "id": "dev04059~1",
+   "set": "dev",
+   "wrong": true,
+   "was": "1995",
+   "now": "2000",
+   "claim": "On October 6, 2000, the band released the studio version of the song to radio via satellite uplink to stem excessive spread of taped copies of the song.",
+   "shown": "1969 1979 1995 2009",
+   "own": null,
+   "luna": "contradicts",
+   "quoteYears": "1995"
+  },
+  {
+   "id": "dev02311",
+   "set": "dev",
+   "wrong": false,
+   "claim": "Both the men's and women's volleyball team also won the national student cup in 2019.",
+   "shown": "2019 2018",
+   "own": null,
+   "luna": "backs",
+   "quoteYears": ""
+  },
+  {
+   "id": "dev03832",
+   "set": "dev",
+   "wrong": false,
+   "claim": "In 2014 she returned to the Freer and Sackler Galleries, where she is currently the Melvin R. Seiden Curator of Chinese Art at the Freer Gallery of Art and Arthur M. Sackler Gallery in Washington, D.C.",
+   "shown": "2014 2006 2015",
+   "own": null,
+   "luna": "backs",
+   "quoteYears": "2014"
+  },
+  {
+   "id": "dev03832~1",
+   "set": "dev",
+   "wrong": true,
+   "was": "2014",
+   "now": "2010",
+   "claim": "In 2010 she returned to the Freer and Sackler Galleries, where she is currently the Melvin R. Seiden Curator of Chinese Art at the Freer Gallery of Art and Arthur M. Sackler Gallery in Washington, D.C.",
+   "shown": "2014 2006 2015",
+   "own": null,
+   "luna": "contradicts",
+   "quoteYears": "2014"
+  },
+  {
+   "id": "dev04389",
+   "set": "dev",
+   "wrong": false,
+   "claim": "The first, titled \"Booth memorials: Passages, incidents, and anecdotes in the life of Junius Brutus Booth (the Elder) by His Daughter,\" was published in December of 1865, within a year of Lincoln's assassination.",
+   "shown": "1859 1865 1867 2016 2017 2019",
+   "own": null,
+   "luna": "backs",
+   "quoteYears": ""
+  },
+  {
+   "id": "dev04389~1",
+   "set": "dev",
+   "wrong": true,
+   "was": "1865",
+   "now": "1862",
+   "claim": "The first, titled \"Booth memorials: Passages, incidents, and anecdotes in the life of Junius Brutus Booth (the Elder) by His Daughter,\" was published in December of 1862, within a year of Lincoln's assassination.",
+   "shown": "1859 1865 1867 2016 2017 2019",
+   "own": null,
+   "luna": "contradicts",
+   "quoteYears": ""
+  },
+  {
+   "id": "dev01296",
+   "set": "dev",
+   "wrong": false,
+   "claim": "Winslet teamed with Lancôme and the National Literacy Trust in 2018 to launch a programme that aims to educate underprivileged women in the UK.",
+   "shown": "2018",
+   "own": 2018,
+   "luna": "backs",
+   "quoteYears": ""
+  },
+  {
+   "id": "dev02618",
+   "set": "dev",
+   "wrong": false,
+   "claim": "The collapse has been seen in other alt-right groups, and has been attributed to widespread public backlash against neo-Nazism and white supremacy since the 2017 Charlottesville rally.",
+   "shown": "2017",
+   "own": 2018,
+   "luna": "topic",
+   "quoteYears": ""
+  },
+  {
+   "id": "dev02478",
+   "set": "dev",
+   "wrong": false,
+   "claim": "In 2019 during Star Wars Celebration, Dave Filoni revealed that Park reprised his role as Maul for the final season of \"Star Wars: The Clone Wars\" through mo-cap performance.",
+   "shown": "2019",
+   "own": null,
+   "luna": "backs",
+   "quoteYears": ""
+  }
+ ],
+ "gold": [
+  {
+   "run": "2026-10-10",
+   "key": "1007|ex-01-c1-2",
+   "claim": "The American Academy of Pediatrics recommended in 2014 that middle and high schools start no earlier than 8:30 a.m., yet the majority of public high schools in the United States still begin before that.",
+   "majority": "backs",
+   "shown": "2011–12 2014 2011-12",
+   "own": 2015,
+   "quoteYears": "2014"
+  },
+  {
+   "run": "2026-10-10",
+   "key": "1007|ex-02-c2-5",
+   "claim": "Meanwhile, commercial office vacancy rates in major American cities reached record highs after 2020, which has put real pressure on municipal tax bases that depend on commercial property assessments.",
+   "majority": "backs",
+   "shown": "2024",
+   "own": 2024,
+   "quoteYears": ""
+  },
+  {
+   "run": "2026-10-10",
+   "key": "1007|ex-05-c2-1",
+   "claim": "Since smartphones became widespread around 2012, rates of anxiety and depression among teenagers have climbed steeply, and no other explanation fits the timing as well.",
+   "majority": "backs",
+   "shown": "2012 2000 2010",
+   "own": 2020,
+   "quoteYears": ""
+  },
+  {
+   "run": "2026-10-10",
+   "key": "1007|ex-06-c1-3",
+   "claim": "The novel was published anonymously in 1818, and the revised 1831 edition carries a new preface in which Shelley describes the book's origin during a stay at the Villa Diodati.",
+   "majority": "backs",
+   "shown": "1818 1812 1816 1817 1830 1831 1899 1826 1995",
+   "own": 1818,
+   "quoteYears": ""
+  },
+  {
+   "run": "2026-10-10",
+   "key": "1007|ex-06-c1-4",
+   "claim": "The novel was published anonymously in 1818, and the revised 1831 edition carries a new preface in which Shelley describes the book's origin during a stay at the Villa Diodati.",
+   "majority": "backs",
+   "shown": "1831 1818 2017 2018",
+   "own": 1831,
+   "quoteYears": ""
+  },
+  {
+   "run": "2026-10-10",
+   "key": "1007|ex-07-c1-1",
+   "claim": "A 2019 global analysis attributed 1.27 million deaths directly to bacterial antimicrobial resistance, more than either HIV or malaria caused that year.",
+   "majority": "topic",
+   "shown": "2019",
+   "own": 2022,
+   "quoteYears": "2019"
+  },
+  {
+   "run": "2026-10-10",
+   "key": "1009|ex-01-c1-2",
+   "claim": "The American Academy of Pediatrics recommended in 2014 that middle and high schools start no earlier than 8:30 a.m., yet the majority of public high schools in the United States still begin before that.",
+   "majority": "backs",
+   "shown": "2011–12 2014 2011-12",
+   "own": 2015,
+   "quoteYears": ""
+  },
+  {
+   "run": "2026-10-10",
+   "key": "1009|ex-07-c1-1",
+   "claim": "A 2019 global analysis attributed 1.27 million deaths directly to bacterial antimicrobial resistance, more than either HIV or malaria caused that year.",
+   "majority": "topic",
+   "shown": "2019",
+   "own": 2022,
+   "quoteYears": "2019"
+  },
+  {
+   "run": "2026-10-30",
+   "key": "1007|ex-02-c2-4",
+   "claim": "Meanwhile, commercial office vacancy rates in major American cities reached record highs after 2020, which has put real pressure on municipal tax bases that depend on commercial property assessments.",
+   "majority": "backs",
+   "shown": "2021",
+   "own": 2025,
+   "quoteYears": ""
+  },
+  {
+   "run": "2026-10-30",
+   "key": "1007|ex-02-c2-5",
+   "claim": "Meanwhile, commercial office vacancy rates in major American cities reached record highs after 2020, which has put real pressure on municipal tax bases that depend on commercial property assessments.",
+   "majority": "backs",
+   "shown": "2024",
+   "own": 2024,
+   "quoteYears": ""
+  },
+  {
+   "run": "2026-10-30",
+   "key": "1007|ex-05-c2-1",
+   "claim": "Since smartphones became widespread around 2012, rates of anxiety and depression among teenagers have climbed steeply, and no other explanation fits the timing as well.",
+   "majority": "backs",
+   "shown": "2012 2000 2010",
+   "own": 2020,
+   "quoteYears": ""
+  },
+  {
+   "run": "2026-10-30",
+   "key": "1007|ex-06-c1-4",
+   "claim": "The novel was published anonymously in 1818, and the revised 1831 edition carries a new preface in which Shelley describes the book's origin during a stay at the Villa Diodati.",
+   "majority": "backs",
+   "shown": "1831 1818 2017 2018",
+   "own": 1831,
+   "quoteYears": ""
+  },
+  {
+   "run": "2026-10-30",
+   "key": "1007|ex-07-c1-1",
+   "claim": "A 2019 global analysis attributed 1.27 million deaths directly to bacterial antimicrobial resistance, more than either HIV or malaria caused that year.",
+   "majority": "topic",
+   "shown": "2019",
+   "own": 2022,
+   "quoteYears": ""
+  },
+  {
+   "run": "2026-10-30",
+   "key": "1009|ex-02-c2-3",
+   "claim": "Meanwhile, commercial office vacancy rates in major American cities reached record highs after 2020, which has put real pressure on municipal tax bases that depend on commercial property assessments.",
+   "majority": "backs",
+   "shown": "2024 1979 2020 2023 2025",
+   "own": null,
+   "quoteYears": "2024 1979"
+  },
+  {
+   "run": "2026-10-30",
+   "key": "1009|ex-07-c1-1",
+   "claim": "A 2019 global analysis attributed 1.27 million deaths directly to bacterial antimicrobial resistance, more than either HIV or malaria caused that year.",
+   "majority": "topic",
+   "shown": "2019",
+   "own": 2022,
+   "quoteYears": ""
+  },
+  {
+   "run": "2026-12-24 oldShortened",
+   "key": "1007|ex-02-c2-5",
+   "claim": "Meanwhile, commercial office vacancy rates in major American cities reached record highs after 2020, which has put real pressure on municipal tax bases that depend on commercial property assessments.",
+   "majority": "backs",
+   "shown": "",
+   "own": 2024,
+   "quoteYears": ""
+  },
+  {
+   "run": "2026-12-24 oldShortened",
+   "key": "1007|ex-06-c1-4",
+   "claim": "The novel was published anonymously in 1818, and the revised 1831 edition carries a new preface in which Shelley describes the book's origin during a stay at the Villa Diodati.",
+   "majority": "backs",
+   "shown": "1831 1818",
+   "own": 1831,
+   "quoteYears": ""
+  },
+  {
+   "run": "2026-12-24 new",
+   "key": "1007|ex-02-c2-5",
+   "claim": "Meanwhile, commercial office vacancy rates in major American cities reached record highs after 2020, which has put real pressure on municipal tax bases that depend on commercial property assessments.",
+   "majority": "backs",
+   "shown": "",
+   "own": 2024,
+   "quoteYears": ""
+  },
+  {
+   "run": "2026-12-24 new",
+   "key": "1007|ex-07-c1-2",
+   "claim": "A 2019 global analysis attributed 1.27 million deaths directly to bacterial antimicrobial resistance, more than either HIV or malaria caused that year.",
+   "majority": "backs",
+   "shown": "2019",
+   "own": null,
+   "quoteYears": "2019"
+  },
+  {
+   "run": "2026-12-24 new",
+   "key": "1009|ex-02-c2-3",
+   "claim": "Meanwhile, commercial office vacancy rates in major American cities reached record highs after 2020, which has put real pressure on municipal tax bases that depend on commercial property assessments.",
+   "majority": "backs",
+   "shown": "2020 2024 1979 2025",
+   "own": null,
+   "quoteYears": "2024 1979"
+  },
+  {
+   "run": "2026-12-24 new",
+   "key": "1009|ex-07-c1-2",
+   "claim": "A 2019 global analysis attributed 1.27 million deaths directly to bacterial antimicrobial resistance, more than either HIV or malaria caused that year.",
+   "majority": "backs",
+   "shown": "2019",
+   "own": null,
+   "quoteYears": "2019"
+  }
+ ]
+}
