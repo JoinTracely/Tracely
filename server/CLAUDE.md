@@ -212,7 +212,20 @@ is the whole toolchain, and it also runs the extension's tests (`test/ext-*`).
   its own daily count (`DAILY_CITED_CHECK`), a 2 s floor, an in-memory
   answer cache. The extension asks since 2.21.104 (`FEATURES.citedCheck`),
   after `eval/citedwork/run.mjs` on 2026-12-20: every cited work it was shown
-  kept (29 of 29), 24 of the same authors' other works left out.
+  kept (29 of 29), 24 of the same authors' other works left out. With `read: true` (2.21.122+,
+  2026-12-23) each record with a DOI is also read, as a source search reads its
+  results (`readCitedWorks` → `sourceVerify.js`): `read` is backs (with
+  `quote`, `readFrom`), contradicts, topic, unread or retracted. Two calls at
+  most, both under the route's worst case, each charged; only a DOI is fetched,
+  never an address the caller sends. `/api/compare-source` with `author` lists
+  that author's works only for a caller that sends `checked: true`; an earlier
+  build gets none, says the citation names too little and searches. With a
+  `year` it asks Crossref and Open Library for what that person published
+  that year (`worksOfYear`), ranked here by use, by one author and by `words`
+  (2.21.123+, the sentence's own, sent to no index); with none that year, by
+  the subject as before. Crossref takes 2 to 7 s for it and answers a fourth
+  request at once with a 429, so that one is asked again. Measured by
+  `eval/citedwork/names.mjs`, free: run it before changing the ranking.
 - **`/api/off-topic`** (2026-12-20, `lib/offTopic.js`, prompt
   `lib/prompts/offTopic.js`, SHA-pinned): which sentences don't belong in
   their document at all (owner: a Fortnite line at the end of a physics
@@ -309,7 +322,13 @@ is the whole toolchain, and it also runs the extension's tests (`test/ext-*`).
   claim comes from (Venus cited to the OECD, PISA to NASA).
   - It runs as one more call, admitted like a shard, on the fast model at
     low effort. It sees at most 12 cited sentences, and only ones the check
-    called accurate.
+    called accurate or doubted only for who is cited (`doubtsOnlySource`,
+    2026-12-23: the check's own words say the fact holds and fault the
+    attribution). "(Orwell, 1949)" for the brain's share of energy came back
+    `questionable` that way and was never a wrong source. The rule names 5 of
+    the 12 measured lines the check would not call accurate, all five wrong
+    sources, and none of the 7 about the claim
+    (`test/citation-exam.test.js`).
   - A "wrong" turns that finding into `wrong_source`, which only a build
     that asked for it ever receives. "fits" and "unsure" change nothing,
     and a failure leaves the check's answer.

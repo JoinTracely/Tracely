@@ -4140,7 +4140,8 @@
     find: "See what sources say",
     title: "Sources that disagree with your sentence", // it says all of it: the line under it went (owner, 2026-12-21)
   };
-  function backingSources(list, verdict) {
+  // `text` is the sentence as written: a source by someone it cites goes first (citedSurnames), whatever its tier.
+  function backingSources(list, verdict, text = "") {
     const all = (Array.isArray(list) ? list : []).filter(sourceAllowed);
     const unread = all.filter((s) => s && s.verified === false);
     const keep = all.filter((s) => s && s.verified !== false && (s.stance === undefined || s.stance === "manual" || s.stance === "supports" ||
@@ -4150,7 +4151,10 @@
     // "remove the detail" instead (TRIM_COPY), the most citable one.
     const partial = byCredibility(all.filter((s) => s && s.verified !== false && !keep.includes(s) && typeof s.partial?.trimmed === "string" && typeof s.partial?.missing === "string" && s.partial.trimmed && s.partial.missing && !(typeof openMarks === "function" && openMarks(s.partial.trimmed))))[0] ?? null;
     // Most citable first (byCredibility, stable): the first offered is the one to cite.
-    return { list: byCredibility(keep), unbacked: all.length - keep.length - unread.length, unread, partial };
+    const cited = text && typeof citedSurnames === "function" ? citedSurnames(text) : [];
+    const theirs = (s) => cited.some((name) => authorNamed(s, name));
+    const ranked = byCredibility(keep);
+    return { list: cited.length ? [...ranked.filter(theirs), ...ranked.filter((s) => !theirs(s))] : ranked, unbacked: all.length - keep.length - unread.length, unread, partial };
   }
   /* Backs all but one small detail. Owner, 2026-10-13: when no source backs
      a whole sentence but one backs all of it except a small detail, offer to
@@ -5566,22 +5570,32 @@
      Owner, 2026-10-08, on "(Shiraishi)" in a Mongol Empire essay: what can
      still be said is whether that person has published on the essay's
      subject, and what (the server's authorWorks). `author` is the family
-     name; `topic` the essay's subject — its most repeated words; `claimTerms`
-     the sentence's own rarer words, which a title about THIS claim would
-     share ("literacy", where "empire" is the whole essay's). */
+     name; `topic` the essay's subject, its most repeated words. Each work is
+     then checked against the sentence (lookupAuthorWorks). */
   const NAME_ONLY = /^([\p{Lu}][\p{L}'’-]+)(?:\s+(?:and|&)\s+[\p{Lu}][\p{L}'’-]+|\s+et al\.)?(?:,?\s*(?:(?:1[5-9]|20)\d\d[a-z]?|n\.\s?d\.))?(?:,?\s*(?:pp?\.\s*)?\d{1,4}(?:\s*[-–]\s*\d{1,4})?)?$/u;
   const citedAuthorOnly = (inner) => String(inner ?? "").trim().match(NAME_ONLY)?.[1] ?? null;
+  /* Whether a source that backs the sentence is by the person it cites.
+     Owner's essay, 2026-12-23: "(Kiger)" names no work, and the search for the
+     sentence found Patrick J. Kiger's own History.com article, under a note
+     saying nobody could tell which work was meant. */
+  const citedSurnames = (text) => [...String(text ?? "").matchAll(/\(([^()]{2,80})\)/g)].map((m) => citedAuthorOnly(m[1])).filter(Boolean);
+  function authorNamed(src, surname) {
+    const fold = (x) => String(x ?? "").normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+    return (Array.isArray(src?.authors) ? src.authors : []).find((a) => fold(a).split(/[\s,.]+/).includes(fold(surname))) ?? null;
+  }
+  // What a lookup that found nothing says above the sources found instead: that one is by the person cited, when it is.
+  function citedNoteFor(c, sources) {
+    if (!c || c.loading || c.resolved) return "";
+    const theirs = c.plan?.author ? (Array.isArray(sources) ? sources : []).find((s) => authorNamed(s, c.plan.author) && !(c.plan.citedYear && s.year && Math.abs(s.year - c.plan.citedYear) > 1)) : null;
+    return theirs ? CITED_COPY.theirs(theirs, authorNamed(theirs, c.plan.author)) : c.note;
+  }
   const GENERIC_WORDS = new Set("researchers scholars historians experts scientists studies study research argued argue argues claim claimed claims suggest suggested suggests found shown show shows think believe believed some many several most parts part extent remains remain uncertain however although because which while whether there these those other others also more less very much have been were they them their would could should".split(" "));
   function subjectWords(text, n = 4) {
     const counts = new Map();
     for (const w of refWords(text)) if (w.length >= 4 && !GENERIC_WORDS.has(w)) counts.set(w, (counts.get(w) ?? 0) + 1);
     return [...counts.entries()].filter(([, c]) => c >= 3).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, n).map(([w]) => w);
   }
-  function claimTermsOf(sentence, text) {
-    const all = new Map();
-    for (const w of refWords(text)) all.set(w, (all.get(w) ?? 0) + 1);
-    return [...new Set(refWords(sentence))].filter((w) => w.length >= 5 && !GENERIC_WORDS.has(w) && (all.get(w) ?? 0) <= 2).slice(0, 3);
-  }
+  const sentenceWords = (target) => [...new Set(refWords(String(target.sentence ?? "").replace(String(target.raw ?? ""), " ")).filter((w) => w.length >= 4 && !GENERIC_WORDS.has(w)))].slice(0, 14).join(" ");
   // Whether a record's marker is the citation already there (MLA's "(Shiraishi)" for Shiraishi's work).
   const sameCitation = (raw, marker, style) => Boolean(raw) && markerWithPage(marker, citationPage(String(raw).slice(1, -1)), style) === raw;
   /* The lookup one card makes. `target` (tipCitedTarget, or a verdict card's
@@ -5595,14 +5609,15 @@
     const author = thin && !isEntry && !entry ? citedAuthorOnly(target.inner) : null;
     return {
       citedRef: query, thin, entry,
-      author, topic: author ? subjectWords(text).join(" ") : "",
-      claimTerms: author && target.sentence ? claimTermsOf(target.raw ? target.sentence.replace(target.raw, " ") : target.sentence, text) : [],
+      // The essay's subject finds a name's works; the sentence's own words only rank the ones from the cited year (authorWorks).
+      author, topic: author ? subjectWords(text).join(" ") : "", words: author ? sentenceWords(target) : "",
       noEntry: !isEntry && !entry && Boolean(worksCitedBlock(String(text ?? ""))),
       citedYear: citedYearOf(isEntry ? target.entry : target.inner) ?? (entry ? citedYearOf(entry) : null),
       display: String(target.inner ?? "").replace(/\s+/g, " ").trim().slice(0, 120),
-      // The sentence and its citation as written, for citableWorks; a reference entry has neither.
+      // The sentence and its citation as written, for citableWorks; a reference entry has neither, and is checked against itself (`about`).
       sentence: isEntry ? "" : String(target.sentence ?? "").replace(/\s+/g, " ").trim().slice(0, 1000),
       raw: isEntry ? "" : String(target.raw ?? ""),
+      about: isEntry ? String(target.entry ?? "").replace(/\s+/g, " ").trim().slice(0, 1000) : "",
     };
   }
   /* The free date check (owner, 2026-12-20: "how do we make sure false
@@ -6155,23 +6170,25 @@
     if (kind === "rate_limit") return "Lots of searches right now. Try again in a few minutes.";
     return "Searching is slow right now. Try again in a moment.";
   }
+  const shortTitle = (src) => { const t = String(src?.title ?? ""); return `“${t.length > 60 ? `${t.slice(0, 57).trim()}…` : t}”`; };
   const CITED_COPY = {
     find: "Find the cited work",
     looking: "Looking up the work you cited…",
     searching: "Looking up the work you cited",
     one: "The work you cited",
     many: (n) => `${n} records match your citation`,
-    intro: (c) => `From Crossref and Open Library, for “${c}”. Check it is the work you meant: this is where your citation points, not proof the sentence is true.`,
+    intro: (c) => `This matches your citation, “${c}”. Check it's the one you read.`,
     thin: (c) => `“${c}” doesn't name enough of a work — an author and a title — to look it up.`,
-    byAuthorTitle: (name) => `Works by ${name} on this subject`,
-    byAuthorIntro: (name, c) => `“${c}” names a person, not a work. These are ${name}'s works on your essay's subject in Crossref and Open Library. If you read one of them, pick it to complete your citation — and check it says your sentence. If you didn't, remove the citation.`,
-    offClaim: (terms) => `None of these titles mentions ${terms.length > 1 ? `${terms.slice(0, -1).map((t) => `“${t}”`).join(", ")} or “${terms[terms.length - 1]}”` : `“${terms[0]}”`} — what your sentence claims.`,
-    noAuthorWorks: (name, c) => `No journal article or book by ${name} is on your essay's subject, so a reader can't find this source from “${c}”. Name the work, with its title and year, or cite a source you can name.`,
+    theirs: (src, name) => `${shortTitle(src)} is by ${name}, so it may be the work you cited.`,
+    nameOnly: (c) => `“${c}” is only a name, so a reader can't tell which work you mean. Cite a source that backs the sentence.`,
+    byAuthorTitle: (name, n) => (n === 1 ? `A work by ${name} that fits` : `${n} works by ${name} that fit`),
     addEntry: "Add its entry", adding: "Adding…",
     notFound: "No journal article or book matches this citation. If it's a web page or a report, check it by hand.",
-    tooEarly: (src, year) => `“${String(src.title).length > 60 ? `${String(src.title).slice(0, 57).trim()}…` : src.title}” came out in ${src.year}, before ${year}, which your sentence is about.`,
-    notTheSource: (n, why) => `${n === 1 ? "A work matches your citation, but it" : `${n} works match your citation, but none of them`} can't be where this sentence comes from. ${why}`.trim(),
-    leftOut: (whys) => `${whys.length === 1 ? "Left out one record that can't be this source." : `Left out ${whys.length} records that can't be this source.`} ${whys[0] ?? ""}`.trim(),
+    tooEarly: (src, year) => `${shortTitle(src)} came out in ${src.year}, before ${year}, which your sentence is about.`,
+    saysOtherwise: (src, quote) => `${shortTitle(src)} matches your citation, but it says otherwise: “${quote}”`,
+    notSaid: (src, from) => `${shortTitle(src)} matches your citation, but Tracely found nothing in ${from === "abstract" ? "its abstract" : "it"} that says this.`,
+    retracted: (src) => `${shortTitle(src)} matches your citation, but it was retracted.`,
+    unsure: (src) => `${shortTitle(src)} may not be the work you cited.`,
     noEntry: "Nothing in your reference list matches this citation.",
     fallback: "Sources for the sentence instead:",
     yours: "Your citation",
@@ -6754,11 +6771,10 @@
   /* The record a citation plainly means, or null. An entry nobody picked has
      to be the right one: the record's author is the cited name and its year
      the cited year (when one is given); a title-only citation shares most of
-     its title's words; and for a surname-only citation — whose lookup lists
-     that author's works on the subject — exactly one of them is about the
-     sentence's claim. Anything less is left for the citation's own card,
-     where the writer picks. */
-  function citedMatchFor(work, r, plan) {
+     its title's words; and for a surname-only citation, exactly one of that
+     author's works backs the sentence (lookupAuthorWorks). Anything less is
+     left for the citation's own card, where the writer picks. */
+  function citedMatchFor(work, r) {
     if (!r?.resolved || !Array.isArray(r.matches) || !r.matches.length) return null;
     const fold = (x) => String(x ?? "").normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
     const year = work.year && work.year !== "n.d." ? Number(work.year) : null;
@@ -6770,12 +6786,7 @@
       const want = refWords(work.title);
       pool = pool.filter((m) => { const have = new Set(refWords(m.title)); return want.length && want.filter((w) => have.has(w)).length / want.length >= 0.6; });
     } else return null;
-    if (r.byAuthor) {
-      if (year && pool.length === 1) return pool[0]; // (Weatherford, 2004): one work of his from that year
-      const terms = (plan?.claimTerms ?? []).map((w) => w.slice(0, 5));
-      const on = pool.filter((m) => { const t = new Set(refWords(`${m.title} ${m.container ?? ""}`).map((w) => w.slice(0, 5))); return terms.some((w) => t.has(w)); });
-      return on.length === 1 ? on[0] : null;
-    }
+    if (r.byAuthor) return pool.length === 1 ? pool[0] : null;
     return pool[0] ?? null;
   }
   /* A speech or a news story names its source in the sentence and has no
@@ -7007,6 +7018,7 @@
   function citedMetaLine(src) {
     return [citedAuthors(src.authors), src.year, src.container || src.publisher, src.provider].filter((x) => x != null && x !== "").join(" · ");
   }
+  const citedTitle = (c) => (c.byAuthor ? CITED_COPY.byAuthorTitle(c.byAuthor.name, c.matches.length) : c.matches.length === 1 ? CITED_COPY.one : CITED_COPY.many(c.matches.length));
   function citedWorkHtml(c, actionsFor, more = "") {
     if (!c) return "";
     if (c.loading) return `<div class="sources"><div class="loading">${esc(CITED_COPY.looking)}</div></div>`;
@@ -7019,19 +7031,18 @@
       const yn = citedYearNote(src.year, c.plan?.citedYear);
       return `
         <div class="src" data-cited-row="${i}">
+          <span class="src-ico">${faviconUrl(src.url) ? `<img src="${esc(faviconUrl(src.url))}" alt="" referrerpolicy="no-referrer" />` : ""}</span>
           <div class="src-body">
             ${src.url ? `<a href="${esc(/^https?:\/\//i.test(src.url ?? "") ? src.url : "#")}" target="_blank" rel="noopener noreferrer">${esc(src.title)}</a>` : `<span class="src-title">${esc(src.title)}</span>`}
             ${meta ? `<div class="src-meta">${esc(meta)}</div>` : ""}
+            ${src.quote ? `<div class="src-says">${esc(RECEIPT_COPY.says)} “${esc(src.quote)}”</div>` : ""}
             ${yn ? `<div class="src-snip">${esc(yn)}</div>` : ""}
             <div class="src-actions">${actionsFor(i, src)}</div>
           </div>
         </div>`;
     }).join("");
-    const by = c.byAuthor;
-    return `<div class="sources"><div class="sources-title">${esc(by ? CITED_COPY.byAuthorTitle(by.name) : c.matches.length === 1 ? CITED_COPY.one : CITED_COPY.many(c.matches.length))}</div>`
-      + `<div class="src-snip">${esc(by ? CITED_COPY.byAuthorIntro(by.name, c.plan?.display ?? "") : CITED_COPY.intro(c.plan?.display ?? ""))}</div>`
-      + `${by?.offClaim?.length ? `<div class="src-snip"><b>${esc(CITED_COPY.offClaim(by.offClaim))}</b></div>` : ""}`
-      + `${c.leftOut?.length ? `<div class="src-snip">${esc(CITED_COPY.leftOut(c.leftOut))}</div>` : ""}`
+    return `<div class="sources"><div class="sources-title">${esc(citedTitle(c))}</div>`
+      + `${c.matches.every((m) => m.quote) ? "" : `<div class="src-snip">${esc(CITED_COPY.intro(c.plan?.display ?? ""))}</div>`}`
       + `${c.plan?.noEntry ? `<div class="src-snip">${esc(CITED_COPY.noEntry)}</div>` : ""}${rows}${more}</div>`;
   }
   /* One card open at a time. Owner, 2026-10-08, on the panel: "make this
@@ -7360,8 +7371,8 @@
         .filter((m) => m && typeof m.title === "string" && m.title.trim()).slice(0, 3).map(citedWorkSource);
       if (data?.resolved === true && matches.length) {
         const fit = await citableWorks(plan, matches);
-        if (fit.matches.length) return { resolved: true, matches: fit.matches, note: "", leftOut: fit.leftOut };
-        return { resolved: false, matches: [], note: CITED_COPY.notTheSource(matches.length, fit.leftOut[0] ?? "") };
+        if (fit.matches.length) return { resolved: true, matches: fit.matches, note: "" };
+        return { resolved: false, matches: [], note: fit.note || fit.why || CITED_COPY.notFound, ...(fit.failed ? { failed: true } : {}) };
       }
       const note = typeof data?.resolvedNote === "string" && data.resolvedNote.trim() ? data.resolvedNote.trim() : CITED_COPY.notFound;
       return { resolved: false, matches: [], note };
@@ -7370,77 +7381,137 @@
     }
   }
 
-  /* A surname-only citation's lookup: that author's works on the essay's
-     subject (/api/compare-source with `author`, server 2026-10-08+). The
-     records come back as the card's matches, marked `byAuthor`, so picking
-     the one the writer read completes the citation the usual way. None of
-     them is offered as the work the writer meant — the card says to pick the
-     one they read and to check it says the sentence — and when no title shares
-     the claim's own words, it says so. A server from before this answers
-     without `authorWorks`, and the card says what it said before. */
+  /* A citation that gives only a name, or a name and a year: that author's
+     works on the essay's subject (/api/compare-source with `author`), each
+     one checked before it is offered (citableWorks). `checked` tells the
+     server so; without it, it lists none. A work of the cited year is offered
+     when the model is sure it is the one cited. With no year, a name fits any
+     of that person's works, so only one Tracely read and can quote for the
+     sentence is. Owner, 2026-12-23, of "(Kiger)" beside "about 500 people
+     were working there that afternoon", answered with a book review of
+     "Buried Structures": "make it so tracely will never suggest a source that
+     doesnt work with it. Tracely is the filter". */
   async function lookupAuthorWorks(plan) {
+    const year = /^\d{4}$/.test(String(plan.citedYear ?? "")) ? Number(plan.citedYear) : null;
+    const none = { resolved: false, matches: [], note: year ? CITED_COPY.thin(plan.display) : CITED_COPY.nameOnly(plan.display) };
     try {
-      const data = await api("/api/compare-source", { citedRef: plan.author, author: plan.author, topic: plan.topic });
-      const aw = data?.authorWorks;
-      if (!aw || !Array.isArray(aw.works)) return { resolved: false, matches: [], note: CITED_COPY.thin(plan.display) };
-      const found = aw.works.filter((m) => m && typeof m.title === "string" && m.title.trim()).slice(0, 5).map(citedWorkSource);
-      if (!found.length) return { resolved: false, matches: [], note: CITED_COPY.noAuthorWorks(plan.author, plan.display) };
-      // The date check only: none of these is offered as the work the writer meant, so the model isn't asked.
-      const fit = await citableWorks(plan, found, { model: false });
-      if (!fit.matches.length) return { resolved: false, matches: [], note: CITED_COPY.notTheSource(found.length, fit.leftOut[0] ?? "") };
-      const matches = fit.matches;
-      const terms = Array.isArray(plan.claimTerms) ? plan.claimTerms : [];
-      const titled = (m) => new Set(refWords(`${m.title} ${m.container}`).map((w) => w.slice(0, 5)));
-      const onClaim = !terms.length || matches.some((m) => { const t = titled(m); return terms.some((w) => t.has(w.slice(0, 5))); });
-      return { resolved: true, matches, note: "", leftOut: fit.leftOut, byAuthor: { name: plan.author, offClaim: onClaim ? [] : terms } };
+      const data = await api("/api/compare-source", { citedRef: plan.author, author: plan.author, topic: plan.topic, ...(year ? { year, words: plan.words ?? "" } : {}), checked: true });
+      const works = Array.isArray(data?.authorWorks?.works) ? data.authorWorks.works : [];
+      const found = works.filter((m) => m && typeof m.title === "string" && m.title.trim()).map(citedWorkSource);
+      const dated = year ? found.filter((m) => Math.abs((m.year ?? 0) - year) <= 1) : [];
+      const pool = (dated.length ? dated : found).slice(0, CITED_CHECK_WORKS);
+      if (!pool.length) return none;
+      const fit = await citableWorks(plan, pool, { nameOnly: !dated.length });
+      if (fit.failed) return { ...none, note: fit.note, failed: true };
+      return fit.matches.length ? { resolved: true, matches: fit.matches, note: "", byAuthor: { name: plan.author } } : none;
     } catch (err) {
       return { resolved: false, matches: [], note: citedFailureNote(offlineError(err) ? { ...err, kind: err?.kind, offline: true } : err), failed: true };
     }
   }
 
-  /* The model's check that a record could be the work cited (POST
-     /api/cited-check, server/lib/citedCheck.js), behind FEATURES.citedCheck.
-     It sends the sentence, its citation and each record's catalogue fields,
-     nothing of the document. One reason per record, "" where it may be
-     offered. Any failure, refusal or older server leaves every record
-     offered, as before. */
+  /* What the server says of each record (POST /api/cited-check,
+     server/lib/citedCheck.js), behind FEATURES.citedCheck: whether it could be
+     the work cited (`fit`), and, for a sentence, what its own text says of it
+     (`read`, with a `quote`). It sends the sentence, its citation and each
+     record's catalogue fields, nothing of the document. One answer per record,
+     in order; throws when there is no answer, asking once more when it only
+     came too soon after the last. */
+  const CITED_CHECK_WORKS = 3; // what the server judges at once (CITED_CHECK_MAX_WORKS)
+  const CITED_CHECK_AGAIN_MS = 2200;
   async function citedFits(plan, matches) {
-    if (!FEATURES.citedCheck || !plan?.sentence || !matches.length) return [];
-    try {
-      const data = await api("/api/cited-check", {
-        sentence: plan.sentence, citation: plan.raw || plan.display,
-        works: matches.map((m, i) => ({ id: `w${i + 1}`, title: m.title, authors: m.authors, year: m.year, venue: m.container || m.publisher || "", venueType: m.kind })),
-      });
-      const byId = new Map((Array.isArray(data?.works) ? data.works : []).map((w) => [w?.id, w]));
-      return matches.map((_, i) => {
-        const w = byId.get(`w${i + 1}`);
-        return w?.fit === "not" ? (typeof w.reason === "string" && w.reason.trim()) || "It doesn't look like the work your sentence cites." : "";
-      });
-    } catch {
-      return [];
+    const body = {
+      sentence: plan.sentence || plan.about, citation: plan.raw || plan.display, read: Boolean(plan.sentence),
+      works: matches.map((m, i) => ({ id: `w${i + 1}`, title: m.title, authors: m.authors, year: m.year, venue: m.container || m.publisher || "", venueType: m.kind, ...(plan.sentence && m.doi ? { doi: m.doi } : {}) })),
+    };
+    let data;
+    try { data = await api("/api/cited-check", body); } catch (err) {
+      if (err?.kind !== "cited_check_rate") throw err;
+      await new Promise((r) => setTimeout(r, CITED_CHECK_AGAIN_MS));
+      data = await api("/api/cited-check", body);
     }
+    if (!Array.isArray(data?.works)) throw Object.assign(new Error("no answer"), { kind: "server" });
+    const byId = new Map(data.works.map((w) => [w?.id, w]));
+    return matches.map((_, i) => byId.get(`w${i + 1}`) ?? {});
   }
-  /* Which records "Find the cited work" may offer: the free date check
-     (workTooEarly), then the model's (citedFits). Owner, 2026-12-20, after
-     Who Was Who's entry about Henry Newton Dickson was offered as the work
-     "(Dickson, Henry Newton)" cites: "do the full ai call thing". A record
-     left out says why on the card (leftOut); when none is left, the lookup
-     reads as not found and the card searches for a source for the sentence
+  /* Tracely is the filter: what a card offers fits the sentence, and choosing
+     is only the writer's preference (owner, 2026-12-23). A record is offered
+     when the model does not rule it out and either
+     - Tracely read it and can quote where it backs the sentence, or
+     - it could not be read (most books) and the model is sure it is the work
+       the citation names. Never for a name alone (`nameOnly`), which is
+       nobody's work in particular.
+     One that was read and does not say the sentence is not offered, whatever
+     its title. "" keeps it; else why not. */
+  function citedWhyNot(src, w, nameOnly) {
+    if (w.read === "retracted") return CITED_COPY.retracted(src);
+    if (w.fit === "not") return (typeof w.reason === "string" && w.reason.trim()) || CITED_COPY.unsure(src);
+    if (w.read === "backs" && typeof w.quote === "string" && w.quote) return "";
+    if (w.read === "contradicts") return CITED_COPY.saysOtherwise(src, w.quote);
+    if (w.read === "topic") return CITED_COPY.notSaid(src, w.readFrom);
+    return w.fit === "is" && !nameOnly ? "" : CITED_COPY.unsure(src);
+  }
+  /* How many authors a citation names: "(Kruger & Dunning, 1999)" 2,
+     "(Milgram, 1963)" 1, "et al." 3 for three or more. 0 when it can't be told
+     from the words: a title, an organisation, two citations in one, or a comma
+     with no "and" ("(Dickson, Henry Newton, 24)" is one person). */
+  const CITED_SURNAME = /^(?:(?:de|del|della|da|di|du|la|le|van|von|der|den|ten|al|el|bin|ibn|st\.?)\s+)*\p{Lu}[\p{L}'’.-]*(?:\s+\p{Lu}[\p{L}'’.-]*)?$/iu;
+  function citedAuthorCount(cite) {
+    const s = String(cite ?? "").replace(/[()[\]]/g, " ").replace(/\bpp?\.\s*\d[\d–-]*|\b\d[\d–-]*[a-z]?\b/g, " ").trim();
+    if (/[;“”"]/.test(s)) return 0;
+    const etAl = /\bet al\b/i.test(s);
+    const joined = /&|\band\b/.test(s);
+    const names = s.replace(/\bet al\b\.?/i, " ").split(/,|&|\band\b/).map((x) => x.trim()).filter((x) => x && x !== ".");
+    if (!names.length || !names.every((x) => /\p{Lu}/u.test(x) && CITED_SURNAME.test(x))) return 0;
+    if (etAl) return 3;
+    return names.length === 1 || joined ? names.length : 0;
+  }
+  /* Beside the work itself, not the same people's others (owner, 2026-12-23:
+     "(Mueller & Oppenheimer, 2014)" also listed their 2012 conference talk,
+     "(Roediger & Karpicke, 2006)" two more). Said only of a work Tracely could
+     not read; one with a quote always stays.
+     - When one has as many authors as the citation names, the unread ones with
+       another number go.
+     - When that one also has the cited year and a quote, an unread one stays
+       only if it has both too and is a publication, not a catalogue entry.
+     A book may have more: a library lists its editors and illustrators.
+     Only ever beside such a work: a citation often leaves authors out
+     ("(Hopcroft and Ullman, 1979)" has three in the catalogue), and asking it
+     of every work lost 4 of the 26 right ones. This loses none
+     (server/test/citation-exam.test.js). */
+  function besideTheWork(plan, kept) {
+    const named = citedAuthorCount(plan?.raw || plan?.display);
+    if (!named || kept.length < 2) return kept;
+    const count = (m) => m.authors.length === named || (m.authors.length > named && (named === 3 || m.kind === "book"));
+    const exact = (m) => count(m) && String(m.year) === String(plan.citedYear);
+    if (kept.some((m) => m.quote && exact(m))) return kept.filter((m) => m.quote || (exact(m) && m.kind !== "other"));
+    return kept.some(count) ? kept.filter((m) => m.quote || count(m)) : kept;
+  }
+  /* Which of the records found may be offered: the free date check
+     (workTooEarly), then citedWhyNot. One that backs the sentence carries its
+     receipt (`quote`, `readFrom`) and goes first. `why` is the first left out's
+     reason; `failed` when the check itself had no answer, and then nothing is
+     offered: the card searches for sources that back the sentence instead
      (findCitedWork → startClaimSources). Never throws. */
-  async function citableWorks(plan, matches, { model = true } = {}) {
-    const leftOut = [];
-    let kept = matches.filter((m) => {
+  async function citableWorks(plan, matches, { nameOnly = false } = {}) {
+    const why = [];
+    const inTime = matches.filter((m) => {
       const after = plan?.sentence ? workTooEarly(plan.sentence, plan.raw, m) : null;
-      if (after !== null) leftOut.push(CITED_COPY.tooEarly(m, after));
+      if (after !== null) why.push(CITED_COPY.tooEarly(m, after));
       return after === null;
     });
-    const why = model ? await citedFits(plan, kept) : [];
-    if (why.some(Boolean)) {
-      const next = [];
-      kept.forEach((m, i) => { if (why[i]) leftOut.push(why[i]); else next.push(m); });
-      kept = next;
+    if (!inTime.length) return { matches: [], why: why[0] ?? "" };
+    if (!FEATURES.citedCheck || !(plan?.sentence || plan?.about)) return { matches: nameOnly ? [] : inTime, why: why[0] ?? "" };
+    let answers;
+    try { answers = await citedFits(plan, inTime); } catch (err) {
+      return { matches: [], why: "", failed: true, note: citedFailureNote(offlineError(err) ? { ...err, kind: err?.kind, offline: true } : err) };
     }
-    return { matches: kept, leftOut };
+    const kept = [];
+    inTime.forEach((m, i) => {
+      const w = answers[i];
+      const no = citedWhyNot(m, w, nameOnly);
+      if (no) why.push(no); else kept.push(w.read === "backs" ? { ...m, quote: w.quote, readFrom: w.readFrom } : m);
+    });
+    return { matches: besideTheWork(plan, kept).sort((a, b) => Number(Boolean(b.quote)) - Number(Boolean(a.quote))), why: why[0] ?? "" };
   }
 
   /* ── widget chrome (shared shadow-DOM shell) ───────────────────────────── */
@@ -11992,10 +12063,13 @@
         textAlign: "left", font: "inherit", color: "inherit", cursor: "pointer", flex: "0 0 auto", boxSizing: "border-box",
       });
       row.type = "button";
+      row.appendChild(dmSourceIcon(src));
       const meta = el("span", { minWidth: "0", flex: "1", display: "flex", flexDirection: "column", gap: "2px" });
       meta.appendChild(el("span", { fontSize: "13.5px", fontWeight: "500", color: DM.ink, overflowWrap: "anywhere" }, src.title));
       const line = citedMetaLine(src);
       if (line) meta.appendChild(el("span", { fontSize: "12px", color: DM.hint, overflowWrap: "anywhere" }, line));
+      // Its own words that back the sentence (citableWorks); a work with none could not be opened.
+      if (src.quote) meta.appendChild(el("span", { fontSize: "12px", lineHeight: "1.4", color: DM.ink, marginTop: "2px" }, `${RECEIPT_COPY.says} “${src.quote}”`));
       row.appendChild(meta);
       const radio = el("span", { width: "18px", height: "18px", flexShrink: "0", borderRadius: "999px", boxSizing: "border-box", marginTop: "2px" });
       if (selected) Object.assign(radio.style, { border: "none", background: DM.ink, boxShadow: `inset 0 0 0 6px ${DM.ink}, inset 0 0 0 3px #fff` });
@@ -12053,14 +12127,10 @@
       const sel = Math.min(Math.max(0, c.selected ?? 0), list.length - 1);
       const src = list[sel];
       const styleChip = dmChip(CITE_STYLE_LABEL[style]);
-      const by = c.byAuthor;
-      // Amber, not green: works by the author the citation names are not the
-      // work it meant until the writer picks the one they read.
-      put(dmHead(by ? DM.amber : DM.green, by ? CITED_COPY.byAuthorTitle(by.name) : list.length === 1 ? CITED_COPY.one : CITED_COPY.many(list.length), styleChip));
+      put(dmHead(DM.green, citedTitle(c), styleChip)); // every work on it passed citableWorks
       styleChip.style.marginLeft = "0";
       const scroll = el("div", { flex: "1 1 auto", minHeight: "0", overflowY: "auto", display: "flex", flexDirection: "column", gap: "12px" });
-      scroll.appendChild(dmBody(by ? CITED_COPY.byAuthorIntro(by.name, c.plan?.display ?? "") : CITED_COPY.intro(c.plan?.display ?? "")));
-      if (by?.offClaim?.length) scroll.appendChild(el("p", { margin: "0", fontSize: "13px", lineHeight: "1.4", color: DM.ink, fontWeight: "500", flex: "0 0 auto" }, CITED_COPY.offClaim(by.offClaim)));
+      if (!list.every((m) => m.quote)) scroll.appendChild(dmBody(CITED_COPY.intro(c.plan?.display ?? "")));
       if (c.plan?.noEntry) scroll.appendChild(dmHint(CITED_COPY.noEntry));
       const rows = el("div", { display: "flex", flexDirection: "column", gap: "4px" });
       list.forEach((m, i) => rows.appendChild(dmWorkRow(m, i === sel, () => { c.selected = i; paintPop(); })));
@@ -13260,7 +13330,7 @@
             });
           }
         }
-        const { list, unbacked, unread, partial } = backingSources(data.sources, verdict);
+        const { list, unbacked, unread, partial } = backingSources(data.sources, verdict, seg.text);
         sourcesMap.set(hash, { loading: false, list, unbacked, unread, partial, copiedUrl: null });
         if (!lookup) searchesOut = false; // a lookup's allowance says nothing about the writer's searches
         persistCaches();
@@ -14017,7 +14087,7 @@
     // What a search started from a lookup that found nothing says first, or "".
     function citedNote(key) {
       const c = citedMap.get(key);
-      return c && !c.loading && !c.resolved ? c.note : "";
+      return citedNoteFor(c, sourcesMap.get(c?.target?.segHash)?.list);
     }
     function copyCitedReference(key, i) {
       const src = citedMap.get(key)?.matches?.[Number(i)];
@@ -14356,8 +14426,10 @@
       if (clash && !clash.loading && !clash.none) buttons.push(editBtnHtml(`rep:${key}`, clash.text ? UNFOUND_COPY.apply : BETTER_COPY.replace, `data-tip-fit="${esc(key)}"`));
       let html = clash ? (clash.none ? `<div class="loading">${esc(CLASH_COPY.none)}</div>` : repBlockHtml(clash, UNFOUND_COPY)) + editNoteHtml(`rep:${key}`) : addEntry ? editNoteHtml(`cite:${addEntry.hash}:${addEntry.url}`) : tip && (fixBtn || tipDeletes(tip)) ? editNoteHtml(`del:${key}`) : "";
       if (tip?.kind === "nolist") html += editNoteHtml(`list:${key}`) + (listBuildNote(listBuilds.get(key)) ? `<div class="src-snip">${esc(listBuildNote(listBuilds.get(key)))}</div>` : "");
-      if (c) html += citedWorkHtml(c, (i, src) => citedActionsHtml(key, c, i, src), c.resolved && c.target?.segHash ? `<div class="row"><button class="act" data-cited-more="${esc(key)}">${esc(CITED_COPY.different)}</button></div>` : "");
-      const claim = st.claim ? segments.find((s) => s.hash === st.claim) : null;
+      if (c) html += citedWorkHtml({ ...c, note: citedNoteFor(c, sourcesMap.get(c.target?.segHash)?.list) }, (i, src) => citedActionsHtml(key, c, i, src), c.resolved && c.target?.segHash ? `<div class="row"><button class="act" data-cited-more="${esc(key)}">${esc(CITED_COPY.different)}</button></div>` : "");
+      // The search a lookup fell into, still listed once its hover card is closed: "Sources for the sentence instead:" had nothing under it.
+      const claimHash = st.claim || (c && !c.loading && !c.resolved && sourcesMap.has(c.target?.segHash) ? c.target.segHash : null);
+      const claim = claimHash ? segments.find((s) => s.hash === claimHash) : null;
       if (isTip && claim) html += sourcesFor(claim); // a verdict card already lists its own sentence's sources
       if (isTip && buttons.length) card.insertAdjacentHTML("beforeend", `<div class="row">${buttons.join("")}</div>${html}`);
       else if (buttons.length || html) {
@@ -15706,7 +15778,7 @@
         if (own) { entries.push(formatCitation(own, style).ref); continue; }
         const plan = i < LIST_MAX_LOOKUPS ? citedLookupPlan({ kind: "sentence", raw: w.raw, inner: w.inner, sentence: w.sentence }, docText) : null;
         const r = plan ? await lookupCitedWork(plan) : null;
-        const m = r ? citedMatchFor(w, r, plan) : null;
+        const m = r ? citedMatchFor(w, r) : null;
         if (m) entries.push(citedWorkEntry(m, style).entry); else missing.push(w.raw);
       }
       const built = { loading: false, sig, entries: [...new Set(entries)].sort((a, b) => refSortKey(a).localeCompare(refSortKey(b))), missing };
@@ -19562,7 +19634,7 @@
             });
           }
         }
-        const { list, unbacked, unread, partial } = backingSources(data.sources, verdict);
+        const { list, unbacked, unread, partial } = backingSources(data.sources, verdict, seg.text);
         sourcesMap.set(hash, { loading: false, list, unbacked, unread, partial, copiedUrl: null });
         if (!lookup) searchesOut = false;
       } catch (err) {
@@ -19765,7 +19837,7 @@
       if (target) buttons.push(`<button class="act${isTip ? " primary" : ""}" data-cited="${esc(key)}"${c?.loading ? " disabled" : ""}>${esc(CITED_COPY.find)}</button>`);
       if (ci >= 0) buttons.push(`<button class="act${target ? "" : " primary"}" data-claim-src="${esc(key)}">Find a source</button>`);
       let html = "";
-      if (c) html += citedWorkHtml(c, (i, src) => citedActionsHtml(key, c, i, src), c.resolved && c.target?.segHash ? `<div class="row"><button class="act" data-cited-more="${esc(key)}">${esc(CITED_COPY.different)}</button></div>` : "");
+      if (c) html += citedWorkHtml({ ...c, note: citedNoteFor(c, sourcesMap.get(c.target?.segHash)?.list) }, (i, src) => citedActionsHtml(key, c, i, src), c.resolved && c.target?.segHash ? `<div class="row"><button class="act" data-cited-more="${esc(key)}">${esc(CITED_COPY.different)}</button></div>` : "");
       const cs = claimSearch.get(key);
       const claim = cs ? segments.find((s) => s.hash === cs.hash) : null;
       if (isTip && claim) html += sourcesFor(claim);

@@ -856,3 +856,73 @@ to rebuild them if needed:
   it whole).
 - **Recapturing `critique-inputs.json`** needs the desktop's retrieval
   pipeline run live, and will not be byte-identical — retrieval changes daily.
+
+## A cited work has to fit the sentence (2026-12-23)
+
+Owner: "never suggest a source that doesnt work with it. Tracely is the filter."
+Scored on `eval/citedwork/runs/2026-12-20.json` (36 real citations, 11
+invented), with the live reader (`/api/verify-sources`, the code
+`/api/cited-check` now calls) run once over the 22 citations with a readable
+record: 27,392 tokens in, 2,571 out, about 2 cents.
+
+| Rule | Cited work kept, of 29 found | Same authors' other works offered |
+|---|---|---|
+| Before: not called "not" | 29 | 29 |
+| The model is sure ("is") | 29 | 17 |
+| "is", and the cited year | 27 | 15 |
+| **Shipped: "is" or a quote, and nothing read that doesn't back it** | **26** | **9** (2 with a quote that backs the sentence) |
+
+- Read at all: 16 of the 35 records of cited works. Books have no text online,
+  so a receipt cannot be required of a work the citation identifies.
+- Lost: Simons and Chabris (1999), Dweck and Leggett (1988), Orben and
+  Przybylski (2019). Their abstract, or the repository page standing in for
+  it, does not state the sentence. The card searches for a source that does.
+- Both invented citations that found something still offer nothing.
+- Not measured: names with no year, where only a quote will do. The owner's
+  "(Kiger)" listed four works before (a survey of heat packs for IV needles
+  among them) and none backs the sentence. The web search on the same sentence
+  found one that does: "approximately 500 employees".
+
+## The citation exam (2026-12-23)
+
+Owner: "how come more and more problems keep coming up?" Each citation fix had
+been tried on the example that prompted it. These three were scored on all the
+saved data, and the scoring stays: `server/test/citation-exam.test.js` in every
+`npm test`, and `eval/citedwork/names.mjs` (free, two to three minutes).
+
+**Extras beside the right work** (`runs/2026-12-23-read.json`: 29 real citations
+whose work was found, 2 invented ones that found something, 5 real ones whose
+own work was not found). The table above says 9 others offered; the exam, which
+runs the extension's own code, counts 11 for that version.
+
+| Rule | Cited work kept, of 29 | Others offered |
+|---|---|---|
+| Shipped in 2.21.122 | 26 | 11 |
+| Only works with the cited number of authors | 22 | 9 |
+| Only the cited year, when there is one | 24 | 10 |
+| **Beside one with the cited number of authors, only those (2.21.123)** | **26** | **9** |
+
+**A name and a year, "(Milgram, 1963)"**: is the right work among the three
+records the check is shown?
+
+| Search | 52 tuned on | 20 picked afterwards |
+|---|---|---|
+| By the essay's repeated words (2.21.122) | 1 | not run |
+| By author and year, most used first, articles and books in turn | 45 to 48 | 14 (the only blind score) |
+| **The same, an article by one person, then two books** | **49** (live) | 16 (live; two of its misses were read before the last change) |
+
+- Tuned on the 52 only. Their misses are works an index has no record of for
+  that year (Kuhn 1962, Alexander 2010, Wilson 1987 among them).
+- Through the extension's own lookup with the live model: Milgram (with a quote),
+  Walker and Rosling were offered, each alone. Steele (1997) was found and left
+  out, because its abstract doesn't state the sentence. Of five searches that missed the right work (Ioannidis,
+  Carr, Wilson, Kuhn, Alexander), none offered a wrong one.
+- Crossref refuses a fourth lookup at once (429). Runs at three at a time lost 4
+  to 6 of the 52 that way, so the server asks again and the exam goes two at a
+  time.
+
+**A true fact with the wrong source.** Twelve measured lines were called false
+or questionable. The wording rule picks the five whose only fault was the
+source and none of the seven whose claim was wrong or shaky, and all three live
+wordings of the owner's Orwell line. Not yet measured live: the fit check's own
+"wrong" is needed as well, and it runs only on the deployed server.

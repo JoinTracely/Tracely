@@ -367,9 +367,9 @@ Tests: `server/test/ext-live-check.test.js`, `ext-lookup-first.test.js`.
 ## Citations in context
 
 Since 2.21.30: a citation that names only a person ("(Shiraishi)") asks
-`/api/compare-source` with `author` + the essay's subject words and shows that
-author's works on the subject (`authorWorks`), saying when no title is about
-the sentence's claim; an older server answers as before. A sentence excusing a
+`/api/compare-source` with `author` + the essay's subject words. Since 2.21.122
+what comes back is only a list of candidates: each is checked against the
+sentence before it is offered ("The work you cited", below). A sentence excusing a
 missing detail ("does not need a publication date because…") is the writer's
 note: never a verdict on it, its card offers Delete and Find the cited work,
 never a search to cite it. **One underline per span:** a note over the whole
@@ -2012,6 +2012,9 @@ the eight citation problems. The owner chose:
   asks a separate question after it: could the cited source be where this
   claim comes from? (`server/lib/citeFit.js`, its own pinned prompt.) It
   answers `wrong_source` only to a build that sends `citeFit: true`.
+  Since 2026-12-23 a claim the check doubted only for who is cited ("The
+  figure is broadly accurate, but the specific Orwell attribution cannot be
+  verified") counts as true here too, so it can be "Wrong source cited".
   - **`FEATURES.citeFit` is on since 2.21.119,** and passed its bar the same
     day (36 of 46 wrong sources caught, 0 of 88 others marked). Owner,
     2026-12-23, of a true sentence on who watched Apollo 11, cited "(Wolfe)"
@@ -2911,25 +2914,75 @@ it (`citableWorks`, after `lookupCitedWork` and `lookupAuthorWorks`):
   ("in 2000 schools") and a decade are not years. The gap must be 2 years
   for a record with a DOI and 10 for a book without one (its year is the
   first edition's).
-- **The model's check** (`citedFits`, POST `/api/cited-check`, server
-  `lib/citedCheck.js`), behind `FEATURES.citedCheck`, **on since 2.21.104**.
-  Measured 2026-12-20 (`eval/citedwork/run.mjs`, paid, under $0.10, the
-  47 labelled citations of 2026-12-16): of 34 real citations the lookup
-  found something for, the cited work was among the records 29 times and
-  kept all 29; 24 of the same authors' 53 other works were left out
-  (Superfreakonomics for Freakonomics, Watson and Crick's "Genetical
-  Implications" for the structure paper), 17 still offered as "is"; both
-  invented citations that found something were caught. `score.mjs` tells
-  the cited work from the others by `eval/citedwork/works.json`. It sends the sentence, its
-  citation and at most three records' catalogue fields. "not" leaves a
-  record out with its reason; "is", "unsure", a failure or an older server
-  leave it offered. Never asked about an author's other works (`byAuthor`).
-  Keep it on only while `score.mjs` shows no cited work lost.
+- **The server's check** (`citedFits`, POST `/api/cited-check`, server
+  `lib/citedCheck.js`), behind `FEATURES.citedCheck`: could the record be the
+  work the citation means (`fit`), and what does its own text say of the
+  sentence (`read`, since 2.21.122)? It sends the sentence, its citation and
+  at most three records' catalogue fields.
 
-A record left out is named on the card ("Left out one record that can't be
-this source. …", `leftOut`). When none is left the lookup reads as not
-found, so the card searches for a source for the sentence, as it does for a
-citation nothing matches (`findCitedWork` → `startClaimSources`).
+**Tracely is the filter (2.21.122).** Owner, 2026-12-23, of "(Kiger)" on
+"About 500 people were working there that afternoon", answered with a review
+of "Buried Structures" and one of "To Advance Knowledge": "make it so tracely
+will never suggest a source that doesnt work with it. Tracely is the filter,
+Whatever the person chooses should technically be correct; it's just up to
+personal preference." Both had matched the essay's word "York" by their
+publisher's city, an author's other works were never sent to the model, and
+the card said only that no title mentioned the claim. `citedWhyNot` decides:
+
+| The record | Offered |
+|---|---|
+| Read, and a quote from it backs the sentence | yes, first, with the quote |
+| Not readable (most books), and the model is sure it is the work cited | yes: "Check it's the one you read" |
+| The same, for a name with no year ("(Kiger)") | no: it is nobody's work in particular |
+| Read, and it doesn't say the sentence, or says otherwise | no |
+| The model says not, or can't tell; retracted; the check had no answer | no |
+
+A work whose year the citation gives ("(Weatherford, 2004)") counts as named;
+the same author's works of other years need a quote. A reference entry has no
+sentence, so it is checked against itself and never read. When nothing is
+left, the card says why in one line and searches for sources that back the
+sentence (`findCitedWork` → `startClaimSources`). A source that search finds by the person the citation
+names goes first and the card says so (`backingSources`' `text`,
+`citedNoteFor`): "(Kiger)" turned out to be Patrick J. Kiger's History.com
+article, under a note saying nobody could tell. What was left out beside a
+work that is offered is not mentioned. Every work shows its site's icon.
+
+Measured 2026-12-23 on the saved run of 2026-12-20 and the live reader (the
+same code, `/api/verify-sources`): of the 29 real citations whose work was
+found, 26 still offer it, and the authors' other works offered fell from 29 to
+11 (written here as 9 at first; the exam below counts 11). The 3 lost have an abstract
+that doesn't state the claim (the gorilla study's says nothing of a gorilla),
+and their cards search instead. `eval/models/FINDINGS.md` has the table.
+
+**Beside the work itself, not the same people's others (2.21.123).** The
+owner's test essay, 2026-12-23: "(Mueller & Oppenheimer, 2014)" also listed
+their 2012 conference talk, "(Roediger & Karpicke, 2006)" two more.
+`besideTheWork` runs after the filter. When one kept work has as many authors
+as the citation names (`citedAuthorCount`; 0, no opinion, for a title, an
+organisation, or two citations in one), the ones Tracely could not read with
+another number go. When that one also has the cited year and a quote, an
+unread one stays only if it has both too and is a publication. A book may have
+more authors than cited: a library lists its illustrators. Only beside such a
+work, because citations leave authors out ("(Hopcroft and Ullman, 1979)"):
+asked of every work, it lost 4 of the 26. Others offered: 11 to 9; the cited
+work: 26 before and after.
+
+**A name and a year finds that year's work (2.21.123).** "(Milgram, 1963)"
+found nothing: `authorWorks` asked the indexes for the essay's repeated words,
+which a famous title rarely has. With a year it now asks for what that person
+published that year and ranks it by how often it is cited or reprinted, by one
+author, and by the sentence's own words (`words`, new in the request), which
+rank on our server and go to no index. The right work is among the three
+checked for 49 of the 52 it was tuned on, against 1 before, and for 14 of 20
+picked afterwards on the first try (16 after a last change to how books count).
+
+**The citation exam.** Owner, 2026-12-23: "how come more and more problems
+keep coming up?" Each fix had been tried on the example that prompted it. Now
+`server/test/citation-exam.test.js` scores the real lookup and filter on every
+saved citation in every `npm test`, and `node eval/citedwork/names.mjs` (free,
+two to three minutes) scores the name-and-year search. Before changing
+anything about citations, run both; add the new example to them, and never
+lower a number without the owner's yes.
 
 **Never a broken citation in the text.** `runDocEdit` refuses a job with a
 step that breaks text that wasn't broken (`brokenStep` → `breaksText`:

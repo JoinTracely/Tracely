@@ -193,9 +193,16 @@ export const capAuthors = (list, max = 30) => (list.length > max ? [...list.slic
  *  collectMeta; JSON-LD names by the caller) — decoding again would turn a
  *  page's literal "&lt;" into "<". An organisation the page TYPED as one
  *  (`org`) still has to be a name: a hostname, a URL or "Staff" is not. */
+/* A site account's login, not a name: "SPlunkett", "jsmith12", "news_desk".
+ * WordPress prints it where a byline goes, and "(SPlunkett)" is no citation a
+ * reader can use; the page is then cited by its title (2026-12-23). "OConnor"
+ * is a surname that lost its apostrophe. */
+const LOGIN = /^(?!O)\p{Lu}{2}\p{Ll}{3,}$|^(?=\S*[\d_])[\w.-]+$/u;
+
 function personOrOrg(raw, { person = false, org = false } = {}) {
   const s = String(raw ?? "").replace(/\s+/g, " ").trim().replace(/^by\s+/i, "");
   if (!s || s.length > 150 || PLACEHOLDER_NAME.test(s) || isHostname(s) || /^(https?:|www\.|@)|@|\.(com|org|net)\b/i.test(s)) return null;
+  if (!org && LOGIN.test(s)) return null;
   if (org || looksLikeOrg(s, { person })) return { org: s };
   if (s.length > 120 || s.split(" ").length > 6) return null; // a sentence, not a name
   return { person: s };

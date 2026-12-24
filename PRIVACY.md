@@ -109,7 +109,9 @@ server looks your citation up at Crossref and Open Library (below). Our
 server then asks **OpenAI** whether each work it found (at most three) could
 be the one your sentence cites. It sends the sentence, its
 citation, and each work's title, authors, year and journal or publisher, and
-never the rest of the document.
+never the rest of the document. It also reads each work's abstract or open
+copy, and has OpenAI check that it says what your sentence says, the same way
+it checks the results of a source search (below).
 
 **What kind of writing it is.** Tracely asks once per document what kind of
 writing it is (an essay, a lab report, a letter), so it
@@ -306,7 +308,9 @@ reason it gave for each line it shaded.
   search when our server has it turned on (below). When you click "Find the cited work",
   our server sends that citation's words (author, title words, year), or the
   matching entry from your reference list, to Crossref and Open Library
-  (openlibrary.org) to look the work up.
+  (openlibrary.org) to look the work up. When it gives only a name, or nothing
+  is found for its year, up to four of the words your document uses most go
+  with it.
 - **OpenAlex's search** (api.openalex.org) and **Brave Search**
   (api.search.brave.com), when our server has them turned on, for finding
   sources: each receives the sentence being looked up, with most of its citation

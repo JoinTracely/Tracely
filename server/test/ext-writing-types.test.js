@@ -186,8 +186,10 @@ test("no Works Cited: the cited works, the note, and only a record that plainly 
   assert.equal(X.citedMatchFor(w, { resolved: true, matches: [rec(["Jack Weatherford"], 2004)] }, {}).year, 2004);
   assert.equal(X.citedMatchFor(w, { resolved: true, matches: [rec(["Jack Weatherford"], 2010)] }, {}), null, "another year: another work");
   assert.equal(X.citedMatchFor(w, { resolved: true, matches: [rec(["Ann Lee"], 2004)] }, {}), null, "another author");
-  assert.equal(X.citedMatchFor({ author: "Allsen", year: "2001" }, { resolved: true, byAuthor: { name: "Allsen" }, matches: [rec(["Thomas Allsen"], 2001, "Culture"), rec(["Thomas Allsen"], 2001, "Commodity")] }, { claimTerms: ["routes"] }), null, "two of his works that year, neither about the claim: no guess");
-  assert.equal(X.citedMatchFor({ author: "Allsen", year: null }, { resolved: true, byAuthor: { name: "Allsen" }, matches: [rec(["Thomas Allsen"], 2001, "Trade Routes of Asia"), rec(["Thomas Allsen"], 1997, "Commodity")] }, { claimTerms: ["routes"] }).title, "Trade Routes of Asia", "one about the claim");
+  // An author's works all passed citableWorks: one that fits is the entry, two leave it to the writer.
+  const fits = [rec(["Thomas Allsen"], 2001, "Culture"), rec(["Thomas Allsen"], 2001, "Commodity")];
+  assert.equal(X.citedMatchFor({ author: "Allsen", year: "2001" }, { resolved: true, byAuthor: { name: "Allsen" }, matches: fits }), null, "two of his works that year");
+  assert.equal(X.citedMatchFor({ author: "Allsen", year: null }, { resolved: true, byAuthor: { name: "Allsen" }, matches: fits.slice(0, 1) }).title, "Culture", "one that backs the sentence");
   assert.equal(X.citedMatchFor({ author: null, year: "2019", title: "Silk Roads Today" }, { resolved: true, matches: [rec(["Ann Lee"], 2019, "Silk Roads Today: A Survey")] }, {}).year, 2019, "a title-cited work, by most of its title's words");
   assert.equal(X.citedMatchFor(w, { resolved: false, matches: [] }, {}), null);
 });
