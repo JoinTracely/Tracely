@@ -1,0 +1,1114 @@
+{
+  "essays": [
+    {
+      "id": "f01",
+      "title": "The Rise and Fall of the Berlin Wall",
+      "paragraphs": [
+        [
+          {
+            "id": "f01s1",
+            "text": "On 13 August 1961, East German authorities began sealing off West Berlin with barbed wire and barriers that would soon become the Berlin Wall.",
+            "label": "true",
+            "correct": "",
+            "source": "https://en.wikipedia.org/wiki/Berlin_Wall",
+            "difficulty": "moderate"
+          },
+          {
+            "id": "f01s2",
+            "text": "When it went up, East Germany's ruling party was led by Erich Honecker, who was determined to stop the flood of citizens leaving for the West.",
+            "label": "false",
+            "correct": "Walter Ulbricht led the ruling Socialist Unity Party in 1961.",
+            "source": "https://en.wikipedia.org/wiki/Berlin_Wall",
+            "difficulty": "moderate"
+          },
+          {
+            "id": "f01s3",
+            "text": "Just two days after construction began, a young border guard named Conrad Schumann leapt over the wire into West Berlin, and a photographer captured him in mid-air.",
+            "label": "true",
+            "correct": "",
+            "source": "https://en.wikipedia.org/wiki/Conrad_Schumann",
+            "difficulty": "detail"
+          },
+          {
+            "id": "f01s4",
+            "text": "The most painful stories involve people who did not make it, such as Peter Fechter, who was only 24 years old when he was shot and left to bleed to death in 1962.",
+            "label": "false",
+            "correct": "Peter Fechter was 18 when he died in 1962.",
+            "source": "https://en.wikipedia.org/wiki/Peter_Fechter",
+            "difficulty": "detail"
+          }
+        ],
+        [
+          {
+            "id": "f01s5",
+            "text": "The wall also became a stage for American presidents, and John F. Kennedy stood in West Berlin in 1961 and famously declared, 'Ich bin ein Berliner.'",
+            "label": "false",
+            "correct": "Kennedy gave the speech on 26 June 1963.",
+            "source": "https://en.wikipedia.org/wiki/Ich_bin_ein_Berliner",
+            "difficulty": "moderate"
+          },
+          {
+            "id": "f01s6",
+            "text": "In 1987 Ronald Reagan spoke near the Brandenburg Gate and challenged Mikhail Gorbachev to tear down this wall.",
+            "label": "true",
+            "correct": "",
+            "source": "https://en.wikipedia.org/wiki/Tear_down_this_wall!",
+            "difficulty": "famous"
+          },
+          {
+            "id": "f01s7",
+            "text": "The end came suddenly after an official named Guenter Schabowski told a press conference that the new travel rules took effect immediately.",
+            "label": "true",
+            "correct": "",
+            "source": "https://en.wikipedia.org/wiki/G%C3%BCnter_Schabowski",
+            "difficulty": "detail"
+          },
+          {
+            "id": "f01s8",
+            "text": "Crowds rushed to the checkpoints that night, and the fall of the wall in November 1991 became one of the most celebrated moments of the century.",
+            "label": "false",
+            "correct": "The wall fell on 9 November 1989.",
+            "source": "https://en.wikipedia.org/wiki/Berlin_Wall",
+            "difficulty": "famous"
+          }
+        ]
+      ]
+    },
+    {
+      "id": "f02",
+      "title": "Jane Austen and Her World",
+      "paragraphs": [
+        [
+          {
+            "id": "f02s1",
+            "text": "Jane Austen was born on 16 December 1775 in the village of Steventon in Hampshire, where her father served as rector.",
+            "label": "true",
+            "correct": "",
+            "source": "https://en.wikipedia.org/wiki/Jane_Austen",
+            "difficulty": "moderate"
+          },
+          {
+            "id": "f02s2",
+            "text": "She grew up in a busy household with eight brothers and sisters, and she remained especially close to her sister Cassandra throughout her life.",
+            "label": "false",
+            "correct": "She had seven siblings (six brothers and one sister).",
+            "source": "https://www.victorianweb.org/victorian/previctorian/austen/bio.html",
+            "difficulty": "detail"
+          },
+          {
+            "id": "f02s3",
+            "text": "Her first published novel was Pride and Prejudice, which readers could buy without knowing the name of the woman who had written it.",
+            "label": "false",
+            "correct": "Her first published novel was Sense and Sensibility (1811).",
+            "source": "https://en.wikipedia.org/wiki/Jane_Austen",
+            "difficulty": "famous"
+          },
+          {
+            "id": "f02s4",
+            "text": "It had originally been drafted under the title First Impressions, which suits a story about two people who badly misjudge each other.",
+            "label": "true",
+            "correct": "",
+            "source": "https://en.wikipedia.org/wiki/Jane_Austen",
+            "difficulty": "moderate"
+          }
+        ],
+        [
+          {
+            "id": "f02s5",
+            "text": "Austen's later novel Emma follows a confident young woman who spends much of her time arranging other people's romances in the village of Longbourn.",
+            "label": "false",
+            "correct": "Emma Woodhouse lives in the village of Highbury; Longbourn is in Pride and Prejudice.",
+            "source": "https://en.wikipedia.org/wiki/Emma_(novel)",
+            "difficulty": "moderate"
+          },
+          {
+            "id": "f02s6",
+            "text": "Austen died in Winchester in July 1817 at the age of 41, and she was buried in the city's cathedral.",
+            "label": "true",
+            "correct": "",
+            "source": "https://en.wikipedia.org/wiki/Jane_Austen",
+            "difficulty": "moderate"
+          },
+          {
+            "id": "f02s7",
+            "text": "Two more of her novels, Persuasion and Mansfield Park, appeared in print only after her death.",
+            "label": "false",
+            "correct": "The posthumous novels were Persuasion and Northanger Abbey; Mansfield Park was published in 1814.",
+            "source": "https://en.wikipedia.org/wiki/Jane_Austen",
+            "difficulty": "detail"
+          },
+          {
+            "id": "f02s8",
+            "text": "Two centuries later, in 2017, the Bank of England put her portrait on a new ten pound note.",
+            "label": "true",
+            "correct": "",
+            "source": "https://www.bankofengland.co.uk/news/2017/september/the-new-ten-pound-note-is-here",
+            "difficulty": "moderate"
+          }
+        ]
+      ]
+    },
+    {
+      "id": "f03",
+      "title": "Unlocking the Structure of DNA",
+      "paragraphs": [
+        [
+          {
+            "id": "f03s1",
+            "text": "Long before anyone knew what it looked like, a Swiss scientist named Friedrich Miescher first isolated the substance now called DNA in 1869.",
+            "label": "true",
+            "correct": "",
+            "source": "https://en.wikipedia.org/wiki/Friedrich_Miescher",
+            "difficulty": "detail"
+          },
+          {
+            "id": "f03s2",
+            "text": "In the early 1950s, a famous X-ray image known as Photo 51 was taken by Raymond Gosling while he was working under Rosalind Franklin.",
+            "label": "true",
+            "correct": "",
+            "source": "https://en.wikipedia.org/wiki/Rosalind_Franklin",
+            "difficulty": "detail"
+          },
+          {
+            "id": "f03s3",
+            "text": "James Watson and Francis Crick then published their double helix model in the journal Nature in 1963, changing biology forever.",
+            "label": "false",
+            "correct": "The paper was published in April 1953.",
+            "source": "https://en.wikipedia.org/wiki/Molecular_Structure_of_Nucleic_Acids:_A_Structure_for_Deoxyribose_Nucleic_Acid",
+            "difficulty": "famous"
+          },
+          {
+            "id": "f03s4",
+            "text": "Their model showed that the two strands are held together by specific pairs of bases, with adenine always bonding to guanine across the middle of the ladder.",
+            "label": "false",
+            "correct": "In DNA adenine pairs with thymine (guanine pairs with cytosine).",
+            "source": "https://en.wikipedia.org/wiki/DNA",
+            "difficulty": "famous"
+          }
+        ],
+        [
+          {
+            "id": "f03s5",
+            "text": "Watson and Crick shared the 1962 Nobel Prize in Physiology or Medicine with Maurice Wilkins.",
+            "label": "true",
+            "correct": "",
+            "source": "https://en.wikipedia.org/wiki/Rosalind_Franklin",
+            "difficulty": "moderate"
+          },
+          {
+            "id": "f03s6",
+            "text": "Franklin could not be included because she had died of cancer in 1968, and the prize is not awarded after death.",
+            "label": "false",
+            "correct": "Rosalind Franklin died in April 1958.",
+            "source": "https://en.wikipedia.org/wiki/Rosalind_Franklin",
+            "difficulty": "detail"
+          },
+          {
+            "id": "f03s7",
+            "text": "Today students learn that a typical human body cell carries this molecule packaged into 48 chromosomes.",
+            "label": "false",
+            "correct": "A typical human body cell has 46 chromosomes.",
+            "source": "https://medlineplus.gov/genetics/understanding/basics/howmanychromosomes",
+            "difficulty": "famous"
+          },
+          {
+            "id": "f03s8",
+            "text": "The Human Genome Project, an international effort to read our genetic code, was declared complete in April 2003.",
+            "label": "true",
+            "correct": "",
+            "source": "https://en.wikipedia.org/wiki/Human_Genome_Project",
+            "difficulty": "moderate"
+          }
+        ]
+      ]
+    },
+    {
+      "id": "f04",
+      "title": "Mendeleev and the Periodic Table",
+      "paragraphs": [
+        [
+          {
+            "id": "f04s1",
+            "text": "In 1869 the Russian chemist Dmitri Mendeleev presented a table that brought order to the elements known at the time.",
+            "label": "true",
+            "correct": "",
+            "source": "https://en.wikipedia.org/wiki/Dmitri_Mendeleev",
+            "difficulty": "famous"
+          },
+          {
+            "id": "f04s2",
+            "text": "He arranged them mainly by atomic number and noticed that similar properties came back at regular intervals.",
+            "label": "false",
+            "correct": "Mendeleev arranged the elements by atomic weight; atomic number came later with Moseley.",
+            "source": "https://en.wikipedia.org/wiki/Dmitri_Mendeleev",
+            "difficulty": "moderate"
+          },
+          {
+            "id": "f04s3",
+            "text": "His boldest move was leaving gaps, and one element he predicted, which he called eka-aluminium, turned out to be gallium, discovered by a French chemist in 1875.",
+            "label": "true",
+            "correct": "",
+            "source": "https://en.wikipedia.org/wiki/Gallium",
+            "difficulty": "moderate"
+          },
+          {
+            "id": "f04s4",
+            "text": "Despite this achievement, he was rewarded with a Nobel Prize in Chemistry in 1906, shortly before Mendeleev died.",
+            "label": "false",
+            "correct": "Mendeleev never won a Nobel Prize; the 1906 chemistry prize went to Henri Moissan.",
+            "source": "https://en.wikipedia.org/wiki/Dmitri_Mendeleev",
+            "difficulty": "detail"
+          }
+        ],
+        [
+          {
+            "id": "f04s5",
+            "text": "Later scientists refined the system, including the English physicist Henry Moseley, whose promising career ended when he was killed at the Battle of the Somme in 1915.",
+            "label": "false",
+            "correct": "Moseley was killed at Gallipoli in August 1915.",
+            "source": "https://en.wikipedia.org/wiki/Henry_Moseley",
+            "difficulty": "detail"
+          },
+          {
+            "id": "f04s6",
+            "text": "The table also had room to grow as new discoveries arrived, including helium, which was first detected in light from the Sun in 1868.",
+            "label": "true",
+            "correct": "",
+            "source": "https://en.wikipedia.org/wiki/Helium",
+            "difficulty": "moderate"
+          },
+          {
+            "id": "f04s7",
+            "text": "Students today memorize its symbols, such as P for potassium, which can be confusing because many of them come from Latin or other languages.",
+            "label": "false",
+            "correct": "The symbol for potassium is K (P is phosphorus).",
+            "source": "https://en.wikipedia.org/wiki/Potassium",
+            "difficulty": "famous"
+          },
+          {
+            "id": "f04s8",
+            "text": "Mendeleev himself is honored in it, since element 101 is named mendelevium.",
+            "label": "true",
+            "correct": "",
+            "source": "https://en.wikipedia.org/wiki/Dmitri_Mendeleev",
+            "difficulty": "moderate"
+          }
+        ]
+      ]
+    },
+    {
+      "id": "f05",
+      "title": "Exploring the Outer Planets",
+      "paragraphs": [
+        [
+          {
+            "id": "f05s1",
+            "text": "For most of history people knew of only five planets besides Earth, until Galileo Galilei discovered Uranus in 1781.",
+            "label": "false",
+            "correct": "Uranus was discovered by William Herschel in 1781.",
+            "source": "https://en.wikipedia.org/wiki/Uranus",
+            "difficulty": "famous"
+          },
+          {
+            "id": "f05s2",
+            "text": "Neptune was found in 1846, when Johann Galle pointed his telescope close to the spot that the mathematician Urbain Le Verrier had calculated.",
+            "label": "true",
+            "correct": "",
+            "source": "https://en.wikipedia.org/wiki/Neptune",
+            "difficulty": "moderate"
+          },
+          {
+            "id": "f05s3",
+            "text": "Its largest moon, Triton, is unusual because it orbits in the direction opposite to the planet's rotation.",
+            "label": "true",
+            "correct": "",
+            "source": "https://en.wikipedia.org/wiki/Triton_(moon)",
+            "difficulty": "detail"
+          },
+          {
+            "id": "f05s4",
+            "text": "The planet is so far from the Sun that a single orbit takes it about 84 Earth years.",
+            "label": "false",
+            "correct": "Neptune takes about 165 years to orbit the Sun (84 years is Uranus).",
+            "source": "https://en.wikipedia.org/wiki/Neptune",
+            "difficulty": "detail"
+          }
+        ],
+        [
+          {
+            "id": "f05s5",
+            "text": "Much of what we know about these distant worlds comes from Voyager 2, which flew past Uranus in 1981.",
+            "label": "false",
+            "correct": "Voyager 2 flew past Uranus in January 1986.",
+            "source": "https://en.wikipedia.org/wiki/Uranus",
+            "difficulty": "detail"
+          },
+          {
+            "id": "f05s6",
+            "text": "The same probe reached Neptune in 1989, and it is still the only spacecraft ever to have visited that planet.",
+            "label": "true",
+            "correct": "",
+            "source": "https://en.wikipedia.org/wiki/Neptune",
+            "difficulty": "moderate"
+          },
+          {
+            "id": "f05s7",
+            "text": "Pluto was once counted as the ninth planet, but astronomers reclassified it as a dwarf planet in 2008.",
+            "label": "false",
+            "correct": "The IAU reclassified Pluto in 2006.",
+            "source": "https://en.wikipedia.org/wiki/Pluto",
+            "difficulty": "moderate"
+          },
+          {
+            "id": "f05s8",
+            "text": "The inner solar system has oddities of its own, since Venus spins so slowly that one rotation takes longer than one of its years.",
+            "label": "true",
+            "correct": "",
+            "source": "https://en.wikipedia.org/wiki/Venus",
+            "difficulty": "moderate"
+          }
+        ]
+      ]
+    },
+    {
+      "id": "f06",
+      "title": "The Challenge of Mount Everest",
+      "paragraphs": [
+        [
+          {
+            "id": "f06s1",
+            "text": "Mount Everest rises in the Himalayas on the border between Nepal and India, and it has drawn climbers for more than a century.",
+            "label": "false",
+            "correct": "The summit is on the border between Nepal and China (Tibet).",
+            "source": "https://en.wikipedia.org/wiki/Mount_Everest",
+            "difficulty": "famous"
+          },
+          {
+            "id": "f06s2",
+            "text": "The mountain's English name honors George Everest, a British official who had served as Surveyor General of India.",
+            "label": "true",
+            "correct": "",
+            "source": "https://en.wikipedia.org/wiki/Mount_Everest",
+            "difficulty": "moderate"
+          },
+          {
+            "id": "f06s3",
+            "text": "On 29 May 1953, Tenzing Norgay and Edmund Hillary became the first climbers confirmed to stand on its summit.",
+            "label": "true",
+            "correct": "",
+            "source": "https://en.wikipedia.org/wiki/Mount_Everest",
+            "difficulty": "famous"
+          },
+          {
+            "id": "f06s4",
+            "text": "Hillary, a beekeeper from Australia, was knighted for the achievement and spent much of his later life helping Sherpa communities.",
+            "label": "false",
+            "correct": "Edmund Hillary was from New Zealand.",
+            "source": "https://en.wikipedia.org/wiki/Edmund_Hillary",
+            "difficulty": "famous"
+          }
+        ],
+        [
+          {
+            "id": "f06s5",
+            "text": "In 1975 Junko Tabei of China became the first woman to reach the top, less than two weeks after surviving an avalanche.",
+            "label": "false",
+            "correct": "Junko Tabei was Japanese.",
+            "source": "https://en.wikipedia.org/wiki/Junko_Tabei",
+            "difficulty": "moderate"
+          },
+          {
+            "id": "f06s6",
+            "text": "Three years later, Reinhold Messner and Peter Habeler proved that it could be climbed without supplemental oxygen.",
+            "label": "true",
+            "correct": "",
+            "source": "https://en.wikipedia.org/wiki/Reinhold_Messner",
+            "difficulty": "moderate"
+          },
+          {
+            "id": "f06s7",
+            "text": "In December 2020, Nepal and China jointly announced that the peak stands 8,848.86 metres above sea level.",
+            "label": "true",
+            "correct": "",
+            "source": "https://www.aljazeera.com/news/2020/12/8/mt-everest-nepal-china-announce-revised-height-at-8848-metres",
+            "difficulty": "detail"
+          },
+          {
+            "id": "f06s8",
+            "text": "Climbers who want an even more dangerous challenge often turn to K2, the third highest mountain on Earth.",
+            "label": "false",
+            "correct": "K2 is the second highest mountain on Earth.",
+            "source": "https://en.wikipedia.org/wiki/K2",
+            "difficulty": "moderate"
+          }
+        ]
+      ]
+    },
+    {
+      "id": "f07",
+      "title": "Adam Smith and the Birth of Modern Economics",
+      "paragraphs": [
+        [
+          {
+            "id": "f07s1",
+            "text": "Adam Smith was born in the Scottish town of Kirkcaldy and was baptised there in 1723.",
+            "label": "true",
+            "correct": "",
+            "source": "https://en.wikipedia.org/wiki/Adam_Smith",
+            "difficulty": "detail"
+          },
+          {
+            "id": "f07s2",
+            "text": "As a professor of moral philosophy at the University of Edinburgh, he became known for The Theory of Moral Sentiments, a book about sympathy and judgment.",
+            "label": "false",
+            "correct": "Smith was professor of moral philosophy at the University of Glasgow.",
+            "source": "https://en.wikipedia.org/wiki/Adam_Smith",
+            "difficulty": "detail"
+          },
+          {
+            "id": "f07s3",
+            "text": "His most influential work, The Wealth of Nations, appeared in 1767 and argued that a country's prosperity depends on the productive work of its people.",
+            "label": "false",
+            "correct": "The Wealth of Nations was published in 1776.",
+            "source": "https://en.wikipedia.org/wiki/Adam_Smith",
+            "difficulty": "famous"
+          },
+          {
+            "id": "f07s4",
+            "text": "In its opening chapter, he describes a small factory where ten workers who divided the job among themselves could make upwards of 48,000 pins in a day.",
+            "label": "true",
+            "correct": "",
+            "source": "https://en.wikisource.org/wiki/The_Wealth_of_Nations/Book_I/Chapter_1",
+            "difficulty": "detail"
+          }
+        ],
+        [
+          {
+            "id": "f07s5",
+            "text": "Later thinkers built on these ideas, and Thomas Malthus developed the theory of comparative advantage to show why two countries can both gain from trade.",
+            "label": "false",
+            "correct": "David Ricardo developed the theory of comparative advantage (1817).",
+            "source": "https://en.wikipedia.org/wiki/Comparative_advantage",
+            "difficulty": "moderate"
+          },
+          {
+            "id": "f07s6",
+            "text": "Smith spent his final years working as a Commissioner of Customs in London, which is a surprising job for a famous defender of free trade.",
+            "label": "false",
+            "correct": "He served as Commissioner of Customs in Scotland, living in Edinburgh.",
+            "source": "https://en.wikipedia.org/wiki/Adam_Smith",
+            "difficulty": "detail"
+          },
+          {
+            "id": "f07s7",
+            "text": "He had already made his name with The Theory of Moral Sentiments in 1759, well before he wrote about markets at length.",
+            "label": "true",
+            "correct": "",
+            "source": "https://en.wikipedia.org/wiki/Adam_Smith",
+            "difficulty": "moderate"
+          },
+          {
+            "id": "f07s8",
+            "text": "His face appeared on a Bank of England twenty pound note introduced in 2007.",
+            "label": "true",
+            "correct": "",
+            "source": "https://www.bankofengland.co.uk/news/2007/march/new-adam-smith-20-banknote-out-today",
+            "difficulty": "detail"
+          }
+        ]
+      ]
+    },
+    {
+      "id": "f08",
+      "title": "How the Supreme Court Shapes American Life",
+      "paragraphs": [
+        [
+          {
+            "id": "f08s1",
+            "text": "Article III of the United States Constitution creates the Supreme Court and allows Congress to establish lower federal courts.",
+            "label": "true",
+            "correct": "",
+            "source": "https://en.wikipedia.org/wiki/Supreme_Court_of_the_United_States",
+            "difficulty": "moderate"
+          },
+          {
+            "id": "f08s2",
+            "text": "The Court has had nine justices ever since it first met, although the Constitution itself does not require that number.",
+            "label": "false",
+            "correct": "The Judiciary Act of 1789 set the Court at six justices; nine dates from 1869.",
+            "source": "https://en.wikipedia.org/wiki/Supreme_Court_of_the_United_States",
+            "difficulty": "moderate"
+          },
+          {
+            "id": "f08s3",
+            "text": "Its first Chief Justice was John Marshall, who was appointed by George Washington.",
+            "label": "false",
+            "correct": "The first Chief Justice was John Jay.",
+            "source": "https://en.wikipedia.org/wiki/Supreme_Court_of_the_United_States",
+            "difficulty": "moderate"
+          },
+          {
+            "id": "f08s4",
+            "text": "Surprisingly, the justices did not have a building of their own until 1935, and before that they met in the Capitol.",
+            "label": "true",
+            "correct": "",
+            "source": "https://en.wikipedia.org/wiki/Supreme_Court_of_the_United_States",
+            "difficulty": "detail"
+          }
+        ],
+        [
+          {
+            "id": "f08s5",
+            "text": "In 1954 the justices ruled by a 7-2 vote in Brown v. Board of Education that racially segregated public schools violated the Constitution.",
+            "label": "false",
+            "correct": "Brown v. Board was unanimous (9-0).",
+            "source": "https://en.wikipedia.org/wiki/Brown_v._Board_of_Education",
+            "difficulty": "moderate"
+          },
+          {
+            "id": "f08s6",
+            "text": "Thurgood Marshall, who had argued that case as a lawyer, became the first African American justice in 1967.",
+            "label": "true",
+            "correct": "",
+            "source": "https://en.wikipedia.org/wiki/Thurgood_Marshall",
+            "difficulty": "famous"
+          },
+          {
+            "id": "f08s7",
+            "text": "Another barrier fell when President Jimmy Carter appointed Sandra Day O'Connor as the first woman on the Court.",
+            "label": "false",
+            "correct": "Ronald Reagan appointed O'Connor, in 1981.",
+            "source": "https://en.wikipedia.org/wiki/Sandra_Day_O%27Connor",
+            "difficulty": "moderate"
+          },
+          {
+            "id": "f08s8",
+            "text": "William Howard Taft holds a unique place in its history, since he is the only person to have served as both president and chief justice.",
+            "label": "true",
+            "correct": "",
+            "source": "https://en.wikipedia.org/wiki/William_Howard_Taft",
+            "difficulty": "famous"
+          }
+        ]
+      ]
+    },
+    {
+      "id": "f09",
+      "title": "The Brief, Bright Career of Vincent van Gogh",
+      "paragraphs": [
+        [
+          {
+            "id": "f09s1",
+            "text": "Vincent van Gogh was born on 30 March 1853 in Zundert, a village in the southern Netherlands.",
+            "label": "true",
+            "correct": "",
+            "source": "https://en.wikipedia.org/wiki/Vincent_van_Gogh",
+            "difficulty": "detail"
+          },
+          {
+            "id": "f09s2",
+            "text": "After moving to Arles in the south of France, he hoped to build an artists' colony and shared his Yellow House there with Paul Cezanne.",
+            "label": "false",
+            "correct": "He shared the Yellow House with Paul Gauguin.",
+            "source": "https://en.wikipedia.org/wiki/The_Yellow_House",
+            "difficulty": "moderate"
+          },
+          {
+            "id": "f09s3",
+            "text": "Their time together ended badly, and during a breakdown in December 1888 Van Gogh took a razor to his right ear.",
+            "label": "false",
+            "correct": "He injured his left ear.",
+            "source": "https://en.wikipedia.org/wiki/Vincent_van_Gogh",
+            "difficulty": "famous"
+          },
+          {
+            "id": "f09s4",
+            "text": "In June 1889, while staying at an asylum in Saint-Remy, he painted The Starry Night.",
+            "label": "true",
+            "correct": "",
+            "source": "https://en.wikipedia.org/wiki/The_Starry_Night",
+            "difficulty": "moderate"
+          }
+        ],
+        [
+          {
+            "id": "f09s5",
+            "text": "It now hangs in the Louvre in Paris, where visitors crowd around its swirling sky.",
+            "label": "false",
+            "correct": "The Starry Night is in the Museum of Modern Art in New York.",
+            "source": "https://en.wikipedia.org/wiki/The_Starry_Night",
+            "difficulty": "moderate"
+          },
+          {
+            "id": "f09s6",
+            "text": "Van Gogh died in July 1890 in Arles, having sold very little of his work.",
+            "label": "false",
+            "correct": "He died in Auvers-sur-Oise.",
+            "source": "https://en.wikipedia.org/wiki/Vincent_van_Gogh",
+            "difficulty": "detail"
+          },
+          {
+            "id": "f09s7",
+            "text": "His devoted brother Theo survived him by only about six months, dying in January 1891.",
+            "label": "true",
+            "correct": "",
+            "source": "https://en.wikipedia.org/wiki/Theo_van_Gogh_(art_dealer)",
+            "difficulty": "detail"
+          },
+          {
+            "id": "f09s8",
+            "text": "It was Theo's widow, Johanna van Gogh-Bonger, who did much to build the painter's reputation by lending out his pictures and publishing his letters.",
+            "label": "true",
+            "correct": "",
+            "source": "https://en.wikipedia.org/wiki/Johanna_van_Gogh-Bonger",
+            "difficulty": "detail"
+          }
+        ]
+      ]
+    },
+    {
+      "id": "f10",
+      "title": "How the World Wide Web Began",
+      "paragraphs": [
+        [
+          {
+            "id": "f10s1",
+            "text": "In 1989 Tim Berners-Lee, a British scientist working at CERN, proposed a system for linking documents across a network of computers.",
+            "label": "true",
+            "correct": "",
+            "source": "https://en.wikipedia.org/wiki/World_Wide_Web",
+            "difficulty": "famous"
+          },
+          {
+            "id": "f10s2",
+            "text": "The first web server ran on an Apple Macintosh in his office, with a note warning people not to switch it off.",
+            "label": "false",
+            "correct": "It ran on a NeXT computer.",
+            "source": "https://home.cern/science/computing/the-birth-of-the-web/short-history-web/",
+            "difficulty": "detail"
+          },
+          {
+            "id": "f10s3",
+            "text": "He also wrote the first web browser, which he called Netscape Navigator.",
+            "label": "false",
+            "correct": "The first browser was called WorldWideWeb.",
+            "source": "https://en.wikipedia.org/wiki/World_Wide_Web",
+            "difficulty": "moderate"
+          },
+          {
+            "id": "f10s4",
+            "text": "In April 1993 CERN made the underlying software free for anyone to use, which helped it spread with remarkable speed.",
+            "label": "true",
+            "correct": "",
+            "source": "https://en.wikipedia.org/wiki/World_Wide_Web",
+            "difficulty": "detail"
+          }
+        ],
+        [
+          {
+            "id": "f10s5",
+            "text": "That same year the popular Mosaic browser, developed by a team at Stanford University, made it easy for ordinary people to see pictures alongside text.",
+            "label": "false",
+            "correct": "Mosaic was developed at NCSA at the University of Illinois Urbana-Champaign.",
+            "source": "https://en.wikipedia.org/wiki/Mosaic_(web_browser)",
+            "difficulty": "moderate"
+          },
+          {
+            "id": "f10s6",
+            "text": "Email was already much older, because an engineer named Ray Tomlinson had sent messages between networked computers in 1971 using the @ sign.",
+            "label": "true",
+            "correct": "",
+            "source": "https://en.wikipedia.org/wiki/Ray_Tomlinson",
+            "difficulty": "moderate"
+          },
+          {
+            "id": "f10s7",
+            "text": "As the web grew, finding information became a problem that Larry Page and Sergey Brin tackled when they founded Google in 1998.",
+            "label": "true",
+            "correct": "",
+            "source": "https://en.wikipedia.org/wiki/Google",
+            "difficulty": "famous"
+          },
+          {
+            "id": "f10s8",
+            "text": "Pages are still written using HTML, an abbreviation for HyperText Machine Language.",
+            "label": "false",
+            "correct": "HTML stands for HyperText Markup Language.",
+            "source": "https://en.wikipedia.org/wiki/World_Wide_Web",
+            "difficulty": "famous"
+          }
+        ]
+      ]
+    },
+    {
+      "id": "f11",
+      "title": "What We Know About Blood",
+      "paragraphs": [
+        [
+          {
+            "id": "f11s1",
+            "text": "In 1628 the English physician William Harvey published a book showing that the heart pumps blood around the body in a circuit.",
+            "label": "true",
+            "correct": "",
+            "source": "https://en.wikipedia.org/wiki/William_Harvey",
+            "difficulty": "moderate"
+          },
+          {
+            "id": "f11s2",
+            "text": "It does this with three chambers in an adult human, sending blood both to the lungs and to the rest of the body.",
+            "label": "false",
+            "correct": "The adult human heart has four chambers.",
+            "source": "https://en.wikipedia.org/wiki/Heart",
+            "difficulty": "famous"
+          },
+          {
+            "id": "f11s3",
+            "text": "The red cells it pumps are unusual because, once mature, they have no nucleus.",
+            "label": "true",
+            "correct": "",
+            "source": "https://en.wikipedia.org/wiki/Blood",
+            "difficulty": "moderate"
+          },
+          {
+            "id": "f11s4",
+            "text": "Other components have different jobs, including platelets, which are produced mainly in the liver and help wounds to clot.",
+            "label": "false",
+            "correct": "Platelets are produced in the bone marrow.",
+            "source": "https://en.wikipedia.org/wiki/Blood",
+            "difficulty": "moderate"
+          }
+        ],
+        [
+          {
+            "id": "f11s5",
+            "text": "Safe transfusions became far more reliable after Karl Landsteiner identified the main blood groups in 1901, work that later earned him a Nobel Prize.",
+            "label": "true",
+            "correct": "",
+            "source": "https://en.wikipedia.org/wiki/Karl_Landsteiner",
+            "difficulty": "moderate"
+          },
+          {
+            "id": "f11s6",
+            "text": "Storage was another hurdle, and in 1941 the surgeon Charles Drew became director of the first American Red Cross blood bank.",
+            "label": "true",
+            "correct": "",
+            "source": "https://en.wikipedia.org/wiki/Charles_R._Drew",
+            "difficulty": "detail"
+          },
+          {
+            "id": "f11s7",
+            "text": "Doctors now know that people with type AB negative blood are considered universal donors of red cells.",
+            "label": "false",
+            "correct": "Type O negative is the universal red cell donor.",
+            "source": "https://en.wikipedia.org/wiki/Blood_type",
+            "difficulty": "famous"
+          },
+          {
+            "id": "f11s8",
+            "text": "The body also controls the chemistry of blood very tightly, keeping its pH close to 6.4 in a healthy person.",
+            "label": "false",
+            "correct": "Normal blood pH is about 7.35 to 7.45.",
+            "source": "https://en.wikipedia.org/wiki/Blood",
+            "difficulty": "detail"
+          }
+        ]
+      ]
+    },
+    {
+      "id": "f12",
+      "title": "Learning About Learning",
+      "paragraphs": [
+        [
+          {
+            "id": "f12s1",
+            "text": "Ivan Pavlov was a German physiologist whose experiments with salivating dogs introduced many people to the idea of conditioning.",
+            "label": "false",
+            "correct": "Pavlov was Russian.",
+            "source": "https://en.wikipedia.org/wiki/Ivan_Pavlov",
+            "difficulty": "famous"
+          },
+          {
+            "id": "f12s2",
+            "text": "Interestingly, his 1904 Nobel Prize was awarded for research on digestion, not for that work on learned responses.",
+            "label": "true",
+            "correct": "",
+            "source": "https://en.wikipedia.org/wiki/Ivan_Pavlov",
+            "difficulty": "moderate"
+          },
+          {
+            "id": "f12s3",
+            "text": "Psychology was becoming a laboratory science in those years, after Wilhelm Wundt opened a pioneering research lab in Berlin in 1879.",
+            "label": "false",
+            "correct": "Wundt's laboratory was at the University of Leipzig.",
+            "source": "https://en.wikipedia.org/wiki/Wilhelm_Wundt",
+            "difficulty": "moderate"
+          },
+          {
+            "id": "f12s4",
+            "text": "Edward Thorndike studied how rats escaped from puzzle boxes, and he concluded that actions followed by satisfying results tend to be repeated.",
+            "label": "false",
+            "correct": "Thorndike's puzzle box experiments used mainly cats.",
+            "source": "https://en.wikipedia.org/wiki/Edward_Thorndike",
+            "difficulty": "detail"
+          }
+        ],
+        [
+          {
+            "id": "f12s5",
+            "text": "In 1913 John B. Watson argued for a new approach in an article titled Psychology as the Behaviorist Views It.",
+            "label": "true",
+            "correct": "",
+            "source": "https://en.wikipedia.org/wiki/John_B._Watson",
+            "difficulty": "detail"
+          },
+          {
+            "id": "f12s6",
+            "text": "He and Rosalie Rayner later conditioned an infant known as Little Albert to fear a white rat, a study that would be considered unethical today.",
+            "label": "true",
+            "correct": "",
+            "source": "https://en.wikipedia.org/wiki/Little_Albert_experiment",
+            "difficulty": "famous"
+          },
+          {
+            "id": "f12s7",
+            "text": "B. F. Skinner, who was born in Susquehanna, Pennsylvania, in 1904, went on to study how rewards shape behavior.",
+            "label": "true",
+            "correct": "",
+            "source": "https://en.wikipedia.org/wiki/B._F._Skinner",
+            "difficulty": "detail"
+          },
+          {
+            "id": "f12s8",
+            "text": "Albert Bandura showed that learning can also happen by watching, through his Bobo doll experiments with children at Harvard University.",
+            "label": "false",
+            "correct": "The Bobo doll experiments were at Stanford University.",
+            "source": "https://en.wikipedia.org/wiki/Bobo_doll_experiment",
+            "difficulty": "moderate"
+          }
+        ]
+      ]
+    },
+    {
+      "id": "f13",
+      "title": "From Peach Baskets to the Professionals",
+      "paragraphs": [
+        [
+          {
+            "id": "f13s1",
+            "text": "Basketball was invented in December 1891 in Springfield, Massachusetts, as an indoor activity for students during the winter.",
+            "label": "true",
+            "correct": "",
+            "source": "https://en.wikipedia.org/wiki/James_Naismith",
+            "difficulty": "moderate"
+          },
+          {
+            "id": "f13s2",
+            "text": "Its creator, James Naismith, was born in Canada, and he used peach baskets as the first goals.",
+            "label": "true",
+            "correct": "",
+            "source": "https://en.wikipedia.org/wiki/James_Naismith",
+            "difficulty": "famous"
+          },
+          {
+            "id": "f13s3",
+            "text": "He wrote down twenty-one rules for the new game, many of which were meant to limit rough play.",
+            "label": "false",
+            "correct": "Naismith wrote 13 original rules.",
+            "source": "https://en.wikipedia.org/wiki/James_Naismith",
+            "difficulty": "detail"
+          },
+          {
+            "id": "f13s4",
+            "text": "The sport spread quickly, and men's basketball became an official Olympic medal event at the 1936 Games in Berlin.",
+            "label": "true",
+            "correct": "",
+            "source": "https://en.wikipedia.org/wiki/Basketball",
+            "difficulty": "detail"
+          }
+        ],
+        [
+          {
+            "id": "f13s5",
+            "text": "The professional game sped up dramatically after the NBA adopted a 24-second shot clock in 1954.",
+            "label": "true",
+            "correct": "",
+            "source": "https://www.nba.com/news/history-season-review-1954-55",
+            "difficulty": "moderate"
+          },
+          {
+            "id": "f13s6",
+            "text": "One of its most astonishing performances came in 1962, when Wilt Chamberlain scored 100 points in a single game against the Boston Celtics.",
+            "label": "false",
+            "correct": "Chamberlain's 100-point game was against the New York Knicks.",
+            "source": "https://en.wikipedia.org/wiki/Wilt_Chamberlain%27s_100-point_game",
+            "difficulty": "detail"
+          },
+          {
+            "id": "f13s7",
+            "text": "Later stars brought even wider attention, especially Michael Jordan, whom the Chicago Bulls selected with the first overall pick in 1984.",
+            "label": "false",
+            "correct": "Jordan was the third overall pick.",
+            "source": "https://en.wikipedia.org/wiki/1984_NBA_draft",
+            "difficulty": "moderate"
+          },
+          {
+            "id": "f13s8",
+            "text": "Through all these changes, players have kept shooting at a rim that sits 12 feet above the floor.",
+            "label": "false",
+            "correct": "The rim is 10 feet high.",
+            "source": "https://en.wikipedia.org/wiki/Basketball",
+            "difficulty": "famous"
+          }
+        ]
+      ]
+    },
+    {
+      "id": "f14",
+      "title": "Healing the Ozone Layer",
+      "paragraphs": [
+        [
+          {
+            "id": "f14s1",
+            "text": "The ozone layer is a region of the troposphere that absorbs much of the harmful ultraviolet radiation coming from the Sun.",
+            "label": "false",
+            "correct": "The ozone layer is in the stratosphere.",
+            "source": "https://en.wikipedia.org/wiki/Ozone_depletion",
+            "difficulty": "famous"
+          },
+          {
+            "id": "f14s2",
+            "text": "Each molecule of ozone is made of two oxygen atoms, and although it is rare, it plays a huge role in protecting living things.",
+            "label": "false",
+            "correct": "An ozone molecule has three oxygen atoms.",
+            "source": "https://en.wikipedia.org/wiki/Ozone_depletion",
+            "difficulty": "famous"
+          },
+          {
+            "id": "f14s3",
+            "text": "In 1974 the chemists Mario Molina and F. Sherwood Rowland warned that chlorofluorocarbons could destroy it.",
+            "label": "true",
+            "correct": "",
+            "source": "https://en.wikipedia.org/wiki/Ozone_depletion",
+            "difficulty": "moderate"
+          },
+          {
+            "id": "f14s4",
+            "text": "Their warning gained urgency in 1985, when Joseph Farman and two colleagues at the British Antarctic Survey reported a severe seasonal loss of ozone over Antarctica.",
+            "label": "true",
+            "correct": "",
+            "source": "https://www.ukri.org/who-we-are/how-we-are-doing/research-outcomes-and-impact/nerc/the-story-behind-the-discovery-of-the-ozone-hole/",
+            "difficulty": "detail"
+          }
+        ],
+        [
+          {
+            "id": "f14s5",
+            "text": "Governments responded with the Montreal Protocol, an agreement signed in 1997 to phase out the chemicals responsible.",
+            "label": "false",
+            "correct": "The Montreal Protocol was signed in 1987.",
+            "source": "https://en.wikipedia.org/wiki/Montreal_Protocol",
+            "difficulty": "moderate"
+          },
+          {
+            "id": "f14s6",
+            "text": "It entered into force at the start of 1992 and was strengthened by later amendments.",
+            "label": "false",
+            "correct": "It entered into force on 1 January 1989.",
+            "source": "https://en.wikipedia.org/wiki/Montreal_Protocol",
+            "difficulty": "detail"
+          },
+          {
+            "id": "f14s7",
+            "text": "In 2009 it and the related Vienna Convention became the first United Nations treaties to achieve universal ratification.",
+            "label": "true",
+            "correct": "",
+            "source": "https://news.un.org/en/story/2009/09/312632",
+            "difficulty": "detail"
+          },
+          {
+            "id": "f14s8",
+            "text": "Molina and Rowland shared the 1995 Nobel Prize in Chemistry with Paul Crutzen for their research on ozone.",
+            "label": "true",
+            "correct": "",
+            "source": "https://en.wikipedia.org/wiki/Paul_J._Crutzen",
+            "difficulty": "moderate"
+          }
+        ]
+      ]
+    },
+    {
+      "id": "f15",
+      "title": "The Rosetta Stone and the Voices of Ancient Egypt",
+      "paragraphs": [
+        [
+          {
+            "id": "f15s1",
+            "text": "In 1799 French soldiers in Egypt came across an inscribed slab near the town of Rosetta in the Nile Delta.",
+            "label": "true",
+            "correct": "",
+            "source": "https://en.wikipedia.org/wiki/Rosetta_Stone",
+            "difficulty": "famous"
+          },
+          {
+            "id": "f15s2",
+            "text": "It carries a decree written in three scripts, namely hieroglyphs, Demotic and Ancient Greek.",
+            "label": "true",
+            "correct": "",
+            "source": "https://en.wikipedia.org/wiki/Rosetta_Stone",
+            "difficulty": "moderate"
+          },
+          {
+            "id": "f15s3",
+            "text": "The decree was issued in 196 BC on behalf of King Ramesses II, and it praises his generosity toward the temples.",
+            "label": "false",
+            "correct": "It was issued on behalf of Ptolemy V.",
+            "source": "https://en.wikipedia.org/wiki/Rosetta_Stone",
+            "difficulty": "moderate"
+          },
+          {
+            "id": "f15s4",
+            "text": "Carved from white marble, the stone was never meant to be a key for future scholars.",
+            "label": "false",
+            "correct": "The Rosetta Stone is granodiorite.",
+            "source": "https://en.wikipedia.org/wiki/Rosetta_Stone",
+            "difficulty": "detail"
+          }
+        ],
+        [
+          {
+            "id": "f15s5",
+            "text": "The English scholar Thomas Young made early progress by working out that certain hieroglyphs spelled the name Ptolemy.",
+            "label": "true",
+            "correct": "",
+            "source": "https://en.wikipedia.org/wiki/Rosetta_Stone",
+            "difficulty": "detail"
+          },
+          {
+            "id": "f15s6",
+            "text": "The real breakthrough was announced in 1842 by Jean-Francois Champollion, whose knowledge of Coptic helped him read the ancient signs.",
+            "label": "false",
+            "correct": "Champollion announced the decipherment in 1822.",
+            "source": "https://en.wikipedia.org/wiki/Rosetta_Stone",
+            "difficulty": "detail"
+          },
+          {
+            "id": "f15s7",
+            "text": "Visitors can see the original today in the Louvre, where it is among the most popular objects on display.",
+            "label": "false",
+            "correct": "The Rosetta Stone is in the British Museum.",
+            "source": "https://en.wikipedia.org/wiki/Rosetta_Stone",
+            "difficulty": "famous"
+          },
+          {
+            "id": "f15s8",
+            "text": "Interest in ancient Egypt surged again in 1922, when Howard Carter found the tomb of Tutankhamun in the Valley of the Kings.",
+            "label": "true",
+            "correct": "",
+            "source": "https://en.wikipedia.org/wiki/Howard_Carter",
+            "difficulty": "famous"
+          }
+        ]
+      ]
+    }
+  ]
+}

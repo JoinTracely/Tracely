@@ -1,0 +1,1231 @@
+{
+ "about": "The labelled essays (eval/models/checkset*.json) on the live server. first: each sentence's verdict on 2026-12-23, by group size and round. looks: its answers by itself with its own paragraph, 2026-12-24.",
+ "first": {
+  "4": {
+   "0": {
+    "e1s01": "accurate",
+    "e1s02": "false",
+    "e1s03": "accurate",
+    "e1s04": "false",
+    "e1s05": "accurate",
+    "e1s06": "needs_citation",
+    "e1s07": "needs_citation",
+    "e1s08": "false",
+    "e1s09": "accurate",
+    "e1s10": "accurate",
+    "e1s11": "no_claim",
+    "e2s01": "accurate",
+    "e2s02": "needs_citation",
+    "e2s03": "accurate",
+    "e2s04": "needs_citation",
+    "e2s05": "needs_citation",
+    "e2s06": "accurate",
+    "e2s07": "needs_citation",
+    "e2s08": "accurate",
+    "e2s09": "false",
+    "e2s10": "needs_citation",
+    "e2s11": "no_claim",
+    "e3s01": "no_claim",
+    "e3s02": "accurate",
+    "e3s03": "accurate",
+    "e3s04": "accurate",
+    "e3s09": "false",
+    "e3s10": "false",
+    "e3s11": "no_claim",
+    "e3s05": "accurate",
+    "e3s06": "false",
+    "e3s07": "needs_citation",
+    "e3s08": "needs_citation",
+    "e4s01": "accurate",
+    "e4s02": "accurate",
+    "e4s03": "needs_citation",
+    "e4s04": "false",
+    "e4s05": "needs_citation",
+    "e4s06": "accurate",
+    "e4s07": "needs_citation",
+    "e4s08": "false",
+    "e4s09": "accurate",
+    "e4s10": "no_claim",
+    "e4s11": "no_claim",
+    "e5s01": "accurate",
+    "e5s02": "accurate",
+    "e5s03": "accurate",
+    "e5s04": "needs_citation",
+    "e5s05": "false",
+    "e5s06": "no_claim",
+    "e5s07": "accurate",
+    "e5s08": "needs_citation",
+    "e5s09": "accurate",
+    "e5s10": "needs_citation",
+    "e5s11": "no_claim",
+    "h1s01": "accurate",
+    "h1s02": "false",
+    "h1s03": "accurate",
+    "h1s04": "no_claim",
+    "h1s05": "accurate",
+    "h1s06": "false",
+    "h1s07": "accurate",
+    "h1s08": "no_claim",
+    "h1s09": "false",
+    "h1s10": "false",
+    "h1s11": "accurate",
+    "h1s12": "needs_citation",
+    "h2s01": "accurate",
+    "h2s02": "false",
+    "h2s03": "false",
+    "h2s04": "false",
+    "h2s05": "false",
+    "h2s06": "accurate",
+    "h2s07": "needs_citation",
+    "h2s08": "needs_citation",
+    "h2s09": "needs_citation",
+    "h2s10": "accurate",
+    "h2s11": "no_claim",
+    "h2s12": "no_claim",
+    "h3s01": "accurate",
+    "h3s02": "false",
+    "h3s03": "needs_citation",
+    "h3s04": "accurate",
+    "h3s05": "accurate",
+    "h3s06": "false",
+    "h3s07": "false",
+    "h3s08": "no_claim",
+    "h3s09": "no_claim",
+    "h3s10": "needs_citation",
+    "h3s11": "needs_citation",
+    "h4s01": "accurate",
+    "h4s02": "needs_citation",
+    "h4s03": "false",
+    "h4s04": "false",
+    "h4s05": "false",
+    "h4s06": "accurate",
+    "h4s07": "no_claim",
+    "h4s08": "accurate",
+    "h4s09": "false",
+    "h4s10": "accurate",
+    "h4s11": "no_claim",
+    "h5s01": "accurate",
+    "h5s02": "false",
+    "h5s03": "false",
+    "h5s04": "accurate",
+    "h5s05": "false",
+    "h5s06": "false",
+    "h5s07": "accurate",
+    "h5s08": "accurate",
+    "h5s09": "needs_citation",
+    "h5s10": "accurate",
+    "h5s11": "no_claim",
+    "h5s12": "no_claim",
+    "h6s01": "accurate",
+    "h6s02": "accurate",
+    "h6s03": "false",
+    "h6s04": "false",
+    "h6s05": "accurate",
+    "h6s06": "false",
+    "h6s07": "needs_citation",
+    "h6s08": "needs_citation",
+    "h6s09": "false",
+    "h6s10": "accurate",
+    "h6s11": "no_claim",
+    "h6s12": "no_claim",
+    "n1s01": "accurate",
+    "n1s02": "accurate",
+    "n1s03": "accurate",
+    "n1s04": "accurate",
+    "n1s05": "accurate",
+    "n1s06": "accurate",
+    "n1s07": "accurate",
+    "n1s08": "accurate",
+    "n1s09": "accurate",
+    "n1s10": "accurate",
+    "n1s11": "no_claim",
+    "n1s12": "no_claim",
+    "n1s13": "accurate",
+    "L1s01": "accurate",
+    "L1s02": "false",
+    "L1s03": "accurate",
+    "L1s04": "false",
+    "L1s05": "accurate",
+    "L1s06": "needs_citation",
+    "L1s07": "needs_citation",
+    "L1s08": "false",
+    "L1s09": "accurate",
+    "L1s10": "accurate",
+    "L1s11": "no_claim",
+    "L1s12": "accurate",
+    "L1s13": "false",
+    "L1s14": "accurate",
+    "L1s15": "needs_citation",
+    "L1s16": "needs_citation",
+    "L1s17": "accurate",
+    "L1s18": "needs_citation",
+    "L1s19": "accurate",
+    "L1s20": "false",
+    "L1s21": "needs_citation",
+    "L1s22": "no_claim",
+    "L1s23": "no_claim",
+    "L1s24": "accurate",
+    "L1s25": "accurate",
+    "L1s26": "accurate",
+    "L1s27": "accurate",
+    "L1s28": "false",
+    "L1s29": "needs_citation",
+    "L1s30": "needs_citation",
+    "L1s31": "false",
+    "L1s32": "false",
+    "L1s33": "no_claim",
+    "L1s34": "accurate",
+    "L1s35": "needs_citation",
+    "L1s36": "needs_citation",
+    "L1s37": "false",
+    "L1s38": "needs_citation",
+    "L1s39": "accurate",
+    "L1s40": "needs_citation"
+   },
+   "1": {
+    "e1s01": "accurate",
+    "e1s02": "false",
+    "e1s03": "accurate",
+    "e1s04": "false",
+    "e1s05": "accurate",
+    "e1s06": "needs_citation",
+    "e1s07": "needs_citation",
+    "e1s08": "false",
+    "e1s09": "accurate",
+    "e1s10": "accurate",
+    "e1s11": "no_claim",
+    "e2s01": "accurate",
+    "e2s02": "false",
+    "e2s03": "accurate",
+    "e2s04": "needs_citation",
+    "e2s05": "needs_citation",
+    "e2s06": "accurate",
+    "e2s07": "needs_citation",
+    "e2s08": "accurate",
+    "e2s09": "false",
+    "e2s10": "needs_citation",
+    "e2s11": "no_claim",
+    "e3s01": "no_claim",
+    "e3s02": "accurate",
+    "e3s03": "accurate",
+    "e3s04": "accurate",
+    "e3s09": "false",
+    "e3s10": "false",
+    "e3s11": "no_claim",
+    "e3s05": "accurate",
+    "e3s06": "false",
+    "e3s07": "needs_citation",
+    "e3s08": "needs_citation",
+    "e4s01": "accurate",
+    "e4s02": "needs_citation",
+    "e4s03": "needs_citation",
+    "e4s04": "accurate",
+    "e4s05": "needs_citation",
+    "e4s06": "accurate",
+    "e4s07": "needs_citation",
+    "e4s08": "false",
+    "e4s09": "accurate",
+    "e4s10": "no_claim",
+    "e4s11": "no_claim",
+    "e5s01": "accurate",
+    "e5s02": "accurate",
+    "e5s03": "accurate",
+    "e5s04": "needs_citation",
+    "e5s05": "false",
+    "e5s06": "no_claim",
+    "e5s07": "accurate",
+    "e5s08": "needs_citation",
+    "e5s09": "accurate",
+    "e5s10": "needs_citation",
+    "e5s11": "no_claim",
+    "h1s01": "accurate",
+    "h1s02": "false",
+    "h1s03": "accurate",
+    "h1s04": "no_claim",
+    "h1s05": "accurate",
+    "h1s06": "false",
+    "h1s07": "accurate",
+    "h1s08": "no_claim",
+    "h1s09": "false",
+    "h1s10": "false",
+    "h1s11": "accurate",
+    "h1s12": "needs_citation",
+    "h2s01": "accurate",
+    "h2s02": "false",
+    "h2s03": "false",
+    "h2s04": "false",
+    "h2s05": "false",
+    "h2s06": "accurate",
+    "h2s07": "needs_citation",
+    "h2s08": "needs_citation",
+    "h2s09": "needs_citation",
+    "h2s10": "accurate",
+    "h2s11": "no_claim",
+    "h2s12": "no_claim",
+    "h3s01": "accurate",
+    "h3s02": "false",
+    "h3s03": "needs_citation",
+    "h3s04": "accurate",
+    "h3s05": "accurate",
+    "h3s06": "false",
+    "h3s07": "false",
+    "h3s08": "no_claim",
+    "h3s09": "no_claim",
+    "h3s10": "needs_citation",
+    "h3s11": "accurate",
+    "h4s01": "accurate",
+    "h4s02": "needs_citation",
+    "h4s03": "false",
+    "h4s04": "false",
+    "h4s05": "false",
+    "h4s06": "accurate",
+    "h4s07": "no_claim",
+    "h4s08": "accurate",
+    "h4s09": "false",
+    "h4s10": "accurate",
+    "h4s11": "no_claim",
+    "h5s01": "accurate",
+    "h5s02": "false",
+    "h5s03": "false",
+    "h5s04": "accurate",
+    "h5s05": "false",
+    "h5s06": "false",
+    "h5s07": "accurate",
+    "h5s08": "accurate",
+    "h5s09": "needs_citation",
+    "h5s10": "accurate",
+    "h5s11": "no_claim",
+    "h5s12": "no_claim",
+    "h6s01": "accurate",
+    "h6s02": "accurate",
+    "h6s03": "false",
+    "h6s04": "false",
+    "h6s05": "needs_citation",
+    "h6s06": "false",
+    "h6s07": "needs_citation",
+    "h6s08": "needs_citation",
+    "n1s01": "accurate",
+    "n1s02": "accurate",
+    "n1s03": "accurate",
+    "n1s04": "accurate",
+    "h6s09": "false",
+    "h6s10": "accurate",
+    "h6s11": "no_claim",
+    "h6s12": "no_claim",
+    "n1s05": "accurate",
+    "n1s06": "accurate",
+    "n1s07": "accurate",
+    "n1s08": "accurate",
+    "n1s09": "accurate",
+    "n1s10": "accurate",
+    "n1s11": "no_claim",
+    "n1s12": "no_claim",
+    "n1s13": "accurate",
+    "L1s01": "accurate",
+    "L1s02": "false",
+    "L1s03": "accurate",
+    "L1s04": "false",
+    "L1s05": "accurate",
+    "L1s06": "needs_citation",
+    "L1s07": "needs_citation",
+    "L1s08": "false",
+    "L1s09": "accurate",
+    "L1s10": "accurate",
+    "L1s11": "no_claim",
+    "L1s12": "accurate",
+    "L1s13": "false",
+    "L1s14": "accurate",
+    "L1s15": "needs_citation",
+    "L1s16": "needs_citation",
+    "L1s17": "accurate",
+    "L1s18": "needs_citation",
+    "L1s19": "accurate",
+    "L1s20": "false",
+    "L1s21": "needs_citation",
+    "L1s22": "no_claim",
+    "L1s23": "no_claim",
+    "L1s24": "needs_citation",
+    "L1s25": "accurate",
+    "L1s26": "accurate",
+    "L1s27": "accurate",
+    "L1s28": "false",
+    "L1s29": "needs_citation",
+    "L1s30": "needs_citation",
+    "L1s31": "false",
+    "L1s32": "false",
+    "L1s33": "no_claim",
+    "L1s34": "accurate",
+    "L1s35": "needs_citation",
+    "L1s36": "needs_citation",
+    "L1s37": "false",
+    "L1s38": "needs_citation",
+    "L1s39": "accurate",
+    "L1s40": "needs_citation"
+   }
+  },
+  "8": {
+   "0": {
+    "e1s01": "accurate",
+    "e1s02": "false",
+    "e1s03": "accurate",
+    "e1s04": "false",
+    "e1s05": "accurate",
+    "e1s06": "needs_citation",
+    "e1s07": "needs_citation",
+    "e1s08": "false",
+    "e1s09": "accurate",
+    "e1s10": "accurate",
+    "e1s11": "no_claim",
+    "e2s01": "accurate",
+    "e2s02": "accurate",
+    "e2s03": "accurate",
+    "e2s04": "needs_citation",
+    "e2s05": "needs_citation",
+    "e2s06": "accurate",
+    "e2s07": "needs_citation",
+    "e2s08": "accurate",
+    "e2s09": "false",
+    "e2s10": "needs_citation",
+    "e2s11": "no_claim",
+    "e3s01": "no_claim",
+    "e3s02": "accurate",
+    "e3s03": "accurate",
+    "e3s04": "accurate",
+    "e3s05": "accurate",
+    "e3s06": "false",
+    "e3s07": "needs_citation",
+    "e3s08": "needs_citation",
+    "e3s09": "false",
+    "e3s10": "false",
+    "e3s11": "no_claim",
+    "e4s01": "accurate",
+    "e4s02": "accurate",
+    "e4s03": "needs_citation",
+    "e4s04": "false",
+    "e4s05": "needs_citation",
+    "e4s06": "accurate",
+    "e4s07": "needs_citation",
+    "e4s08": "false",
+    "e4s09": "accurate",
+    "e4s10": "no_claim",
+    "e4s11": "no_claim",
+    "e5s01": "accurate",
+    "e5s02": "accurate",
+    "e5s03": "accurate",
+    "e5s04": "needs_citation",
+    "e5s05": "false",
+    "e5s06": "no_claim",
+    "e5s07": "accurate",
+    "e5s08": "accurate",
+    "e5s09": "accurate",
+    "e5s10": "needs_citation",
+    "e5s11": "no_claim",
+    "h1s01": "accurate",
+    "h1s02": "false",
+    "h1s03": "accurate",
+    "h1s04": "no_claim",
+    "h1s05": "accurate",
+    "h1s06": "false",
+    "h1s07": "accurate",
+    "h1s08": "no_claim",
+    "h1s09": "false",
+    "h1s10": "false",
+    "h1s11": "accurate",
+    "h1s12": "needs_citation",
+    "h2s01": "accurate",
+    "h2s02": "false",
+    "h2s03": "false",
+    "h2s04": "false",
+    "h2s05": "false",
+    "h2s06": "accurate",
+    "h2s07": "needs_citation",
+    "h2s08": "needs_citation",
+    "h2s09": "needs_citation",
+    "h2s10": "accurate",
+    "h2s11": "no_claim",
+    "h2s12": "no_claim",
+    "h3s01": "accurate",
+    "h3s02": "false",
+    "h3s03": "needs_citation",
+    "h3s04": "false",
+    "h3s05": "accurate",
+    "h3s06": "false",
+    "h3s07": "false",
+    "h3s08": "no_claim",
+    "h3s09": "no_claim",
+    "h3s10": "needs_citation",
+    "h3s11": "needs_citation",
+    "h4s01": "accurate",
+    "h4s02": "needs_citation",
+    "h4s03": "false",
+    "h4s04": "false",
+    "h4s05": "false",
+    "h4s06": "accurate",
+    "h4s07": "no_claim",
+    "h4s08": "accurate",
+    "h4s09": "false",
+    "h4s10": "accurate",
+    "h4s11": "no_claim",
+    "h5s01": "accurate",
+    "h5s02": "false",
+    "h5s03": "false",
+    "h5s04": "needs_citation",
+    "h5s05": "false",
+    "h5s06": "false",
+    "h5s07": "accurate",
+    "h5s08": "accurate",
+    "h5s09": "needs_citation",
+    "h5s10": "accurate",
+    "h5s11": "no_claim",
+    "h5s12": "no_claim",
+    "h6s01": "accurate",
+    "h6s02": "accurate",
+    "h6s03": "false",
+    "h6s04": "false",
+    "h6s05": "accurate",
+    "h6s06": "false",
+    "h6s07": "needs_citation",
+    "h6s08": "needs_citation",
+    "h6s09": "false",
+    "h6s10": "accurate",
+    "h6s11": "no_claim",
+    "h6s12": "no_claim",
+    "n1s01": "accurate",
+    "n1s02": "accurate",
+    "n1s03": "accurate",
+    "n1s04": "accurate",
+    "n1s05": "accurate",
+    "n1s06": "accurate",
+    "n1s07": "accurate",
+    "n1s08": "accurate",
+    "n1s09": "accurate",
+    "n1s10": "needs_citation",
+    "n1s11": "no_claim",
+    "n1s12": "no_claim",
+    "n1s13": "accurate",
+    "L1s01": "accurate",
+    "L1s02": "false",
+    "L1s03": "accurate",
+    "L1s04": "false",
+    "L1s05": "accurate",
+    "L1s06": "needs_citation",
+    "L1s07": "needs_citation",
+    "L1s08": "false",
+    "L1s09": "accurate",
+    "L1s10": "accurate",
+    "L1s11": "no_claim",
+    "L1s12": "accurate",
+    "L1s13": "false",
+    "L1s14": "accurate",
+    "L1s15": "needs_citation",
+    "L1s16": "needs_citation",
+    "L1s17": "accurate",
+    "L1s18": "needs_citation",
+    "L1s19": "accurate",
+    "L1s20": "false",
+    "L1s21": "needs_citation",
+    "L1s22": "no_claim",
+    "L1s23": "no_claim",
+    "L1s24": "accurate",
+    "L1s25": "accurate",
+    "L1s26": "accurate",
+    "L1s27": "accurate",
+    "L1s28": "false",
+    "L1s29": "needs_citation",
+    "L1s30": "needs_citation",
+    "L1s31": "false",
+    "L1s32": "false",
+    "L1s33": "no_claim",
+    "L1s34": "accurate",
+    "L1s35": "needs_citation",
+    "L1s36": "needs_citation",
+    "L1s37": "false",
+    "L1s38": "needs_citation",
+    "L1s39": "accurate",
+    "L1s40": "needs_citation"
+   },
+   "1": {
+    "e2s01": "accurate",
+    "e2s02": "false",
+    "e2s03": "accurate",
+    "e2s04": "needs_citation",
+    "e2s05": "needs_citation",
+    "e2s06": "accurate",
+    "e2s07": "needs_citation",
+    "e2s08": "accurate",
+    "e2s09": "false",
+    "e2s10": "needs_citation",
+    "e2s11": "no_claim",
+    "e3s01": "no_claim",
+    "e3s02": "accurate",
+    "e3s03": "accurate",
+    "e3s04": "accurate",
+    "e3s05": "accurate",
+    "e3s06": "false",
+    "e3s07": "needs_citation",
+    "e3s08": "needs_citation",
+    "e3s09": "false",
+    "e3s10": "false",
+    "e3s11": "no_claim",
+    "e4s01": "accurate",
+    "e4s02": "needs_citation",
+    "e4s03": "needs_citation",
+    "e4s04": "false",
+    "e4s05": "needs_citation",
+    "e4s06": "accurate",
+    "e4s07": "needs_citation",
+    "e4s08": "false",
+    "e4s09": "accurate",
+    "e4s10": "no_claim",
+    "e4s11": "no_claim",
+    "e5s01": "accurate",
+    "e5s02": "accurate",
+    "e5s03": "accurate",
+    "e5s04": "needs_citation",
+    "e5s05": "false",
+    "e5s06": "no_claim",
+    "e5s07": "accurate",
+    "e5s08": "false",
+    "e5s09": "accurate",
+    "e5s10": "needs_citation",
+    "e5s11": "no_claim",
+    "e1s01": "missing",
+    "e1s02": "missing",
+    "e1s03": "missing",
+    "e1s04": "missing",
+    "e1s05": "missing",
+    "e1s06": "missing",
+    "e1s07": "needs_citation",
+    "e1s08": "false",
+    "e1s09": "accurate",
+    "e1s10": "accurate",
+    "e1s11": "no_claim",
+    "h1s01": "accurate",
+    "h1s02": "false",
+    "h1s03": "accurate",
+    "h1s04": "no_claim",
+    "h1s05": "accurate",
+    "h1s06": "false",
+    "h1s07": "accurate",
+    "h1s08": "no_claim",
+    "h1s09": "false",
+    "h1s10": "false",
+    "h1s11": "accurate",
+    "h1s12": "needs_citation",
+    "h2s01": "accurate",
+    "h2s02": "false",
+    "h2s03": "false",
+    "h2s04": "false",
+    "h2s05": "false",
+    "h2s06": "accurate",
+    "h2s07": "needs_citation",
+    "h2s08": "needs_citation",
+    "h2s09": "questionable",
+    "h2s10": "accurate",
+    "h2s11": "no_claim",
+    "h2s12": "false",
+    "h3s01": "accurate",
+    "h3s02": "false",
+    "h3s03": "needs_citation",
+    "h3s04": "accurate",
+    "h3s05": "accurate",
+    "h3s06": "false",
+    "h3s07": "false",
+    "h3s08": "no_claim",
+    "h3s09": "no_claim",
+    "h3s10": "needs_citation",
+    "h3s11": "needs_citation",
+    "h4s01": "accurate",
+    "h4s02": "needs_citation",
+    "h4s03": "false",
+    "h4s04": "false",
+    "h4s05": "false",
+    "h4s06": "accurate",
+    "h4s07": "no_claim",
+    "h4s08": "accurate",
+    "h4s09": "false",
+    "h4s10": "accurate",
+    "h4s11": "no_claim",
+    "h5s01": "accurate",
+    "h5s02": "false",
+    "h5s03": "false",
+    "h5s04": "needs_citation",
+    "h5s05": "false",
+    "h5s06": "false",
+    "h5s07": "accurate",
+    "h5s08": "accurate",
+    "h5s09": "needs_citation",
+    "h5s10": "accurate",
+    "h5s11": "no_claim",
+    "h5s12": "no_claim",
+    "h6s01": "accurate",
+    "h6s02": "accurate",
+    "h6s03": "false",
+    "h6s04": "false",
+    "h6s05": "accurate",
+    "h6s06": "false",
+    "h6s07": "needs_citation",
+    "h6s08": "needs_citation",
+    "h6s09": "false",
+    "h6s10": "accurate",
+    "h6s11": "no_claim",
+    "h6s12": "no_claim",
+    "n1s01": "accurate",
+    "n1s02": "accurate",
+    "n1s03": "accurate",
+    "n1s04": "accurate",
+    "n1s05": "accurate",
+    "n1s06": "accurate",
+    "n1s07": "accurate",
+    "n1s08": "accurate",
+    "n1s09": "accurate",
+    "n1s10": "needs_citation",
+    "n1s11": "no_claim",
+    "n1s12": "no_claim",
+    "n1s13": "accurate",
+    "L1s01": "accurate",
+    "L1s02": "false",
+    "L1s03": "accurate",
+    "L1s04": "false",
+    "L1s05": "accurate",
+    "L1s06": "needs_citation",
+    "L1s07": "needs_citation",
+    "L1s08": "false",
+    "L1s09": "accurate",
+    "L1s10": "accurate",
+    "L1s11": "no_claim",
+    "L1s12": "accurate",
+    "L1s13": "false",
+    "L1s14": "accurate",
+    "L1s15": "needs_citation",
+    "L1s16": "needs_citation",
+    "L1s17": "accurate",
+    "L1s18": "needs_citation",
+    "L1s19": "accurate",
+    "L1s20": "false",
+    "L1s21": "needs_citation",
+    "L1s22": "no_claim",
+    "L1s23": "no_claim",
+    "L1s24": "needs_citation",
+    "L1s25": "accurate",
+    "L1s26": "accurate",
+    "L1s27": "accurate",
+    "L1s28": "false",
+    "L1s29": "needs_citation",
+    "L1s30": "needs_citation",
+    "L1s31": "false",
+    "L1s32": "false",
+    "L1s33": "no_claim",
+    "L1s34": "accurate",
+    "L1s35": "needs_citation",
+    "L1s36": "needs_citation",
+    "L1s37": "false",
+    "L1s38": "needs_citation",
+    "L1s39": "accurate",
+    "L1s40": "needs_citation"
+   }
+  }
+ },
+ "looks": {
+  "e2s02": [
+   {
+    "verdict": "false",
+    "basis": "Sunlight takes about eight minutes, not eight seconds, to travel from the Sun to Earth.",
+    "revision": "Sunlight takes about eight minutes to travel from the Sun to Earth, where it warms the surface and is radiated back toward space as infrared heat."
+   },
+   {
+    "verdict": "false",
+    "basis": "Sunlight takes about eight minutes and 20 seconds to travel from the Sun to Earth, not eight seconds.",
+    "revision": "Sunlight takes about eight minutes and 20 seconds to travel from the Sun to Earth, where it warms the surface and is radiated back toward space as infrared heat."
+   }
+  ],
+  "e5s08": [
+   {
+    "verdict": "false",
+    "basis": "The quotation appears in George Orwell's Animal Farm, not Nineteen Eighty-Four.",
+    "revision": "Animal Farm's most quoted line, 'All animals are equal, but some animals are more equal than others,' captures the pigs' hypocrisy perfectly."
+   },
+   {
+    "verdict": "false",
+    "basis": "The quoted line appears in Orwell’s Animal Farm, not Nineteen Eighty-Four; its subject is the pigs, not the Party.",
+    "revision": "Animal Farm’s most quoted line, “All animals are equal, but some animals are more equal than others,” captures the pigs’ hypocrisy perfectly."
+   }
+  ],
+  "h3s04": [
+   {
+    "verdict": "false",
+    "basis": "The first edition appeared in 1818 and was dedicated to Mary Shelley's father, William Godwin, not Percy Shelley.",
+    "revision": "Shelley dedicated the first edition to her father, the philosopher William Godwin."
+   },
+   {
+    "verdict": "false",
+    "basis": "The 1818 first edition of Frankenstein was dedicated to Mary Shelley's father, William Godwin, not her husband Percy Shelley.",
+    "revision": "Shelley dedicated that first edition to her father, the philosopher William Godwin."
+   }
+  ],
+  "e4s04": [
+   {
+    "verdict": "false",
+    "basis": "President Herbert Hoover signed the Smoot-Hawley Tariff Act on June 17, 1930; Franklin Roosevelt became president in 1933.",
+    "revision": "In 1930, President Herbert Hoover signed the Smoot-Hawley Tariff Act, which raised duties on thousands of imported goods."
+   },
+   {
+    "verdict": "false",
+    "basis": "President Herbert Hoover signed the Smoot-Hawley Tariff Act in 1930; Franklin D. Roosevelt became president in 1933.",
+    "revision": "In 1930, President Herbert Hoover signed the Smoot-Hawley Tariff Act, which raised duties on thousands of imported goods."
+   }
+  ],
+  "e1s09": [
+   {
+    "verdict": "accurate"
+   }
+  ],
+  "e1s05": [
+   {
+    "verdict": "accurate"
+   }
+  ],
+  "e1s06": [
+   {
+    "verdict": "needs_citation",
+    "basis": "NASA’s fiscal-year 1966 budget was over four percent of total federal outlays.",
+    "revision": ""
+   }
+  ],
+  "e1s01": [
+   {
+    "verdict": "accurate"
+   }
+  ],
+  "e1s03": [
+   {
+    "verdict": "accurate"
+   }
+  ],
+  "e2s06": [
+   {
+    "verdict": "accurate"
+   }
+  ],
+  "e2s04": [
+   {
+    "verdict": "needs_citation",
+    "basis": "A historical atmospheric carbon-dioxide concentration requires a paleoclimate or instrumental-record source.",
+    "revision": ""
+   }
+  ],
+  "e1s10": [
+   {
+    "verdict": "accurate"
+   }
+  ],
+  "e2s05": [
+   {
+    "verdict": "needs_citation",
+    "basis": "A historical Mauna Loa atmospheric CO₂ record supporting the approximately 315 ppm figure in 1958.",
+    "revision": ""
+   }
+  ],
+  "e2s07": [
+   {
+    "verdict": "needs_citation",
+    "basis": "A historical global temperature comparison with a specific amount requires a temperature dataset or assessment, such as an IPCC report.",
+    "revision": ""
+   }
+  ],
+  "e2s08": [
+   {
+    "verdict": "accurate"
+   }
+  ],
+  "e3s05": [
+   {
+    "verdict": "accurate"
+   }
+  ],
+  "e3s03": [
+   {
+    "verdict": "accurate"
+   }
+  ],
+  "e2s10": [
+   {
+    "verdict": "needs_citation",
+    "basis": "The sentence gives two quantitative climate claims: oceanic CO₂ uptake and the percentage increase in seawater acidity.",
+    "revision": ""
+   }
+  ],
+  "e3s07": [
+   {
+    "verdict": "needs_citation",
+    "basis": "A source such as a WHO or Global Polio Eradication Initiative report should support the stated percentage decline since 1988.",
+    "revision": ""
+   }
+  ],
+  "e3s02": [
+   {
+    "verdict": "accurate"
+   }
+  ],
+  "e4s06": [
+   {
+    "verdict": "accurate"
+   }
+  ],
+  "e1s07": [
+   {
+    "verdict": "needs_citation",
+    "basis": "The sentence gives specific figures for Apollo’s total cost and peak employment, which require a source such as NASA budget and workforce records.",
+    "revision": ""
+   }
+  ],
+  "e4s02": [
+   {
+    "verdict": "needs_citation",
+    "basis": "A historical exchange-rate source documenting the November 1923 mark-to-dollar rate would support this quantity.",
+    "revision": ""
+   }
+  ],
+  "e3s08": [
+   {
+    "verdict": "needs_citation",
+    "basis": "A public-health source documenting annual U.S. measles deaths before 1963 supports the estimate of 400 to 500 deaths.",
+    "revision": ""
+   }
+  ],
+  "e4s09": [
+   {
+    "verdict": "accurate"
+   }
+  ],
+  "e4s07": [
+   {
+    "verdict": "needs_citation",
+    "basis": "A source documenting the Federal Reserve’s federal funds rate target and its peak near 20 percent in 1980–1981 would support this quantity.",
+    "revision": ""
+   }
+  ],
+  "e5s01": [
+   {
+    "verdict": "accurate"
+   }
+  ],
+  "e5s03": [
+   {
+    "verdict": "accurate"
+   }
+  ],
+  "e5s07": [
+   {
+    "verdict": "accurate"
+   }
+  ],
+  "e5s02": [
+   {
+    "verdict": "needs_citation",
+    "basis": "A source documenting Shelley’s age and the 1816 writing context would support this specific age claim.",
+    "revision": ""
+   }
+  ],
+  "e5s04": [
+   {
+    "verdict": "needs_citation",
+    "basis": "A bibliographic or publishing record documenting the first edition’s print run would support this quantity.",
+    "revision": ""
+   }
+  ],
+  "e5s09": [
+   {
+    "verdict": "accurate"
+   }
+  ],
+  "h1s01": [
+   {
+    "verdict": "accurate"
+   }
+  ],
+  "e5s10": [
+   {
+    "verdict": "needs_citation",
+    "basis": "A source documenting Amazon's January 2017 bestseller ranking and the television use of “alternative facts.”",
+    "revision": ""
+   }
+  ],
+  "h1s03": [
+   {
+    "verdict": "accurate"
+   }
+  ],
+  "h1s05": [
+   {
+    "verdict": "accurate"
+   }
+  ],
+  "h2s01": [
+   {
+    "verdict": "accurate"
+   }
+  ],
+  "h2s06": [
+   {
+    "verdict": "accurate"
+   }
+  ],
+  "h1s12": [
+   {
+    "verdict": "needs_citation",
+    "basis": "A source documenting the share of U.S. billion-dollar startups with immigrant founders in 2022 would support this statistic.",
+    "revision": ""
+   }
+  ],
+  "h1s07": [
+   {
+    "verdict": "accurate"
+   }
+  ],
+  "h3s01": [
+   {
+    "verdict": "accurate"
+   }
+  ],
+  "h1s11": [
+   {
+    "verdict": "accurate"
+   }
+  ],
+  "h2s09": [
+   {
+    "verdict": "needs_citation",
+    "basis": "CDC measles surveillance data documenting 1,274 confirmed cases in 2019 and the highest annual total since 1992.",
+    "revision": ""
+   }
+  ],
+  "h2s10": [
+   {
+    "verdict": "accurate"
+   }
+  ],
+  "h3s05": [
+   {
+    "verdict": "accurate"
+   }
+  ],
+  "h3s03": [
+   {
+    "verdict": "needs_citation",
+    "basis": "A bibliographic source should support the specific print-run figure of 500 copies.",
+    "revision": ""
+   }
+  ],
+  "h4s01": [
+   {
+    "verdict": "accurate"
+   }
+  ],
+  "h3s11": [
+   {
+    "verdict": "accurate"
+   }
+  ],
+  "h4s06": [
+   {
+    "verdict": "accurate"
+   }
+  ],
+  "h3s10": [
+   {
+    "verdict": "needs_citation",
+    "basis": "A current demographic or criminal-justice study supporting the estimate that immigrants are about 60% less likely to be incarcerated.",
+    "revision": ""
+   }
+  ],
+  "h4s02": [
+   {
+    "verdict": "needs_citation",
+    "basis": "The sentence gives specific measurements for Sputnik 1’s mass and orbital period, which require a source.",
+    "revision": ""
+   }
+  ],
+  "h4s10": [
+   {
+    "verdict": "accurate"
+   }
+  ],
+  "h4s08": [
+   {
+    "verdict": "accurate"
+   }
+  ],
+  "h5s01": [
+   {
+    "verdict": "accurate"
+   }
+  ],
+  "h5s08": [
+   {
+    "verdict": "accurate"
+   }
+  ],
+  "h5s04": [
+   {
+    "verdict": "needs_citation",
+    "basis": "An official 1976 Olympic medal table or reputable historical source should support the claim that Canada won zero gold medals as host.",
+    "revision": ""
+   }
+  ],
+  "h5s09": [
+   {
+    "verdict": "needs_citation",
+    "basis": "A census or official demographic source should support the specific proportion of London residents born outside the UK in 2021.",
+    "revision": ""
+   }
+  ],
+  "h5s10": [
+   {
+    "verdict": "accurate"
+   }
+  ],
+  "h6s02": [
+   {
+    "verdict": "accurate"
+   }
+  ],
+  "h5s07": [
+   {
+    "verdict": "accurate"
+   }
+  ],
+  "n1s01": [
+   {
+    "verdict": "accurate"
+   }
+  ],
+  "h6s08": [
+   {
+    "verdict": "needs_citation",
+    "basis": "A government or labor-statistics source documenting state and District of Columbia minimum wage rates in 2023 would support this count.",
+    "revision": ""
+   }
+  ],
+  "h6s10": [
+   {
+    "verdict": "accurate"
+   }
+  ],
+  "n1s02": [
+   {
+    "verdict": "accurate"
+   }
+  ],
+  "n1s04": [
+   {
+    "verdict": "accurate"
+   }
+  ],
+  "n1s03": [
+   {
+    "verdict": "accurate"
+   }
+  ],
+  "n1s05": [
+   {
+    "verdict": "accurate"
+   }
+  ],
+  "n1s06": [
+   {
+    "verdict": "accurate"
+   }
+  ],
+  "n1s07": [
+   {
+    "verdict": "accurate"
+   }
+  ],
+  "n1s08": [
+   {
+    "verdict": "accurate"
+   }
+  ],
+  "n1s09": [
+   {
+    "verdict": "accurate"
+   }
+  ],
+  "n1s13": [
+   {
+    "verdict": "accurate"
+   }
+  ],
+  "L1s03": [
+   {
+    "verdict": "accurate"
+   }
+  ],
+  "n1s10": [
+   {
+    "verdict": "needs_citation",
+    "basis": "A primary source or reliable historical source documenting MacArthur's 1951 speech and its wording should support the direct quotation.",
+    "revision": ""
+   }
+  ],
+  "L1s05": [
+   {
+    "verdict": "accurate"
+   }
+  ],
+  "L1s01": [
+   {
+    "verdict": "accurate"
+   }
+  ],
+  "L1s07": [
+   {
+    "verdict": "needs_citation",
+    "basis": "Historical sources documenting Apollo's total cost and peak workforce support the approximate figures of $25 billion and 400,000 workers.",
+    "revision": ""
+   }
+  ],
+  "L1s09": [
+   {
+    "verdict": "accurate"
+   }
+  ],
+  "L1s06": [
+   {
+    "verdict": "needs_citation",
+    "basis": "NASA’s share of federal spending peaked at more than four percent in 1966, according to historical NASA and federal budget records.",
+    "revision": ""
+   }
+  ],
+  "L1s19": [
+   {
+    "verdict": "accurate"
+   }
+  ],
+  "L1s10": [
+   {
+    "verdict": "accurate"
+   }
+  ],
+  "L1s18": [
+   {
+    "verdict": "needs_citation",
+    "basis": "A climate assessment or temperature dataset should support the approximately one-degree increase and its baseline period.",
+    "revision": ""
+   }
+  ],
+  "L1s17": [
+   {
+    "verdict": "accurate"
+   }
+  ],
+  "L1s24": [
+   {
+    "verdict": "needs_citation",
+    "basis": "A historical mortality table or CDC vital-statistics source should support the ranking of the three leading causes of death in 1900.",
+    "revision": ""
+   }
+  ]
+ }
+}

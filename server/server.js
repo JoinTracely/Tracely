@@ -881,6 +881,8 @@ function stampCallerRate(ent, id, kind) {
 const WORST_CALL = {
   "/api/check": { input: 24_000, output: 16_000, webSearchCalls: 0 },
   "/api/check/stream": { input: 24_000, output: 16_000, webSearchCalls: 0 }, // the same check, its answers sent as each call finishes
+  // One second look (lib/secondLook.js): a sentence, its paragraph and the prompt; SECOND_LOOK_MAX_TOKENS. Not a route.
+  "/api/check second look": { input: 6_000, output: 2_000, webSearchCalls: 0 },
   "/api/flow": { input: 4_000, output: 8_000, webSearchCalls: 0 },
   // 12,000 characters of document (~4k tokens in the worst script) + the
   // prompt and schema; maxTokens 6,000 in runReview.
@@ -1869,6 +1871,7 @@ const server = http.createServer(async (req, res) => {
           ...(live ? { shardSize: CHECK_LIVE_SHARD_SENTENCES, onFindings: (list) => tell(applyCiteFit(fitWanted ? citationOnlyFixes(sentences, list, text) : list, fitVerdicts)) } : {}),
           admitSplit: () => admitSplitCalls(gate, worstRoute, modelUsed),
           admitCalls: (extra) => admitExtraCalls(gate, worstRoute, modelUsed, extra),
+          admitLooks: (n) => admitExtraCalls(gate, "/api/check second look", modelUsed, n),
           // A hung shard gives up at 30 s instead of 120, and when the others
           // answered the check returns theirs (factcheck.js runFactCheck). Not
           // on "Explain in depth": the thorough model was not measured for it.

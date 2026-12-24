@@ -14,7 +14,7 @@ import { citeFields, SOURCE_KINDS } from "./citeFields.js";
 import { isNarrowing } from "../shared/narrowing.js";
 import { trimSentence } from "./claimTrim.js";
 import { closeNumberFix } from "./claimFigures.js";
-import { wantsSecondLook, secondLookText, settleSecondLook, SECOND_LOOK_TIMEOUT_MS } from "./secondLook.js";
+import { secondLooks, settleSecondLook, SECOND_LOOK_TIMEOUT_MS, SECOND_LOOK_MAX_TOKENS, SECOND_LOOKS_MAX } from "./secondLook.js";
 import { searchProvider, searchQueryFor, candidateResults, strongFirst, citedNames, standardIds, namesStandard } from "./searchApi.js";
 
 // Re-exported so every existing importer (server.js, tests) is unaffected by
@@ -225,11 +225,19 @@ export function shardSentences(sentences, size = CHECK_SHARD_SENTENCES) {
  * "many times it says that text too large, cant scan"). The answered shards
  * were billed either way, so keeping them costs nothing more, and the failed
  * shard alone is re-sent, where the whole batch was. */
-export async function runFactCheck({ text, sentences, model, effort, mock = false, admitSplit = null, admitCalls = null, maxTokens = undefined, shardTimeoutMs = undefined, onShardFailure = null, cacheKey = undefined, shardSize = CHECK_SHARD_SENTENCES, onFindings = null }) {
+export async function runFactCheck({ text, sentences, model, effort, mock = false, admitSplit = null, admitCalls = null, maxTokens = undefined, shardTimeoutMs = undefined, onShardFailure = null, cacheKey = undefined, shardSize = CHECK_SHARD_SENTENCES, onFindings = null, admitLooks = null }) {
   const chosenModel = chooseModel(model);
-  const tell = (r) => { try { onFindings?.(r.findings); } catch { /* the reader's trouble, never the check's */ } return r; };
+  const told = new Map(); // id → the finding the reader has: a call's answers are told in two parts when some wait for a second look
+  const tell = (r) => {
+    const news = r.findings.filter((f) => told.get(f.id) !== f);
+    for (const f of news) told.set(f.id, f);
+    try { onFindings?.(news); } catch { /* the reader's trouble, never the check's */ }
+    return r;
+  };
   if (mock) return tell(mockFindings(sentences, chosenModel));
   const context = checkContext(text);
+  // Second looks (lib/secondLook.js), shared by every call of this check: the whole text, for each one's paragraph, and how many are left.
+  const looks = { text, left: SECOND_LOOKS_MAX, admit: admitLooks ?? admitCalls, early: (findings) => tell({ findings }) };
   // `effort` used to be destructured here and then dropped, so the slider
   // moved the model and nothing else. undefined falls to lib/llm.js's
   // DEFAULT_EFFORT rather than to OpenAI's much costlier default.
@@ -240,9 +248,9 @@ export async function runFactCheck({ text, sentences, model, effort, mock = fals
     admitted = shards.length === 1 || callsAdmitted(admitCalls, shards.length - 1);
   }
   if (shards.length === 1 || !admitted) {
-    return tell(await checkBatch({ text: context, sentences, model: chosenModel, effort, admitSplit, admitCalls, maxTokens, shardTimeoutMs, cacheKey }));
+    return tell(await checkBatch({ text: context, sentences, model: chosenModel, effort, admitSplit, admitCalls, maxTokens, shardTimeoutMs, cacheKey, looks }));
   }
-  const settled = await Promise.allSettled(shards.map((s) => checkBatch({ text: context, sentences: s, model: chosenModel, effort, admitSplit, admitCalls, maxTokens, shardTimeoutMs, cacheKey }).then(tell)));
+  const settled = await Promise.allSettled(shards.map((s) => checkBatch({ text: context, sentences: s, model: chosenModel, effort, admitSplit, admitCalls, maxTokens, shardTimeoutMs, cacheKey, looks }).then(tell)));
   const done = settled.filter((r) => r.status === "fulfilled").map((r) => r.value);
   const rejected = settled.filter((r) => r.status === "rejected").map((r) => r.reason);
   const partial = rejected.length > 0 && done.length > 0 && shardTimeoutMs !== undefined;
@@ -270,7 +278,7 @@ export async function runFactCheck({ text, sentences, model, effort, mock = fals
   };
 }
 
-async function checkBatch({ text, sentences, model, effort, admitSplit, admitCalls = null, maxTokens, shardTimeoutMs, cacheKey = undefined, retryMissing = true, secondLook = true }) {
+async function checkBatch({ text, sentences, model, effort, admitSplit, admitCalls = null, maxTokens, shardTimeoutMs, cacheKey = undefined, retryMissing = true, looks = null }) {
   let result;
   try {
     result = await structuredCall({
@@ -296,8 +304,8 @@ async function checkBatch({ text, sentences, model, effort, admitSplit, admitCal
       const mid = Math.ceil(sentences.length / 2);
       let first = null;
       try {
-        first = await checkBatch({ text, sentences: sentences.slice(0, mid), model, effort, admitSplit, admitCalls, maxTokens, shardTimeoutMs, cacheKey });
-        const second = await checkBatch({ text, sentences: sentences.slice(mid), model, effort, admitSplit, admitCalls, maxTokens, shardTimeoutMs, cacheKey });
+        first = await checkBatch({ text, sentences: sentences.slice(0, mid), model, effort, admitSplit, admitCalls, maxTokens, shardTimeoutMs, cacheKey, looks });
+        const second = await checkBatch({ text, sentences: sentences.slice(mid), model, effort, admitSplit, admitCalls, maxTokens, shardTimeoutMs, cacheKey, looks });
         // The truncated attempt was billed too — every output token it was
         // allowed — so its usage (lib/llm.js tags it on the error) is part of
         // what this check cost and of what the route records.
@@ -318,7 +326,7 @@ async function checkBatch({ text, sentences, model, effort, admitSplit, admitCal
 
   const validIds = new Set(sentences.map((s) => s.id));
   // A finding copied onto the wrong sentence is dropped here, so the retry below asks that sentence again.
-  const findings = closeNumbers(dropCopiedFindings((Array.isArray(result.parsed.findings) ? result.parsed.findings : [])
+  let findings = closeNumbers(dropCopiedFindings((Array.isArray(result.parsed.findings) ? result.parsed.findings : [])
     .filter((f) => f && validIds.has(f.id))
     .map(normalizeFinding), sentences), sentences);
 
@@ -329,30 +337,44 @@ async function checkBatch({ text, sentences, model, effort, admitSplit, admitCal
   // a missing id as unchecked and asks next cycle). The retry is one more
   // call, so it is admitted like an extra shard (admitCalls) — on a pool
   // with no room it is skipped, and the client's next cycle asks instead.
+  let { model: usedModel, usage } = result;
   const answered = new Set(findings.map((f) => f.id));
   const missed = sentences.filter((s) => !answered.has(s.id));
   if (missed.length && missed.length < sentences.length && retryMissing && callsAdmitted(admitCalls, 1)) {
     const again = await checkBatch({ text, sentences: missed, model, effort, admitSplit, admitCalls, maxTokens, shardTimeoutMs, cacheKey, retryMissing: false });
-    return { findings: [...findings, ...again.findings], model: again.model, usage: addUsage(result.usage, again.usage) };
+    findings = [...findings, ...again.findings];
+    usedModel = again.model;
+    usage = addUsage(usage, again.usage);
   }
 
-  /* A lone sentence called accurate is asked about once more, on its own
-   * (lib/secondLook.js: plain false facts passed as accurate, 2026-12-23).
-   * One more small call, admitted like an extra shard; refused, failed or not
-   * back in 8 s, the first answer stands, and a failure's cost is still counted. Never under a
-   * route's own output ceiling ("Explain in depth", the try-out), whose worst
-   * case is sized for one call. */
-  if (secondLook && maxTokens === undefined && wantsSecondLook(sentences, findings) && callsAdmitted(admitCalls, 1)) {
-    const [s] = sentences;
-    try {
-      const again = await checkBatch({ text: secondLookText(s.text), sentences: [s], model, effort, admitSplit: () => false, maxTokens, shardTimeoutMs: Math.min(shardTimeoutMs ?? SECOND_LOOK_TIMEOUT_MS, SECOND_LOOK_TIMEOUT_MS), cacheKey, retryMissing: false, secondLook: false });
-      return { findings: [settleSecondLook(findings[0], again.findings[0])], model: result.model, usage: addUsage(result.usage, again.usage) };
-    } catch (err) {
-      return { findings, model: result.model, usage: err?.llm?.usage ? addUsage(result.usage, err.llm.usage) : result.usage };
-    }
+  /* Sentences called accurate, or only short of a citation, are asked about
+   * once more, each by itself (lib/secondLook.js: plain wrong facts passed,
+   * 2026-12-23 alone and 2026-12-24 with others). Small calls, side by side,
+   * admitted against their own worst case; refused, failed or not back in 5 s,
+   * the first answer stands, and a failure's cost is still counted. The rest
+   * of the call's answers are told before they start. Never under a route's own
+   * output ceiling ("Explain in depth", the try-out), whose worst case is
+   * sized for one call. */
+  const again = looks && maxTokens === undefined ? secondLooks(sentences, findings, looks.text).slice(0, looks.left) : [];
+  if (again.length && callsAdmitted(looks.admit, again.length)) {
+    looks.left -= again.length;
+    const waiting = new Set(again.map((s) => s.id));
+    if (findings.length > waiting.size) looks.early(findings.filter((f) => !waiting.has(f.id)));
+    const limit = Math.min(shardTimeoutMs ?? SECOND_LOOK_TIMEOUT_MS, SECOND_LOOK_TIMEOUT_MS);
+    const second = new Map();
+    await Promise.all(again.map(async ({ look, ...s }) => {
+      try {
+        const r = await checkBatch({ text: look, sentences: [s], model, effort, admitSplit: () => false, maxTokens: SECOND_LOOK_MAX_TOKENS, shardTimeoutMs: limit, cacheKey, retryMissing: false });
+        second.set(s.id, r.findings[0]);
+        usage = addUsage(usage, r.usage);
+      } catch (err) {
+        if (err?.llm?.usage) usage = addUsage(usage, err.llm.usage);
+      }
+    }));
+    findings = findings.map((f) => (second.has(f.id) ? settleSecondLook(f, second.get(f.id)) : f));
   }
 
-  return { findings, model: result.model, usage: result.usage };
+  return { findings, model: usedModel, usage };
 }
 
 /* The wire shape every client reads, from either branch of the model schema —

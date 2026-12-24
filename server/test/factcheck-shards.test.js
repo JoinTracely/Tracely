@@ -18,7 +18,8 @@ process.env.TRACELY_CHECK_SHARD = "3";
 const { runFactCheck, shardSentences, normalizeFinding, CHECK_SHARD_SENTENCES } = await import("../lib/factcheck.js");
 const { assertStrictSchema } = await import("../lib/llm.js");
 
-const sentence = (i) => ({ id: `s${i}`, text: `Sentence ${i}.` });
+// Nothing named, counted or quoted, so none earns a second look (lib/secondLook.js, its own tests).
+const sentence = (i) => ({ id: `s${i}`, text: `It has plain words, ${"abcdefghijklmnopqrstuvwxyz"[i]}.` });
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 /* Answers each call with one finding per sentence it was sent. `delayFor`
@@ -359,7 +360,7 @@ test("runFactCheck: a copied finding is dropped and that sentence asked again, a
     return { ok: true, json: async () => ({ status: "completed", model: body.model, output_text: JSON.stringify({ findings }), output: [], usage: { input_tokens: 10, output_tokens: 5 } }) };
   };
   const r = await runFactCheck({ text: `${VON_BRAUN.text} ${COLUMBIA.text}`, sentences: [VON_BRAUN, COLUMBIA], model: "gpt-5.6-luna" });
-  assert.deepEqual(calls, [["s8", "s9"], ["s8"]], "the copy's sentence asked again on its own");
+  assert.deepEqual(calls, [["s8", "s9"], ["s8"], ["s8"]], "the copy's sentence asked again on its own, then given its second look (lib/secondLook.js)");
   assert.deepEqual(r.findings.map((f) => [f.id, f.verdict]).sort(), [["s8", "accurate"], ["s9", "false"]]);
-  assert.equal(r.usage.input, 20, "both calls billed");
+  assert.equal(r.usage.input, 30, "every call billed");
 });

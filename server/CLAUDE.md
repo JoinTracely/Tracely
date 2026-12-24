@@ -317,10 +317,18 @@ is the whole toolchain, and it also runs the extension's tests (`test/ext-*`).
     citation, quotation or link (`standsAlone`). Never on Explain in depth or
     the try-out.
   - One more small call, admitted like a shard and charged. Refused, failed or
-    past 8 s, the first answer stands.
-  - Not covered: "no_claim", and sentences checked together. Measured in
-    `eval/models/FINDINGS.md`. Tests: `second-look.test.js`, which replays the
-    live answers.
+    past 5 s, the first answer stands.
+  - **Sentences checked together get one too** (2026-12-24, `secondLooks`):
+    each one called accurate, or only short of a citation, that names, counts,
+    dates or quotes something (`specific`), by itself with its own paragraph.
+    At most 24 a check (`SECOND_LOOKS_MAX`), side by side, admitted against
+    their own small worst case (`WORST_CALL["/api/check second look"]`). The
+    live check tells the call's other answers first. It took the labelled
+    essays from 84 to 90 of 90, which it was built from, and changed nothing on
+    60 blind ones (59 before and after). It costs a little under twice as much.
+  - Not covered: "no_claim". Measured in `eval/models/FINDINGS.md`; score any
+    change with `eval/secondlook/run.mjs`. Tests: `second-look.test.js`, which
+    replays the live answers.
 - **The live check** (`POST /api/check/stream`, 2026-12-23, extension
   2.21.121): `/api/check`, answering in parts. One handler, one count, one
   charge, the same final body. Events: `checking`, then `findings` as each

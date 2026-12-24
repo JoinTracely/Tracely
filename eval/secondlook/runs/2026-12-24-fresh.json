@@ -1,0 +1,839 @@
+{
+ "set": "fresh",
+ "group": 8,
+ "base": "https://api.jointracely.com",
+ "startedAt": "2026-12-24T07:27:15.475Z",
+ "groups": {
+  "f05|f05s1": [
+   {
+    "id": "f05s1",
+    "verdict": "false",
+    "basis": "William Herschel discovered Uranus in 1781; Galileo Galilei did not.",
+    "explanation": "Galileo observed Uranus but did not recognize it as a planet; William Herschel discovered it as a planet in 1781.",
+    "revision": "For most of history people knew of only five planets besides Earth, until William Herschel discovered Uranus in 1781."
+   },
+   {
+    "id": "f05s2",
+    "verdict": "accurate",
+    "explanation": "",
+    "revision": ""
+   },
+   {
+    "id": "f05s3",
+    "verdict": "accurate",
+    "explanation": "",
+    "revision": ""
+   },
+   {
+    "id": "f05s4",
+    "verdict": "false",
+    "basis": "Neptune takes about 165 Earth years to orbit the Sun; Uranus takes about 84 years.",
+    "explanation": "The preceding references identify Neptune, whose orbit takes about 165 years; 84 years describes Uranus.",
+    "revision": "Uranus is so far from the Sun that a single orbit takes it about 84 Earth years."
+   },
+   {
+    "id": "f05s5",
+    "verdict": "false",
+    "basis": "Voyager 2 flew past Uranus in 1986, not 1981.",
+    "explanation": "Voyager 2 made its Uranus flyby in January 1986.",
+    "revision": "Much of what we know about these distant worlds comes from Voyager 2, which flew past Uranus in 1986."
+   },
+   {
+    "id": "f05s6",
+    "verdict": "accurate",
+    "explanation": "",
+    "revision": ""
+   },
+   {
+    "id": "f05s7",
+    "verdict": "false",
+    "basis": "The International Astronomical Union reclassified Pluto as a dwarf planet in 2006, not 2008.",
+    "explanation": "Pluto’s formal reclassification occurred when the IAU adopted its planet definition in 2006.",
+    "revision": "Pluto was once counted as the ninth planet, but astronomers reclassified it as a dwarf planet in 2006."
+   },
+   {
+    "id": "f05s8",
+    "verdict": "accurate",
+    "explanation": "",
+    "revision": ""
+   }
+  ],
+  "f03|f03s1": [
+   {
+    "id": "f03s1",
+    "verdict": "accurate",
+    "explanation": "",
+    "revision": ""
+   },
+   {
+    "id": "f03s2",
+    "verdict": "accurate",
+    "explanation": "",
+    "revision": ""
+   },
+   {
+    "id": "f03s3",
+    "verdict": "false",
+    "basis": "Watson and Crick published their double-helix model in Nature in 1953, not 1963.",
+    "explanation": "The model was published in 1953, specifically in April, rather than 1963.",
+    "revision": "James Watson and Francis Crick then published their double helix model in the journal Nature in 1953, changing biology forever."
+   },
+   {
+    "id": "f03s4",
+    "verdict": "false",
+    "basis": "Adenine pairs with thymine, while guanine pairs with cytosine, in DNA.",
+    "explanation": "The sentence incorrectly says adenine bonds with guanine; those bases pair with thymine and cytosine, respectively.",
+    "revision": "Their model showed that the two strands are held together by specific pairs of bases, with adenine bonding to thymine and guanine to cytosine across the middle of the ladder."
+   },
+   {
+    "id": "f03s5",
+    "verdict": "accurate",
+    "explanation": "",
+    "revision": ""
+   },
+   {
+    "id": "f03s6",
+    "verdict": "false",
+    "basis": "Rosalind Franklin died of cancer in 1958, not 1968; Nobel Prizes generally cannot be awarded posthumously.",
+    "explanation": "Franklin died in 1958, four years before the Nobel Prize was awarded to Watson, Crick, and Wilkins.",
+    "revision": "Franklin could not be included because she had died of cancer in 1958, and the prize is not awarded after death."
+   },
+   {
+    "id": "f03s7",
+    "verdict": "false",
+    "basis": "A typical human somatic cell contains 46 chromosomes, arranged in 23 pairs, not 48.",
+    "explanation": "Human body cells generally have 46 chromosomes; 48 is not the standard human chromosome number.",
+    "revision": "Today students learn that a typical human body cell carries this molecule packaged into 46 chromosomes."
+   },
+   {
+    "id": "f03s8",
+    "verdict": "accurate",
+    "explanation": "",
+    "revision": ""
+   }
+  ],
+  "f06|f06s1": [
+   {
+    "id": "f06s1",
+    "verdict": "false",
+    "basis": "Mount Everest lies on the border between Nepal and China, specifically Tibet, not India.",
+    "explanation": "The mountain’s northern border is with China’s Tibet Autonomous Region, not India.",
+    "revision": "Mount Everest rises in the Himalayas on the border between Nepal and China, and it has drawn climbers for more than a century."
+   },
+   {
+    "id": "f06s2",
+    "verdict": "accurate",
+    "explanation": "",
+    "revision": ""
+   },
+   {
+    "id": "f06s3",
+    "verdict": "accurate",
+    "explanation": "",
+    "revision": ""
+   },
+   {
+    "id": "f06s4",
+    "verdict": "false",
+    "basis": "Edmund Hillary was a beekeeper from New Zealand, not Australia.",
+    "explanation": "Hillary was born in New Zealand; he was knighted after the 1953 ascent and later supported Sherpa communities.",
+    "revision": "Hillary, a beekeeper from New Zealand, was knighted for the achievement and spent much of his later life helping Sherpa communities."
+   },
+   {
+    "id": "f06s5",
+    "verdict": "false",
+    "basis": "Junko Tabei was Japanese, not Chinese.",
+    "explanation": "Tabei, who reached the summit in 1975, was the first woman to climb Everest and was from Japan.",
+    "revision": "In 1975 Junko Tabei of Japan became the first woman to reach the top, less than two weeks after surviving an avalanche."
+   },
+   {
+    "id": "f06s6",
+    "verdict": "accurate",
+    "explanation": "",
+    "revision": ""
+   },
+   {
+    "id": "f06s7",
+    "verdict": "needs_citation",
+    "basis": "The precise 8,848.86-metre elevation was jointly announced by Nepal and China in December 2020.",
+    "explanation": "A source documenting the official Nepal-China elevation announcement should support this precise measurement.",
+    "revision": ""
+   },
+   {
+    "id": "f06s8",
+    "verdict": "false",
+    "basis": "K2 is the second-highest mountain on Earth; Kangchenjunga is the third-highest.",
+    "explanation": "K2 ranks second in elevation, not third, although it is widely regarded as an especially dangerous climb.",
+    "revision": "Climbers who want an even more dangerous challenge often turn to K2, the second-highest mountain on Earth."
+   }
+  ],
+  "f04|f04s1": [
+   {
+    "id": "f04s1",
+    "verdict": "accurate",
+    "explanation": "",
+    "revision": ""
+   },
+   {
+    "id": "f04s2",
+    "verdict": "false",
+    "basis": "Mendeleev arranged the elements primarily by atomic weight; atomic number became the organizing principle after Henry Moseley's work.",
+    "explanation": "The sentence attributes atomic-number ordering to Mendeleev, although he primarily used atomic weights.",
+    "revision": "He arranged them mainly by atomic weight and noticed that similar properties came back at regular intervals."
+   },
+   {
+    "id": "f04s3",
+    "verdict": "accurate",
+    "explanation": "",
+    "revision": ""
+   },
+   {
+    "id": "f04s4",
+    "verdict": "false",
+    "basis": "Mendeleev never received the Nobel Prize in Chemistry; he died in 1907, one year after the stated award year.",
+    "explanation": "Mendeleev was not awarded a Nobel Prize in Chemistry in 1906, although he died shortly afterward in 1907.",
+    "revision": "Despite this achievement, he was never awarded a Nobel Prize in Chemistry; Mendeleev died in 1907."
+   },
+   {
+    "id": "f04s5",
+    "verdict": "false",
+    "basis": "Moseley was killed during the Gallipoli campaign in 1915, not at the Battle of the Somme.",
+    "explanation": "Moseley died at Gallipoli in 1915; the Battle of the Somme took place in 1916.",
+    "revision": "Later scientists refined the system, including the English physicist Henry Moseley, whose promising career ended when he was killed during the Gallipoli campaign in 1915."
+   },
+   {
+    "id": "f04s6",
+    "verdict": "accurate",
+    "explanation": "",
+    "revision": ""
+   },
+   {
+    "id": "f04s7",
+    "verdict": "false",
+    "basis": "Potassium's symbol is K, derived from the Latin name kalium; P is the symbol for phosphorus.",
+    "explanation": "The sentence gives P as potassium's symbol; potassium is represented by K.",
+    "revision": "Students today memorize its symbols, such as K for potassium, which can be confusing because many of them come from Latin or other languages."
+   },
+   {
+    "id": "f04s8",
+    "verdict": "accurate",
+    "explanation": "",
+    "revision": ""
+   }
+  ],
+  "f02|f02s1": [
+   {
+    "id": "f02s1",
+    "verdict": "accurate",
+    "explanation": "",
+    "revision": ""
+   },
+   {
+    "id": "f02s2",
+    "verdict": "false",
+    "basis": "Jane Austen had seven siblings: six brothers and one sister, Cassandra—not eight.",
+    "explanation": "Austen grew up with seven siblings, not eight.",
+    "revision": "She grew up in a busy household with seven brothers and sisters, and she remained especially close to her sister Cassandra throughout her life."
+   },
+   {
+    "id": "f02s3",
+    "verdict": "false",
+    "basis": "Sense and Sensibility was Austen’s first published novel, appearing in 1811; Pride and Prejudice followed in 1813.",
+    "explanation": "Pride and Prejudice was not Austen’s first published novel.",
+    "revision": "Her second published novel was Pride and Prejudice, which readers could buy without knowing the name of the woman who had written it."
+   },
+   {
+    "id": "f02s4",
+    "verdict": "accurate",
+    "explanation": "",
+    "revision": ""
+   },
+   {
+    "id": "f02s5",
+    "verdict": "false",
+    "basis": "Emma is primarily set in Highbury; Longbourn is the Bennet family’s home in Pride and Prejudice.",
+    "explanation": "Emma’s village setting is Highbury, not Longbourn.",
+    "revision": "Austen's later novel Emma follows a confident young woman who spends much of her time arranging other people's romances in the village of Highbury."
+   },
+   {
+    "id": "f02s6",
+    "verdict": "accurate",
+    "explanation": "",
+    "revision": ""
+   },
+   {
+    "id": "f02s7",
+    "verdict": "false",
+    "basis": "Mansfield Park was published in 1814 during Austen’s lifetime; Persuasion appeared posthumously in 1818.",
+    "explanation": "Only Persuasion appeared after Austen’s death; Mansfield Park was published during her lifetime.",
+    "revision": "Persuasion appeared in print only after her death, while Mansfield Park had been published during her lifetime."
+   },
+   {
+    "id": "f02s8",
+    "verdict": "needs_citation",
+    "basis": "The sentence gives a specific denomination and date for Austen’s portrait on a Bank of England banknote.",
+    "explanation": "An official Bank of England source should support the denomination and 2017 issue date.",
+    "revision": ""
+   }
+  ],
+  "f01|f01s1": [
+   {
+    "id": "f01s1",
+    "verdict": "accurate",
+    "explanation": "",
+    "revision": ""
+   },
+   {
+    "id": "f01s2",
+    "verdict": "false",
+    "basis": "East Germany's ruling Socialist Unity Party was led by Walter Ulbricht in 1961; Erich Honecker became its leader in 1971.",
+    "explanation": "Honecker did not lead East Germany's ruling party when the Wall was built; Walter Ulbricht did.",
+    "revision": "When it went up, East Germany's ruling party was led by Walter Ulbricht, who was determined to stop the flood of citizens leaving for the West."
+   },
+   {
+    "id": "f01s3",
+    "verdict": "accurate",
+    "explanation": "",
+    "revision": ""
+   },
+   {
+    "id": "f01s4",
+    "verdict": "false",
+    "basis": "Peter Fechter was 18 years old when East German guards shot him on 17 August 1962; he died after bleeding at the Wall.",
+    "explanation": "Fechter was 18, not 24, when he was shot and died in 1962.",
+    "revision": "The most painful stories involve people who did not make it, such as Peter Fechter, who was only 18 years old when he was shot and left to bleed to death in 1962."
+   },
+   {
+    "id": "f01s5",
+    "verdict": "false",
+    "basis": "John F. Kennedy delivered the “Ich bin ein Berliner” speech in West Berlin on 26 June 1963, not 1961.",
+    "explanation": "Kennedy made the declaration during his 1963 visit to West Berlin.",
+    "revision": "The wall also became a stage for American presidents, and John F. Kennedy stood in West Berlin in 1963 and famously declared, 'Ich bin ein Berliner.'"
+   },
+   {
+    "id": "f01s6",
+    "verdict": "accurate",
+    "explanation": "",
+    "revision": ""
+   },
+   {
+    "id": "f01s7",
+    "verdict": "accurate",
+    "explanation": "",
+    "revision": ""
+   },
+   {
+    "id": "f01s8",
+    "verdict": "false",
+    "basis": "The Berlin Wall fell in November 1989, not November 1991.",
+    "explanation": "The Wall fell on 9 November 1989; 1991 is incorrect.",
+    "revision": "Crowds rushed to the checkpoints that night, and the fall of the wall in November 1989 became one of the most celebrated moments of the century."
+   }
+  ],
+  "f12|f12s1": [
+   {
+    "id": "f12s1",
+    "verdict": "false",
+    "basis": "Ivan Pavlov was a Russian physiologist, not a German physiologist.",
+    "explanation": "Pavlov was Russian; his experiments with dogs helped establish research on conditioning.",
+    "revision": "Ivan Pavlov was a Russian physiologist whose experiments with salivating dogs introduced many people to the idea of conditioning."
+   },
+   {
+    "id": "f12s2",
+    "verdict": "accurate",
+    "explanation": "",
+    "revision": ""
+   },
+   {
+    "id": "f12s3",
+    "verdict": "false",
+    "basis": "Wilhelm Wundt opened his pioneering psychology laboratory in Leipzig, Germany, in 1879, not Berlin.",
+    "explanation": "Wundt established the laboratory at the University of Leipzig in 1879.",
+    "revision": "Psychology was becoming a laboratory science in those years, after Wilhelm Wundt opened a pioneering research lab in Leipzig in 1879."
+   },
+   {
+    "id": "f12s4",
+    "verdict": "accurate",
+    "explanation": "",
+    "revision": ""
+   },
+   {
+    "id": "f12s5",
+    "verdict": "accurate",
+    "explanation": "",
+    "revision": ""
+   },
+   {
+    "id": "f12s6",
+    "verdict": "accurate",
+    "explanation": "",
+    "revision": ""
+   },
+   {
+    "id": "f12s7",
+    "verdict": "accurate",
+    "explanation": "",
+    "revision": ""
+   },
+   {
+    "id": "f12s8",
+    "verdict": "false",
+    "basis": "Albert Bandura conducted the Bobo doll experiments at Stanford University, not Harvard University.",
+    "explanation": "The Bobo doll experiments were conducted at Stanford, where Bandura was a professor.",
+    "revision": "Albert Bandura showed that learning can also happen by watching, through his Bobo doll experiments with children at Stanford University."
+   }
+  ],
+  "f08|f08s1": [
+   {
+    "id": "f08s1",
+    "verdict": "accurate",
+    "explanation": "",
+    "revision": ""
+   },
+   {
+    "id": "f08s2",
+    "verdict": "false",
+    "basis": "The Court's membership changed several times; Congress set nine justices in 1869, not at the Court's founding.",
+    "explanation": "The Court first met with six justices and has had nine since 1869.",
+    "revision": "The Court has had nine justices since 1869, although the Constitution itself does not require that number."
+   },
+   {
+    "id": "f08s3",
+    "verdict": "false",
+    "basis": "John Jay was the first Chief Justice, appointed by George Washington; John Marshall became Chief Justice in 1801.",
+    "explanation": "John Marshall was the fourth Chief Justice, not the first.",
+    "revision": "Its first Chief Justice was John Jay, who was appointed by George Washington."
+   },
+   {
+    "id": "f08s4",
+    "verdict": "false",
+    "basis": "The Court met in several locations before using the Capitol from 1810 to 1935, when its own building opened.",
+    "explanation": "Before 1810, the Court met in New York and Philadelphia, not the Capitol.",
+    "revision": "The justices did not have a building of their own until 1935; from 1810 to 1935, they met in the Capitol."
+   },
+   {
+    "id": "f08s5",
+    "verdict": "false",
+    "basis": "The Court's decision in Brown v. Board of Education was unanimous, 9–0, not 7–2.",
+    "explanation": "Brown was decided in 1954 by a unanimous nine-justice vote.",
+    "revision": "In 1954 the justices ruled unanimously in Brown v. Board of Education that racially segregated public schools violated the Constitution."
+   },
+   {
+    "id": "f08s6",
+    "verdict": "accurate",
+    "explanation": "",
+    "revision": ""
+   },
+   {
+    "id": "f08s7",
+    "verdict": "false",
+    "basis": "President Ronald Reagan appointed Sandra Day O'Connor in 1981; Jimmy Carter did not appoint her.",
+    "explanation": "O'Connor became the first woman on the Court after Reagan nominated her in 1981.",
+    "revision": "Another barrier fell when President Ronald Reagan appointed Sandra Day O'Connor as the first woman on the Court."
+   },
+   {
+    "id": "f08s8",
+    "verdict": "accurate",
+    "explanation": "",
+    "revision": ""
+   }
+  ],
+  "f09|f09s1": [
+   {
+    "id": "f09s1",
+    "verdict": "accurate",
+    "explanation": "",
+    "revision": ""
+   },
+   {
+    "id": "f09s2",
+    "verdict": "false",
+    "basis": "Van Gogh shared the Yellow House with Paul Gauguin, not Paul Cézanne; Cézanne never lived there with him.",
+    "explanation": "The Yellow House was shared with Paul Gauguin, not Paul Cézanne.",
+    "revision": "After moving to Arles in the south of France, he hoped to build an artists' colony and shared his Yellow House there with Paul Gauguin."
+   },
+   {
+    "id": "f09s3",
+    "verdict": "false",
+    "basis": "Van Gogh mutilated part of his left ear in December 1888, after a breakdown following Gauguin's departure.",
+    "explanation": "He injured his left ear, not his right, and the relevant companion was Paul Gauguin.",
+    "revision": "Their time together ended badly, and during a breakdown in December 1888 Van Gogh took a razor to part of his left ear."
+   },
+   {
+    "id": "f09s4",
+    "verdict": "accurate",
+    "explanation": "",
+    "revision": ""
+   },
+   {
+    "id": "f09s5",
+    "verdict": "false",
+    "basis": "The Starry Night is held by the Museum of Modern Art in New York, not the Louvre in Paris.",
+    "explanation": "The painting hangs at the Museum of Modern Art in New York.",
+    "revision": "It now hangs in the Museum of Modern Art in New York, where visitors crowd around its swirling sky."
+   },
+   {
+    "id": "f09s6",
+    "verdict": "false",
+    "basis": "Van Gogh died in Auvers-sur-Oise on 29 July 1890, not in Arles.",
+    "explanation": "He died in Auvers-sur-Oise on 29 July 1890; his having sold very little remains accurate.",
+    "revision": "Van Gogh died in July 1890 in Auvers-sur-Oise, having sold very little of his work."
+   },
+   {
+    "id": "f09s7",
+    "verdict": "accurate",
+    "explanation": "",
+    "revision": ""
+   },
+   {
+    "id": "f09s8",
+    "verdict": "accurate",
+    "explanation": "",
+    "revision": ""
+   }
+  ],
+  "f10|f10s1": [
+   {
+    "id": "f10s1",
+    "verdict": "accurate",
+    "explanation": "",
+    "revision": ""
+   },
+   {
+    "id": "f10s2",
+    "verdict": "false",
+    "basis": "The first web server ran on a NeXT computer, not an Apple Macintosh.",
+    "explanation": "Berners-Lee’s first web server was a NeXT workstation in his office.",
+    "revision": "The first web server ran on a NeXT computer in his office, with a note warning people not to switch it off."
+   },
+   {
+    "id": "f10s3",
+    "verdict": "false",
+    "basis": "Berners-Lee’s first browser was called WorldWideWeb; Netscape Navigator was released later by Netscape.",
+    "explanation": "The first web browser was WorldWideWeb, later renamed Nexus.",
+    "revision": "He also wrote the first web browser, which he called WorldWideWeb."
+   },
+   {
+    "id": "f10s4",
+    "verdict": "accurate",
+    "explanation": "",
+    "revision": ""
+   },
+   {
+    "id": "f10s5",
+    "verdict": "false",
+    "basis": "Mosaic was developed at NCSA at the University of Illinois Urbana-Champaign, not Stanford University.",
+    "explanation": "The Mosaic browser was developed by an NCSA team at the University of Illinois Urbana-Champaign.",
+    "revision": "That same year the popular Mosaic browser, developed by a team at the University of Illinois Urbana-Champaign, made it easy for ordinary people to see pictures alongside text."
+   },
+   {
+    "id": "f10s6",
+    "verdict": "accurate",
+    "explanation": "",
+    "revision": ""
+   },
+   {
+    "id": "f10s7",
+    "verdict": "accurate",
+    "explanation": "",
+    "revision": ""
+   },
+   {
+    "id": "f10s8",
+    "verdict": "false",
+    "basis": "HTML stands for HyperText Markup Language, not HyperText Machine Language.",
+    "explanation": "The standard expansion of HTML is HyperText Markup Language.",
+    "revision": "Pages are still written using HTML, an abbreviation for HyperText Markup Language."
+   }
+  ],
+  "f11|f11s1": [
+   {
+    "id": "f11s1",
+    "verdict": "accurate",
+    "explanation": "",
+    "revision": ""
+   },
+   {
+    "id": "f11s2",
+    "verdict": "false",
+    "basis": "An adult human heart has four chambers: two atria and two ventricles.",
+    "explanation": "The adult human heart has four chambers, not three.",
+    "revision": "It does this with four chambers in an adult human, sending blood both to the lungs and to the rest of the body."
+   },
+   {
+    "id": "f11s3",
+    "verdict": "accurate",
+    "explanation": "",
+    "revision": ""
+   },
+   {
+    "id": "f11s4",
+    "verdict": "false",
+    "basis": "Platelets are produced mainly in bone marrow by megakaryocytes, not in the liver.",
+    "explanation": "Platelets are produced mainly in bone marrow; they do help blood clot.",
+    "revision": "Other components have different jobs, including platelets, which are produced mainly in bone marrow and help wounds to clot."
+   },
+   {
+    "id": "f11s5",
+    "verdict": "accurate",
+    "explanation": "",
+    "revision": ""
+   },
+   {
+    "id": "f11s6",
+    "verdict": "accurate",
+    "explanation": "",
+    "revision": ""
+   },
+   {
+    "id": "f11s7",
+    "verdict": "false",
+    "basis": "O-negative blood is the usual universal red-cell donor; AB-negative people can donate red cells only to compatible AB recipients.",
+    "explanation": "AB-negative is not the universal red-cell donor type; O-negative is generally considered universal.",
+    "revision": "Doctors now know that people with type O negative blood are considered universal donors of red cells."
+   },
+   {
+    "id": "f11s8",
+    "verdict": "false",
+    "basis": "Healthy arterial blood typically has a pH of about 7.35 to 7.45, not 6.4.",
+    "explanation": "Normal blood pH is approximately 7.35–7.45; a pH of 6.4 is severely acidic.",
+    "revision": "The body also controls the chemistry of blood very tightly, keeping its pH close to 7.4 in a healthy person."
+   }
+  ],
+  "f07|f07s1": [
+   {
+    "id": "f07s1",
+    "verdict": "accurate",
+    "explanation": "",
+    "revision": ""
+   },
+   {
+    "id": "f07s2",
+    "verdict": "false",
+    "basis": "Adam Smith was professor of moral philosophy at the University of Glasgow, not the University of Edinburgh.",
+    "explanation": "Smith held the moral philosophy professorship at Glasgow; he lectured in Edinburgh but was not its professor.",
+    "revision": "As a professor of moral philosophy at the University of Glasgow, he became known for The Theory of Moral Sentiments, a book about sympathy and judgment."
+   },
+   {
+    "id": "f07s3",
+    "verdict": "false",
+    "basis": "The Wealth of Nations was first published in 1776, not 1767.",
+    "explanation": "The book appeared in 1776; its argument about productive labor is broadly accurate.",
+    "revision": "His most influential work, The Wealth of Nations, appeared in 1776 and argued that a country's prosperity depends on the productive work of its people."
+   },
+   {
+    "id": "f07s4",
+    "verdict": "needs_citation",
+    "basis": "The precise output figure comes from Smith’s discussion of the pin manufactory in The Wealth of Nations.",
+    "explanation": "The specific quantity “48,000 pins” requires a citation to Smith’s text or a reliable edition.",
+    "revision": ""
+   },
+   {
+    "id": "f07s5",
+    "verdict": "false",
+    "basis": "David Ricardo, not Thomas Malthus, developed the theory of comparative advantage.",
+    "explanation": "Ricardo developed comparative advantage; Malthus is chiefly associated with his theory of population.",
+    "revision": "Later thinkers built on these ideas, and David Ricardo developed the theory of comparative advantage to show why two countries can both gain from trade."
+   },
+   {
+    "id": "f07s6",
+    "verdict": "false",
+    "basis": "Smith served as a Commissioner of Customs in Edinburgh, not London, from 1778 until his death.",
+    "explanation": "Smith’s final public office was Commissioner of Customs in Edinburgh.",
+    "revision": "Smith spent his final years working as a Commissioner of Customs in Edinburgh, which is a surprising job for a famous defender of free trade."
+   },
+   {
+    "id": "f07s7",
+    "verdict": "accurate",
+    "explanation": "",
+    "revision": ""
+   },
+   {
+    "id": "f07s8",
+    "verdict": "needs_citation",
+    "basis": "The denomination and introduction date require a Bank of England or numismatic source documenting the Adam Smith £20 note.",
+    "explanation": "The specific note denomination is a quantity and should be supported by a source.",
+    "revision": ""
+   }
+  ],
+  "f13|f13s1": [
+   {
+    "id": "f13s1",
+    "verdict": "accurate",
+    "explanation": "",
+    "revision": ""
+   },
+   {
+    "id": "f13s2",
+    "verdict": "accurate",
+    "explanation": "",
+    "revision": ""
+   },
+   {
+    "id": "f13s3",
+    "verdict": "false",
+    "basis": "James Naismith wrote 13 original rules, not 21.",
+    "explanation": "The original game had 13 rules, according to Naismith's documented list.",
+    "revision": "He wrote down thirteen rules for the new game, many of which were meant to limit rough play."
+   },
+   {
+    "id": "f13s4",
+    "verdict": "accurate",
+    "explanation": "",
+    "revision": ""
+   },
+   {
+    "id": "f13s5",
+    "verdict": "needs_citation",
+    "basis": "The 24-second shot clock was adopted in 1954; an NBA historical source should document this quantity.",
+    "explanation": "The specific 24-second figure requires an NBA historical source.",
+    "revision": ""
+   },
+   {
+    "id": "f13s6",
+    "verdict": "false",
+    "basis": "Wilt Chamberlain scored 100 points against the New York Knicks on March 2, 1962, not the Boston Celtics.",
+    "explanation": "The 100-point game was against the New York Knicks.",
+    "revision": "One of its most astonishing performances came in 1962, when Wilt Chamberlain scored 100 points in a single game against the New York Knicks."
+   },
+   {
+    "id": "f13s7",
+    "verdict": "false",
+    "basis": "The Chicago Bulls selected Michael Jordan third overall in the 1984 NBA draft, not first overall.",
+    "explanation": "Houston selected Hakeem Olajuwon first, Portland selected Sam Bowie second, and Chicago selected Jordan third.",
+    "revision": "Later stars brought even wider attention, especially Michael Jordan, whom the Chicago Bulls selected with the third overall pick in 1984."
+   },
+   {
+    "id": "f13s8",
+    "verdict": "false",
+    "basis": "A regulation basketball rim is 10 feet above the floor, not 12 feet.",
+    "explanation": "Official basketball rules set the basket ring at 10 feet above the playing floor.",
+    "revision": "Through all these changes, players have kept shooting at a rim that sits 10 feet above the floor."
+   }
+  ],
+  "f15|f15s1": [
+   {
+    "id": "f15s1",
+    "verdict": "accurate",
+    "explanation": "",
+    "revision": ""
+   },
+   {
+    "id": "f15s2",
+    "verdict": "accurate",
+    "explanation": "",
+    "revision": ""
+   },
+   {
+    "id": "f15s3",
+    "verdict": "false",
+    "basis": "The decree was issued on behalf of Ptolemy V Epiphanes, not Ramesses II.",
+    "explanation": "The Rosetta Stone decree dates to 196 BC and concerns Ptolemy V Epiphanes.",
+    "revision": "The decree was issued in 196 BC on behalf of King Ptolemy V Epiphanes, and it praises his generosity toward the temples."
+   },
+   {
+    "id": "f15s4",
+    "verdict": "false",
+    "basis": "The Rosetta Stone is made of granodiorite, a dark gray rock, not white marble.",
+    "explanation": "The stone’s material is granodiorite, not white marble.",
+    "revision": "Carved from dark granodiorite, the stone was never meant to be a key for future scholars."
+   },
+   {
+    "id": "f15s5",
+    "verdict": "accurate",
+    "explanation": "",
+    "revision": ""
+   },
+   {
+    "id": "f15s6",
+    "verdict": "false",
+    "basis": "Champollion announced his decipherment breakthrough in 1822, not 1842.",
+    "explanation": "Champollion presented his breakthrough in 1822; his knowledge of Coptic aided the decipherment.",
+    "revision": "The real breakthrough was announced in 1822 by Jean-Francois Champollion, whose knowledge of Coptic helped him read the ancient signs."
+   },
+   {
+    "id": "f15s7",
+    "verdict": "false",
+    "basis": "The original Rosetta Stone is displayed at the British Museum in London, not the Louvre.",
+    "explanation": "The British Museum houses the original Rosetta Stone.",
+    "revision": "Visitors can see the original today in the British Museum, where it is among the most popular objects on display."
+   },
+   {
+    "id": "f15s8",
+    "verdict": "accurate",
+    "explanation": "",
+    "revision": ""
+   }
+  ],
+  "f14|f14s1": [
+   {
+    "id": "f14s1",
+    "verdict": "false",
+    "basis": "The ozone layer is located primarily in the stratosphere, not the troposphere.",
+    "explanation": "The ozone layer is primarily a region of the stratosphere.",
+    "revision": "The ozone layer is a region of the stratosphere that absorbs much of the harmful ultraviolet radiation coming from the Sun."
+   },
+   {
+    "id": "f14s2",
+    "verdict": "false",
+    "basis": "An ozone molecule contains three oxygen atoms, represented by the chemical formula O₃.",
+    "explanation": "Ozone is made of three oxygen atoms, not two.",
+    "revision": "Each molecule of ozone is made of three oxygen atoms, and although it is rare, it plays a huge role in protecting living things."
+   },
+   {
+    "id": "f14s3",
+    "verdict": "accurate",
+    "explanation": "",
+    "revision": ""
+   },
+   {
+    "id": "f14s4",
+    "verdict": "accurate",
+    "explanation": "",
+    "revision": ""
+   },
+   {
+    "id": "f14s5",
+    "verdict": "false",
+    "basis": "The Montreal Protocol was adopted and opened for signature in 1987, not 1997.",
+    "explanation": "The protocol was signed in 1987; 1997 was the year of the Montreal Amendment.",
+    "revision": "Governments responded with the Montreal Protocol, an agreement signed in 1987 to phase out the chemicals responsible."
+   },
+   {
+    "id": "f14s6",
+    "verdict": "false",
+    "basis": "The Montreal Protocol entered into force on January 1, 1989, not at the start of 1992.",
+    "explanation": "The protocol entered into force on January 1, 1989.",
+    "revision": "It entered into force at the start of 1989 and was strengthened by later amendments."
+   },
+   {
+    "id": "f14s7",
+    "verdict": "needs_citation",
+    "basis": "The claim that these treaties were the first United Nations treaties to achieve universal ratification requires a treaty or United Nations source.",
+    "explanation": "This is a specific, historically notable treaty claim that needs an authoritative source.",
+    "revision": ""
+   },
+   {
+    "id": "f14s8",
+    "verdict": "accurate",
+    "explanation": "",
+    "revision": ""
+   }
+  ]
+ },
+ "looks": {
+  "f12s4": {
+   "id": "f12s4",
+   "verdict": "accurate",
+   "explanation": "",
+   "revision": ""
+  }
+ },
+ "hung": 0,
+ "usage": {
+  "input": 29952,
+  "cached": 22592,
+  "cacheWrite": 7312,
+  "output": 13434
+ }
+}

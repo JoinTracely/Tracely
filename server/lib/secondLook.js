@@ -17,8 +17,19 @@
  * are tested without a model.
  *
  * Not covered: a sentence called "no_claim" (1 of the 8; asking again could
- * flag a story's own facts, which is not measured), and one checked with
- * others (2 of 42 missed in groups of four). */
+ * flag a story's own facts, which is not measured).
+ *
+ * Sentences checked with others (2026-12-24). On the labelled essays, in
+ * groups of four, 84 of 90 wrong facts were called false. The six misses were
+ * four sentences ("Sunlight takes about eight seconds …"; Animal Farm's line
+ * given to 1984), passed as accurate or as only needing a citation. Asked
+ * again in four ways, twice each: by itself with its own paragraph caught 8 of
+ * 8, by itself with the whole essay 7 of 8, under its own names alone 5 of 8,
+ * and the four together 8 of 12. So each such sentence that states something
+ * checkable (`specific`) is asked about again by itself, with its paragraph
+ * under a heading of its own names. None of 80 true or uncited ones asked the
+ * same way turned false. eval/models/FINDINGS.md, 2026-12-24, has the blind
+ * score too, which it did not move. */
 
 /* Words that point outside the sentence: it cannot be judged on its own, and
  * the second look has no document to resolve them with. */
@@ -28,7 +39,7 @@ const CITED = /\([^()]*(?:\d{4}|n\.\s?d\.)[^()]*\)|\[\d+\]|["“”]|https?:\/\/
 const MAX_WORDS = 20;
 /** How long the second call may hold back an answer that is already in. The
  *  slowest of 273 lone checks took 2.9 s; about 1 in 75 hung instead. */
-export const SECOND_LOOK_TIMEOUT_MS = 8_000;
+export const SECOND_LOOK_TIMEOUT_MS = 5_000;
 
 /** Whether a sentence can be judged with nothing around it. */
 export function standsAlone(sentence) {
@@ -53,6 +64,51 @@ export function headingOf(sentence) {
 /** The document the second look sends: the heading and the sentence, nothing else. */
 export function secondLookText(sentence) {
   return `${headingOf(sentence)}\n${String(sentence ?? "").trim()}`;
+}
+
+/** The most sentences of one check that are asked about again. Each is one small call. */
+export const SECOND_LOOKS_MAX = 24;
+/** The output ceiling of each, which is what makes its worst case small (server.js WORST_CALL). */
+export const SECOND_LOOK_MAX_TOKENS = 2_000;
+/** The most of a paragraph one is shown, in characters. */
+export const SECOND_LOOK_PARAGRAPH = 1_500;
+
+const COUNTS = /\p{N}|\b(?:two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|twenty|thirty|forty|fifty|hundred|thousand|million|billion|half|first|second|third|last|only)\b/iu;
+/** Whether a sentence names, counts, dates or quotes something: what a wrong fact is made of. */
+export function specific(sentence) {
+  const s = String(sentence ?? "").trim();
+  if (!s || s.endsWith("?")) return false;
+  const afterFirstWord = s.replace(/^[^\p{L}]*\p{L}[\p{L}'’.-]*/u, "");
+  return COUNTS.test(s) || /\p{Lu}\p{L}/u.test(afterFirstWord) || /["“”‘]|(?:^|\s)'/.test(s);
+}
+
+/** The paragraph of `text` the sentence stands in, cut around it when long; the sentence itself when it is not found. */
+export function paragraphOf(text, sentence, max = SECOND_LOOK_PARAGRAPH) {
+  const doc = String(text ?? ""), s = String(sentence ?? "").trim();
+  const at = s ? doc.indexOf(s) : -1;
+  if (at < 0) return s;
+  const from = doc.lastIndexOf("\n", at) + 1;
+  const nl = doc.indexOf("\n", at + s.length);
+  const to = nl < 0 ? doc.length : nl;
+  if (to - from <= max) return doc.slice(from, to).trim();
+  const room = Math.max(0, max - s.length);
+  const start = Math.max(from, at - Math.ceil(room / 2));
+  return doc.slice(start, Math.min(to, Math.max(at + s.length, start + max))).trim();
+}
+
+/** The second look's document for a sentence judged with others: its own names as a heading, and its paragraph. */
+export function paragraphLookText(sentence, text) {
+  return `${headingOf(sentence)}\n${paragraphOf(text, sentence)}`;
+}
+
+/** The sentences of a finished call that get one: said to be accurate, or only to need a citation, and specific. */
+export function secondLooks(sentences, findings, text) {
+  const byId = new Map((findings ?? []).map((f) => [f.id, f]));
+  return (sentences ?? [])
+    .filter((s) => ["accurate", "needs_citation"].includes(byId.get(s.id)?.verdict))
+    // A lone plain fact keeps the look that was measured for it.
+    .map((s) => (wantsSecondLook(sentences, findings) ? { ...s, look: secondLookText(s.text) } : specific(s.text) ? { ...s, look: paragraphLookText(s.text, text) } : null))
+    .filter(Boolean);
 }
 
 /** Whether a check of these sentences, answered with these findings, gets one. */
