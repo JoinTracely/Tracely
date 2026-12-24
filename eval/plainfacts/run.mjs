@@ -16,7 +16,9 @@
 // each at the end of a short post that is about nothing in particular.
 // On the false ones a notes or post round missed: again:N the same request,
 // names:N and report:N under another heading (what a second look could send);
-// namesTrue:N and reportTrue:N the true ones under those headings.
+// namesTrue:N and reportTrue:N the true ones under those headings; essays:N
+// the true sentences of the labelled essays (eval/models/checkset*.json) that a
+// second look would ask about, under their own names: harder than the set's.
 // Resumable. Only the text and the sentence are sent, never the label. With
 // TRACELY_BETA_TOKEN in the environment the calls go through the beta pool,
 // which has no daily count; the token is never printed or written.
@@ -44,8 +46,19 @@ export function shuffled(list, seed) {
 /* A post that names nothing the sentences are about. */
 const POST = 'Teens need plenty of sleep each night. Schools ask students to give their best every day, and they should set a schedule that makes that possible for everyone who has to be there.'
 // The heading the server's own second look sends (server/lib/secondLook.js), so what is measured is what ships.
-const { headingOf } = await import(pathToFileURL(path.join(HERE, '..', '..', 'server', 'lib', 'secondLook.js')))
+const { headingOf, standsAlone } = await import(pathToFileURL(path.join(HERE, '..', '..', 'server', 'lib', 'secondLook.js')))
 const HEADINGS = { notes: () => 'Notes', again: null, names: headingOf, report: () => 'Report' }
+
+/* The labelled essays' sentences that are not wrong and can be asked about alone, each once. */
+export function essayItems() {
+  const seen = new Map()
+  for (const f of ['checkset', 'checkset-hard', 'checkset-long', 'checkset-narrative']) {
+    for (const s of JSON.parse(readFileSync(path.join(HERE, '..', 'models', `${f}.json`), 'utf8')).essays.flatMap((e) => e.sentences)) {
+      if (standsAlone(s.text) && ![s.expected?.verdict, ...(s.acceptable ?? [])].includes('false')) seen.set(idOf(s.text), { id: idOf(s.text), text: s.text, label: 'true', seen: false })
+    }
+  }
+  return [...seen.values()]
+}
 
 /* The false sentences a plain round (notes, post) did not call false. */
 export function missedOf(answers, list = items()) {
@@ -72,6 +85,10 @@ export function checksOf(plan, list = items(), answers = {}) {
       for (const [id, how] of missedOf(answers, list)) { const x = list.find((y) => y.id === id); one(kind, x, kind === 'again' ? (how === 'post' ? `${POST} ${x.text}` : `Notes\n${x.text}`) : `${HEADINGS[kind](x.text)}\n${x.text}`) }
       continue
     }
+    if (kind === 'essays') {
+      for (const x of shuffled(essayItems(), `essays${round}`)) one('essays', x, `${headingOf(x.text)}\n${x.text}`)
+      continue
+    }
     if (kind === 'namesTrue' || kind === 'reportTrue') {
       const h = HEADINGS[kind.slice(0, -4)]
       for (const x of shuffled(list.filter((y) => y.label === 'true'), `${kind}${round}`)) one(kind, x, `${h(x.text)}\n${x.text}`)
@@ -88,12 +105,12 @@ export function checksOf(plan, list = items(), answers = {}) {
   return out
 }
 
-export function score(answers, list = items()) {
+export function score(answers, list = [...items(), ...essayItems()]) {
   const byId = new Map(list.map((x) => [x.id, x]))
   const rows = Object.values(answers).flatMap((a) => a.sentences.map((id) => ({ ...byId.get(id), how: a.how, round: a.round, got: a.findings.find((f) => f.id === id)?.verdict ?? null })))
   const count = (r) => r.reduce((acc, x) => ((acc[x.got ?? 'missing'] = (acc[x.got ?? 'missing'] ?? 0) + 1), acc), {})
   const out = {}
-  for (const how of ['solo', 'group', 'notes', 'post', 'again', 'names', 'report', 'namesTrue', 'reportTrue']) for (const label of ['false', 'true']) for (const seen of [false, true]) {
+  for (const how of ['solo', 'group', 'notes', 'post', 'again', 'names', 'report', 'namesTrue', 'reportTrue', 'essays']) for (const label of ['false', 'true']) for (const seen of [false, true]) {
     const r = rows.filter((x) => x.how === how && x.label === label && x.seen === seen)
     if (r.length) out[`${how} ${label}${seen ? ' (the two seen first)' : ''}`] = { n: r.length, ...count(r) }
   }
@@ -127,8 +144,13 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   console.log(`${step}: ${todo.length} checks at ${release}`)
   for (const c of todo) {
     if (sent >= MAX) { console.log(`${sent} checks sent: stopping at --max; run again tomorrow to go on`); break }
-    if (sent++) await new Promise((r) => setTimeout(r, PACE_MS))
-    const res = await fetch(`${BASE}/api/check`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Tracely-Install': meta.install, ...(TOKEN ? { 'X-Tracely-Beta': TOKEN } : {}) }, body: JSON.stringify({ text: c.text, sentences: c.sentences, model: 'gpt-5.6-luna' }) })
+    const ask = async () => {
+      if (sent++) await new Promise((r) => setTimeout(r, PACE_MS))
+      return fetch(`${BASE}/api/check`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Tracely-Install': meta.install, ...(TOKEN ? { 'X-Tracely-Beta': TOKEN } : {}) }, body: JSON.stringify({ text: c.text, sentences: c.sentences, model: 'gpt-5.6-luna' }) })
+    }
+    let res = await ask()
+    // A slow answer (504) is asked for once more, and counted; any other error stops the run.
+    if (res.status === 504 && sent < MAX) { console.log(`${c.key}: 504, asking once more`); res = await ask() }
     const data = await res.json().catch(() => ({}))
     if (!res.ok) { console.error(`${c.key}: ${res.status} ${data?.error?.kind ?? ''} ${data?.error?.message ?? ''} — stopping; run again to resume`); save(); process.exit(1) }
     answers[c.key] = { how: c.how, round: c.round, release, sentences: c.sentences.map((s) => s.id), findings: (data.findings ?? []).map(({ id, verdict, explanation, revision }) => ({ id, verdict, ...(explanation ? { explanation } : {}), ...(revision ? { revision } : {}) })), usage: data.usage, ms: data.ms }

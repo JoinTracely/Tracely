@@ -300,6 +300,21 @@ is the whole toolchain, and it also runs the extension's tests (`test/ext-*`).
   never "close". No prompt change and no extra call of its own; each one costs
   a lookup, about 2 cents, from the writer's `VERIFY_LIMITS`. Measured in
   `eval/models/FINDINGS.md`. Tests: `close-numbers.test.js`.
+- **A lone sentence called "accurate" is asked about once more** (2026-12-23,
+  `lib/secondLook.js`, `checkBatch`). Sent alone under "Notes" or in a short
+  post, 8 of 84 checks of plain false facts ("Sydney is the capital of
+  Australia.") missed, and the same request asked again missed again. Under a
+  heading made of the sentence's own names (`headingOf`, no model) all were
+  caught and 42 of 42 true ones stayed accurate.
+  - Only a "false" with a basis replaces the answer. No prompt change.
+  - Only for one sentence of 3 to 20 words that needs no document: no pronoun,
+    citation, quotation or link (`standsAlone`). Never on Explain in depth or
+    the try-out.
+  - One more small call, admitted like a shard and charged. Refused, failed or
+    past 8 s, the first answer stands.
+  - Not covered: "no_claim", and sentences checked together. Measured in
+    `eval/models/FINDINGS.md`. Tests: `second-look.test.js`, which replays the
+    live answers.
 - **The live check** (`POST /api/check/stream`, 2026-12-23, extension
   2.21.121): `/api/check`, answering in parts. One handler, one count, one
   charge, the same final body. Events: `checking`, then `findings` as each

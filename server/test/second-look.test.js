@@ -3,10 +3,12 @@
  * is the capital of Australia." came back "accurate" in 9 of 13 checks. */
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { createHash } from "node:crypto";
 
 process.env.OPENAI_API_KEY = "sk-test-not-a-real-key";
 const { runFactCheck } = await import("../lib/factcheck.js");
-const { standsAlone, headingOf, secondLookText, wantsSecondLook, settleSecondLook } = await import("../lib/secondLook.js");
+const { standsAlone, headingOf, secondLookText, wantsSecondLook, settleSecondLook, SECOND_LOOK_TIMEOUT_MS } = await import("../lib/secondLook.js");
 
 const SYDNEY = "Sydney is the capital of Australia.";
 const wrong = (id, extra = {}) => ({ id, verdict: "false", basis: "Canberra is the capital of Australia.", explanation: "Australia's capital is Canberra, not Sydney.", revision: "Canberra is the capital of Australia.", confidence: "high", ...extra });
@@ -55,6 +57,24 @@ test("only a grounded 'false' changes the answer; anything else, or a failed cal
   }
 });
 
+test("the second look never holds a finished answer for long: its own short limit, and a timeout leaves the first", async () => {
+  const real = AbortSignal.timeout;
+  const limits = [];
+  AbortSignal.timeout = (ms) => { limits.push(ms); return real.call(AbortSignal, ms); };
+  try {
+    for (const [shardTimeoutMs, want] of [[30_000, SECOND_LOOK_TIMEOUT_MS], [undefined, SECOND_LOOK_TIMEOUT_MS], [5_000, 5_000]]) {
+      limits.length = 0;
+      const calls = stub({ id: "a", verdict: "accurate" });
+      const answer = globalThis.fetch;
+      globalThis.fetch = (url, opts) => (calls.length ? Promise.reject(new DOMException("timed out", "TimeoutError")) : answer(url, opts));
+      const r = await check(SYDNEY, [{ id: "a", text: SYDNEY }], { shardTimeoutMs });
+      assert.equal(limits.at(-1), want);
+      assert.equal(limits.length, 2, "asked once, not again");
+      assert.equal(r.findings[0].verdict, "accurate");
+    }
+  } finally { AbortSignal.timeout = real; }
+});
+
 test("a number within 1% stays a doubt in the second look too", async () => {
   const s = "American fourth graders averaged 217 in reading on the 2022 NAEP.";
   stub({ id: "a", verdict: "accurate" }, wrong("a", { revision: s.replace("217", "216") }));
@@ -98,6 +118,26 @@ test("the heading names the subject and never states the claim", () => {
   assert.equal(headingOf("The Berlin Wall fell in 1991."), "Berlin Wall");
   assert.equal(headingOf("A hexagon has five sides."), "Hexagon");
   assert.equal(secondLookText(` ${SYDNEY} `), `Sydney, Australia\n${SYDNEY}`);
+});
+
+/* Every answer production gave on 2026-12-24, put through the rule that ships:
+ * eval/plainfacts/runs/2026-12-24-notes-and-post.json. Raise a number when a
+ * change improves it. */
+test("replayed: 7 of the 8 plain false facts that got through are caught, and no true one is changed", () => {
+  const read = (f) => JSON.parse(readFileSync(new URL(`../../eval/plainfacts/${f}`, import.meta.url), "utf8"));
+  const answers = Object.values(read("runs/2026-12-24-notes-and-post.json").answers);
+  const texts = new Map(read("set.json").pairs.flatMap((p) => [p.false, p.true]).map((t) => [createHash("sha256").update(t).digest("hex").slice(0, 8), t]));
+  const first = answers.filter((a) => a.how === "notes" || a.how === "post");
+  // The server sends a "false" only with a basis; the saved answers leave the field out.
+  const second = (id) => answers.filter((a) => a.how === "names" && a.sentences[0] === id).map((a) => ({ ...a.findings[0], basis: "recorded" }));
+  const after = (a, again) => (wantsSecondLook([{ id: a.sentences[0], text: texts.get(a.sentences[0]) }], a.findings) ? settleSecondLook(a.findings[0], again) : a.findings[0]).verdict;
+  assert.equal(first.length, 84);
+  assert.equal(first.filter((a) => a.findings[0].verdict !== "false").length, 8);
+  for (const round of [0, 1]) assert.deepEqual(first.map((a) => [a, after(a, second(a.sentences[0])[round])]).filter(([, v]) => v !== "false").map(([a, v]) => [texts.get(a.sentences[0]), v]), [[SYDNEY, "no_claim"]]);
+
+  const trues = answers.filter((a) => a.how === "namesTrue");
+  assert.equal(trues.length, 42);
+  for (const a of trues) assert.equal(settleSecondLook({ id: a.sentences[0], verdict: "accurate" }, { ...a.findings[0], basis: "recorded" }).verdict, "accurate");
 });
 
 test("wantsSecondLook and settleSecondLook hold up on odd input", () => {
