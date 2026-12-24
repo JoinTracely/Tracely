@@ -25,7 +25,7 @@
  *      "supports"/"refutes", `verified: true`, `quote` (the source's own
  *      characters), `readFrom` ("abstract" | "page"), and the snippet becomes
  *      the quote. Not found: the verdict falls to "topic" ("context").
- *   4. a source that could not be read (paywall, bot wall, PDF, no abstract,
+ *   4. a source that could not be read (paywall, bot wall, a scan, no abstract,
  *      the deadline, the judge failing or skipping it) is "context" with
  *      `verified: false`. It used to keep the search's label; now nothing
  *      unread is ever backing — and because shipped extensions offer only
@@ -42,8 +42,10 @@
  * 6,000, and 8,000 of its 48,000 input tokens are this call's). Latency: the reads share one VERIFY_DEADLINE_MS (4 s, from 3 s), so
  * the worst case adds one second plus the judge's larger input. Nothing here
  * throws. */
-import { decodeEntities, looksBlocked, sharedPages, pageBody } from "./citeMeta.js";
+import { decodeEntities, looksBlocked, sharedPages, pageBody, untilAborted } from "./citeMeta.js";
 import { doiOf } from "./sourceEnrich.js";
+import { readPdf } from "./pdfRead.js";
+import { openArticle } from "./openArticle.js";
 import { structuredCall } from "./llm.js";
 import { figuresShown } from "./claimFigures.js";
 import { staleFor } from "./claimRecency.js";
@@ -378,9 +380,10 @@ export function matchQuote(quote, passages) {
 
 /* ── reading ─────────────────────────────────────────────────────────────── */
 
-/* A PDF is out of scope here: a zero-dependency server has no parser for one,
- * so an open-access copy that is only a PDF leaves the abstract as the text,
- * and a source that is only a PDF is unread. */
+/* A PDF is read for its text since 2026-12-24 (pdfText.js, in a worker:
+ * pdfRead.js). 44 of the 310 judged sources were PDFs nobody could open, and
+ * they are the reports a student most wants. "pdf" among the outcomes below
+ * now means one with no text to read: a scan, a locked or a broken file. */
 const looksLikePdf = (u) => /\.pdf(?:$|[?#])|\/pdf(?:\/|$|[?#])/i.test(String(u ?? ""));
 
 /* Why a source was read or not, one per source (Codex review S1, 2026-10-22):
@@ -403,17 +406,20 @@ function fetchFailure(err, signal) {
   return "network";
 }
 
-/* A page's visible text, or "" when it cannot be read: not HTML, a bot wall
+/* A page's visible text, or a PDF's, or "" when it cannot be read: a bot wall
  * (citeMeta.js looksBlocked), an HTTP error, or almost no text. `why` says
  * which, for the read tally. */
 async function readPage(url, { signal, pages }) {
   if (!/^https?:\/\//i.test(String(url ?? ""))) return { text: "", why: "no-text" };
-  if (looksLikePdf(url)) return { text: "", why: "pdf" };
   try {
     // The search's shared fetch (citeMeta.js sharedPages): a page completing
     // the citation already fetched is not fetched again.
     const page = await pages.get(url, { signal });
     if (!page.ok) return { text: "", why: "http" };
+    if (page.pdf) {
+      const text = await readPdf(await untilAborted(page.pdf(), signal), { signal });
+      return text.length >= MIN_PAGE_CHARS ? { text, why: null } : { text: "", why: signal?.aborted ? "deadline" : "pdf" };
+    }
     if (page.type && !/html|xml|text/i.test(page.type)) return { text: "", why: /pdf/i.test(page.type) ? "pdf" : "not-html" };
     if (page.bodyError) return { text: "", why: fetchFailure(page.bodyError, signal) };
     const html = pageBody(page, MAX_PAGE_BYTES, MAX_PAGE_BYTES);
@@ -425,7 +431,7 @@ async function readPage(url, { signal, pages }) {
   }
 }
 
-/** The open-access copy OpenAlex lists for a work, as a web page (never a PDF), or "". */
+/** The open-access copy OpenAlex lists for a work, as a web page, or "". Its PDF, when that is all there is: openAccessPdf. */
 export function openAccessPage(work) {
   const best = work?.best_oa_location;
   const urls = [
@@ -434,6 +440,11 @@ export function openAccessPage(work) {
     ...(Array.isArray(work?.locations) ? work.locations : []).filter((l) => l?.is_oa).map((l) => l.landing_page_url),
   ];
   return urls.find((u) => typeof u === "string" && /^https?:\/\//i.test(u) && !looksLikePdf(u)) ?? "";
+}
+
+export function openAccessPdf(work) {
+  const spots = [work?.best_oa_location, ...(Array.isArray(work?.locations) ? work.locations : [])].filter((l) => l && l.is_oa !== false);
+  return [...spots.map((l) => l.pdf_url), work?.open_access?.oa_url].find((u) => typeof u === "string" && /^https?:\/\//i.test(u) && (looksLikePdf(u) || spots.some((l) => l.pdf_url === u))) ?? "";
 }
 
 /* What each source says: { evidence: [{ i, passages }], retracted: [source] }.
@@ -490,7 +501,7 @@ export async function gatherEvidence(sources, claim, { fetchImpl = globalThis.fe
   async function readOne(s, i) {
     const texts = [];
     const doi = doiOf(s);
-    let oa = "";
+    let oa = "", oaPdf = "";
     let why = "no-text"; // nothing to try: no abstract and no page
     if (doi) {
       try {
@@ -500,6 +511,7 @@ export async function gatherEvidence(sources, claim, { fetchImpl = globalThis.fe
         const abstract = abstractFromIndex(work?.abstract_inverted_index);
         if (abstract.length >= MIN_TEXT_CHARS) texts.push({ from: "abstract", text: abstract });
         oa = openAccessPage(work);
+        oaPdf = openAccessPdf(work);
       } catch (err) { why = fetchFailure(err, signal); /* fall through to the page */ }
     }
     if (!texts.length && typeof abstractOf === "function") {
@@ -510,12 +522,21 @@ export async function gatherEvidence(sources, claim, { fetchImpl = globalThis.fe
       // The open-access copy first; the source's own page only when there is
       // no abstract (a publisher's page for a paywalled article is usually
       // the abstract again, behind a wall).
-      const tries = [...new Set([oa, texts.length ? "" : s.url].filter(Boolean))];
+      // An article whose only free copy is a PDF is read from that, last.
+      const tries = [...new Set([oa, texts.length ? "" : s.url, oaPdf].filter(Boolean))];
       for (const url of tries) {
         const page = await readPage(url, { signal, pages: fetched });
         if (page.text) { texts.push({ from: "page", text: page.text }); break; }
         why = page.why;
       }
+    }
+    // Nothing opened: a medical library may hand out the same paper (openArticle.js).
+    if (!texts.length && !signal.aborted) {
+      const got = await openArticle(s, { fetchImpl, signal, headers: { "User-Agent": API_UA }, full: (abstract) => !abstractSettles(abstract, claim) });
+      if (got.retracted) { retracted.push(s); return "retracted"; }
+      const abstract = pageText(got.abstract), body = pageText(got.body);
+      if (abstract.length >= MIN_TEXT_CHARS) texts.push({ from: "abstract", text: abstract });
+      if (body.length >= MIN_PAGE_CHARS) texts.push({ from: "page", text: body });
     }
     const passages = selectExcerpts(texts, claim, { before });
     if (passages.reduce((n, p) => n + p.text.length, 0) < MIN_TEXT_CHARS) return texts.length ? "thin" : why;

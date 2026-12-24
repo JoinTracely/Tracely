@@ -304,6 +304,31 @@ old three. One call a claim, only the 108 changed sources.
   10 gained were backed then too. Repeat it before calling it a gain.
 - Of the 3 deciding sentences now shown, luna accepted one, the Lancet's.
 
+### Can the source be opened at all? (2026-12-24, free)
+
+129 of the 310 judged sources could not be read, 19 of them good ones: PDFs,
+and library pages that answer a server with a bot check. Two changes: a PDF's
+text is read (`server/lib/pdfText.js`), and a paper on PubMed, PubMed Central
+or with a DOI is asked for at NCBI (`server/lib/openArticle.js`).
+
+| 310 sources, one saved copy of each page | Before | After |
+|---|---|---|
+| Can be read | 181 | 224 |
+| Good sources that can be read (84) | 65 | 75 |
+| Quotes on record still shown | 47 of 49 | 49 of 52 |
+| Missed deciding sentences shown (6) | 3 | 3 |
+
+- **The three extra quotes** are on sources that could not be read before. One
+  of them, `1007|ex-02-c3-3`, now shows other passages of the same paper that
+  say the same thing, so it counts as not shown. No quote that was shown is lost.
+- **Live, under the real 4 s deadline:** of the 52 hard sources (PDFs, library
+  pages, papers with a DOI) 33 were read, 8 of the 10 good ones among them.
+- **Still unread:** publishers that refuse servers (ScienceDirect, OUP, JAMA),
+  scans, and pages that are apps.
+- **What this does not show:** what luna then says of them. It needs a paid run.
+- Europe PMC would open 9 more (by exact title), and was left out: PRIVACY.md
+  names who is asked, and it is not named.
+
 ## Files
 
 - `claims.mjs` — the 36 claims with their paragraphs; `--claims` filtering.

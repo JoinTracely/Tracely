@@ -54,7 +54,8 @@ const asking = new Map();
 async function savedFetch(url) {
   const href = String(url);
   const file = join(PAGES, `${createHash("sha256").update(href).digest("hex").slice(0, 32)}.json`);
-  if (!existsSync(file)) {
+  const old = existsSync(file) ? JSON.parse(readFileSync(file, "utf8")) : null;
+  if (!old || (old.body === "" && /pdf/i.test(old.headers?.["content-type"] ?? ""))) { // a PDF saved before its text was read has no body
     if (!asking.has(file)) asking.set(file, ask(href, file));
     await asking.get(file);
   }
@@ -68,7 +69,8 @@ async function ask(href, file) {
     const res = await fetch(href, { redirect: "manual", signal: AbortSignal.timeout(20_000), headers: { "User-Agent": "Mozilla/5.0 (compatible; source-check/1.0)", Accept: "text/html,application/json;q=0.9,*/*;q=0.5" } });
     const type = res.headers.get("content-type") ?? "";
     const headers = Object.fromEntries(["content-type", "location"].map((h) => [h, res.headers.get(h)]).filter(([, v]) => v));
-    const body = !type || /html|xml|text|json/i.test(type) ? Buffer.from(await res.arrayBuffer()).subarray(0, 2_000_000) : Buffer.alloc(0);
+    const body = !type || /html|xml|text|json/i.test(type) ? Buffer.from(await res.arrayBuffer()).subarray(0, 2_000_000)
+      : /pdf|octet-stream/i.test(type) ? Buffer.from(await res.arrayBuffer()).subarray(0, 12_000_000) : Buffer.alloc(0);
     r = { url: href, status: res.status, headers, body: body.toString("base64") };
   } catch (err) { r = { url: href, error: String(err?.cause?.code ?? err?.name ?? err) }; }
   writeFileSync(file, JSON.stringify(r));

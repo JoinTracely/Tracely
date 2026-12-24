@@ -36,8 +36,8 @@ is the whole toolchain, and it also runs the extension's tests (`test/ext-*`).
 - **A source search shows its receipts** (`lib/sourceVerify.js`, 2026-10-07;
   three judges found 16 of 51 "relevant" sources backed the sentence). Every
   source `/api/sources` returns is READ — the OpenAlex abstract, its
-  open-access copy when the abstract does not settle it, else the page; never
-  a PDF — and judged in the one existing verify call. It is
+  open-access copy when the abstract does not settle it, else the page or the
+  PDF — and judged in the one existing verify call. It is
   `supports`/`refutes` only with a verbatim `quote` from that text, checked
   by `matchQuote` (whitespace, quote marks, dashes, case folded; word
   boundaries kept), and carries `verified`, `readFrom`, `quote` — additive,
@@ -78,6 +78,14 @@ is the whole toolchain, and it also runs the extension's tests (`test/ext-*`).
   replaces one of the three. The judge still sees the claim alone. A raised
   decimal point counts as one ("1·27 million"). Measure any change to the
   picking, free, with `eval/goldset/excerpts.mjs --base <main's server/>`.
+  **What it can open** (2026-12-24): a PDF's text too (`lib/pdfText.js`, no
+  dependency; a scan has none), and a medical paper whose page blocks servers,
+  from NCBI's API by its PMC id, PubMed id or DOI (`lib/openArticle.js`).
+  224 of the 310 judged sources can be read, from 181. A PDF is a stranger's
+  file: it is parsed only in a worker with its own memory and time limits, two
+  at a time (`lib/pdfRead.js`), 12 MB at most, and text that does not read
+  like language is no text. The cheaper search keeps PDFs since then
+  (`candidateResults`). Tests: `pdf-text.test.js`, `open-article.test.js`.
   **Trim a detail** (owner, 2026-10-13): when nothing backs the whole sentence,
   a second, separate call (`coverDetail`, `COVER_SYSTEM`) checks whether one
   source backs all of it but one small detail. The verdict judge and its
@@ -508,7 +516,7 @@ is the whole toolchain, and it also runs the extension's tests (`test/ext-*`).
         evidence search's floor, the best three, each by its DOI so the
         reader finds the abstract (`openAlexCandidates`).
       - **What is judged:** up to eight readable results (`candidateResults`
-        drops PDFs, videos, social posts and shops), through the same
+        drops videos, social posts and shops), through the same
         complete-and-judge step any search's sources get (`judgeSources`),
         without the detail check.
       - **Strong sources first** (owner, 2026-10-24, after a blog backed a
