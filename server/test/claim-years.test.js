@@ -102,11 +102,11 @@ test("trim a detail: a source with another year never states the part that holds
  * can't quietly let wrong years back in or start losing good sources. */
 test("on the saved pairs: none of luna's ten wrong years gets through, and none of her good backs is lost", () => {
   const { wice, gold } = JSON.parse(readFileSync(new URL("../../eval/goldset/years.json", import.meta.url), "utf8"));
-  const drops = (r) => !ok(r.claim, `${r.shown}\n${r.own ?? ""}`);
-  const count = (list) => `${list.filter(drops).length} of ${list.length}`;
-  assert.equal(count(wice.filter((r) => r.wrong && r.luna === "backs")), "10 of 10");
-  assert.equal(count(wice.filter((r) => !r.wrong && r.luna === "backs")), "0 of 33");
-  assert.equal(count(gold), "0 of 21");
+  // `sent`: what luna was sent. `shown`: what the server's three passages show today.
+  const count = (list, field = "shown") => `${list.filter((r) => !ok(r.claim, `${r[field]}\n${r.own ?? ""}`)).length} of ${list.length}`;
+  assert.equal(count(wice.filter((r) => r.wrong && r.luna === "backs"), "sent"), "10 of 10");
+  assert.equal(count(wice.filter((r) => !r.wrong && r.luna === "backs"), "sent"), "0 of 33");
+  assert.equal(count(gold), "0 of 27");
   assert.equal(count(wice.filter((r) => r.wrong)), "101 of 102");
-  assert.equal(count(wice.filter((r) => !r.wrong)), "11 of 174");
+  assert.equal(count(wice.filter((r) => !r.wrong)), "8 of 174");
 });

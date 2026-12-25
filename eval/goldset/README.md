@@ -264,16 +264,24 @@ enough for a rule, and rule A unless it loses more than 10% of her good backs.
 |---|---|---|---|
 | Wrong years luna backs, of 102 | 10 | 0 | 4 |
 | Good sources she backs, of 44 | 33 | 33 | 33 |
-| Her recorded backs on the 36 claims, with a year | 21 | 21 | 21 |
+| Her recorded backs on the 36 claims, with a year | 27 | 27 | 27 |
 
 - **B misses four** because luna often quotes a line with no year in it.
 - **What A can cost:** on all 174 backed pairs with a year, whatever luna says
-  of them, it would turn down 11 (6%). Their excerpt leaves the year out.
+  of them, it would turn down 8 (5%). The passages leave the year out.
+- **On the three passages shown today.** The 146 texts luna was sent never held
+  the passage for the sentence before (dropped, below), and today's code shows
+  each of them whole. The other rows were rebuilt from the saved pages once it
+  was gone. With it in, the rule turns down the same 8. Nine of the 27 recorded
+  backs were given with it in view; their sources still show the year.
+- **Corrected:** this first said 11 of 174. For 28 of the training pairs that
+  counted text cut around the graders' lines, not what the server would pick.
 - **What it cannot catch:** a wrong year that appears elsewhere in the source
   (1 of the 102).
 - **Tuned on this data:** two details were settled on it (a source's own date
   counts; "after 2020" is met by a later year). Before them A lost 1 of the 33
-  and 5 of the 21. No fresh set has been scored.
+  and 5 of the 21 recorded backs there were then. The 6 added since, none of
+  them lost, are more answers on the same claims, not a fresh set.
 
 `years.json` keeps the sentences, luna's verdicts and the years each source
 shows, never the sources' text. WiCE's test split was not used.
