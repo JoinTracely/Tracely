@@ -637,6 +637,7 @@ is the whole toolchain, and it also runs the extension's tests (`test/ext-*`).
   `lib/mail.js`, `lib/onboardEmails.js`; DEPLOY.md "Onboarding emails").
   The website's /start and /get pages may call `ONBOARD_ROUTES`
   (`/api/onboard/signup|claim|event`), which spend no model call. The
+  extension's first page sends `event` too (2.21.127, src "extension"). The
   unsubscribe link (`/api/onboard/unsubscribe`) takes any origin: it needs
   the secret in its link, answers no data, and a GET only asks. The emails are
   the owner's rules: one welcome, one reminder at 8 to 9 pm in the person's

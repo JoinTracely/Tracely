@@ -5,7 +5,7 @@ Read the root `CLAUDE.md` first. `README.md` here says what ships.
 ## The shape of it
 
 - **No build step.** `manifest.json`, `background.js`, `content.js`,
-  `docs-hook.js`, `options.*`, `icons/` ship exactly as committed
+  `docs-hook.js`, `options.*`, `onboarding.*`, `fonts/`, `icons/` ship exactly as committed
   (`server/scripts/pack-extension.sh`). `dev/` never ships.
 - **`content.js` is one 6,700-line file with a FILE MAP at the top.** Add code
   inside the section it belongs to. The lines marked `TEST ANCHOR`, and every
@@ -1282,19 +1282,39 @@ Three things made it look dead, and each is fixed:
 Field mode also no longer re-searches a sentence that already has sources.
 Tests: `server/test/ext-find-source.test.js`.
 
-## No tab on install (2.21.106)
+## The first run (2.21.127)
 
-From 2.21.98 to 2.21.105 a first install opened
-https://www.jointracely.com/welcome/ (`background.js` `onInstalled`), the
-website's page that signs in, claims the free month and walks to a first
-citation. Since 2.21.106 nothing opens, on an install or an update (owner,
-2026-12-20: "when I unpack tracely, completely get rid of this welcome
-onboarding"). `onInstalled` only drops the cached entitlement. The free month
-still arrives: /get (the onboarding email's link) signs in and claims it, and
-so does signing in to the extension with the Google account whose email was
-given on /start (server `claimByEmail`). The website still serves /welcome,
-linked from nowhere; builds 2.21.98 to 2.21.105 that are installed unpacked
-open it. Test: `server/test/ext-welcome-tab.test.js`.
+A first install opens `onboarding.html`, once (`background.js`
+`onInstalled`, reason "install"; an update opens nothing). Owner, 2026-12-25:
+"Build it … Follows the Figma screens on first install, with Google sign-in
+only". The design is the Figma page "Extension onboarding" (New Tracely
+Website file, `85:2`). History: 2.21.98 to 2.21.105 opened the website's
+/welcome, and 2.21.106 to 2.21.126 nothing (2026-12-20: "completely get rid
+of this welcome onboarding"). /welcome is still served, for those older builds.
+
+- **Eight steps, one paper.** The question is on the left; on the right the
+  person's own paper in Google Docs fills in with each answer: sign in, name,
+  what you do, citation style, Tracely catching and citing one sentence, how
+  you found it, Docs on or off, ready. `onboarding.js` has a FILE MAP.
+- **What it changes:** `prefs.citeStyle`, and `docsEnabled` only from Turn it
+  on for Docs. That screen says what is sent and why, in the words of the card
+  in the Doc. The Web Store asks for it before the yes, so keep it.
+- **Nobody is stuck.** A closed or refused Google window shows Continue
+  without an account (some schools block the sign-in). Every screen works
+  with no name, no server and no shortcut set.
+- **The name stays in the tab** (`sessionStorage`, so a reload resumes) and
+  goes nowhere. "How did you find Tracely?" posts one fixed word to
+  `/api/onboard/event` with src "extension" (`server/lib/onboard.js`
+  `STEPS`); a server without the route refuses it and nothing shows.
+- **The cards, the launcher, the pill and the Docs ask are copies** of
+  `content.js`'s. Change them together.
+- **Everything is in the package:** two OFL fonts (`fonts/`, licences in
+  `OFL.txt`), no remote script, style, font or picture. The orange's
+  characters are drawn from a grid in the code.
+- **The free month** still comes with signing in here with the email /start
+  was given (server `claimByEmail`).
+
+Tests: `server/test/ext-onboarding.test.js`, `ext-welcome-tab.test.js`.
 
 ## Sign in first
 
