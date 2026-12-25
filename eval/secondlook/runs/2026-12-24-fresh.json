@@ -827,13 +827,366 @@
    "verdict": "accurate",
    "explanation": "",
    "revision": ""
+  },
+  "f02s1": {
+   "id": "f02s1",
+   "verdict": "accurate",
+   "explanation": "",
+   "revision": ""
+  },
+  "f01s1": {
+   "id": "f01s1",
+   "verdict": "accurate",
+   "explanation": "",
+   "revision": ""
+  },
+  "f02s4": {
+   "id": "f02s4",
+   "verdict": "accurate",
+   "explanation": "",
+   "revision": ""
+  },
+  "f01s6": {
+   "id": "f01s6",
+   "verdict": "accurate",
+   "explanation": "",
+   "revision": ""
+  },
+  "f01s7": {
+   "id": "f01s7",
+   "verdict": "accurate",
+   "explanation": "",
+   "revision": ""
+  },
+  "f02s6": {
+   "id": "f02s6",
+   "verdict": "accurate",
+   "explanation": "",
+   "revision": ""
+  },
+  "f03s1": {
+   "id": "f03s1",
+   "verdict": "accurate",
+   "explanation": "",
+   "revision": ""
+  },
+  "f03s5": {
+   "id": "f03s5",
+   "verdict": "accurate",
+   "explanation": "",
+   "revision": ""
+  },
+  "f03s2": {
+   "id": "f03s2",
+   "verdict": "accurate",
+   "explanation": "",
+   "revision": ""
+  },
+  "f03s8": {
+   "id": "f03s8",
+   "verdict": "accurate",
+   "explanation": "",
+   "revision": ""
+  },
+  "f04s8": {
+   "id": "f04s8",
+   "verdict": "accurate",
+   "explanation": "",
+   "revision": ""
+  },
+  "f04s3": {
+   "id": "f04s3",
+   "verdict": "accurate",
+   "explanation": "",
+   "revision": ""
+  },
+  "f04s1": {
+   "id": "f04s1",
+   "verdict": "accurate",
+   "explanation": "",
+   "revision": ""
+  },
+  "f04s6": {
+   "id": "f04s6",
+   "verdict": "accurate",
+   "explanation": "",
+   "revision": ""
+  },
+  "f05s2": {
+   "id": "f05s2",
+   "verdict": "accurate",
+   "explanation": "",
+   "revision": ""
+  },
+  "f06s3": {
+   "id": "f06s3",
+   "verdict": "accurate",
+   "explanation": "",
+   "revision": ""
+  },
+  "f06s6": {
+   "id": "f06s6",
+   "verdict": "accurate",
+   "explanation": "",
+   "revision": ""
+  },
+  "f05s6": {
+   "id": "f05s6",
+   "verdict": "accurate",
+   "explanation": "",
+   "revision": ""
+  },
+  "f05s8": {
+   "id": "f05s8",
+   "verdict": "accurate",
+   "explanation": "",
+   "revision": ""
+  },
+  "f06s7": {
+   "id": "f06s7",
+   "verdict": "needs_citation",
+   "basis": "An official Nepalese and Chinese survey announcement supporting the precise elevation and date.",
+   "explanation": "The exact elevation is a quantity and requires a source, such as the joint Nepal–China announcement.",
+   "revision": ""
+  },
+  "f06s2": {
+   "id": "f06s2",
+   "verdict": "accurate",
+   "explanation": "",
+   "revision": ""
+  },
+  "f07s1": {
+   "id": "f07s1",
+   "verdict": "accurate",
+   "explanation": "",
+   "revision": ""
+  },
+  "f07s7": {
+   "id": "f07s7",
+   "verdict": "accurate",
+   "explanation": "",
+   "revision": ""
+  },
+  "f08s8": {
+   "id": "f08s8",
+   "verdict": "accurate",
+   "explanation": "",
+   "revision": ""
+  },
+  "f07s8": {
+   "id": "f07s8",
+   "verdict": "needs_citation",
+   "basis": "A source from the Bank of England or a numismatic reference should support the note’s denomination and 2007 introduction.",
+   "explanation": "This sentence gives a specific monetary denomination and year, which require a citation.",
+   "revision": ""
+  },
+  "f08s1": {
+   "id": "f08s1",
+   "verdict": "accurate",
+   "explanation": "",
+   "revision": ""
+  },
+  "f08s6": {
+   "id": "f08s6",
+   "verdict": "accurate",
+   "explanation": "",
+   "revision": ""
+  },
+  "f09s1": {
+   "id": "f09s1",
+   "verdict": "accurate",
+   "explanation": "",
+   "revision": ""
+  },
+  "f09s4": {
+   "id": "f09s4",
+   "verdict": "accurate",
+   "explanation": "",
+   "revision": ""
+  },
+  "f09s7": {
+   "id": "f09s7",
+   "verdict": "accurate",
+   "explanation": "",
+   "revision": ""
+  },
+  "f09s8": {
+   "id": "f09s8",
+   "verdict": "accurate",
+   "explanation": "",
+   "revision": ""
+  },
+  "f10s1": {
+   "id": "f10s1",
+   "verdict": "accurate",
+   "explanation": "",
+   "revision": ""
+  },
+  "f11s1": {
+   "id": "f11s1",
+   "verdict": "accurate",
+   "explanation": "",
+   "revision": ""
+  },
+  "f10s7": {
+   "id": "f10s7",
+   "verdict": "accurate",
+   "explanation": "",
+   "revision": ""
+  },
+  "f10s4": {
+   "id": "f10s4",
+   "verdict": "accurate",
+   "explanation": "",
+   "revision": ""
+  },
+  "f10s6": {
+   "id": "f10s6",
+   "verdict": "accurate",
+   "explanation": "",
+   "revision": ""
+  },
+  "f11s5": {
+   "id": "f11s5",
+   "verdict": "accurate",
+   "explanation": "",
+   "revision": ""
+  },
+  "f11s6": {
+   "id": "f11s6",
+   "verdict": "accurate",
+   "explanation": "",
+   "revision": ""
+  },
+  "f12s5": {
+   "id": "f12s5",
+   "verdict": "accurate",
+   "explanation": "",
+   "revision": ""
+  },
+  "f12s6": {
+   "id": "f12s6",
+   "verdict": "accurate",
+   "explanation": "",
+   "revision": ""
+  },
+  "f12s2": {
+   "id": "f12s2",
+   "verdict": "accurate",
+   "explanation": "",
+   "revision": ""
+  },
+  "f13s2": {
+   "id": "f13s2",
+   "verdict": "accurate",
+   "explanation": "",
+   "revision": ""
+  },
+  "f12s7": {
+   "id": "f12s7",
+   "verdict": "accurate",
+   "explanation": "",
+   "revision": ""
+  },
+  "f13s1": {
+   "id": "f13s1",
+   "verdict": "accurate",
+   "explanation": "",
+   "revision": ""
+  },
+  "f14s4": {
+   "id": "f14s4",
+   "verdict": "accurate",
+   "explanation": "",
+   "revision": ""
+  },
+  "f14s3": {
+   "id": "f14s3",
+   "verdict": "accurate",
+   "explanation": "",
+   "revision": ""
+  },
+  "f13s4": {
+   "id": "f13s4",
+   "verdict": "accurate",
+   "explanation": "",
+   "revision": ""
+  },
+  "f14s8": {
+   "id": "f14s8",
+   "verdict": "accurate",
+   "explanation": "",
+   "revision": ""
+  },
+  "f13s5": {
+   "id": "f13s5",
+   "verdict": "accurate",
+   "explanation": "",
+   "revision": ""
+  },
+  "f14s7": {
+   "id": "f14s7",
+   "verdict": "needs_citation",
+   "basis": "A United Nations or treaty-record source should support the claim that both treaties achieved universal ratification in 2009 and were the first to do so.",
+   "explanation": "This is a specific, historically notable treaty claim that requires an authoritative source.",
+   "revision": ""
+  },
+  "f15s2": {
+   "id": "f15s2",
+   "verdict": "accurate",
+   "explanation": "",
+   "revision": ""
+  },
+  "f15s8": {
+   "id": "f15s8",
+   "verdict": "accurate",
+   "explanation": "",
+   "revision": ""
+  },
+  "f15s5": {
+   "id": "f15s5",
+   "verdict": "accurate",
+   "explanation": "",
+   "revision": ""
+  },
+  "f15s1": {
+   "id": "f15s1",
+   "verdict": "accurate",
+   "explanation": "",
+   "revision": ""
+  },
+  "f05s3": {
+   "id": "f05s3",
+   "verdict": "accurate",
+   "explanation": "",
+   "revision": ""
+  },
+  "f07s4": {
+   "id": "f07s4",
+   "verdict": "needs_citation",
+   "basis": "Adam Smith’s pin-manufacture example is a specific quantitative claim requiring a source to verify the stated number.",
+   "explanation": "The sentence gives a specific production figure; cite Smith’s Wealth of Nations or a reliable scholarly edition.",
+   "revision": ""
+  },
+  "f02s8": {
+   "id": "f02s8",
+   "verdict": "needs_citation",
+   "basis": "An official Bank of England source would support the denomination and 2017 issue of the Austen £10 note.",
+   "explanation": "The sentence gives a specific monetary denomination and issue year without a citation.",
+   "revision": ""
+  },
+  "f01s3": {
+   "id": "f01s3",
+   "verdict": "accurate",
+   "explanation": "",
+   "revision": ""
   }
  },
- "hung": 0,
+ "hung": 5,
  "usage": {
-  "input": 29952,
-  "cached": 22592,
-  "cacheWrite": 7312,
-  "output": 13434
+  "input": 139485,
+  "cached": 120708,
+  "cacheWrite": 18519,
+  "output": 20321
  }
 }

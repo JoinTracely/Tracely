@@ -81,7 +81,7 @@ were called accurate, or only short of a citation.
 | The labelled essays, wrong facts (the fix was built from these) | 84 of 90 | 90 of 90, replayed |
 | **15 new essays, wrong facts (blind, scored once, groups of eight)** | **59 of 60** | **59 of 60** |
 | Labelled true or uncited sentences turned "false" by it | | 0 of 80 asked (17 more not asked yet) |
-| The new essays' true sentences called false | 1 of 60 | the 58 that get one: not asked yet |
+| **The new essays' true sentences called false (blind)** | **1 of 60** | **1 of 60** |
 
 - **Read the blind row first.** The new essays (`fresh.json`) were written and
   looked up by a writer told nothing about the tool. The live check already
@@ -89,7 +89,11 @@ were called accurate, or only short of a citation.
   puzzle boxes held cats, not rats: "accurate" both times). So the gain is on
   stubborn sentences like the four above, and how common those are is unknown.
 - The one false alarm: "before that they met in the Capitol", called false
-  because the Court met in New York and Philadelphia before 1810.
+  because the Court met in New York and Philadelphia before 1810. It was false
+  at first, so it gets no second look. The other 58 looks turned none false (53
+  accurate, 5 short of a citation, which changes nothing).
+- **So on the blind essays the second look changed no answer at all,** right or
+  wrong, in 59 looks. It is safe there, and it bought nothing there.
 - **Cost:** 0.026 cents a look. About half an essay's sentences get one, so a
   check costs a little under twice as much (an eight-sentence essay: 0.12 cents,
   then about 0.22).
