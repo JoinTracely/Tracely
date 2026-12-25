@@ -1,0 +1,461 @@
+{
+ "meta": {
+  "what": "production /api/verify-sources, twice, on the 43 judged sources that can only be opened with lib/pdfText.js and lib/openArticle.js; passages cut to 1,800 characters",
+  "base": "https://api.jointracely.com",
+  "model": "gpt-5.6-luna",
+  "startedAt": "2026-12-25T01:08:09.511Z",
+  "finishedAt": "2026-12-25T01:10:11.453Z",
+  "calls": 38,
+  "cents": 1.73
+ },
+ "results": {
+  "1007|ex-01-c3-3": {
+   "alsoFor": [
+    "1009|ex-01-c3-2"
+   ],
+   "title": "School Start Times and Teenage Driver Motor Vehicle Crashes",
+   "label": "either",
+   "round1": {
+    "verdict": "topic",
+    "quote": null
+   },
+   "round2": {
+    "verdict": "backs",
+    "quote": "Crashes from 2 to 2:59 pm declined dramatically (-48%, p = .000), then increased to a lesser degree from 3 to 3:59 pm (32%, p = .024"
+   }
+  },
+  "1007|ex-02-c3-3": {
+   "alsoFor": [],
+   "title": "Managerial (dis)preferences towards employees working from home: Post-pandemic experimental evidence",
+   "label": "backs",
+   "round1": {
+    "verdict": "backs",
+    "quote": "In sum, these findings suggest that men and childless women who WFH are less likely to be promoted and receive a pay raise than those working on-site"
+   },
+   "round2": {
+    "verdict": "backs",
+    "quote": "In sum, these findings suggest that men and childless women who WFH are less likely to be promoted and receive a pay raise than those working on-site"
+   }
+  },
+  "1007|ex-02-c3-1": {
+   "alsoFor": [
+    "1009|ex-02-c3-1"
+   ],
+   "title": "Working Remotely?",
+   "label": "backs",
+   "round1": {
+    "verdict": "backs",
+    "quote": "Difference-in-differences designs also indicate that remote work degraded call quality— particularly for inexperienced workers—and reduced workers’ promotion rates"
+   },
+   "round2": {
+    "verdict": "backs",
+    "quote": "Nonetheless, remote workers had half the promotion rates as on-site workers prior to the pandemic, as investigated in Section III.A"
+   }
+  },
+  "1007|ex-02-c2-3": {
+   "alsoFor": [
+    "1009|ex-02-c2-4"
+   ],
+   "title": "The Future of Commercial Real Estate",
+   "label": "topic",
+   "round1": {
+    "verdict": "backs",
+    "quote": "However, the declining value of office buildings in the aftermath of the COVID-19 pandemic could cause local property tax revenues to drop and significantly alter how major cities and other localities raise revenue and provide public services"
+   },
+   "round2": {
+    "verdict": "backs",
+    "quote": "However, the declining value of office buildings in the aftermath of the COVID-19 pandemic could cause local property tax revenues to drop and significantly alter how major cities and other localities raise revenue and provide public services"
+   }
+  },
+  "1007|ex-05-c2-4": {
+   "alsoFor": [],
+   "title": "Impact of mobile phones and wireless devices use on children and adolescents’ mental health: a systematic review",
+   "label": "topic",
+   "round1": {
+    "verdict": "topic",
+    "quote": null
+   },
+   "round2": {
+    "verdict": "topic",
+    "quote": null
+   }
+  },
+  "1007|ex-05-c4-4": {
+   "alsoFor": [
+    "1009|ex-05-c4-2"
+   ],
+   "title": "Adolescent social media use and mental health in the Environmental influences on Child Health Outcomes (ECHO) Study",
+   "label": "backs",
+   "round1": {
+    "verdict": "topic",
+    "quote": null
+   },
+   "round2": {
+    "verdict": "topic",
+    "quote": null
+   }
+  },
+  "1007|ex-07-c3-1": {
+   "alsoFor": [
+    "1009|ex-07-c3-1",
+    "1009|ex-07-c3-2"
+   ],
+   "title": "Antibiotic resistance is ancient",
+   "label": "backs",
+   "round1": {
+    "verdict": "backs",
+    "quote": "Here we report targeted metagenomic analyses of rigorously authenticated ancient DNA from 30,000-year-old Beringian permafrost sediments and the identification of a highly diverse collection of genes encoding resistance"
+   },
+   "round2": {
+    "verdict": "backs",
+    "quote": "Here we report targeted metagenomic analyses of rigorously authenticated ancient DNA from 30,000-year-old Beringian permafrost sediments and the identification of a highly diverse collection of genes encoding resistance to β-lactam, tetracycline and glycopeptide antibiotics"
+   }
+  },
+  "1007|ex-03-c1-3": {
+   "alsoFor": [],
+   "title": "Printing, Protestants, and Economic Growth",
+   "label": "topic",
+   "round1": {
+    "verdict": "topic",
+    "quote": null
+   },
+   "round2": {
+    "verdict": "topic",
+    "quote": null
+   }
+  },
+  "1007|ex-04-c1-1": {
+   "alsoFor": [],
+   "title": "Financing Electricity Access in Africa",
+   "label": "backs",
+   "round1": {
+    "verdict": "backs",
+    "quote": "Access rates in sub-Saharan Africa have seen little improvement, with half of the region’s population – around 600 million people – still in need of an electricity connection as of 2024"
+   },
+   "round2": {
+    "verdict": "backs",
+    "quote": "Access rates in sub-Saharan Africa have seen little improvement, with half of the region’s population – around 600 million people – still in need of an electricity connection as of 2024"
+   }
+  },
+  "1007|ex-04-c2-2": {
+   "alsoFor": [
+    "1009|ex-04-c2-1"
+   ],
+   "title": "Energy Saver Consumer Guide to Residential Renewable Energy",
+   "label": "offtopic",
+   "round1": {
+    "verdict": "topic",
+    "quote": null
+   },
+   "round2": {
+    "verdict": "topic",
+    "quote": null
+   }
+  },
+  "1007|ex-04-c1-4": {
+   "alsoFor": [],
+   "title": "World Bank Document",
+   "label": "topic",
+   "round1": {
+    "verdict": "topic",
+    "quote": null
+   },
+   "round2": {
+    "verdict": "topic",
+    "quote": null
+   }
+  },
+  "1007|ex-08-c1-2": {
+   "alsoFor": [],
+   "title": "Automated feedback and writing: a multi-level meta-analysis of effects on students’ performance",
+   "label": "topic",
+   "round1": {
+    "verdict": "topic",
+    "quote": null
+   },
+   "round2": {
+    "verdict": "topic",
+    "quote": null
+   }
+  },
+  "1007|ex-08-c2-3": {
+   "alsoFor": [],
+   "title": "Automated Feedback and Writing: A Multi-Level Meta-Analysis of Effects on Students' Performance",
+   "label": "topic",
+   "round1": {
+    "verdict": "topic",
+    "quote": null
+   },
+   "round2": {
+    "verdict": "topic",
+    "quote": null
+   }
+  },
+  "1007|ex-04-c3-5": {
+   "alsoFor": [],
+   "title": "Energy Efficiency for Affordability",
+   "label": "backs",
+   "round1": {
+    "verdict": "backs",
+    "quote": "Almost a quarter of total electricity generated in Kenya is lost through system losses, increasing costs for utilities and consumers"
+   },
+   "round2": {
+    "verdict": "backs",
+    "quote": "Almost a quarter of total electricity generated in Kenya is lost through system losses, increasing costs for utilities and consumers"
+   }
+  },
+  "1007|ex-04-c5-3": {
+   "alsoFor": [],
+   "title": "World Development Report 2017: Governance and the Law — Replicating East Africa’s Pay-as-You-Go Success Story",
+   "label": "topic",
+   "round1": {
+    "verdict": "topic",
+    "quote": null
+   },
+   "round2": {
+    "verdict": "topic",
+    "quote": null
+   }
+  },
+  "1007|ex-07-c4-1": {
+   "alsoFor": [],
+   "title": "CONSULTATION DOCUMENT (November 2023): WHO strategic and operational priorities to address drug-resistant bacterial infections, 2025-2035",
+   "label": "topic",
+   "round1": {
+    "verdict": "topic",
+    "quote": null
+   },
+   "round2": {
+    "verdict": "topic",
+    "quote": null
+   }
+  },
+  "1009|ex-01-c4-3": {
+   "alsoFor": [],
+   "title": "Impact of mobile phones and wireless devices use on children and adolescents’ mental health: a systematic review",
+   "label": "topic",
+   "round1": {
+    "verdict": "topic",
+    "quote": null
+   },
+   "round2": {
+    "verdict": "topic",
+    "quote": null
+   }
+  },
+  "1007|ex-07-c4-2": {
+   "alsoFor": [
+    "1009|ex-07-c4-1"
+   ],
+   "title": "Antimicrobial resistance: accelerating national and global responses",
+   "label": "topic",
+   "round1": {
+    "verdict": "topic",
+    "quote": null
+   },
+   "round2": {
+    "verdict": "topic",
+    "quote": null
+   }
+  },
+  "1007|ex-07-c4-3": {
+   "alsoFor": [
+    "1009|ex-07-c4-3"
+   ],
+   "title": "Confronting antimicrobial resistance 2024 to 2029",
+   "label": "topic",
+   "round1": {
+    "verdict": "topic",
+    "quote": null
+   },
+   "round2": {
+    "verdict": "topic",
+    "quote": null
+   }
+  },
+  "1007|ex-08-c3-2": {
+   "alsoFor": [
+    "1009|ex-08-c3-1"
+   ],
+   "title": "Appendix A Exam Benchmark Methodology",
+   "label": "topic",
+   "round1": {
+    "verdict": "topic",
+    "quote": null
+   },
+   "round2": {
+    "verdict": "topic",
+    "quote": null
+   }
+  },
+  "1007|ex-09-c2-4": {
+   "alsoFor": [],
+   "title": "Condo Market Report, Fourth Quarter 2017",
+   "label": "topic",
+   "round1": {
+    "verdict": "topic",
+    "quote": null
+   },
+   "round2": {
+    "verdict": "topic",
+    "quote": null
+   }
+  },
+  "1007|ex-09-c3-4": {
+   "alsoFor": [],
+   "title": "What Happens When Cities Eliminate Minimum Parking Requirements?",
+   "label": "topic",
+   "round1": {
+    "verdict": "topic",
+    "quote": null
+   },
+   "round2": {
+    "verdict": "topic",
+    "quote": null
+   }
+  },
+  "1007|ex-09-c2-3": {
+   "alsoFor": [],
+   "title": "Market Feasibility Analysis",
+   "label": "topic",
+   "round1": {
+    "verdict": "topic",
+    "quote": null
+   },
+   "round2": {
+    "verdict": "topic",
+    "quote": null
+   }
+  },
+  "1009|ex-04-c2-4": {
+   "alsoFor": [],
+   "title": "Solar Electricity for the Village Home",
+   "label": "topic",
+   "round1": {
+    "verdict": "topic",
+    "quote": null
+   },
+   "round2": {
+    "verdict": "topic",
+    "quote": null
+   }
+  },
+  "1009|ex-04-c3-3": {
+   "alsoFor": [],
+   "title": "World Bank Document",
+   "label": "backs",
+   "round1": {
+    "verdict": "backs",
+    "quote": "It is not unusual for utilities in low-income countries to lose 20%–30% of the electricity they produce, meaning that roughly a quarter of each unit generated brings in no revenue"
+   },
+   "round2": {
+    "verdict": "backs",
+    "quote": "It is not unusual for utilities in low-income countries to lose 20%–30% of the electricity they produce, meaning that roughly a quarter of each unit generated brings in no revenue"
+   }
+  },
+  "1009|ex-04-c5-5": {
+   "alsoFor": [],
+   "title": "Oxfam Research Backgrounder: The energy challenge in sub-Saharan Africa",
+   "label": "topic",
+   "round1": {
+    "verdict": "topic",
+    "quote": null
+   },
+   "round2": {
+    "verdict": "topic",
+    "quote": null
+   }
+  },
+  "1009|ex-04-c2-2": {
+   "alsoFor": [],
+   "title": "Microhydropower Handbook, Volume 1, Part 1",
+   "label": "offtopic",
+   "round1": {
+    "verdict": "topic",
+    "quote": null
+   },
+   "round2": {
+    "verdict": "topic",
+    "quote": null
+   }
+  },
+  "1009|ex-06-c3-1": {
+   "alsoFor": [],
+   "title": "Frankenstein, or the Modern Prometheus",
+   "label": "topic",
+   "round1": {
+    "verdict": "topic",
+    "quote": null
+   },
+   "round2": {
+    "verdict": "topic",
+    "quote": null
+   }
+  },
+  "1009|ex-06-c3-2": {
+   "alsoFor": [],
+   "title": "Frankenstein",
+   "label": "topic",
+   "round1": {
+    "verdict": "topic",
+    "quote": null
+   },
+   "round2": {
+    "verdict": "topic",
+    "quote": null
+   }
+  },
+  "1009|ex-08-c1-3": {
+   "alsoFor": [],
+   "title": "International education reform: A review of research and policy",
+   "label": "offtopic",
+   "round1": {
+    "verdict": "topic",
+    "quote": null
+   },
+   "round2": {
+    "verdict": "topic",
+    "quote": null
+   }
+  },
+  "1009|ex-08-c2-3": {
+   "alsoFor": [],
+   "title": "Automated Essay Scoring in Middle School Writing: Understanding Key Predictors of Students’ Growth and Comparing Artificial Intelligence- and Teacher-Generated Scores and Feedback",
+   "label": "topic",
+   "round1": {
+    "verdict": "topic",
+    "quote": null
+   },
+   "round2": {
+    "verdict": "topic",
+    "quote": null
+   }
+  },
+  "1009|ex-08-c3-2": {
+   "alsoFor": [],
+   "title": "GPT as a measurement tool",
+   "label": "topic",
+   "round1": {
+    "verdict": "topic",
+    "quote": null
+   },
+   "round2": {
+    "verdict": "topic",
+    "quote": null
+   }
+  },
+  "1009|ex-09-c3-4": {
+   "alsoFor": [],
+   "title": "No Such Thing as Free Parking: Construction Costs in 17 U.S. Cities",
+   "label": "backs",
+   "round1": {
+    "verdict": "backs",
+    "quote": "Structured parking is expensive, averaging $73,000 per space for underground parking and $52,000 per space for aboveground parking"
+   },
+   "round2": {
+    "verdict": "backs",
+    "quote": "When parking requirements are calculated per apartment, developers may cut the number of units and build larger apartments to avoid the disproportionately high cost of the final few parking spaces"
+   }
+  }
+ }
+}
