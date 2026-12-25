@@ -130,11 +130,13 @@ function htmlTitle(html) {
  * Accents and case folded; words of three letters or more that are not
  * function words, with a plural "s" taken off; numbers with their thousands
  * commas and a percent sign removed ("1,200" and "1200", "73%" and "73" are
- * the same figure). */
+ * the same figure). A raised decimal point is a decimal point, as it already is
+ * in claimFigures.js: The Lancet prints "1·27 million", which was read as 1 and
+ * 27, so the passage a "1.27 million" sentence needed was never picked. */
 const STOP = new Set("the and for from with that this these those into over under about have has had was were are is be been being its their our your his her a an of in on to by at as or not but than then also more most less such which who whom what when where while".split(" "));
 const stem = (w) => (w.length > 4 && w.endsWith("ies") ? `${w.slice(0, -3)}y` : w.length > 3 && w.endsWith("s") && !w.endsWith("ss") ? w.slice(0, -1) : w);
 export function claimTerms(text) {
-  const t = String(text ?? "").normalize("NFKD").replace(/[̀-ͯ]/g, "").toLowerCase();
+  const t = String(text ?? "").normalize("NFKD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/(\d)[·•](?=\d)/g, "$1.");
   const numbers = new Set((t.match(/\d[\d,]*(?:\.\d+)?/g) ?? []).map((x) => x.replace(/,/g, "").replace(/\.0+$/, "")).filter(Boolean));
   const words = new Set((t.match(/\p{L}+/gu) ?? []).filter((w) => w.length >= 3 && !STOP.has(w)).map(stem));
   return { numbers, words };

@@ -83,6 +83,15 @@ test("the claim's terms: figures without commas or %, plurals folded, function w
   assert.ok(!t.words.has("the") && !t.words.has("by"));
 });
 
+test("a raised decimal point is a decimal point (The Lancet's \"1·27 million\")", () => {
+  assert.deepEqual([...claimTerms("1·27 million deaths (95% UI 0·911–1·71)").numbers].sort(), ["0.911", "1.27", "1.71", "95"]);
+  assert.deepEqual([...claimTerms("a list · of 3 · things").numbers], ["3"], "a dot between words is not one");
+  const claim = "A 2019 global analysis attributed 1.27 million deaths directly to bacterial antimicrobial resistance.";
+  const near = "Deaths associated with bacterial antimicrobial resistance were studied in the 2019 global analysis. ".repeat(12);
+  const page = `${near}${"Methods were set out in the appendix. ".repeat(30)}We estimated that 1·27 million deaths were attributable to it. ${"Funding is listed below. ".repeat(40)}`;
+  assert.ok(selectExcerpts([{ from: "page", text: page }], claim).some((p) => /1·27 million deaths/.test(p.text)), "the passage with the figure is picked, printed as the source prints it");
+});
+
 test("an abstract settles it only when it carries every figure and most of the words", () => {
   assert.equal(abstractSettles("Spending on youth facilities fell by 73% between 2010/11 and 2022/23.", CLAIM), true);
   assert.equal(abstractSettles("Spending on youth facilities fell sharply over the decade.", CLAIM), false, "the figure is missing: the full text is where it lives");

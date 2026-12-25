@@ -71,6 +71,12 @@ is the whole toolchain, and it also runs the extension's tests (`test/ext-*`).
   Measured free with `eval/goldset/recency.mjs`. The cheaper search
   judges the cited organisation's own pages first (`searchApi.js`
   `citedNames`). `eval/models/FINDINGS.md`, 2026-10-30.
+  **What the judge is shown:** three passages of the source picked by the
+  claim's words and figures. A raised decimal point counts as one ("1·27
+  million"). A fourth, picked with the sentence before the claim, was tried and
+  dropped (2026-12-24): what it gained did not repeat, and with it luna backed two
+  sources that contradict the claim (`eval/goldset/README.md`). Measure any change
+  to the picking, free, with `eval/goldset/excerpts.mjs --base <main's server/>`.
   **Trim a detail** (owner, 2026-10-13): when nothing backs the whole sentence,
   a second, separate call (`coverDetail`, `COVER_SYSTEM`) checks whether one
   source backs all of it but one small detail. The verdict judge and its
