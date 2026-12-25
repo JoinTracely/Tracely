@@ -6181,6 +6181,8 @@
     thin: (c) => `“${c}” doesn't name enough of a work — an author and a title — to look it up.`,
     theirs: (src, name) => `${shortTitle(src)} is by ${name}, so it may be the work you cited.`,
     nameOnly: (c) => `“${c}” is only a name, so a reader can't tell which work you mean. Cite a source that backs the sentence.`,
+    notBacking: (src) => `${shortTitle(src)} matches your citation, but it doesn't back this sentence.`,
+    noneFits: (name) => `Nothing by ${name} that fits this citation backs the sentence.`,
     byAuthorTitle: (name, n) => (n === 1 ? `A work by ${name} that fits` : `${n} works by ${name} that fit`),
     addEntry: "Add its entry", adding: "Adding…",
     notFound: "No journal article or book matches this citation. If it's a web page or a report, check it by hand.",
@@ -7403,7 +7405,8 @@
       if (!pool.length) return none;
       const fit = await citableWorks(plan, pool, { nameOnly: !dated.length });
       if (fit.failed) return { ...none, note: fit.note, failed: true };
-      return fit.matches.length ? { resolved: true, matches: fit.matches, note: "", byAuthor: { name: plan.author } } : none;
+      if (fit.matches.length) return { resolved: true, matches: fit.matches, note: "", byAuthor: { name: plan.author } };
+      return dated.length ? { ...none, note: citedMissNote(plan, pool, fit.whys) } : none;
     } catch (err) {
       return { resolved: false, matches: [], note: citedFailureNote(offlineError(err) ? { ...err, kind: err?.kind, offline: true } : err), failed: true };
     }
@@ -7473,7 +7476,6 @@
        another number go.
      - When that one also has the cited year and a quote, an unread one stays
        only if it has both too and is a publication, not a catalogue entry.
-     A book may have more: a library lists its editors and illustrators.
      Only ever beside such a work: a citation often leaves authors out
      ("(Hopcroft and Ullman, 1979)" has three in the catalogue), and asking it
      of every work lost 4 of the 26 right ones. This loses none
@@ -7481,26 +7483,42 @@
   function besideTheWork(plan, kept) {
     const named = citedAuthorCount(plan?.raw || plan?.display);
     if (!named || kept.length < 2) return kept;
-    const count = (m) => m.authors.length === named || (m.authors.length > named && (named === 3 || m.kind === "book"));
+    const count = (m) => authorsAsCited(m, named);
     const exact = (m) => count(m) && String(m.year) === String(plan.citedYear);
     if (kept.some((m) => m.quote && exact(m))) return kept.filter((m) => m.quote || (exact(m) && m.kind !== "other"));
     return kept.some(count) ? kept.filter((m) => m.quote || count(m)) : kept;
   }
+  // Whether a record has as many authors as the citation names (citedAuthorCount). A book may have more: a library lists its editors and illustrators.
+  const authorsAsCited = (m, named) => m.authors.length === named || (m.authors.length > named && (named === 3 || m.kind === "book"));
+  /* What the card says when none of a name and a year's works may be offered.
+     Live, 2026-12-24: "(Orwell, 1949)" on the brain found 1984, ruled it out,
+     and said the citation "doesn't name enough of a work". It names the first
+     with as many authors as the citation (an article written with Orwell ranked
+     above the novel), and what ruled that one out, in the card's own words: the
+     model's change every time and often leave the title out. */
+  function citedMissNote(plan, works, whys) {
+    const named = citedAuthorCount(plan.raw || plan.display);
+    const exact = works.findIndex((m) => m.authors.length === named);
+    const i = !named ? -1 : exact >= 0 ? exact : works.findIndex((m) => authorsAsCited(m, named));
+    if (i < 0 || !whys?.[i]) return CITED_COPY.noneFits(plan.author);
+    return whys[i].startsWith(shortTitle(works[i])) ? whys[i] : CITED_COPY.notBacking(works[i]);
+  }
   /* Which of the records found may be offered: the free date check
      (workTooEarly), then citedWhyNot. One that backs the sentence carries its
      receipt (`quote`, `readFrom`) and goes first. `why` is the first left out's
-     reason; `failed` when the check itself had no answer, and then nothing is
+     reason, `whys` each record's own; `failed` when the check itself had no answer, and then nothing is
      offered: the card searches for sources that back the sentence instead
      (findCitedWork → startClaimSources). Never throws. */
   async function citableWorks(plan, matches, { nameOnly = false } = {}) {
-    const why = [];
+    const left = new Map(); // each record left out, and why
+    const reasons = () => ({ why: [...left.values()][0] ?? "", whys: matches.map((m) => left.get(m) ?? "") });
     const inTime = matches.filter((m) => {
       const after = plan?.sentence ? workTooEarly(plan.sentence, plan.raw, m) : null;
-      if (after !== null) why.push(CITED_COPY.tooEarly(m, after));
+      if (after !== null) left.set(m, CITED_COPY.tooEarly(m, after));
       return after === null;
     });
-    if (!inTime.length) return { matches: [], why: why[0] ?? "" };
-    if (!FEATURES.citedCheck || !(plan?.sentence || plan?.about)) return { matches: nameOnly ? [] : inTime, why: why[0] ?? "" };
+    if (!inTime.length) return { matches: [], ...reasons() };
+    if (!FEATURES.citedCheck || !(plan?.sentence || plan?.about)) return { matches: nameOnly ? [] : inTime, ...reasons() };
     let answers;
     try { answers = await citedFits(plan, inTime); } catch (err) {
       return { matches: [], why: "", failed: true, note: citedFailureNote(offlineError(err) ? { ...err, kind: err?.kind, offline: true } : err) };
@@ -7509,9 +7527,9 @@
     inTime.forEach((m, i) => {
       const w = answers[i];
       const no = citedWhyNot(m, w, nameOnly);
-      if (no) why.push(no); else kept.push(w.read === "backs" ? { ...m, quote: w.quote, readFrom: w.readFrom } : m);
+      if (no) left.set(m, no); else kept.push(w.read === "backs" ? { ...m, quote: w.quote, readFrom: w.readFrom } : m);
     });
-    return { matches: besideTheWork(plan, kept).sort((a, b) => Number(Boolean(b.quote)) - Number(Boolean(a.quote))), why: why[0] ?? "" };
+    return { matches: besideTheWork(plan, kept).sort((a, b) => Number(Boolean(b.quote)) - Number(Boolean(a.quote))), ...reasons() };
   }
 
   /* ── widget chrome (shared shadow-DOM shell) ───────────────────────────── */

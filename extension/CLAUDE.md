@@ -2973,8 +2973,11 @@ found nothing: `authorWorks` asked the indexes for the essay's repeated words,
 which a famous title rarely has. With a year it now asks for what that person
 published that year and ranks it by how often it is cited or reprinted, by one
 author, and by the sentence's own words (`words`, new in the request), which
-rank on our server and go to no index. The right work is among the three
-checked for 49 of the 52 it was tuned on, against 1 before, and for 14 of 20
+rank on our server and go to no index. When none of that year's works fits,
+the card names the one with as many authors as the citation (`citedMissNote`,
+2.21.124: "“1984” matches your citation, but it doesn't back this sentence."),
+in its own words because the model's change every time; it used to say the citation names too little. The
+right work is among the three checked for 49 of the 52 it was tuned on, against 1 before, and for 14 of 20
 picked afterwards on the first try (16 after a last change to how books count).
 
 **The citation exam.** Owner, 2026-12-23: "how come more and more problems
