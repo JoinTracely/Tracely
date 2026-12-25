@@ -9418,7 +9418,11 @@
         if (docsOn) cycle();
       });
     }
-    const DOCS_CONSENT_TEXT = "Tracely sends this document's text to its server (api.jointracely.com) every few seconds while you write, to check its facts. Nothing is stored. This turns checking on for every Google Doc; turn it off any time in the panel or options.";
+    /* The card is the question and its two buttons, nothing else (owner,
+       2026-12-25: "get rid of all this clunk"). This line is the footer under
+       it. Keep it: the Web Store wants what is sent, and why, said in the
+       extension itself before the yes; the listing and PRIVACY.md don't count. */
+    const DOCS_CONSENT_TEXT = "Sends your Docs' text to Tracely to check the facts.";
 
     // ── state ──
     // Verdicts and source lists persist per doc: reopening the tab re-checks
@@ -18229,15 +18233,14 @@
           <div class="head">${MARK_SOLID_SVG}<span class="name">Tracely</span></div>
           <div class="list">
             <div class="card">
-              <div class="top"><span class="dot"></span><span class="ctitle">Check this document with Tracely?</span></div>
-              <div class="expl">${esc(DOCS_CONSENT_TEXT)}</div>
+              <div class="top"><span class="ctitle">Check this document with Tracely?</span></div>
               <div class="row">
                 <button class="act primary" id="docsOn">Turn on for Google Docs</button>
                 <button class="act" id="docsNotNow">Not now</button>
               </div>
             </div>
           </div>
-          <div class="foot"><span>Nothing is sent until you turn it on.</span><a href="https://github.com/JoinTracely/Tracely/blob/main/PRIVACY.md" target="_blank" rel="noopener noreferrer" style="color:var(--accent-ink);text-decoration:none">Privacy</a></div>
+          <div class="foot"><span>${esc(DOCS_CONSENT_TEXT)}</span><a href="https://github.com/JoinTracely/Tracely/blob/main/PRIVACY.md" target="_blank" rel="noopener noreferrer" style="color:var(--accent-ink);text-decoration:none">Privacy</a></div>
         </div>` : ""}
         <div class="pill quiet" id="pill" title="${esc(DOCS_CONSENT_TEXT)}">${PILL_MARK}Turn on Tracely for Docs</div>`;
       shadow.getElementById("pill").addEventListener("click", () => { expanded = !expanded; render(); });

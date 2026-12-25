@@ -1804,6 +1804,13 @@ Since 2.21.96 (owner, 2026-12-17: "make sure nothing glitches"):
   `display` never unfolds it. Shorter: the uncited, vague, unlisted,
   unfindable and note-to-self messages, the citations-off line, the empty
   state and the consent text (`DOCS_CONSENT_TEXT`).
+- **The Docs ask is one question** (2.21.126; owner, 2026-12-25: "get rid of
+  all this clunk and just make it say Check this document with tracely?"). The
+  card is the question, Turn on for Google Docs and Not now. One line stays in
+  the footer beside Privacy (`DOCS_CONSENT_TEXT`), and it must: the Web
+  Store wants what is sent and why said in the extension itself, before the
+  yes, and neither the listing nor PRIVACY.md counts. The rest (every few
+  seconds, turn it off) is in Settings, beside the switch.
 
 Checked on a Docs stand-in (SVG `rect[aria-label]` lines, the hook's ping
 answered editable), editable and not. Not checked in real Docs. Design file:
