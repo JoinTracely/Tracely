@@ -742,6 +742,7 @@ $("clearChecks").addEventListener("click", () => {
 /* ── Help ──────────────────────────────────────────────────────────────── */
 // What changed lately, in the words the testers' notes used (newest first).
 const WHATS_NEW = [
+  ["2.21.125", "Find the cited work finds more studies cited with “et al.”, like (Felitti et al., 1998), and more books."],
   ["2.21.124", "When the book or study you cited doesn’t back your sentence, the card names it and says so, instead of saying your citation names too little."],
   ["2.21.123", "Find the cited work lists the work you cited without the same authors’ other papers beside it, and finds a famous study from just a name and a year, like (Milgram, 1963). A true fact with the wrong source is marked yellow more often."],
   ["2.21.122", "Find the cited work only offers works that fit your sentence. Tracely reads each one it can open and shows the line that backs you up. When your citation is just a name, like (Kiger), it offers a work it can quote or finds a source that does."],

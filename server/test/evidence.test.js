@@ -378,7 +378,7 @@ test("compareSource: a cited name in a record's TITLE is not its author", async 
     const u = String(url);
     urls.push(u);
     if (u.includes("openlibrary.org")) return { ok: true, json: async () => ({ docs: [] }) };
-    const inYear = u.includes("filter=from-pub-date");
+    const inYear = u.includes("query.bibliographic") && u.includes("filter=from-pub-date"); // the other search asks by author
     const items = inYear
       ? [
           crPeople("Social Media Use Measure", [["Heather Cleland", "Woods"], ["Holly", "Scott"]], 2016, "dataset"),

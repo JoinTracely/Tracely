@@ -2980,11 +2980,17 @@ in its own words because the model's change every time; it used to say the citat
 right work is among the three checked for 49 of the 52 it was tuned on, against 1 before, and for 14 of 20
 picked afterwards on the first try (16 after a last change to how books count).
 
+**"Et al." says so (2.21.125).** "(Felitti et al., 1998)" was asked for as
+one person's work, and the ranking puts a paper by one author first, so the
+team's paper came last. The request now carries `several: true`. On 60
+citations nobody had looked at, the right work was among the three checked for
+51, from 43; for "et al." 17 of 20, from 10.
+
 **The citation exam.** Owner, 2026-12-23: "how come more and more problems
 keep coming up?" Each fix had been tried on the example that prompted it. Now
 `server/test/citation-exam.test.js` scores the real lookup and filter on every
 saved citation in every `npm test`, and `node eval/citedwork/names.mjs` (free,
-two to three minutes) scores the name-and-year search. Before changing
+two to three minutes, and again with `--cites`) scores the name-and-year search. Before changing
 anything about citations, run both; add the new example to them, and never
 lower a number without the owner's yes.
 

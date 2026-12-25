@@ -244,13 +244,16 @@ is the whole toolchain, and it also runs the extension's tests (`test/ext-*`).
   that author's works only for a caller that sends `checked: true`; an earlier
   build gets none, says the citation names too little and searches. With a
   `year` it asks Crossref and Open Library for what that person published
-  that year (`worksOfYear`), ranked here by use, by one author and by `words`
+  that year (`worksOfYear`), ranked here by use, by one author (with
+  `several`, 2.21.125+, a team that person leads: "et al.") and by `words`
   (2.21.123+, the sentence's own, sent to no index); with none that year, by
   the subject as before. Crossref takes 2 to 7 s for a search and answers a fourth
   request at once with a 429, so every lookup there asks again
   (`patientJson`), and one it never answers says the index is busy, not
   "not found". Measured by
-  `eval/citedwork/names.mjs`, free: run it before changing the ranking.
+  `eval/citedwork/names.mjs`, and again with `--cites`, free: run both before
+  changing the ranking. Two names and a year (`compareSource`) are ranked by
+  use too since 2026-12-24.
 - **`/api/off-topic`** (2026-12-20, `lib/offTopic.js`, prompt
   `lib/prompts/offTopic.js`, SHA-pinned): which sentences don't belong in
   their document at all (owner: a Fortnite line at the end of a physics

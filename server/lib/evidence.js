@@ -282,8 +282,12 @@ export async function searchOpenAlex(q, { headers = HEADERS, apiKey = "" } = {})
   })).filter((s) => s.title);
 }
 
+/* How much a record is used: times cited (Crossref), or readers and editions
+ * (Open Library). It ranks here and is in no answer. */
+const timesUsed = new WeakMap();
+const usedMost = (a, b) => (timesUsed.get(b) ?? 0) - (timesUsed.get(a) ?? 0);
 function crossrefItemToSource(item) {
-  return {
+  const source = {
     doi: normalizeDoi(item.DOI),
     // Crossref keeps a title's markup ("<scp>roger l. geiger</scp>. <i>To Advance Knowledge</i>"): never shown, never typed into a reference list.
     title: stripMarkup(item.title?.[0]) ?? "",
@@ -296,6 +300,8 @@ function crossrefItemToSource(item) {
     provider: "crossref",
     oaUrl: null,
   };
+  timesUsed.set(source, Number(item["is-referenced-by-count"]) || 0);
+  return source;
 }
 
 async function searchCrossref(q) {
@@ -471,8 +477,10 @@ async function crossrefBibliographic(ref, { year = null } = {}) {
 }
 
 // Works whose author field carries these names: an author-date citation with no year.
-async function crossrefByAuthors(surnames) {
-  const data = await patientJson(`https://api.crossref.org/works?query.author=${encodeURIComponent(surnames.join(" "))}&rows=5`);
+// With a year, all they published in it: the most used one is seldom among the index's own first five.
+async function crossrefByAuthors(surnames, year = null) {
+  const which = year ? `&filter=from-pub-date:${year},until-pub-date:${year}&rows=40` : "&rows=5";
+  const data = await patientJson(`https://api.crossref.org/works?query.author=${encodeURIComponent(surnames.join(" "))}${which}`);
   return (data.message?.items ?? []).map(crossrefItemToSource).filter((s) => s.title);
 }
 
@@ -539,41 +547,58 @@ function subjectHit(text, subject) {
  * name and a year it put the right one among the three the check is shown 0
  * times. By author and year, ranked by how often a work is cited (Crossref) or
  * reprinted (Open Library), by the sentence's words in its title and by its
- * having one author, as the citation has, it is there for
- * 65 of 72, live
- * (eval/citedwork/names.mjs, 2026-12-23). Only the name and the
+ * having the authors the citation says (one, or with `several` a team that
+ * person leads: "et al."), it is there for 69 of 72, live
+ * (eval/citedwork/names.mjs, 2026-12-24). Only the name and the
  * year are sent to the two indexes: the sentence's words rank here. */
-async function worksOfYear(name, year, words) {
+async function worksOfYear(name, year, words, several) {
   const want = foldName(name);
   const said = new Set((foldName(words).match(/\p{L}{4,}/gu) ?? []).map(stem5));
-  // An article by several people is not cited by one name (that is "et al."); a library lists a book's illustrators as authors.
-  const alone = (w) => (w.authors.length !== 1 ? 0 : w.provider === "crossref" ? 4 : 0.5);
+  // One name is one person's article; "et al." is a team's, its first author named. A library lists a book's illustrators as authors.
+  const wroteIt = (w) => (several ? w.authors.length >= 3 && familyOf(w.authors[0]) === want : w.authors.length === 1);
+  const cites = (w) => (!wroteIt(w) ? 0 : w.provider === "crossref" ? 4 : 0.5);
   const score = (w, used) => Math.log10(1 + used)
     + 2 * new Set((foldName(w.title).match(/\p{L}{4,}/gu) ?? []).map(stem5).filter((x) => said.has(x))).size
-    + alone(w);
+    + cites(w);
   const best = (list) => list.filter(([w]) => w.title && Math.abs((w.year ?? 0) - year) <= 1).map(([w, used]) => [w, score(w, used)]).sort((a, b) => b[1] - a[1]).map(([w]) => w);
   const [cr, ol] = await Promise.all([
     patientJson(`https://api.crossref.org/works?query.author=${encodeURIComponent(name)}&filter=from-pub-date:${year},until-pub-date:${year}&rows=40&sort=is-referenced-by-count&order=desc&select=DOI,title,author,issued,container-title,type,URL,publisher,is-referenced-by-count`)
       .then((d) => best((d.message?.items ?? []).filter((it) => (it.author ?? []).some((a) => foldName(a.family) === want)).map((it) => [crossrefItemToSource(it), Number(it["is-referenced-by-count"]) || 0])))
       .catch(() => []),
-    patientJson(`https://openlibrary.org/search.json?q=${encodeURIComponent(`author:"${name.replace(/["\\]/g, " ")}" AND first_publish_year:${year}`)}&sort=editions&limit=20&fields=title,author_name,first_publish_year,key,edition_count`)
-      .then((d) => best((d.docs ?? []).filter((x) => (x.author_name ?? []).some((a) => foldName(String(a).split(/\s+/).pop()) === want)).map((x) => [openLibraryWork(x), 10 * (Number(x.edition_count) || 0)])))
+    patientJson(`https://openlibrary.org/search.json?q=${encodeURIComponent(`author:"${name.replace(/["\\]/g, " ")}" AND publish_year:${year}`)}&sort=readinglog&limit=40&fields=title,author_name,first_publish_year,key,edition_count,readinglog_count`)
+      .then((d) => best((d.docs ?? []).filter((x) => (x.author_name ?? []).some((a) => foldName(String(a).split(/\s+/).pop()) === want)).map((x) => bookOf(x, year))))
       .catch(() => []),
   ]);
-  // An article, then two books: a year has far more books by a surname than articles by that person alone.
+  // An article, then two books: a year has far more books by a surname than articles by that person alone. A team writes articles: two, then a book.
+  const [many, few] = several ? [cr, ol] : [ol, cr];
   const inTurn = [];
-  for (let i = 0; i < Math.max(cr.length, ol.length); i++) inTurn.push(cr[i], ol[2 * i], ol[2 * i + 1]);
+  for (let i = 0; i < Math.max(cr.length, ol.length); i++) inTurn.push(...(several ? [many[2 * i], many[2 * i + 1], few[i]] : [few[i], many[2 * i], many[2 * i + 1]]));
   return dedupeSources(inTurn.filter(Boolean)).slice(0, 5);
+}
+/* A book of the cited year. Open Library's first year is often a wrong or a
+ * translated edition's ("The Structure of Scientific Revolutions" 1955, "The
+ * New Jim Crow" 2000), so a book with ANY edition from the cited year counts,
+ * and is given that year: it is the edition the citation dates. Used is how
+ * many readers have it on a list, or its editions where that says more: a
+ * translator's "Pinocchio" has 643 editions and fewer readers than "The Shallows".
+ * An old book's reprint counts for much less than a new book: "(Carroll, 2005)"
+ * on genes is not "Alice". */
+const REPRINT = 30;
+function bookOf(x, year) {
+  const first = Math.abs((x.first_publish_year ?? 0) - year) <= 1;
+  const readers = Number(x.readinglog_count) || 0;
+  const used = first ? Math.max(readers, 10 * (Number(x.edition_count) || 0)) : readers / REPRINT;
+  return [{ ...openLibraryWork(x), ...(first ? {} : { year }) }, used];
 }
 const openLibraryWork = (x) => ({
   doi: null, title: x.title ?? "", authors: x.author_name ?? [], year: x.first_publish_year ?? null, venue: null, venueType: "book",
   url: x.key ? `https://openlibrary.org${x.key}` : null, abstract: null, provider: "openlibrary", oaUrl: null,
 });
-export async function authorWorks({ author, topic, words = "", year = null } = {}) {
+export async function authorWorks({ author, topic, words = "", year = null, several = false } = {}) {
   const name = String(author ?? "").replace(/\s+/g, " ").trim().slice(0, 60);
   const subject = [...new Set(foldName(topic).match(/\p{L}{4,}/gu) ?? [])].slice(0, 6);
   if (!name) return { author: "", subject, works: [] };
-  const dated = Number.isInteger(year) ? await worksOfYear(name, year, words || topic) : [];
+  const dated = Number.isInteger(year) ? await worksOfYear(name, year, words || topic, several) : [];
   if (dated.length) return { author: name, subject, works: dated };
   const want = foldName(name);
   const q = subject.join(" ");
@@ -676,7 +701,7 @@ export async function compareSource({ citedRef } = {}) {
   let silent = false; // a Crossref search had no answer: "not found" would be a guess
   const none = () => { silent = true; return []; };
   const [cr, named, ol] = await Promise.all([
-    crossrefBibliographic(ref).catch(none),
+    (cited?.year && cited.surnames.length > 1 ? crossrefByAuthors(cited.surnames, cited.year) : crossrefBibliographic(ref)).catch(none),
     !cited ? [] : (cited.year ? crossrefBibliographic(ref, { year: cited.year }) : crossrefByAuthors(cited.surnames)).catch(none),
     openLibrarySearch(cited ? cited.surnames.join(" ") : ref).catch(() => []),
   ]);
@@ -694,10 +719,13 @@ export async function compareSource({ citedRef } = {}) {
 
   let strong = matches.filter((m) => m.relevance >= COMPARE_RESOLVE_FLOOR && !notTheCitedWork(m, ref));
   if (cited) {
+    // "(Card and Krueger, 1994)" is by those two: an article by them and others is cited "et al.". A library lists a book's editors as authors.
+    const more = (m) => Number(m.venueType !== "book" && m.authors.length > cited.surnames.length);
     strong = strong
       .filter((m) => citedNamesAgree(m, cited.surnames))
       .sort((a, b) => (yearGap(a, cited.year) - yearGap(b, cited.year))
         || ((WORK_RANK[a.venueType] ?? 3) - (WORK_RANK[b.venueType] ?? 3))
+        || (more(a) - more(b)) || usedMost(a, b)
         || (b.relevance - a.relevance) || String(a.title).localeCompare(String(b.title)));
   }
   const nearMisses = matches.filter((m) => !strong.includes(m));
