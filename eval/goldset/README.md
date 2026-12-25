@@ -325,9 +325,35 @@ or with a DOI is asked for at NCBI (`server/lib/openArticle.js`).
   pages, papers with a DOI) 33 were read, 8 of the 10 good ones among them.
 - **Still unread:** publishers that refuse servers (ScienceDirect, OUP, JAMA),
   scans, and pages that are apps.
-- **What this does not show:** what luna then says of them. It needs a paid run.
 - Europe PMC would open 9 more (by exact title), and was left out: PRIVACY.md
   names who is asked, and it is not named.
+
+**What luna says of the 43 newly opened** (paid, 38 calls, 1.7 cents,
+`runs/2026-12-24-verify-prod-newly-read.json`). Labels and the rule were fixed
+before any answer: it helps when, in both rounds, luna backs at least 3 of the 8
+good papers and has at least 3 right yeses for every wrong one. **It does.**
+
+| 33 different texts | Round 1 | Round 2 |
+|---|---|---|
+| Good papers backed (8) | 7 | 7 |
+| Wrong "backs" (24 not good) | 1 | 1 |
+
+- 7 papers are 10 of the 12 good sources, as some were found twice; a paper
+  found twice was asked once and counted for each copy. 32 of 33 answers were
+  the same both times.
+- **The wrong one**, both times: "The Future of Commercial Real Estate" for
+  "vacancy rates ... reached record highs after 2020, which has put real pressure
+  on municipal tax bases". It only says falling values "could cause" tax revenue
+  to drop. The label looks right.
+- One more "backs", in round 2 only, is on a source labelled beforehand as fair
+  either way (teen crashes, nothing on sleep), so it is not counted.
+- **Limits:** only 8 good papers. The live route trims long text, so passages were
+  cut to 1,800 characters: 36 of the 43, by 472 on average. The labels are three
+  Claude models' majority, except six sources labelled beforehand.
+- **It does not lean on the passage for the sentence before,** which did not win
+  its repeat (`fix/excerpt-picking`). Checked afterwards, free: without it, a
+  quote luna gave is still shown for all 7 papers, and the wrong one's is not.
+  Luna has not been asked with it left out.
 
 ## Files
 
