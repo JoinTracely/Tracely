@@ -133,6 +133,7 @@ test("paused: the launcher says so, and opened, one card with Resume (or Turn on
   assert.match(X.pausedHtml(false), /^\s*<div class="pill quiet" id="pill" title="Tracely is off until you turn it back on\."><img\/>Tracely is off<\/div>$/);
   const off = X.pausedHtml(true);
   assert.match(off, /<span class="ctitle">Tracely is off<\/span>/);
+  assert.match(off, /^\s*<div class="panel ask opening">/, "one sheet, no box inside its outline (owner, 2026-12-25)");
   assert.match(off, /<button class="act primary" id="tracelyResume">Turn on<\/button><button class="act" id="tracelyPausedSettings">Settings<\/button>/);
   X.set({ pausedUntil: Date.now() + 1000 });
   assert.match(X.pausedHtml(true), /Tracely is paused<\/span>[\s\S]*Tracely is paused until 4:30 PM\. Nothing is checked or sent until then\.[\s\S]*id="tracelyResume">Resume now</);

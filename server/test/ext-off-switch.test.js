@@ -70,6 +70,22 @@ test("wired: no sentence is sent on homework, in either mode", () => {
   assert.match(SRC, /const GENRE_QUIET = new Set\(\["homework", "poem", "story", "script"\]\);/);
 });
 
+test("the Docs ask is one question and two buttons, with what is sent said under it", () => {
+  // Owner, 2026-12-25: "get rid of all this clunk and just make it say Check this document with tracely?"
+  const ask = SRC.slice(SRC.indexOf("function renderDocsConsent()"), SRC.indexOf('shadow.getElementById("pill")', SRC.indexOf("function renderDocsConsent()")));
+  const card = ask.slice(ask.indexOf('<div class="card">'), ask.indexOf('<div class="foot">'));
+  assert.equal(card.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim(), "Check this document with Tracely? Turn on for Google Docs Not now");
+  // The Web Store wants what is sent, and why, said in the extension before the yes: it stays on screen, not only in a tooltip.
+  assert.match(ask, /<div class="foot"><span>\$\{esc\(DOCS_CONSENT_TEXT\)\}<\/span><a href="[^"]*PRIVACY\.md"/);
+  const said = SRC.match(/const DOCS_CONSENT_TEXT = "([^"]*)";/)[1];
+  assert.match(said, /^Sends your Docs' text to Tracely\b.*\bcheck\b/);
+  assert.ok(said.length <= 60, "one line in the footer");
+  // "theres like a little gray line inside of the line" (the same day): one outline, nothing drawn inside it.
+  assert.match(ask, /<div class="panel ask opening">/);
+  assert.match(SRC, /\.panel\.ask \.card \{ border: 0;/);
+  assert.match(SRC, /\.panel\.ask \.foot \{ border-top: 0;/);
+});
+
 test("Check now is gone; Docs has Turn off, other sites Turn off / Turn on for this site", () => {
   assert.ok(!/id="checkNow"/.test(SRC) && !/Check once/.test(SRC) && !/getElementById\("checkNow"\)/.test(SRC), "no Check now anywhere");
   // Since 2026-10-14 (the clean frame) Turn off is the header's power button, beside Settings.

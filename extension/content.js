@@ -7571,11 +7571,11 @@
   function pausedHtml(open, docOff = false) {
     const c = quietCopy(docOff);
     return `${open ? `
-      <div class="panel opening">
+      <div class="panel ask opening">
         <div class="head">${MARK_SOLID_SVG}<span class="name">Tracely</span></div>
         <div class="list">
           <div class="card">
-            <div class="top"><span class="dot"></span><span class="ctitle">${c.title}</span></div>
+            <div class="top"><span class="ctitle">${c.title}</span></div>
             <div class="expl">${esc(c.line)}</div>
             <div class="row"><button class="act primary" id="tracelyResume">${c.button}</button><button class="act" id="tracelyPausedSettings">Settings</button></div>
           </div>
@@ -8606,6 +8606,16 @@
     .foot.empty { display: none; }
     .foot > button.act, .foot > a { margin-left: auto; }
     .foot-ready b { color: var(--w-ink); font-weight: 600; }
+    /* A panel with one thing to say (the Docs ask, renderDocsConsent; paused,
+       off or off for this Doc, pausedHtml) is one sheet: no box round it and
+       no rule over the footer, all on the logo's left edge (owner,
+       2026-12-25: "theres like a little gray line inside of the line"). */
+    .panel.ask .list { padding: 6px 20px 14px; }
+    .panel.ask .list:last-child { padding-bottom: 20px; }
+    .panel.ask .card { border: 0; border-radius: 0; padding: 0; gap: 14px; }
+    .panel.ask .ctitle { font-size: 15px; }
+    .panel.ask .expl { margin-top: -8px; }
+    .panel.ask .foot { border-top: 0; padding: 0 20px 18px; }
     /* The panel eases up out of the pill when it opens (re-renders while it
        stays open don't replay it). Reduced motion: it just appears. */
     .panel.opening { animation: tracely-panel-in 200ms cubic-bezier(0.22, 1, 0.36, 1) both; transform-origin: 100% 100%; }
@@ -9418,7 +9428,11 @@
         if (docsOn) cycle();
       });
     }
-    const DOCS_CONSENT_TEXT = "Tracely sends this document's text to its server (api.jointracely.com) every few seconds while you write, to check its facts. Nothing is stored. This turns checking on for every Google Doc; turn it off any time in the panel or options.";
+    /* The card is the question and its two buttons, nothing else (owner,
+       2026-12-25: "get rid of all this clunk"). This line is the footer under
+       it. Keep it: the Web Store wants what is sent, and why, said in the
+       extension itself before the yes; the listing and PRIVACY.md don't count. */
+    const DOCS_CONSENT_TEXT = "Sends your Docs' text to Tracely to check the facts.";
 
     // ── state ──
     // Verdicts and source lists persist per doc: reopening the tab re-checks
@@ -18225,19 +18239,18 @@
     function renderDocsConsent() {
       root.innerHTML = `
         ${expanded ? `
-        <div class="panel opening">
+        <div class="panel ask opening">
           <div class="head">${MARK_SOLID_SVG}<span class="name">Tracely</span></div>
           <div class="list">
             <div class="card">
-              <div class="top"><span class="dot"></span><span class="ctitle">Check this document with Tracely?</span></div>
-              <div class="expl">${esc(DOCS_CONSENT_TEXT)}</div>
+              <div class="top"><span class="ctitle">Check this document with Tracely?</span></div>
               <div class="row">
                 <button class="act primary" id="docsOn">Turn on for Google Docs</button>
                 <button class="act" id="docsNotNow">Not now</button>
               </div>
             </div>
           </div>
-          <div class="foot"><span>Nothing is sent until you turn it on.</span><a href="https://github.com/JoinTracely/Tracely/blob/main/PRIVACY.md" target="_blank" rel="noopener noreferrer" style="color:var(--accent-ink);text-decoration:none">Privacy</a></div>
+          <div class="foot"><span>${esc(DOCS_CONSENT_TEXT)}</span><a href="https://github.com/JoinTracely/Tracely/blob/main/PRIVACY.md" target="_blank" rel="noopener noreferrer" style="color:var(--accent-ink);text-decoration:none">Privacy</a></div>
         </div>` : ""}
         <div class="pill quiet" id="pill" title="${esc(DOCS_CONSENT_TEXT)}">${PILL_MARK}Turn on Tracely for Docs</div>`;
       shadow.getElementById("pill").addEventListener("click", () => { expanded = !expanded; render(); });
