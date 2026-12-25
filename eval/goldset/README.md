@@ -254,22 +254,28 @@ that it and at least two of them could read. For 6 of the 21, the sentence
 that decides it was on the page and never in the passages. `excerpts.mjs` reads all 310 sources from one saved copy of each
 page and compares two versions of the picking on the same text. No model.
 
-Two changes to `server/lib/sourceVerify.js`:
+Two changes to `server/lib/sourceVerify.js` were tried. **Only the first was kept:**
 
-- **A raised decimal point is a decimal point.** The Lancet's "1·27 million"
-  was read as 1 and 27.
-- **One more passage, picked with the sentence before the claim.** "People
-  without power" is about Sub-Saharan Africa only by the sentence before it.
+- **Kept: a raised decimal point is a decimal point.** The Lancet's "1·27
+  million" was read as 1 and 27.
+- **Dropped 2026-12-24: one more passage, picked with the sentence before the
+  claim.** "People without power" is about Sub-Saharan Africa only by the
+  sentence before it. More of the right text was shown, but luna did not back
+  more good sources when asked again (below), and with it backed two that
+  contradict the claim. The code is in #137, `bf9a738`.
 
-| 181 of the 310 sources can be read | Before | After |
-|---|---|---|
-| Quotes on record still shown (49 sources) | 47 | 47 |
-| Missed deciding sentences now shown (6) | 0 | 3 |
+| 181 of the 310 sources can be read | Before | Raised point (kept) | Both (dropped) |
+|---|---|---|---|
+| Quotes on record still shown (49 sources) | 47 | 47 | 47 |
+| Missed deciding sentences now shown (6) | 0 | 1 | 3 |
+| Sources whose passages change | | 2 | 108 |
+
+The rest of this section is about both changes together, as they were measured.
 
 - **Gained:** the Lancet's 1.27 million (the raised point), the UN's "566
   million to 565 million" and the "flood of popular prints and pamphlets" (the
   sentence before).
-- **Still missed:** `1007|ex-05-c4-4`, `1007|ex-06-c1-3`, `1009|ex-02-c1-5`.
+- **Still missed with both:** `1007|ex-05-c4-4`, `1007|ex-06-c1-3`, `1009|ex-02-c1-5`.
 - **Tried and dropped:** letting the sentence before compete for the three
   passages. At half weight it lost 3 of the 47 quotes. The extra passage
   picked by the claim alone gained nothing, so the sentence before does the
@@ -282,7 +288,9 @@ Two changes to `server/lib/sourceVerify.js`:
     what they were built for, not a forecast. The quotes were taken from
     passages the old picking chose, and the new one keeps those by design.
 
-**Does luna then say yes?** (paid, 141 calls, 9.5 cents, `runs/2026-12-24-verify-prod-excerpts.json`)
+**Does luna then say yes?** Not reliably: round 1 said yes, round 2 did not.
+(paid; round 1 141 calls, 9.5 cents, `runs/2026-12-24-verify-prod-excerpts.json`;
+round 2 94 calls, 6.8 cents, `runs/2026-12-25-verify-prod-excerpts-2.json`)
 Production still runs the old picking, so the passages were sent to it as each
 source's `abstract`. It keeps at most 1,800 characters whole, and the new
 passages are mostly longer. So the claim's own three were shortened by whole
@@ -290,7 +298,7 @@ sentences until they fit, and "old, shortened" is the same text without the
 extra passage. The Lancet's own three differ, so its "old, shortened" is its
 old three. One call a claim, only the 108 changed sources.
 
-| 108 sources, 47 of them good | Old | Old, shortened | New, shortened |
+| Round 1: 108 sources, 47 of them good | Old | Old, shortened | New, shortened |
 |---|---|---|---|
 | Good sources backed | 14 | 15 | 22 |
 | Says "backs" / judges agree | 22 / 14 | 16 / 15 | 26 / 22 |
@@ -301,8 +309,32 @@ old three. One call a claim, only the 108 changed sources.
 - **Against it:** one run. The old passages got the same answer as on
   2026-10-30 for only 74 of 95 sources, and in that run they backed 21 of 43
   good ones, where the new ones back 20 of the same 43 today. 5 of the
-  10 gained were backed then too. Repeat it before calling it a gain.
+  10 gained were backed then too. So it was repeated, below.
 - Of the 3 deciding sentences now shown, luna accepted one, the Lancet's.
+
+| Round 2: the same sources and passages | Old | New, shortened |
+|---|---|---|
+| Good sources backed | 22 | 22 |
+| Says "backs" / judges agree | 27 / 22 | 28 / 22 |
+| Says "contradicts" / judges agree | 4 / 2 | 3 / 1 |
+
+- **It did not win again.** Fixed before round 2 ran: the new passages had to
+  back more good sources than the old ones with no more wrong "backs". They tied
+  on the first (4 gained, 4 lost) and had one more wrong "backs", 6 against 5.
+- Most of round 1's gain was noise: the old passages backed 14
+  good sources in round 1 and 22 in round 2, on identical text.
+- Two of the new passages' wrong "backs" are on sources all three judges say
+  contradict the claim, both for "roughly half ... lacks access to electricity, a
+  share that has barely improved" (`ex-04-c1`). Luna quoted the line with the
+  improvement in it. With the old passages it never backed either one.
+- Seen afterwards, so not a result: the new passages got the same good sources
+  backed in both rounds more often, 19 against 13, and the same verdict in both
+  for 93 of 108 sources against 87.
+- The Lancet's was accepted again; the other two deciding sentences were not.
+- What held, with no model, and was not enough: on 686 supported claims of WiCE
+  (github.com/ryokamoi/wice, train, dev and test), pages this change had never
+  seen, every line the graders marked is shown for 554 against 517 before. None
+  got worse. The script for that is not in the repo.
 
 ### Can the source be opened at all? (2026-12-24, free)
 
@@ -316,7 +348,7 @@ or with a DOI is asked for at NCBI (`server/lib/openArticle.js`).
 | Can be read | 181 | 224 |
 | Good sources that can be read (84) | 65 | 75 |
 | Quotes on record still shown | 47 of 49 | 49 of 52 |
-| Missed deciding sentences shown (6) | 3 | 3 |
+| Missed deciding sentences shown (6) | 1 | 1 |
 
 - **The three extra quotes** are on sources that could not be read before. One
   of them, `1007|ex-02-c3-3`, now shows other passages of the same paper that
@@ -350,10 +382,10 @@ good papers and has at least 3 right yeses for every wrong one. **It does.**
 - **Limits:** only 8 good papers. The live route trims long text, so passages were
   cut to 1,800 characters: 36 of the 43, by 472 on average. The labels are three
   Claude models' majority, except six sources labelled beforehand.
-- **It does not lean on the passage for the sentence before,** which did not win
-  its repeat (`fix/excerpt-picking`). Checked afterwards, free: without it, a
-  quote luna gave is still shown for all 7 papers, and the wrong one's is not.
-  Luna has not been asked with it left out.
+- **Luna was asked with the passage for the sentence before still in,** and that
+  passage has since been dropped (above). Checked on the code as it is now, free:
+  all 43 are still readable, a quote luna gave is still shown for all 7 papers,
+  and the wrong one's is not. Luna has not been asked again.
 
 ## Files
 

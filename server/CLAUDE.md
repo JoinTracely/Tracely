@@ -71,13 +71,12 @@ is the whole toolchain, and it also runs the extension's tests (`test/ext-*`).
   Measured free with `eval/goldset/recency.mjs`. The cheaper search
   judges the cited organisation's own pages first (`searchApi.js`
   `citedNames`). `eval/models/FINDINGS.md`, 2026-10-30.
-  **What the judge is shown** (2026-12-23): three passages of the source
-  picked by the claim's words and figures, and one more picked with the
-  sentence before the claim (`sentenceBefore`), since "people without power"
-  meant Sub-Saharan Africa only by the sentence before. That extra one never
-  replaces one of the three. The judge still sees the claim alone. A raised
-  decimal point counts as one ("1·27 million"). Measure any change to the
-  picking, free, with `eval/goldset/excerpts.mjs --base <main's server/>`.
+  **What the judge is shown:** three passages of the source picked by the
+  claim's words and figures. A raised decimal point counts as one ("1·27
+  million"). A fourth, picked with the sentence before the claim, was tried and
+  dropped (2026-12-24): what it gained did not repeat, and with it luna backed two
+  sources that contradict the claim (`eval/goldset/README.md`). Measure any change
+  to the picking, free, with `eval/goldset/excerpts.mjs --base <main's server/>`.
   **What it can open** (2026-12-24): a PDF's text too (`lib/pdfText.js`, no
   dependency; a scan has none), and a medical paper whose page blocks servers,
   from NCBI's API by its PMC id, PubMed id or DOI (`lib/openArticle.js`).

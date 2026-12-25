@@ -42,11 +42,6 @@ const MISSED = {
   "1009|ex-07-c1-2": /1[·.]27 million (?:deaths|\()/,
 };
 
-// The writer's text around each claim, as /api/sources cuts it (claimWindow).
-const essays = readdirSync(join(REPO, "eval", "essays")).filter((f) => f.endsWith(".txt")).map((f) => readFileSync(join(REPO, "eval", "essays", f), "utf8"));
-const flat = (t) => t.replace(/\s+/g, " ");
-const essayOf = (claim) => essays.find((t) => flat(t).includes(flat(claim))) ?? "";
-
 /* Every answer, saved the first time. A failure is saved too, so a page that
  * was down for one version is down for both. */
 mkdirSync(PAGES, { recursive: true });
@@ -80,7 +75,6 @@ async function excerptsWith(serverDir) {
   const lib = (f) => import(pathToFileURL(join(resolve(serverDir), "lib", f)).href);
   const { gatherEvidence, foldForMatch } = await lib("sourceVerify.js");
   const { setHostResolver } = await lib("citeMeta.js");
-  const { claimWindow } = await lib("factcheck.js");
   setHostResolver(async () => [{ address: "93.184.216.34" }]); // the saved copy needs no DNS
   const jobs = SETS.flatMap((set) => judged[set].map((it) => ({ key: `${set}|${it.id}`, it })));
   const out = new Map();
@@ -88,9 +82,8 @@ async function excerptsWith(serverDir) {
   await Promise.all(Array.from({ length: 12 }, async () => {
     while (next < jobs.length) {
       const { key, it } = jobs[next++];
-      const text = essayOf(it.sentence);
       const { evidence } = await gatherEvidence([{ title: it.title ?? "", url: it.url ?? "", doi: it.doi ?? "" }], it.sentence,
-        { fetchImpl: savedFetch, deadlineMs: 60_000, context: text ? claimWindow(text, it.sentence) : "" });
+        { fetchImpl: savedFetch, deadlineMs: 60_000 });
       out.set(key, evidence[0]?.passages ?? []);
     }
   }));

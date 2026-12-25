@@ -13,7 +13,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { setHostResolver } from "../lib/citeMeta.js";
 import {
-  abstractFromIndex, pageText, claimTerms, abstractSettles, selectExcerpts, sentenceBefore, foldForMatch, matchQuote, openAccessPage,
+  abstractFromIndex, pageText, claimTerms, abstractSettles, selectExcerpts, foldForMatch, matchQuote, openAccessPage,
   gatherEvidence, applyVerdicts, markUnverified, verifySources, VERIFY_SYSTEM, VERIFY_SCHEMA, OPENALEX_WORK, EXCERPT_CHARS, EXCERPT_WINDOWS, MAX_QUOTE_CHARS,
   READ_OUTCOMES,
 } from "../lib/sourceVerify.js";
@@ -130,61 +130,6 @@ test("excerpts: passages cover different parts of the claim, from the abstract a
   const ex = selectExcerpts([{ from: "abstract", text: abstract }, { from: "page", text: page }], CLAIM);
   assert.ok(ex.some((p) => p.from === "page" && /fell by 73%/.test(p.text)), "the figure, from the full text");
   assert.ok(ex.some((p) => p.from === "abstract" && /youth facilities/.test(p.text)), "and the subject, from the abstract");
-});
-
-// The UN's 2025 page and the owner's essay (eval/essays/04): the sentence is
-// about Sub-Saharan Africa only because the one before it says so, and the line
-// on exactly that, right after a picked passage, was never shown to the judge.
-const FLAT = "The result is that the absolute number of people without power has stayed nearly flat while the percentage slowly falls.";
-const SSA = "Roughly half the population of Sub-Saharan Africa still lacks access to electricity, a share that has barely improved in two decades.";
-const UN_LINE = "By contrast, sub-Saharan Africa saw little change, its unconnected population barely moving from 566 million to 565 million despite wider coverage.";
-const UN_PAGE = [
-  "The world is short of its energy goals. ".repeat(12),
-  "The absolute number of people without power fell slowly to 666 million, and the percentage without power falls each year. ".repeat(4),
-  UN_LINE,
-  " Clean cooking is a separate goal with its own targets and funding. ".repeat(12),
-  "The number of people without clean cooking stayed nearly flat as a percentage. ".repeat(6),
-  "Off-grid systems are the result of new business models. ".repeat(12),
-  "People without power pay more for light, and the result is slowly rising debt. ".repeat(6),
-].join("");
-
-test("the sentence before the claim, from the writer's text", () => {
-  assert.equal(sentenceBefore(`Energy plans assume power. ${SSA}\n\n${FLAT} More follows.`, FLAT), SSA);
-  assert.equal(sentenceBefore(`${FLAT} More follows.`, FLAT), "", "the claim opens the text");
-  assert.equal(sentenceBefore("Something else entirely.", FLAT), "", "the claim is not in it");
-  assert.equal(sentenceBefore("It fell. Prices rose. It fell.", "It fell."), "", "too short to place");
-  assert.equal(sentenceBefore("", FLAT), "");
-  assert.equal(sentenceBefore(null, null), "");
-});
-
-test("excerpts: the sentence before the claim picks ONE more passage and never costs the claim one of its own", () => {
-  const texts = [{ from: "page", text: UN_PAGE }];
-  const alone = selectExcerpts(texts, FLAT);
-  assert.equal(alone.length, EXCERPT_WINDOWS);
-  assert.ok(!alone.some((p) => p.text.includes(UN_LINE)), "what the claim alone picks leaves the line out");
-  const both = selectExcerpts(texts, FLAT, { before: SSA });
-  assert.equal(both.length, EXCERPT_WINDOWS + 1);
-  for (const p of alone) assert.ok(both.some((q) => q.text === p.text), "every passage the claim picked is still there, word for word");
-  assert.ok(both.some((p) => p.text.includes(UN_LINE)), "and the line about the place the writer meant is there too");
-  const at = both.map((p) => UN_PAGE.replace(/\s+/g, " ").indexOf(p.text));
-  assert.ok(at.every((x) => x >= 0) && at.every((x, i) => i === 0 || x > at[i - 1]), "contiguous spans, in document order");
-  assert.ok(both.every((p) => p.text.length <= EXCERPT_CHARS));
-  assert.deepEqual(selectExcerpts(texts, FLAT, { before: "" }), alone, "no sentence before: as it always was");
-  assert.deepEqual(selectExcerpts(texts, FLAT, { before: "Xylophones!" }), alone, "one that shares nothing with the source adds nothing");
-});
-
-test("verifySources: the writer's text only picks passages; the judge is shown the claim alone", async () => {
-  const fetchImpl = fakeFetch({ "un.example": { text: `<html><body><p>${UN_PAGE}</p></body></html>` } });
-  const asked = async (context) => {
-    let user = "";
-    const sources = [{ title: "SDG report", url: "https://un.example/goal-7", stance: "context" }];
-    await verifySources({ claim: FLAT, sources, model: "m", fetchImpl, context, call: async (a) => { user = a.user; return { parsed: { verdicts: [{ id: 0, verdict: "topic", scope: "unsure", quote: "" }] } }; } });
-    return user;
-  };
-  const withIt = await asked(`${SSA} ${FLAT}`);
-  assert.ok(withIt.includes(UN_LINE), "the line reaches the judge");
-  assert.ok(withIt.startsWith(`CLAIM:\n${FLAT}\n`) && !withIt.includes(SSA), "and the writer's sentence before does not");
-  assert.ok(!(await asked("")).includes(UN_LINE), "without the writer's text, as before");
 });
 
 // ── is the quote really there? ───────────────────────────────────────────
