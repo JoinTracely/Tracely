@@ -7571,11 +7571,11 @@
   function pausedHtml(open, docOff = false) {
     const c = quietCopy(docOff);
     return `${open ? `
-      <div class="panel opening">
+      <div class="panel ask opening">
         <div class="head">${MARK_SOLID_SVG}<span class="name">Tracely</span></div>
         <div class="list">
           <div class="card">
-            <div class="top"><span class="dot"></span><span class="ctitle">${c.title}</span></div>
+            <div class="top"><span class="ctitle">${c.title}</span></div>
             <div class="expl">${esc(c.line)}</div>
             <div class="row"><button class="act primary" id="tracelyResume">${c.button}</button><button class="act" id="tracelyPausedSettings">Settings</button></div>
           </div>
@@ -8606,12 +8606,15 @@
     .foot.empty { display: none; }
     .foot > button.act, .foot > a { margin-left: auto; }
     .foot-ready b { color: var(--w-ink); font-weight: 600; }
-    /* The Docs ask (renderDocsConsent) is one sheet: no box round the question
-       and no rule over the footer, all on the logo's left edge (owner,
+    /* A panel with one thing to say (the Docs ask, renderDocsConsent; paused,
+       off or off for this Doc, pausedHtml) is one sheet: no box round it and
+       no rule over the footer, all on the logo's left edge (owner,
        2026-12-25: "theres like a little gray line inside of the line"). */
     .panel.ask .list { padding: 6px 20px 14px; }
+    .panel.ask .list:last-child { padding-bottom: 20px; }
     .panel.ask .card { border: 0; border-radius: 0; padding: 0; gap: 14px; }
     .panel.ask .ctitle { font-size: 15px; }
+    .panel.ask .expl { margin-top: -8px; }
     .panel.ask .foot { border-top: 0; padding: 0 20px 18px; }
     /* The panel eases up out of the pill when it opens (re-renders while it
        stays open don't replay it). Reduced motion: it just appears. */

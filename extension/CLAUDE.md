@@ -1812,7 +1812,8 @@ Since 2.21.96 (owner, 2026-12-17: "make sure nothing glitches"):
   yes, and neither the listing nor PRIVACY.md counts. The rest (every few
   seconds, turn it off) is in Settings, beside the switch. No line inside the
   panel's outline (`.panel.ask`): no box round the question, no rule over the
-  footer (owner, the same day).
+  footer (owner, the same day). The paused, off and "Off for this document"
+  cards (`pausedHtml`) are the same sheet.
 
 Checked on a Docs stand-in (SVG `rect[aria-label]` lines, the hook's ping
 answered editable), editable and not. Not checked in real Docs. Design file:
