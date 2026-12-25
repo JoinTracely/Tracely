@@ -53,6 +53,56 @@ on subtle claims; retired ids from old builds are translated to their tier
 (`usage.input_tokens_details.cache_write_tokens`, 1.25x input on all three
 models); the free check cap stays 400.
 
+## 2026-12-24: wrong facts inside an essay, and a second look at those too
+
+Owner: "try to increase tracely to get wrong facts caught to 98% or higher".
+All on the live server (`0a708f3`, luna at medium). Raw answers, the script and
+both sets: `eval/secondlook/`. No prompt changed.
+
+**What was missed.** The 2026-12-23 score of 84 of 90 (45 wrong facts, two
+rounds, groups of four) was six misses on four sentences: "Sunlight takes about
+eight seconds …", Animal Farm's line given to *1984* (twice), Frankenstein
+dedicated to Percy Shelley (twice), and Roosevelt signing Smoot-Hawley. They
+were called accurate, or only short of a citation.
+
+**Asked again four ways**, twice each:
+
+| The sentence sent | Called false |
+|---|---|
+| **By itself, with its own paragraph, under its own names** | **8 of 8** |
+| By itself, with the whole essay | 7 of 8 |
+| By itself, under its own names only | 5 of 8 |
+| The four together, under their names | 8 of 12 |
+
+**Before and after:**
+
+| | Before | With the second look |
+|---|---|---|
+| The labelled essays, wrong facts (the fix was built from these) | 84 of 90 | 90 of 90, replayed |
+| **15 new essays, wrong facts (blind, scored once, groups of eight)** | **59 of 60** | **59 of 60** |
+| Labelled true or uncited sentences turned "false" by it | | 0 of 80 asked (17 more not asked yet) |
+| **The new essays' true sentences called false (blind)** | **1 of 60** | **1 of 60** |
+
+- **Read the blind row first.** The new essays (`fresh.json`) were written and
+  looked up by a writer told nothing about the tool. The live check already
+  caught 59 of 60, and the second look did not rescue the last one (Thorndike's
+  puzzle boxes held cats, not rats: "accurate" both times). So the gain is on
+  stubborn sentences like the four above, and how common those are is unknown.
+- The one false alarm: "before that they met in the Capitol", called false
+  because the Court met in New York and Philadelphia before 1810. It was false
+  at first, so it gets no second look. The other 58 looks turned none false (53
+  accurate, 5 short of a citation, which changes nothing).
+- **So on the blind essays the second look changed no answer at all,** right or
+  wrong, in 59 looks. It is safe there, and it bought nothing there.
+- **Cost:** 0.026 cents a look. About half an essay's sentences get one, so a
+  check costs a little under twice as much (an eight-sentence essay: 0.12 cents,
+  then about 0.22).
+- **Time:** 2.0 s at the median, 82 of 83 inside 5 s, side by side. 8 of 115
+  requests hung until the server's 30 s limit, so a look now gives up at 5 s
+  (`SECOND_LOOK_TIMEOUT_MS`, 8 before) and the first answer stands.
+- **Not measured:** the new code itself on the live server. These are its two
+  halves, asked for one at a time with the server's own functions.
+
 ## 2026-12-23: plain false facts called accurate, and a second look
 
 "Sydney is the capital of Australia." came back "accurate" in 9 of 13 checks.
