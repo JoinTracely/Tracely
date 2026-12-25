@@ -55,7 +55,12 @@ is the whole toolchain, and it also runs the extension's tests (`test/ext-*`).
   A "backs" whose quote does not show the figure the sentence states ("roughly
   70 percent" backed by "8 to 10 hours") is `context`, with no model involved
   (`lib/claimFigures.js`, tallied `figures=`). Measured free on recorded
-  runs with `eval/goldset/figures.mjs`. A "contradicts" stands only when the
+  runs with `eval/goldset/figures.mjs`. A "backs" from a source that nowhere
+  shows a year the sentence states is `context` too (`yearsShown`, tallied
+  `years=`, 2026-12-24): its passages, title and own date count, a
+  citation's year is never held against it. Of 102 true sentences whose year
+  was changed, luna backed 10; the rule drops all 10 and none of her 33 good
+  backs. Measured free with `eval/goldset/years.mjs`. A "contradicts" stands only when the
   same judge call says its excerpt is about the same thing (`scope`: entity,
   definition, measure, place, period); else it is `context`, tallied
   `scope=` (2026-10-30: Grand View Research's Matcha TEA Market report had

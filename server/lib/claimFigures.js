@@ -15,7 +15,8 @@
  *   - a sentence whose figures are all WORDS ("more than two hundred",
  *     "roughly half") needs at least one matched: words are as often a
  *     manner of speaking ("fell by half") as a statistic.
- * Not figures: years ("in 2014", "(2019)", "1990s"), clock times, ordinals,
+ * Not figures: years ("in 2014", "(2019)", "1990s"; yearsShown, below, has
+ * its own rule for those), clock times, ordinals,
  * labels ("Chapter 5", "World War 2", "GPT-5", "COVID-19"), hyphenated
  * descriptors ("two-bedroom", "fourteen-year-old") and vague sizes ("tens of
  * thousands", "hundreds of"). A figure matches when it is the same kind
@@ -217,6 +218,66 @@ export function figureMatches(c, q) {
     ? (loose ? Math.max(5, 0.15 * c.value) : Math.max(0.6, 0.02 * c.value))
     : (loose ? 0.15 : 0.02) * Math.abs(c.value);
   return Math.abs(c.value - q.value) <= tol;
+}
+
+/* ── years ───────────────────────────────────────────────────────────────
+ * A year is no figure above, so a wrong one passed: "Harney died at his home
+ * … in 1894" was backed by "… in 1889". Measured on the live judge
+ * (2026-12-24, eval/goldset/years.mjs): of 102 true sentences whose year was
+ * changed, luna backed 10. So a "backs" also needs every year the sentence
+ * states somewhere in what the source shows. That is the text the judge was
+ * given, its title and its own date ("a 2019 study"), not the quote alone,
+ * which often leaves the date to the line before.
+ *
+ * Not a year here, so never a reason to drop: a citation's ("(Smith, 2019)",
+ * "Smith (2019)"), a decade ("the 1990s"), a count ("1500 people"), a title
+ * that is only a number ("“1984”"). After a quoted title, "(2010)" says when
+ * that work came out, and counts. "After 2020" is met by a later year,
+ * "before 2020" by an earlier one and "around 1760" by one within ten years,
+ * as "more than 200" is by 250. */
+const YEAR = "(?:1[5-9]\\d\\d|20[0-3]\\d)";
+const MONTH = "(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sept?(?:ember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\\.?";
+const MONTH_NAME = new RegExp(`^${MONTH}$`, "i");
+const BARE_YEARS = new RegExp(`^\\s*${YEAR}[a-z]?(?:\\s*[,;:].*)?$`);
+const AUTHOR_YEAR = new RegExp(`(\\p{Lu}[\\p{L}.'’-]*|\\bal\\.|["”])\\s*,?\\s*${YEAR}[a-z]?(?=\\s*(?:[,;:]|$))`, "gu");
+// Not part of a word, a price, an address or a code ("GPT-2020"); the end of "1939-1945" is one.
+const CLAIM_YEAR = new RegExp(`(?<![\\w.,$/])(?<!\\D-)${YEAR}(?![\\w%]|'s|’s|[.,]\\d|\\s*(?:%|percent\\b|per cent\\b))`, "g");
+const OPEN_YEAR = new RegExp(`\\b(after|before)\\s+(?:${MONTH}\\s+(?:\\d{1,2},?\\s+)?)?$`, "i");
+const NEAR_YEAR = /\b(?:circa|ca?\.)\s*$/i;
+const NEAR_YEARS = 10;
+
+const withoutCitations = (text) => text.replace(/[([]([^()[\]]*)[)\]]/g, (m, inner, at) => {
+  if (BARE_YEARS.test(inner)) return /["”»]\s*$/.test(text.slice(0, at)) ? m : blank(m);
+  return [...inner.matchAll(AUTHOR_YEAR)].some((x) => !MONTH_NAME.test(x[1])) ? blank(m) : m;
+});
+
+/* The years a sentence states: [{ year, is: "after" | "before" | "near" | "exact" }]. */
+export function yearsOf(claim) {
+  const t = withoutCitations(String(claim ?? "").normalize("NFKC"));
+  const out = [];
+  for (const m of t.matchAll(CLAIM_YEAR)) {
+    const before = t.slice(Math.max(0, m.index - 30), m.index);
+    const after = t.slice(m.index + 4, m.index + 44);
+    if (!YEAR_CUE.test(before.toLowerCase()) && COUNT_NOUN.test(after.toLowerCase())) continue; // 1500 people
+    if (/["“”]$/.test(before) && /^[.,]?["“”]/.test(after)) continue;                          // “1984”
+    const near = APPROX.test(before.toLowerCase()) || NEAR_YEAR.test(before);
+    out.push({ year: Number(m[0]), is: OPEN_YEAR.exec(before)?.[1].toLowerCase() ?? (near ? "near" : "exact") });
+  }
+  return out;
+}
+
+/* { ok, missing }: whether `shown`, everything the source shows, has each
+ * year the sentence states. A sentence with no year is always ok. */
+export function yearsShown(claim, shown) {
+  const want = yearsOf(claim);
+  if (!want.length) return { ok: true, missing: [] };
+  const text = String(shown ?? "").normalize("NFKC");
+  const have = [...text.matchAll(new RegExp(`(?<!\\d)${YEAR}(?!\\d)`, "g"))].map((m) => Number(m[0]));
+  // "2011–12" shows 2012 too; "2014-09-01" is a date, not a span.
+  for (const m of text.matchAll(/(?<!\d)(1[5-9]|20)(\d\d)\s*[-‐-―/]\s*(\d\d)(?![\d/-])/g)) if (m[3] > m[2]) have.push(Number(m[1] + m[3]));
+  const met = { exact: (y, c) => y === c, after: (y, c) => y >= c, before: (y, c) => y <= c, near: (y, c) => Math.abs(y - c) <= NEAR_YEARS };
+  const missing = want.filter((w) => !have.some((y) => met[w.is](y, w.year))).map((w) => w.year);
+  return { ok: missing.length === 0, missing: [...new Set(missing)] };
 }
 
 /* { ok, missing }: whether `quote` shows the figures `claim` states. A claim

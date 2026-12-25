@@ -246,6 +246,46 @@ must show it. No model, no network.
   bacterial life"). It does not touch "contradicts": "half lacks power" and
   "51% have it" share a number and disagree.
 
+### The year rule (2026-12-24, 6.4 cents, then free)
+
+A year is not a figure to the rule above, so a wrong one could pass. No saved
+sentence had a year its source contradicts, so luna was asked: 146 pairs from
+WiCE (sentences people graded against a source), through production
+`/api/verify-sources`. In 102 of them code had changed the sentence's year; 44
+were left as they were. The bar was written before the run: one slip is
+enough for a rule, and rule A unless it loses more than 10% of her good backs.
+
+- **A:** drop a "backs" when the source nowhere shows a year the sentence
+  states: its passages, title or own date. This is what the server does
+  (`claimFigures.js` `yearsShown`).
+- **B:** only when the quote also shows another year.
+
+| | No rule | A | B |
+|---|---|---|---|
+| Wrong years luna backs, of 102 | 10 | 0 | 4 |
+| Good sources she backs, of 44 | 33 | 33 | 33 |
+| Her recorded backs on the 36 claims, with a year | 27 | 27 | 27 |
+
+- **B misses four** because luna often quotes a line with no year in it.
+- **What A can cost:** on all 174 backed pairs with a year, whatever luna says
+  of them, it would turn down 8 (5%). The passages leave the year out.
+- **On the three passages shown today.** The 146 texts luna was sent never held
+  the passage for the sentence before (dropped, below), and today's code shows
+  each of them whole. The other rows were rebuilt from the saved pages once it
+  was gone. With it in, the rule turns down the same 8. Nine of the 27 recorded
+  backs were given with it in view; their sources still show the year.
+- **Corrected:** this first said 11 of 174. For 28 of the training pairs that
+  counted text cut around the graders' lines, not what the server would pick.
+- **What it cannot catch:** a wrong year that appears elsewhere in the source
+  (1 of the 102).
+- **Tuned on this data:** two details were settled on it (a source's own date
+  counts; "after 2020" is met by a later year). Before them A lost 1 of the 33
+  and 5 of the 21 recorded backs there were then. The 6 added since, none of
+  them lost, are more answers on the same claims, not a fresh set.
+
+`years.json` keeps the sentences, luna's verdicts and the years each source
+shows, never the sources' text. WiCE's test split was not used.
+
 ### Is the deciding text shown to the judge? (2026-12-23, free)
 
 The verifier judges a few passages of each source, not all of it. In the
@@ -397,4 +437,5 @@ good papers and has at least 3 right yeses for every wrong one. **It does.**
   (`run-verify-prod.mjs`; 10-10 one verdict, 10-13 parts).
 - `judged/` — the three judges' verdicts on each run, with the majority.
 - `figures.mjs` — the figure rule (`server/lib/claimFigures.js`) on the recorded runs; free.
+- `years.mjs` — the year rule (same file, `yearsShown`) on `years.json`; free.
 - `excerpts.mjs` — which passages the judge is shown, before and after a change; free.

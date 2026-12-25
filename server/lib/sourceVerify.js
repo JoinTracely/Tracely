@@ -46,7 +46,7 @@ import { doiOf } from "./sourceEnrich.js";
 import { readPdf } from "./pdfRead.js";
 import { openArticle } from "./openArticle.js";
 import { structuredCall } from "./llm.js";
-import { figuresShown } from "./claimFigures.js";
+import { figuresShown, yearsShown } from "./claimFigures.js";
 import { staleFor } from "./claimRecency.js";
 import { trimSentence } from "./claimTrim.js";
 
@@ -553,17 +553,23 @@ export function markUnverified(s) {
   delete s.quote;
 }
 
+/* Everything a source shows that could hold a year: its title, its own year,
+ * the passages the judge was given (claimFigures.js yearsShown). */
+const datedText = (s, e) => [s.title, s.year, String(s.date ?? "").slice(0, 4), ...e.passages.map((p) => p.text)].filter(Boolean).join("\n");
+
 /* The verdicts, applied: stance, `verified`, `readFrom`, and for backing or
  * contradicting the `quote` found in the source's own text, which also
  * becomes the snippet. A quote that is not there drops the verdict to
  * "topic", and so does a "backs" whose quote does not show the figure the
  * sentence states (`claim` given; claimFigures.js figuresShown), and so does
+ * a "backs" from a source that nowhere shows a year the sentence states
+ * (yearsShown), and so does
  * a "backs" for a sentence about what is latest or current from a source
  * older than 30 days (claimRecency.js staleFor; `now`, the day to count from),
  * and so does
  * a "contradicts" the judge did not say is about the same thing (`scope`,
  * below). A source the judge skipped is unverified. Pure, so it is tested
- * without a model. Returns { changed, quoted, unquoted, figures, scope,
+ * without a model. Returns { changed, quoted, unquoted, figures, years, scope,
  * stale, unjudged }.
  *
  * Owner, 2026-10-30: a lookup called "the global matcha market will grow from
@@ -578,7 +584,7 @@ export function markUnverified(s) {
  * nothing else then ends unverified, not false. Backs are untouched (#327). */
 export function applyVerdicts(sources, evidence, verdicts, claim = null, now = new Date()) {
   const byId = new Map((Array.isArray(verdicts) ? verdicts : []).map((v) => [v?.id, v]));
-  const tally = { changed: 0, quoted: 0, unquoted: 0, figures: 0, scope: 0, stale: 0, unjudged: 0 };
+  const tally = { changed: 0, quoted: 0, unquoted: 0, figures: 0, years: 0, scope: 0, stale: 0, unjudged: 0 };
   for (const e of evidence) {
     const s = sources[e.i];
     if (!s) continue;
@@ -596,6 +602,12 @@ export function applyVerdicts(sources, evidence, verdicts, claim = null, now = n
       if (m && v.verdict === "backs" && claim && !figuresShown(claim, m.text).ok) {
         m = null;
         tally.figures++;
+      }
+      // "Harney died … in 1894", backed by "… in 1889": a source that never
+      // shows the sentence's year does not back it.
+      if (m && v.verdict === "backs" && claim && !yearsShown(claim, datedText(s, e)).ok) {
+        m = null;
+        tally.years++;
       }
       // "Fortnite's latest update" backed by an article of six weeks ago: what
       // was current then is not what the sentence says is current now.
@@ -738,13 +750,16 @@ export function applyCoverage(claim, after, sources, evidence, parsed) {
     const s = sources[e.i];
     if (!s || s.stance !== "context" || s.verified !== true || !byId.has(e.i)) continue;
     tally.checked++;
+    // The source may be here because its year is not the sentence's: the part
+    // that holds that year is never one it states.
+    const wrongYears = yearsShown(claim, datedText(s, e)).missing.map(String);
     const shown = new Map();
     for (const st of byId.get(e.i)?.stated ?? []) {
       const p = parts[st?.part];
       if (!p || shown.has(st.part)) continue;
       const m = matchQuote(st?.quote, e.passages);
       // A part with a figure is stated only when its quote shows the figure.
-      if (m && figuresShown(p.text, m.text).ok) shown.set(st.part, m.text);
+      if (m && figuresShown(p.text, m.text).ok && !wrongYears.some((y) => p.text.includes(y))) shown.set(st.part, m.text);
     }
     const missing = parts.map((p, k) => ({ ...p, k })).filter((p) => !shown.has(p.k));
     if (missing.length !== 1 || missing[0].role !== "detail") continue;
@@ -789,12 +804,13 @@ export async function verifySources({ claim, correction, sources, model, call = 
   // quoted: backs/contradicts whose quote was found; unquoted: whose quote was
   // not (fell to topic) — the number that says whether the rule is too strict.
   // figures: backs dropped because the quote does not show the sentence's figure.
+  // years: backs dropped because the source nowhere shows a year the sentence states.
   // scope: contradicts dropped because the judge did not call them the same thing.
   // stale: backs dropped because the sentence is about now and the source is older than 30 days.
   // partial: sources that back all but one small detail (coverDetail).
   // reads and stages (milliseconds: reading, the judge call, the detail
   // check) are for the hourly stage lines (lib/stageTally.js), never a response.
-  const out = { checked: 0, changed: 0, quoted: 0, unquoted: 0, figures: 0, scope: 0, stale: 0, partial: 0, unread: 0, retracted: [], usage: null, reads: {}, stages: { read: 0, judge: 0, trim: 0 } };
+  const out = { checked: 0, changed: 0, quoted: 0, unquoted: 0, figures: 0, years: 0, scope: 0, stale: 0, partial: 0, unread: 0, retracted: [], usage: null, reads: {}, stages: { read: 0, judge: 0, trim: 0 } };
   const since = (t) => Math.round(performance.now() - t);
   const unverify = (s) => {
     if (!s || typeof s !== "object") return;
@@ -832,6 +848,7 @@ export async function verifySources({ claim, correction, sources, model, call = 
     out.quoted = t.quoted;
     out.unquoted = t.unquoted;
     out.figures = t.figures;
+    out.years = t.years;
     out.scope = t.scope;
     out.stale = t.stale;
     out.unread += t.unjudged;

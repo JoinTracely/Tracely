@@ -331,7 +331,7 @@ test("backs with a quote that is there: supports, verified, the quote, where it 
     { id: 1, verdict: "backs", quote: "spending on youth facilities fell by 73%" },
     { id: 2, verdict: "contradicts", scope: "same", quote: "Spending on youth facilities rose by 12%" },
   ]);
-  assert.deepEqual(t, { changed: 3, quoted: 2, unquoted: 0, figures: 0, scope: 0, stale: 0, unjudged: 0 });
+  assert.deepEqual(t, { changed: 3, quoted: 2, unquoted: 0, figures: 0, years: 0, scope: 0, stale: 0, unjudged: 0 });
   assert.deepEqual(sources[0], { title: "Ord & Davies", stance: "context", snippet: "Says support for youth leadership increased.", verified: true, readFrom: "abstract" }, "on the topic, read, not backing: no quote");
   assert.deepEqual(sources[1], { title: "GOV.UK", stance: "supports", snippet: "“spending on youth facilities fell by 73%”", verified: true, readFrom: "page", quote: "spending on youth facilities fell by 73%" });
   assert.equal(sources[2].stance, "refutes");
@@ -342,7 +342,7 @@ test("a verdict whose quote is not in the text falls to topic; a source the judg
   const sources = [{ stance: "supports", snippet: "orig" }, { stance: "supports", snippet: "orig" }, { stance: "context" }];
   const evidence = [{ i: 0, passages: [{ from: "page", text: "The report covers loneliness among young people in England." }] }, { i: 1, passages: [{ from: "abstract", text: "Anything at all that was read here." }] }, { i: 2, passages: [{ from: "page", text: "x".repeat(100) }] }];
   const t = applyVerdicts(sources, evidence, [{ id: 0, verdict: "backs", quote: "an invented line that is not there at all" }, { id: 2, verdict: "nonsense", quote: "" }]);
-  assert.deepEqual(t, { changed: 2, quoted: 0, unquoted: 1, figures: 0, scope: 0, stale: 0, unjudged: 2 });
+  assert.deepEqual(t, { changed: 2, quoted: 0, unquoted: 1, figures: 0, years: 0, scope: 0, stale: 0, unjudged: 2 });
   assert.deepEqual(sources[0], { stance: "context", snippet: "orig", verified: true, readFrom: "page" }, "read, but the receipt was not real: not backing");
   assert.deepEqual(sources[1], { stance: "context", snippet: "orig", verified: false }, "no verdict came back: unverified");
   assert.equal(sources[2].verified, false, "an answer outside the enum is no verdict");
@@ -361,7 +361,7 @@ test("a backs whose quote does not show the sentence's figure falls to topic (cl
     { id: 1, verdict: "backs", quote: "72.7% of high school students reported sleeping less than 7 hours on school nights" },
     { id: 2, verdict: "contradicts", scope: "same", quote: "Only about 27 percent of teens sleep seven hours or more on a school night" },
   ], claim);
-  assert.deepEqual(t, { changed: 2, quoted: 2, unquoted: 0, figures: 1, scope: 0, stale: 0, unjudged: 0 });
+  assert.deepEqual(t, { changed: 2, quoted: 2, unquoted: 0, figures: 1, years: 0, scope: 0, stale: 0, unjudged: 0 });
   assert.deepEqual(sources[0], { stance: "context", verified: true, readFrom: "page" }, "8 to 10 hours shows none of the 70 percent: read, on the topic, no receipt");
   assert.equal(sources[1].stance, "supports", "72.7% is roughly 70 percent");
   assert.equal(sources[2].stance, "refutes", "a contradiction is the judge's alone");
@@ -542,7 +542,7 @@ test("wired: after the page lookups, billed with the search, retracted dropped, 
   assert.match(SERVER, /const \{ webSearchCalls, webSearchActions, enriched, dropped, verified, retracted, stages, reads, pages, via, cheapOrigin, cheapPicked, provider: searchApi, providerSearches, providerMicroCents, \.\.\.result \} = answer;/, "the tallies never reach the extension");
   assert.match(SERVER, /tallyStages\(url\.pathname, gate\.pool, timing, \{ reads, backed \}\);/, "each search's stages go to the hourly lines");
   assert.match(SERVER, /const \{ tally, stages, reads, \.\.\.result \} = await appCall\(gate, \{\s+task: "verify",/, "nor the desktop's");
-  assert.match(SERVER, /verified=\$\{verified\?\.checked \?\? 0\}\/\$\{verified\?\.changed \?\? 0\} quoted=\$\{verified\?\.quoted \?\? 0\} unquoted=\$\{verified\?\.unquoted \?\? 0\} figures=\$\{verified\?\.figures \?\? 0\} scope=\$\{verified\?\.scope \?\? 0\} stale=\$\{verified\?\.stale \?\? 0\} partial=\$\{verified\?\.partial \?\? 0\} unread=\$\{verified\?\.unread \?\? 0\} retracted=\$\{retracted \?\? 0\}/);
+  assert.match(SERVER, /verified=\$\{verified\?\.checked \?\? 0\}\/\$\{verified\?\.changed \?\? 0\} quoted=\$\{verified\?\.quoted \?\? 0\} unquoted=\$\{verified\?\.unquoted \?\? 0\} figures=\$\{verified\?\.figures \?\? 0\} years=\$\{verified\?\.years \?\? 0\} scope=\$\{verified\?\.scope \?\? 0\} stale=\$\{verified\?\.stale \?\? 0\} partial=\$\{verified\?\.partial \?\? 0\} unread=\$\{verified\?\.unread \?\? 0\} retracted=\$\{retracted \?\? 0\}/);
   assert.match(FACTCHECK, /partial: true, tell, enrich \}\)/, "OpenAI's search asks for the detail check");
   assert.match(FACTCHECK, /partial, context: context \? claimWindow\(context, claim\) : "", pages \}\)/, "with the claim's paragraph, reading through the search's shared pages");
 });
