@@ -35,6 +35,7 @@ import https from "node:https";
 import zlib from "node:zlib";
 import { Readable, pipeline } from "node:stream";
 import { isPrivateAddress } from "./ipaddr.js";
+import { PDF_BYTES } from "./pdfRead.js";
 
 const MONTHS = ["january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november", "december"];
 /* HTML's Latin-1 entities (U+00A0..U+00FF, in code-point order), then the
@@ -722,8 +723,8 @@ async function readBytes(res, maxBytes) {
  * - A reader's own deadline (`signal`) stops its waiting, never the fetch.
  *   Completing gives up at 2.5 s, and a page still coming in is then read
  *   by the verifier, whose deadline is later.
- * - A body is read only for a type some reader uses (HTML, XML, text): the
- *   metadata reader dropped any other, and the verifier never read one.
+ * - A body is read only for a type some reader uses: HTML, XML and text at
+ *   once, a PDF when the verifier asks for it (`page.pdf()`), nothing else.
  * - `close()` aborts whatever is left when the search ends. Nothing outlives
  *   the search, and nothing is shared between searches. */
 export const SHARED_PAGE_BYTES = 1_500_000; // the larger reader's cap (sourceVerify.js MAX_PAGE_BYTES)
@@ -739,7 +740,15 @@ export function sharedPages({ fetchImpl = globalThis.fetch } = {}) {
     }, { fetchImpl });
     const type = String(res.headers?.get?.("content-type") ?? "");
     const page = { status: res.status, ok: res.ok, type, bytes: null, text: null, bodyError: null };
-    if (type && !/html|xml|text/i.test(type)) return page;
+    if (type && !/html|xml|text/i.test(type)) {
+      // A PDF's bytes are fetched only when the verifier asks (sourceVerify.js
+      // readPage): completing a citation reads nothing from one.
+      if (res.body?.getReader && (/pdf/i.test(type) || (/octet-stream/i.test(type) && /\.pdf(?:$|[?#])/i.test(href)))) {
+        let bytes = null;
+        page.pdf = () => (bytes ??= readBytes(res, PDF_BYTES));
+      }
+      return page;
+    }
     try {
       if (res.body?.getReader) page.bytes = await readBytes(res, SHARED_PAGE_BYTES);
       else page.text = await res.text();
@@ -772,7 +781,7 @@ export function sharedPages({ fetchImpl = globalThis.fetch } = {}) {
 }
 
 /* `promise`, or a rejection as soon as `signal` aborts, whichever is first. */
-function untilAborted(promise, signal) {
+export function untilAborted(promise, signal) {
   if (!signal) return promise;
   const reason = () => signal.reason ?? new DOMException("The operation was aborted.", "AbortError");
   if (signal.aborted) return Promise.reject(reason());

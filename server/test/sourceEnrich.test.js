@@ -218,7 +218,7 @@ test("findSources completes the fields from Crossref and the page, drops a dead 
     assert.ok(hits.some((h) => h.includes("crossref")) && hits.some((h) => h.includes("cdc.gov")), "both completions ran");
     // Completed from the page, then read from it for the receipt: one fetch (Codex review S2).
     assert.equal(hits.filter((h) => h.includes("cdc.gov")).length, 1, "the CDC page is fetched once");
-    assert.equal(r.pages.fetched, hits.filter((h) => !/openai|crossref|openalex/.test(h)).length, "every page fetch is counted");
+    assert.equal(r.pages.fetched, hits.filter((h) => !/openai|crossref|openalex|eutils/.test(h)).length, "every page fetch is counted");
     assert.ok(r.pages.reads > r.pages.fetched, "and read more often than fetched");
     // The model is no longer asked to open pages, and is asked for one search.
     const sentBody = JSON.parse((await (async () => { let b; globalThis.fetch = async (u, i) => { if (String(u).includes("openai")) b = i.body; return new Response(JSON.stringify({ status: "completed", model: "m", usage: {}, output: [{ type: "message", content: [{ type: "output_text", text: "{\"sources\":[]}", annotations: [] }] }] }), { status: 200 }); }; await findSources({ claim: "x", model: "gpt-5.6-luna" }).catch(() => {}); return b; })()));

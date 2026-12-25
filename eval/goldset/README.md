@@ -246,6 +246,187 @@ must show it. No model, no network.
   bacterial life"). It does not touch "contradicts": "half lacks power" and
   "51% have it" share a number and disagree.
 
+### The year rule (2026-12-24, 6.4 cents, then free)
+
+A year is not a figure to the rule above, so a wrong one could pass. No saved
+sentence had a year its source contradicts, so luna was asked: 146 pairs from
+WiCE (sentences people graded against a source), through production
+`/api/verify-sources`. In 102 of them code had changed the sentence's year; 44
+were left as they were. The bar was written before the run: one slip is
+enough for a rule, and rule A unless it loses more than 10% of her good backs.
+
+- **A:** drop a "backs" when the source nowhere shows a year the sentence
+  states: its passages, title or own date. This is what the server does
+  (`claimFigures.js` `yearsShown`).
+- **B:** only when the quote also shows another year.
+
+| | No rule | A | B |
+|---|---|---|---|
+| Wrong years luna backs, of 102 | 10 | 0 | 4 |
+| Good sources she backs, of 44 | 33 | 33 | 33 |
+| Her recorded backs on the 36 claims, with a year | 27 | 27 | 27 |
+
+- **B misses four** because luna often quotes a line with no year in it.
+- **What A can cost:** on all 174 backed pairs with a year, whatever luna says
+  of them, it would turn down 8 (5%). The passages leave the year out.
+- **On the three passages shown today.** The 146 texts luna was sent never held
+  the passage for the sentence before (dropped, below), and today's code shows
+  each of them whole. The other rows were rebuilt from the saved pages once it
+  was gone. With it in, the rule turns down the same 8. Nine of the 27 recorded
+  backs were given with it in view; their sources still show the year.
+- **Corrected:** this first said 11 of 174. For 28 of the training pairs that
+  counted text cut around the graders' lines, not what the server would pick.
+- **What it cannot catch:** a wrong year that appears elsewhere in the source
+  (1 of the 102).
+- **Tuned on this data:** two details were settled on it (a source's own date
+  counts; "after 2020" is met by a later year). Before them A lost 1 of the 33
+  and 5 of the 21 recorded backs there were then. The 6 added since, none of
+  them lost, are more answers on the same claims, not a fresh set.
+
+`years.json` keeps the sentences, luna's verdicts and the years each source
+shows, never the sources' text. WiCE's test split was not used.
+
+### Is the deciding text shown to the judge? (2026-12-23, free)
+
+The verifier judges a few passages of each source, not all of it. In the
+2026-10-30 run luna turned down 21 sources the judges call good, among those
+that it and at least two of them could read. For 6 of the 21, the sentence
+that decides it was on the page and never in the passages. `excerpts.mjs` reads all 310 sources from one saved copy of each
+page and compares two versions of the picking on the same text. No model.
+
+Two changes to `server/lib/sourceVerify.js` were tried. **Only the first was kept:**
+
+- **Kept: a raised decimal point is a decimal point.** The Lancet's "1·27
+  million" was read as 1 and 27.
+- **Dropped 2026-12-24: one more passage, picked with the sentence before the
+  claim.** "People without power" is about Sub-Saharan Africa only by the
+  sentence before it. More of the right text was shown, but luna did not back
+  more good sources when asked again (below), and with it backed two that
+  contradict the claim. The code is in #137, `bf9a738`.
+
+| 181 of the 310 sources can be read | Before | Raised point (kept) | Both (dropped) |
+|---|---|---|---|
+| Quotes on record still shown (49 sources) | 47 | 47 | 47 |
+| Missed deciding sentences now shown (6) | 0 | 1 | 3 |
+| Sources whose passages change | | 2 | 108 |
+
+The rest of this section is about both changes together, as they were measured.
+
+- **Gained:** the Lancet's 1.27 million (the raised point), the UN's "566
+  million to 565 million" and the "flood of popular prints and pamphlets" (the
+  sentence before).
+- **Still missed with both:** `1007|ex-05-c4-4`, `1007|ex-06-c1-3`, `1009|ex-02-c1-5`.
+- **Tried and dropped:** letting the sentence before compete for the three
+  passages. At half weight it lost 3 of the 47 quotes. The extra passage
+  picked by the claim alone gained nothing, so the sentence before does the
+  work, not the longer text.
+- **Cost:** the passages changed on 108 sources, by about 210 input tokens a
+  search (0.004 cents). Picking takes about 1 ms longer a page.
+- **What this does not show:**
+  - Whether luna then says yes: the paid run below.
+  - Fresh data. The changes were made from these 6 sources, so 3 of 6 is
+    what they were built for, not a forecast. The quotes were taken from
+    passages the old picking chose, and the new one keeps those by design.
+
+**Does luna then say yes?** Not reliably: round 1 said yes, round 2 did not.
+(paid; round 1 141 calls, 9.5 cents, `runs/2026-12-24-verify-prod-excerpts.json`;
+round 2 94 calls, 6.8 cents, `runs/2026-12-25-verify-prod-excerpts-2.json`)
+Production still runs the old picking, so the passages were sent to it as each
+source's `abstract`. It keeps at most 1,800 characters whole, and the new
+passages are mostly longer. So the claim's own three were shortened by whole
+sentences until they fit, and "old, shortened" is the same text without the
+extra passage. The Lancet's own three differ, so its "old, shortened" is its
+old three. One call a claim, only the 108 changed sources.
+
+| Round 1: 108 sources, 47 of them good | Old | Old, shortened | New, shortened |
+|---|---|---|---|
+| Good sources backed | 14 | 15 | 22 |
+| Says "backs" / judges agree | 22 / 14 | 16 / 15 | 26 / 22 |
+| Says "contradicts" / judges agree | 4 / 3 | 4 / 2 | 5 / 3 |
+
+- **For it:** against the old passages, 10 good sources gained (7 claims) and
+  2 lost (2 claims), and no more wrong "backs".
+- **Against it:** one run. The old passages got the same answer as on
+  2026-10-30 for only 74 of 95 sources, and in that run they backed 21 of 43
+  good ones, where the new ones back 20 of the same 43 today. 5 of the
+  10 gained were backed then too. So it was repeated, below.
+- Of the 3 deciding sentences now shown, luna accepted one, the Lancet's.
+
+| Round 2: the same sources and passages | Old | New, shortened |
+|---|---|---|
+| Good sources backed | 22 | 22 |
+| Says "backs" / judges agree | 27 / 22 | 28 / 22 |
+| Says "contradicts" / judges agree | 4 / 2 | 3 / 1 |
+
+- **It did not win again.** Fixed before round 2 ran: the new passages had to
+  back more good sources than the old ones with no more wrong "backs". They tied
+  on the first (4 gained, 4 lost) and had one more wrong "backs", 6 against 5.
+- Most of round 1's gain was noise: the old passages backed 14
+  good sources in round 1 and 22 in round 2, on identical text.
+- Two of the new passages' wrong "backs" are on sources all three judges say
+  contradict the claim, both for "roughly half ... lacks access to electricity, a
+  share that has barely improved" (`ex-04-c1`). Luna quoted the line with the
+  improvement in it. With the old passages it never backed either one.
+- Seen afterwards, so not a result: the new passages got the same good sources
+  backed in both rounds more often, 19 against 13, and the same verdict in both
+  for 93 of 108 sources against 87.
+- The Lancet's was accepted again; the other two deciding sentences were not.
+- What held, with no model, and was not enough: on 686 supported claims of WiCE
+  (github.com/ryokamoi/wice, train, dev and test), pages this change had never
+  seen, every line the graders marked is shown for 554 against 517 before. None
+  got worse. The script for that is not in the repo.
+
+### Can the source be opened at all? (2026-12-24, free)
+
+129 of the 310 judged sources could not be read, 19 of them good ones: PDFs,
+and library pages that answer a server with a bot check. Two changes: a PDF's
+text is read (`server/lib/pdfText.js`), and a paper on PubMed, PubMed Central
+or with a DOI is asked for at NCBI (`server/lib/openArticle.js`).
+
+| 310 sources, one saved copy of each page | Before | After |
+|---|---|---|
+| Can be read | 181 | 224 |
+| Good sources that can be read (84) | 65 | 75 |
+| Quotes on record still shown | 47 of 49 | 49 of 52 |
+| Missed deciding sentences shown (6) | 1 | 1 |
+
+- **The three extra quotes** are on sources that could not be read before. One
+  of them, `1007|ex-02-c3-3`, now shows other passages of the same paper that
+  say the same thing, so it counts as not shown. No quote that was shown is lost.
+- **Live, under the real 4 s deadline:** of the 52 hard sources (PDFs, library
+  pages, papers with a DOI) 33 were read, 8 of the 10 good ones among them.
+- **Still unread:** publishers that refuse servers (ScienceDirect, OUP, JAMA),
+  scans, and pages that are apps.
+- Europe PMC would open 9 more (by exact title), and was left out: PRIVACY.md
+  names who is asked, and it is not named.
+
+**What luna says of the 43 newly opened** (paid, 38 calls, 1.7 cents,
+`runs/2026-12-24-verify-prod-newly-read.json`). Labels and the rule were fixed
+before any answer: it helps when, in both rounds, luna backs at least 3 of the 8
+good papers and has at least 3 right yeses for every wrong one. **It does.**
+
+| 33 different texts | Round 1 | Round 2 |
+|---|---|---|
+| Good papers backed (8) | 7 | 7 |
+| Wrong "backs" (24 not good) | 1 | 1 |
+
+- 7 papers are 10 of the 12 good sources, as some were found twice; a paper
+  found twice was asked once and counted for each copy. 32 of 33 answers were
+  the same both times.
+- **The wrong one**, both times: "The Future of Commercial Real Estate" for
+  "vacancy rates ... reached record highs after 2020, which has put real pressure
+  on municipal tax bases". It only says falling values "could cause" tax revenue
+  to drop. The label looks right.
+- One more "backs", in round 2 only, is on a source labelled beforehand as fair
+  either way (teen crashes, nothing on sleep), so it is not counted.
+- **Limits:** only 8 good papers. The live route trims long text, so passages were
+  cut to 1,800 characters: 36 of the 43, by 472 on average. The labels are three
+  Claude models' majority, except six sources labelled beforehand.
+- **Luna was asked with the passage for the sentence before still in,** and that
+  passage has since been dropped (above). Checked on the code as it is now, free:
+  all 43 are still readable, a quote luna gave is still shown for all 7 papers,
+  and the wrong one's is not. Luna has not been asked again.
+
 ## Files
 
 - `claims.mjs` — the 36 claims with their paragraphs; `--claims` filtering.
@@ -256,3 +437,5 @@ must show it. No model, no network.
   (`run-verify-prod.mjs`; 10-10 one verdict, 10-13 parts).
 - `judged/` — the three judges' verdicts on each run, with the majority.
 - `figures.mjs` — the figure rule (`server/lib/claimFigures.js`) on the recorded runs; free.
+- `years.mjs` — the year rule (same file, `yearsShown`) on `years.json`; free.
+- `excerpts.mjs` — which passages the judge is shown, before and after a change; free.

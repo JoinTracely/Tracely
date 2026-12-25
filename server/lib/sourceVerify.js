@@ -24,7 +24,7 @@
  *      "supports"/"refutes", `verified: true`, `quote` (the source's own
  *      characters), `readFrom` ("abstract" | "page"), and the snippet becomes
  *      the quote. Not found: the verdict falls to "topic" ("context").
- *   4. a source that could not be read (paywall, bot wall, PDF, no abstract,
+ *   4. a source that could not be read (paywall, bot wall, a scan, no abstract,
  *      the deadline, the judge failing or skipping it) is "context" with
  *      `verified: false`. It used to keep the search's label; now nothing
  *      unread is ever backing — and because shipped extensions offer only
@@ -41,10 +41,12 @@
  * 6,000, and 8,000 of its 48,000 input tokens are this call's). Latency: the reads share one VERIFY_DEADLINE_MS (4 s, from 3 s), so
  * the worst case adds one second plus the judge's larger input. Nothing here
  * throws. */
-import { decodeEntities, looksBlocked, sharedPages, pageBody } from "./citeMeta.js";
+import { decodeEntities, looksBlocked, sharedPages, pageBody, untilAborted } from "./citeMeta.js";
 import { doiOf } from "./sourceEnrich.js";
+import { readPdf } from "./pdfRead.js";
+import { openArticle } from "./openArticle.js";
 import { structuredCall } from "./llm.js";
-import { figuresShown } from "./claimFigures.js";
+import { figuresShown, yearsShown } from "./claimFigures.js";
 import { staleFor } from "./claimRecency.js";
 import { trimSentence } from "./claimTrim.js";
 
@@ -130,11 +132,13 @@ function htmlTitle(html) {
  * Accents and case folded; words of three letters or more that are not
  * function words, with a plural "s" taken off; numbers with their thousands
  * commas and a percent sign removed ("1,200" and "1200", "73%" and "73" are
- * the same figure). */
+ * the same figure). A raised decimal point is a decimal point, as it already is
+ * in claimFigures.js: The Lancet prints "1·27 million", which was read as 1 and
+ * 27, so the passage a "1.27 million" sentence needed was never picked. */
 const STOP = new Set("the and for from with that this these those into over under about have has had was were are is be been being its their our your his her a an of in on to by at as or not but than then also more most less such which who whom what when where while".split(" "));
 const stem = (w) => (w.length > 4 && w.endsWith("ies") ? `${w.slice(0, -3)}y` : w.length > 3 && w.endsWith("s") && !w.endsWith("ss") ? w.slice(0, -1) : w);
 export function claimTerms(text) {
-  const t = String(text ?? "").normalize("NFKD").replace(/[̀-ͯ]/g, "").toLowerCase();
+  const t = String(text ?? "").normalize("NFKD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/(\d)[·•](?=\d)/g, "$1.");
   const numbers = new Set((t.match(/\d[\d,]*(?:\.\d+)?/g) ?? []).map((x) => x.replace(/,/g, "").replace(/\.0+$/, "")).filter(Boolean));
   const words = new Set((t.match(/\p{L}+/gu) ?? []).filter((w) => w.length >= 3 && !STOP.has(w)).map(stem));
   return { numbers, words };
@@ -341,9 +345,10 @@ export function matchQuote(quote, passages) {
 
 /* ── reading ─────────────────────────────────────────────────────────────── */
 
-/* A PDF is out of scope here: a zero-dependency server has no parser for one,
- * so an open-access copy that is only a PDF leaves the abstract as the text,
- * and a source that is only a PDF is unread. */
+/* A PDF is read for its text since 2026-12-24 (pdfText.js, in a worker:
+ * pdfRead.js). 44 of the 310 judged sources were PDFs nobody could open, and
+ * they are the reports a student most wants. "pdf" among the outcomes below
+ * now means one with no text to read: a scan, a locked or a broken file. */
 const looksLikePdf = (u) => /\.pdf(?:$|[?#])|\/pdf(?:\/|$|[?#])/i.test(String(u ?? ""));
 
 /* Why a source was read or not, one per source (Codex review S1, 2026-10-22):
@@ -366,17 +371,20 @@ function fetchFailure(err, signal) {
   return "network";
 }
 
-/* A page's visible text, or "" when it cannot be read: not HTML, a bot wall
+/* A page's visible text, or a PDF's, or "" when it cannot be read: a bot wall
  * (citeMeta.js looksBlocked), an HTTP error, or almost no text. `why` says
  * which, for the read tally. */
 async function readPage(url, { signal, pages }) {
   if (!/^https?:\/\//i.test(String(url ?? ""))) return { text: "", why: "no-text" };
-  if (looksLikePdf(url)) return { text: "", why: "pdf" };
   try {
     // The search's shared fetch (citeMeta.js sharedPages): a page completing
     // the citation already fetched is not fetched again.
     const page = await pages.get(url, { signal });
     if (!page.ok) return { text: "", why: "http" };
+    if (page.pdf) {
+      const text = await readPdf(await untilAborted(page.pdf(), signal), { signal });
+      return text.length >= MIN_PAGE_CHARS ? { text, why: null } : { text: "", why: signal?.aborted ? "deadline" : "pdf" };
+    }
     if (page.type && !/html|xml|text/i.test(page.type)) return { text: "", why: /pdf/i.test(page.type) ? "pdf" : "not-html" };
     if (page.bodyError) return { text: "", why: fetchFailure(page.bodyError, signal) };
     const html = pageBody(page, MAX_PAGE_BYTES, MAX_PAGE_BYTES);
@@ -388,7 +396,7 @@ async function readPage(url, { signal, pages }) {
   }
 }
 
-/** The open-access copy OpenAlex lists for a work, as a web page (never a PDF), or "". */
+/** The open-access copy OpenAlex lists for a work, as a web page, or "". Its PDF, when that is all there is: openAccessPdf. */
 export function openAccessPage(work) {
   const best = work?.best_oa_location;
   const urls = [
@@ -397,6 +405,11 @@ export function openAccessPage(work) {
     ...(Array.isArray(work?.locations) ? work.locations : []).filter((l) => l?.is_oa).map((l) => l.landing_page_url),
   ];
   return urls.find((u) => typeof u === "string" && /^https?:\/\//i.test(u) && !looksLikePdf(u)) ?? "";
+}
+
+export function openAccessPdf(work) {
+  const spots = [work?.best_oa_location, ...(Array.isArray(work?.locations) ? work.locations : [])].filter((l) => l && l.is_oa !== false);
+  return [...spots.map((l) => l.pdf_url), work?.open_access?.oa_url].find((u) => typeof u === "string" && /^https?:\/\//i.test(u) && (looksLikePdf(u) || spots.some((l) => l.pdf_url === u))) ?? "";
 }
 
 /* What each source says: { evidence: [{ i, passages }], retracted: [source] }.
@@ -450,7 +463,7 @@ export async function gatherEvidence(sources, claim, { fetchImpl = globalThis.fe
   async function readOne(s, i) {
     const texts = [];
     const doi = doiOf(s);
-    let oa = "";
+    let oa = "", oaPdf = "";
     let why = "no-text"; // nothing to try: no abstract and no page
     if (doi) {
       try {
@@ -460,6 +473,7 @@ export async function gatherEvidence(sources, claim, { fetchImpl = globalThis.fe
         const abstract = abstractFromIndex(work?.abstract_inverted_index);
         if (abstract.length >= MIN_TEXT_CHARS) texts.push({ from: "abstract", text: abstract });
         oa = openAccessPage(work);
+        oaPdf = openAccessPdf(work);
       } catch (err) { why = fetchFailure(err, signal); /* fall through to the page */ }
     }
     if (!texts.length && typeof abstractOf === "function") {
@@ -470,12 +484,21 @@ export async function gatherEvidence(sources, claim, { fetchImpl = globalThis.fe
       // The open-access copy first; the source's own page only when there is
       // no abstract (a publisher's page for a paywalled article is usually
       // the abstract again, behind a wall).
-      const tries = [...new Set([oa, texts.length ? "" : s.url].filter(Boolean))];
+      // An article whose only free copy is a PDF is read from that, last.
+      const tries = [...new Set([oa, texts.length ? "" : s.url, oaPdf].filter(Boolean))];
       for (const url of tries) {
         const page = await readPage(url, { signal, pages: fetched });
         if (page.text) { texts.push({ from: "page", text: page.text }); break; }
         why = page.why;
       }
+    }
+    // Nothing opened: a medical library may hand out the same paper (openArticle.js).
+    if (!texts.length && !signal.aborted) {
+      const got = await openArticle(s, { fetchImpl, signal, headers: { "User-Agent": API_UA }, full: (abstract) => !abstractSettles(abstract, claim) });
+      if (got.retracted) { retracted.push(s); return "retracted"; }
+      const abstract = pageText(got.abstract), body = pageText(got.body);
+      if (abstract.length >= MIN_TEXT_CHARS) texts.push({ from: "abstract", text: abstract });
+      if (body.length >= MIN_PAGE_CHARS) texts.push({ from: "page", text: body });
     }
     const passages = selectExcerpts(texts, claim);
     if (passages.reduce((n, p) => n + p.text.length, 0) < MIN_TEXT_CHARS) return texts.length ? "thin" : why;
@@ -530,17 +553,23 @@ export function markUnverified(s) {
   delete s.quote;
 }
 
+/* Everything a source shows that could hold a year: its title, its own year,
+ * the passages the judge was given (claimFigures.js yearsShown). */
+const datedText = (s, e) => [s.title, s.year, String(s.date ?? "").slice(0, 4), ...e.passages.map((p) => p.text)].filter(Boolean).join("\n");
+
 /* The verdicts, applied: stance, `verified`, `readFrom`, and for backing or
  * contradicting the `quote` found in the source's own text, which also
  * becomes the snippet. A quote that is not there drops the verdict to
  * "topic", and so does a "backs" whose quote does not show the figure the
  * sentence states (`claim` given; claimFigures.js figuresShown), and so does
+ * a "backs" from a source that nowhere shows a year the sentence states
+ * (yearsShown), and so does
  * a "backs" for a sentence about what is latest or current from a source
  * older than 30 days (claimRecency.js staleFor; `now`, the day to count from),
  * and so does
  * a "contradicts" the judge did not say is about the same thing (`scope`,
  * below). A source the judge skipped is unverified. Pure, so it is tested
- * without a model. Returns { changed, quoted, unquoted, figures, scope,
+ * without a model. Returns { changed, quoted, unquoted, figures, years, scope,
  * stale, unjudged }.
  *
  * Owner, 2026-10-30: a lookup called "the global matcha market will grow from
@@ -555,7 +584,7 @@ export function markUnverified(s) {
  * nothing else then ends unverified, not false. Backs are untouched (#327). */
 export function applyVerdicts(sources, evidence, verdicts, claim = null, now = new Date()) {
   const byId = new Map((Array.isArray(verdicts) ? verdicts : []).map((v) => [v?.id, v]));
-  const tally = { changed: 0, quoted: 0, unquoted: 0, figures: 0, scope: 0, stale: 0, unjudged: 0 };
+  const tally = { changed: 0, quoted: 0, unquoted: 0, figures: 0, years: 0, scope: 0, stale: 0, unjudged: 0 };
   for (const e of evidence) {
     const s = sources[e.i];
     if (!s) continue;
@@ -573,6 +602,12 @@ export function applyVerdicts(sources, evidence, verdicts, claim = null, now = n
       if (m && v.verdict === "backs" && claim && !figuresShown(claim, m.text).ok) {
         m = null;
         tally.figures++;
+      }
+      // "Harney died … in 1894", backed by "… in 1889": a source that never
+      // shows the sentence's year does not back it.
+      if (m && v.verdict === "backs" && claim && !yearsShown(claim, datedText(s, e)).ok) {
+        m = null;
+        tally.years++;
       }
       // "Fortnite's latest update" backed by an article of six weeks ago: what
       // was current then is not what the sentence says is current now.
@@ -715,13 +750,16 @@ export function applyCoverage(claim, after, sources, evidence, parsed) {
     const s = sources[e.i];
     if (!s || s.stance !== "context" || s.verified !== true || !byId.has(e.i)) continue;
     tally.checked++;
+    // The source may be here because its year is not the sentence's: the part
+    // that holds that year is never one it states.
+    const wrongYears = yearsShown(claim, datedText(s, e)).missing.map(String);
     const shown = new Map();
     for (const st of byId.get(e.i)?.stated ?? []) {
       const p = parts[st?.part];
       if (!p || shown.has(st.part)) continue;
       const m = matchQuote(st?.quote, e.passages);
       // A part with a figure is stated only when its quote shows the figure.
-      if (m && figuresShown(p.text, m.text).ok) shown.set(st.part, m.text);
+      if (m && figuresShown(p.text, m.text).ok && !wrongYears.some((y) => p.text.includes(y))) shown.set(st.part, m.text);
     }
     const missing = parts.map((p, k) => ({ ...p, k })).filter((p) => !shown.has(p.k));
     if (missing.length !== 1 || missing[0].role !== "detail") continue;
@@ -766,12 +804,13 @@ export async function verifySources({ claim, correction, sources, model, call = 
   // quoted: backs/contradicts whose quote was found; unquoted: whose quote was
   // not (fell to topic) — the number that says whether the rule is too strict.
   // figures: backs dropped because the quote does not show the sentence's figure.
+  // years: backs dropped because the source nowhere shows a year the sentence states.
   // scope: contradicts dropped because the judge did not call them the same thing.
   // stale: backs dropped because the sentence is about now and the source is older than 30 days.
   // partial: sources that back all but one small detail (coverDetail).
   // reads and stages (milliseconds: reading, the judge call, the detail
   // check) are for the hourly stage lines (lib/stageTally.js), never a response.
-  const out = { checked: 0, changed: 0, quoted: 0, unquoted: 0, figures: 0, scope: 0, stale: 0, partial: 0, unread: 0, retracted: [], usage: null, reads: {}, stages: { read: 0, judge: 0, trim: 0 } };
+  const out = { checked: 0, changed: 0, quoted: 0, unquoted: 0, figures: 0, years: 0, scope: 0, stale: 0, partial: 0, unread: 0, retracted: [], usage: null, reads: {}, stages: { read: 0, judge: 0, trim: 0 } };
   const since = (t) => Math.round(performance.now() - t);
   const unverify = (s) => {
     if (!s || typeof s !== "object") return;
@@ -809,6 +848,7 @@ export async function verifySources({ claim, correction, sources, model, call = 
     out.quoted = t.quoted;
     out.unquoted = t.unquoted;
     out.figures = t.figures;
+    out.years = t.years;
     out.scope = t.scope;
     out.stale = t.stale;
     out.unread += t.unjudged;

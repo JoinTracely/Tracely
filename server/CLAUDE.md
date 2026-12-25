@@ -36,8 +36,8 @@ is the whole toolchain, and it also runs the extension's tests (`test/ext-*`).
 - **A source search shows its receipts** (`lib/sourceVerify.js`, 2026-10-07;
   three judges found 16 of 51 "relevant" sources backed the sentence). Every
   source `/api/sources` returns is READ — the OpenAlex abstract, its
-  open-access copy when the abstract does not settle it, else the page; never
-  a PDF — and judged in the one existing verify call. It is
+  open-access copy when the abstract does not settle it, else the page or the
+  PDF — and judged in the one existing verify call. It is
   `supports`/`refutes` only with a verbatim `quote` from that text, checked
   by `matchQuote` (whitespace, quote marks, dashes, case folded; word
   boundaries kept), and carries `verified`, `readFrom`, `quote` — additive,
@@ -55,7 +55,12 @@ is the whole toolchain, and it also runs the extension's tests (`test/ext-*`).
   A "backs" whose quote does not show the figure the sentence states ("roughly
   70 percent" backed by "8 to 10 hours") is `context`, with no model involved
   (`lib/claimFigures.js`, tallied `figures=`). Measured free on recorded
-  runs with `eval/goldset/figures.mjs`. A "contradicts" stands only when the
+  runs with `eval/goldset/figures.mjs`. A "backs" from a source that nowhere
+  shows a year the sentence states is `context` too (`yearsShown`, tallied
+  `years=`, 2026-12-24): its passages, title and own date count, a
+  citation's year is never held against it. Of 102 true sentences whose year
+  was changed, luna backed 10; the rule drops all 10 and none of her 33 good
+  backs. Measured free with `eval/goldset/years.mjs`. A "contradicts" stands only when the
   same judge call says its excerpt is about the same thing (`scope`: entity,
   definition, measure, place, period); else it is `context`, tallied
   `scope=` (2026-10-30: Grand View Research's Matcha TEA Market report had
@@ -71,6 +76,20 @@ is the whole toolchain, and it also runs the extension's tests (`test/ext-*`).
   Measured free with `eval/goldset/recency.mjs`. The cheaper search
   judges the cited organisation's own pages first (`searchApi.js`
   `citedNames`). `eval/models/FINDINGS.md`, 2026-10-30.
+  **What the judge is shown:** three passages of the source picked by the
+  claim's words and figures. A raised decimal point counts as one ("1·27
+  million"). A fourth, picked with the sentence before the claim, was tried and
+  dropped (2026-12-24): what it gained did not repeat, and with it luna backed two
+  sources that contradict the claim (`eval/goldset/README.md`). Measure any change
+  to the picking, free, with `eval/goldset/excerpts.mjs --base <main's server/>`.
+  **What it can open** (2026-12-24): a PDF's text too (`lib/pdfText.js`, no
+  dependency; a scan has none), and a medical paper whose page blocks servers,
+  from NCBI's API by its PMC id, PubMed id or DOI (`lib/openArticle.js`).
+  224 of the 310 judged sources can be read, from 181. A PDF is a stranger's
+  file: it is parsed only in a worker with its own memory and time limits, two
+  at a time (`lib/pdfRead.js`), 12 MB at most, and text that does not read
+  like language is no text. The cheaper search keeps PDFs since then
+  (`candidateResults`). Tests: `pdf-text.test.js`, `open-article.test.js`.
   **Trim a detail** (owner, 2026-10-13): when nothing backs the whole sentence,
   a second, separate call (`coverDetail`, `COVER_SYSTEM`) checks whether one
   source backs all of it but one small detail. The verdict judge and its
@@ -504,7 +523,7 @@ is the whole toolchain, and it also runs the extension's tests (`test/ext-*`).
         evidence search's floor, the best three, each by its DOI so the
         reader finds the abstract (`openAlexCandidates`).
       - **What is judged:** up to eight readable results (`candidateResults`
-        drops PDFs, videos, social posts and shops), through the same
+        drops videos, social posts and shops), through the same
         complete-and-judge step any search's sources get (`judgeSources`),
         without the detail check.
       - **Strong sources first** (owner, 2026-10-24, after a blog backed a
