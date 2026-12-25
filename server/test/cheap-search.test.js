@@ -45,7 +45,7 @@ test("the query is the sentence without its citation, quote marks or brackets; o
   assert.equal(searchQueryFor("x".repeat(900)).length, 350);
 });
 
-test("results worth reading: web pages, one per address, no PDFs, videos, social posts or shops, at most six; each keeps who found it", () => {
+test("results worth reading: web pages, PDFs too, one per address, no videos, social posts or shops, at most six; each keeps who found it", () => {
   const got = candidateResults([
     { url: "https://www.cdc.gov/sleep/data-research/facts-stats/high-school-students.html", title: "Sleep and high school students", snippet: "About 7 in 10…", origin: "brave" },
     { url: "https://cdc.gov/sleep/data-research/facts-stats/high-school-students.html/", title: "dup" },
@@ -59,7 +59,8 @@ test("results worth reading: web pages, one per address, no PDFs, videos, social
   assert.equal(got.length, 6);
   assert.equal(got[0].url, "https://www.cdc.gov/sleep/data-research/facts-stats/high-school-students.html");
   assert.equal(got[0].origin, "brave");
-  assert.ok(!got.some((r) => /youtube|facebook|\.pdf|ftp|dup/.test(r.url + r.title)));
+  assert.equal(got[1].url, "https://example.org/report.pdf", "a report's PDF is read since 2026-12-24");
+  assert.ok(!got.some((r) => /youtube|facebook|ftp|dup/.test(r.url + r.title)));
 });
 
 // A fake web: Brave's answer, OpenAlex's answer, or a refusal from either.

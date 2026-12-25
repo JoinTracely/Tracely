@@ -220,8 +220,8 @@ export function searchQueryFor(claim) {
   return [...standardIds(claim).filter((id) => !cleaned.includes(id)), cleaned].join(" ").slice(0, MAX_QUERY);
 }
 
-/* Results worth reading: web pages, one per address, not a PDF (the reader
- * never reads one), a video, a social post or a shop. The rest in the
+/* Results worth reading: web pages and PDFs (read since 2026-12-24,
+ * pdfText.js), one per address, not a video, a social post or a shop. The rest in the
  * services' order, at most `max`, each keeping which service found it. */
 const NOT_A_SOURCE = /(^|\.)(youtube\.com|youtu\.be|tiktok\.com|instagram\.com|facebook\.com|x\.com|twitter\.com|reddit\.com|quora\.com|pinterest\.[a-z.]+|amazon\.[a-z.]+|ebay\.[a-z.]+|linkedin\.com)$/i;
 export function candidateResults(results, max = 6) {
@@ -230,7 +230,7 @@ export function candidateResults(results, max = 6) {
   for (const r of Array.isArray(results) ? results : []) {
     let u;
     try { u = new URL(String(r?.url ?? "")); } catch { continue; }
-    if (!/^https?:$/.test(u.protocol) || NOT_A_SOURCE.test(u.hostname) || /\.pdf$/i.test(u.pathname)) continue;
+    if (!/^https?:$/.test(u.protocol) || NOT_A_SOURCE.test(u.hostname)) continue;
     const key = `${u.hostname.replace(/^www\./, "")}${u.pathname.replace(/\/$/, "")}${u.search}`;
     if (seen.has(key)) continue;
     seen.add(key);

@@ -336,6 +336,57 @@ old three. One call a claim, only the 108 changed sources.
   seen, every line the graders marked is shown for 554 against 517 before. None
   got worse. The script for that is not in the repo.
 
+### Can the source be opened at all? (2026-12-24, free)
+
+129 of the 310 judged sources could not be read, 19 of them good ones: PDFs,
+and library pages that answer a server with a bot check. Two changes: a PDF's
+text is read (`server/lib/pdfText.js`), and a paper on PubMed, PubMed Central
+or with a DOI is asked for at NCBI (`server/lib/openArticle.js`).
+
+| 310 sources, one saved copy of each page | Before | After |
+|---|---|---|
+| Can be read | 181 | 224 |
+| Good sources that can be read (84) | 65 | 75 |
+| Quotes on record still shown | 47 of 49 | 49 of 52 |
+| Missed deciding sentences shown (6) | 1 | 1 |
+
+- **The three extra quotes** are on sources that could not be read before. One
+  of them, `1007|ex-02-c3-3`, now shows other passages of the same paper that
+  say the same thing, so it counts as not shown. No quote that was shown is lost.
+- **Live, under the real 4 s deadline:** of the 52 hard sources (PDFs, library
+  pages, papers with a DOI) 33 were read, 8 of the 10 good ones among them.
+- **Still unread:** publishers that refuse servers (ScienceDirect, OUP, JAMA),
+  scans, and pages that are apps.
+- Europe PMC would open 9 more (by exact title), and was left out: PRIVACY.md
+  names who is asked, and it is not named.
+
+**What luna says of the 43 newly opened** (paid, 38 calls, 1.7 cents,
+`runs/2026-12-24-verify-prod-newly-read.json`). Labels and the rule were fixed
+before any answer: it helps when, in both rounds, luna backs at least 3 of the 8
+good papers and has at least 3 right yeses for every wrong one. **It does.**
+
+| 33 different texts | Round 1 | Round 2 |
+|---|---|---|
+| Good papers backed (8) | 7 | 7 |
+| Wrong "backs" (24 not good) | 1 | 1 |
+
+- 7 papers are 10 of the 12 good sources, as some were found twice; a paper
+  found twice was asked once and counted for each copy. 32 of 33 answers were
+  the same both times.
+- **The wrong one**, both times: "The Future of Commercial Real Estate" for
+  "vacancy rates ... reached record highs after 2020, which has put real pressure
+  on municipal tax bases". It only says falling values "could cause" tax revenue
+  to drop. The label looks right.
+- One more "backs", in round 2 only, is on a source labelled beforehand as fair
+  either way (teen crashes, nothing on sleep), so it is not counted.
+- **Limits:** only 8 good papers. The live route trims long text, so passages were
+  cut to 1,800 characters: 36 of the 43, by 472 on average. The labels are three
+  Claude models' majority, except six sources labelled beforehand.
+- **Luna was asked with the passage for the sentence before still in,** and that
+  passage has since been dropped (above). Checked on the code as it is now, free:
+  all 43 are still readable, a quote luna gave is still shown for all 7 papers,
+  and the wrong one's is not. Luna has not been asked again.
+
 ## Files
 
 - `claims.mjs` — the 36 claims with their paragraphs; `--claims` filtering.

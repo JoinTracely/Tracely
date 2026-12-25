@@ -212,7 +212,7 @@ test("the English rule did not move: three words and fifteen characters", () => 
 
 // ── what is read ──────────────────────────────────────────────────────────
 
-test("every source is read — the abstract for a DOI, else the page; a wall, an error or a PDF leaves it unread", async () => {
+test("every source is read — the abstract for a DOI, else the page; a wall, an error or a PDF with no text leaves it unread", async () => {
   const sources = [
     { title: "Ord & Davies", url: "https://doi.org/10.1177/02690942221098971", stance: "supports" },
     { title: "GOV.UK", url: "https://www.gov.uk/youth", stance: "supports" },
@@ -227,15 +227,15 @@ test("every source is read — the abstract for a DOI, else the page; a wall, an
     "example.org/ctx": { text: `<p>${FILLER} Youth facilities matter.</p>` },
     "paywall.example": { status: 403, text: "denied" },
     "cf.example": { text: `<html><head><title>Just a moment...</title></head><body>${FILLER}</body></html>` },
+    "files.example": { type: "application/pdf" },
   });
   const { evidence, retracted, reads } = await gatherEvidence(sources, CLAIM, { fetchImpl, deadlineMs: 2000 });
-  assert.deepEqual(evidence.map((e) => e.i), [0, 1, 2], "the context source is read too; the walled, challenged and PDF ones are not");
+  assert.deepEqual(evidence.map((e) => e.i), [0, 1, 2], "the context source is read too; the walled and challenged ones are not, nor a PDF with no text in it");
   assert.deepEqual(retracted, []);
   assert.deepEqual(reads, { abstract: 1, page: 2, http: 1, blocked: 1, pdf: 1 }, "each source's outcome, counted");
   assert.equal(evidence[0].passages[0].from, "abstract");
   assert.match(evidence[0].passages[0].text, /austerity cuts to youth services/);
   assert.ok(evidence[1].passages.some((p) => /fell by 73%/.test(p.text)));
-  assert.ok(!fetchImpl.hits.some((u) => u.includes("files.example")), "a PDF is never fetched");
 });
 
 test("why a source went unread is counted by kind, from a fixed list (Codex review S1)", async () => {
