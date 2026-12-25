@@ -282,7 +282,9 @@ Two changes to `server/lib/sourceVerify.js`:
     what they were built for, not a forecast. The quotes were taken from
     passages the old picking chose, and the new one keeps those by design.
 
-**Does luna then say yes?** (paid, 141 calls, 9.5 cents, `runs/2026-12-24-verify-prod-excerpts.json`)
+**Does luna then say yes?** Not reliably: round 1 said yes, round 2 did not.
+(paid; round 1 141 calls, 9.5 cents, `runs/2026-12-24-verify-prod-excerpts.json`;
+round 2 94 calls, 6.8 cents, `runs/2026-12-25-verify-prod-excerpts-2.json`)
 Production still runs the old picking, so the passages were sent to it as each
 source's `abstract`. It keeps at most 1,800 characters whole, and the new
 passages are mostly longer. So the claim's own three were shortened by whole
@@ -290,7 +292,7 @@ sentences until they fit, and "old, shortened" is the same text without the
 extra passage. The Lancet's own three differ, so its "old, shortened" is its
 old three. One call a claim, only the 108 changed sources.
 
-| 108 sources, 47 of them good | Old | Old, shortened | New, shortened |
+| Round 1: 108 sources, 47 of them good | Old | Old, shortened | New, shortened |
 |---|---|---|---|
 | Good sources backed | 14 | 15 | 22 |
 | Says "backs" / judges agree | 22 / 14 | 16 / 15 | 26 / 22 |
@@ -301,8 +303,32 @@ old three. One call a claim, only the 108 changed sources.
 - **Against it:** one run. The old passages got the same answer as on
   2026-10-30 for only 74 of 95 sources, and in that run they backed 21 of 43
   good ones, where the new ones back 20 of the same 43 today. 5 of the
-  10 gained were backed then too. Repeat it before calling it a gain.
+  10 gained were backed then too. So it was repeated, below.
 - Of the 3 deciding sentences now shown, luna accepted one, the Lancet's.
+
+| Round 2: the same sources and passages | Old | New, shortened |
+|---|---|---|
+| Good sources backed | 22 | 22 |
+| Says "backs" / judges agree | 27 / 22 | 28 / 22 |
+| Says "contradicts" / judges agree | 4 / 2 | 3 / 1 |
+
+- **It did not win again.** Fixed before round 2 ran: the new passages had to
+  back more good sources than the old ones with no more wrong "backs". They tied
+  on the first (4 gained, 4 lost) and had one more wrong "backs", 6 against 5.
+- Most of round 1's gain was noise: the old passages backed 14
+  good sources in round 1 and 22 in round 2, on identical text.
+- Two of the new passages' wrong "backs" are on sources all three judges say
+  contradict the claim, both for "roughly half ... lacks access to electricity, a
+  share that has barely improved" (`ex-04-c1`). Luna quoted the line with the
+  improvement in it. With the old passages it never backed either one.
+- Seen afterwards, so not a result: the new passages got the same good sources
+  backed in both rounds more often, 19 against 13, and the same verdict in both
+  for 93 of 108 sources against 87.
+- The Lancet's was accepted again; the other two deciding sentences were not.
+- What still holds, with no model: on 686 supported claims of WiCE
+  (github.com/ryokamoi/wice, train, dev and test), pages this change had never
+  seen, every line the graders marked is shown for 554 against 517 before. None
+  got worse. The script for that is not in the repo.
 
 ## Files
 
