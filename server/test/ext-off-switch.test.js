@@ -80,6 +80,10 @@ test("the Docs ask is one question and two buttons, with what is sent said under
   const said = SRC.match(/const DOCS_CONSENT_TEXT = "([^"]*)";/)[1];
   assert.match(said, /^Sends your Docs' text to Tracely\b.*\bcheck\b/);
   assert.ok(said.length <= 60, "one line in the footer");
+  // "theres like a little gray line inside of the line" (the same day): one outline, nothing drawn inside it.
+  assert.match(ask, /<div class="panel ask opening">/);
+  assert.match(SRC, /\.panel\.ask \.card \{ border: 0;/);
+  assert.match(SRC, /\.panel\.ask \.foot \{ border-top: 0;/);
 });
 
 test("Check now is gone; Docs has Turn off, other sites Turn off / Turn on for this site", () => {
