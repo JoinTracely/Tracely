@@ -1,8 +1,8 @@
 # extension/ — the Chrome extension
 
 What ships is exactly these files: `manifest.json`, `background.js`,
-`content.js`, `docs-hook.js`, `options.html`, `options.js`, `icons/`. There is
-no build step; `server/scripts/pack-extension.sh` zips them as they are (and
+`content.js`, `docs-hook.js`, `options.html`, `options.js`,
+`onboarding.html`, `onboarding.js`, `fonts/`, `icons/`. There is no build step; `server/scripts/pack-extension.sh` zips them as they are (and
 refuses a zip that contains anything else).
 
 - **Store build:** `server/scripts/pack-extension.sh` → manifest at the zip

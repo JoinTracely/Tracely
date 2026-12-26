@@ -292,7 +292,7 @@ function originAllowed(origin) {
  *   MODEL_ROUTES   — whose failures are logged as model failures
  * server/test/ext-api-paths.test.js keeps background.js's API_PATHS inside
  * EXTENSION_API. */
-const EXTENSION_API = new Set(["/api/status", "/api/check", "/api/flow", "/api/review", "/api/sources", "/api/cite-url", "/api/docs/apply", "/api/entitlement", "/api/account", "/api/compare-source", "/api/sources/stream", "/api/kind", "/api/cited-check", "/api/off-topic", "/api/source-fix", "/api/fit-fix", "/api/check/stream"]);
+const EXTENSION_API = new Set(["/api/status", "/api/check", "/api/flow", "/api/review", "/api/sources", "/api/cite-url", "/api/docs/apply", "/api/entitlement", "/api/account", "/api/compare-source", "/api/sources/stream", "/api/kind", "/api/cited-check", "/api/off-topic", "/api/source-fix", "/api/fit-fix", "/api/check/stream", "/api/onboard/event"]);
 
 /* Every route that can reach a model, and therefore spend money.
  *

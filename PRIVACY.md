@@ -1,6 +1,8 @@
 # Tracely Privacy Policy
 
-*Effective: 19 December 2026. This update covers getting Tracely onto your
+*Effective: 25 December 2026. This update covers the page the extension opens
+when you first install it (see "The extension's first page"). The 19 December
+2026 version covered getting Tracely onto your
 laptop from your phone: the email address and time zone you can leave on
 jointracely.com/start, the two emails we send to it (sent by Resend), how
 long we keep them, the free month of the Student plan its link starts, and the steps the
@@ -220,6 +222,13 @@ keep only its code. The onboarding pages count how many visitors reach each
 step (opened, stayed long enough to see the offer, tapped the email box, tried
 the sample, how they heard of Tracely, asked for the link, added Tracely), per
 day and per source label such as "instagram", with nothing about who.
+
+**The extension's first page.** When you first install the extension it opens
+one page of its own. The name you type there fills in a sample paper on that
+page. It stays in that tab, is never sent to us, and is gone when you close
+the tab. The citation style you pick is saved with your settings. Your answer
+to "How did you find Tracely?" is counted per day as one of eight fixed
+choices, with nothing about who. Google Docs stays off until you turn it on.
 
 The website counts its visits with Vercel Web Analytics. For each page view,
 Vercel records the page, the site that linked to it, and the country, device,

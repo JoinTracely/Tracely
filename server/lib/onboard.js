@@ -71,6 +71,8 @@ export const STEPS = new Set([
   "q_heard", "heard_instagram", "heard_tiktok", "heard_youtube", "heard_friend", "heard_teacher", "heard_other",
   "handoff_email", "handoff_share", "handoff_copy", "handoff_phone", "handoff_desktop",
   "get_open", "get_store", "get_signin", "get_claimed", "get_try", "welcome_open", "welcome_signin", "welcome_try",
+  // The extension's first page asks the same question with two more answers (src "extension").
+  "heard_google", "heard_ai",
 ]);
 export const STYLES = { mla: "MLA", apa: "APA", chicago: "Chicago" };
 

@@ -48,7 +48,7 @@ chrome.action?.onClicked?.addListener(() => chrome.runtime.openOptionsPage());
 // options.html's sections (its SECTIONS), the ones the widget may open it at.
 const SETTINGS_SECTIONS = new Set(["general", "checking", "citations", "documents", "memory", "account", "privacy", "help"]);
 
-const API_PATHS = new Set(["/api/status", "/api/check", "/api/flow", "/api/review", "/api/sources", "/api/cite-url", "/api/docs/apply", "/api/entitlement", "/api/compare-source", "/api/sources/stream", "/api/kind", "/api/cited-check", "/api/off-topic", "/api/source-fix", "/api/fit-fix", "/api/check/stream"]);
+const API_PATHS = new Set(["/api/status", "/api/check", "/api/flow", "/api/review", "/api/sources", "/api/cite-url", "/api/docs/apply", "/api/entitlement", "/api/compare-source", "/api/sources/stream", "/api/kind", "/api/cited-check", "/api/off-topic", "/api/source-fix", "/api/fit-fix", "/api/check/stream", "/api/onboard/event"]);
 // The routes that answer as a stream of events (relayStream, over a port).
 const STREAM_PATHS = new Set(["/api/sources/stream", "/api/check/stream"]);
 
@@ -407,13 +407,14 @@ async function withBeta(headers = {}) {
 // A build switch (store copy -> test build, or back) happens through an
 // install or reload, and must not wait out a cached entitlement from the other
 // build: the widgets clamp their stored stop to whatever plan they are shown.
-/* An install opens no tab (owner, 2026-12-20: "when I unpack tracely,
-   completely get rid of this welcome onboarding"). 2.21.98 to 2.21.105 opened
-   jointracely.com/welcome on a first install. The free month still comes with
-   it: /get signs in and claims it, and so does signing in to the extension
-   with the email /start was given (server `claimByEmail`). */
-chrome.runtime.onInstalled.addListener(() => {
+/* A first install opens the extension's own first page, once (onboarding.html;
+   owner, 2026-12-25: "Follows the Figma screens on first install, with Google
+   sign-in only"). An update opens nothing, and nor does Chrome updating
+   itself. Signing in there with the email /start was given still claims the
+   free month (server `claimByEmail`). */
+chrome.runtime.onInstalled.addListener((details) => {
   chrome.storage.local.set({ entitlement: null }).catch(() => {});
+  if (details?.reason === "install") chrome.tabs.create({ url: chrome.runtime.getURL("onboarding.html") }).catch(() => {});
 });
 
 /* The keyboard shortcut (manifest "commands"; Settings → General shows it):
