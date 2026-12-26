@@ -595,7 +595,8 @@
 
   /* ── the panel ────────────────────────────────────────────────────────── */
 
-  // The orange's characters, row by row, as Figma has them. They keep still.
+  // The orange's characters, row by row, as Figma has them. They wave slowly
+  // round this, and gather under the mouse, as the website's do (its weave()).
   const GRID = [
     "%ooXXx+x-+-|   -  ---++x+xxxXxxxxxXx+xxxx+++xxxoXoX%%§%§@@§@§@@%§§%§o%%",
     "%o%oXxx+--- -|   |---+x+++XxXxXXXxX+x++x+++xXxXXXoo%%§o%%§%%§%§§%%ooX%X",
@@ -623,21 +624,80 @@
     "                                       |  |                      |  --",
     "                                                                   |  |",
   ];
-  const SHOWS = { "|": .27, "-": .34, "+": .48, x: .56, X: .7, o: .84, "%": .9, "§": .96, "@": .97 };
-  function drawField(w, tall) {
-    const pad = $("field"), k = Math.min(2, devicePixelRatio || 1), g = pad.getContext("2d"), gap = w / 71.1;
-    pad.width = Math.round(w * k);
-    pad.height = Math.round(tall * k);
-    g.scale(k, k);
+  const MARKS = "|-+xXo%§@", SHOWS = [.27, .34, .48, .56, .7, .84, .9, .96, .97]; // thin to dense
+  const NONE = -2.6; // no character here, and too far down for a wave to bring one up
+  // How dense each spot is at rest: its own character, softened by the ones round it.
+  const LAY = (() => {
+    const rows = [GRID[1], ...GRID], own = (r, c) => { const at = MARKS.indexOf(rows[Math.max(0, r)]?.[c] ?? " "); return at < 0 ? NONE : at + .5; };
+    return rows.map((_, r) => Array.from({ length: 71 }, (__, c) => {
+      let near = 0;
+      for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) near += own(r + i, Math.min(70, Math.max(0, c + j))) / 9;
+      return own(r, c) * .75 + near * .25;
+    }));
+  })();
+  const pad = $("field"), paint = pad.getContext("2d"), mouse = { x: 0, y: 0, tx: 0, ty: 0, heat: 0, goal: 0 }; // in characters
+  let gap = 0, fine = 1, cell = 0, stamps = null, clock = 0;
+
+  // Each character is drawn once, then stamped where it is needed.
+  function cutField(w, tall) {
+    fine = Math.min(2, devicePixelRatio || 1);
+    gap = w / 71.1;
+    cell = Math.ceil(gap * fine) + 2;
+    pad.width = Math.round(w * fine);
+    pad.height = Math.round(tall * fine);
+    stamps = h("canvas", { width: MARKS.length * cell, height: cell });
+    const g = stamps.getContext("2d");
     g.textAlign = "center";
     g.textBaseline = "middle";
     g.fillStyle = "#fff";
-    [GRID[1], ...GRID].forEach((rowOf, r) => [...rowOf].forEach((c, n) => {
-      if (c === " ") return;
-      g.globalAlpha = SHOWS[c];
-      g.font = `${/[oX%§@]/.test(c) ? 700 : 600} ${gap * (/[oX%§@]/.test(c) ? .864 : .818)}px Consolas, Menlo, "DejaVu Sans Mono", monospace`;
-      g.fillText(c === "x" ? "×" : c === "X" ? "x" : c, gap * (n + .42), gap * (r - .04));
-    }));
+    [...MARKS].forEach((c, i) => {
+      g.font = `${i > 3 ? 700 : 600} ${gap * fine * (i > 3 ? .864 : .818)}px Consolas, Menlo, "DejaVu Sans Mono", monospace`;
+      g.fillText(c === "x" ? "×" : c === "X" ? "x" : c, (i + .5) * cell, cell / 2);
+    });
+    drawField();
+  }
+  function drawField() {
+    const step = gap * fine, t = clock;
+    paint.clearRect(0, 0, pad.width, pad.height);
+    for (let r = 0; r <= pad.height / step + 1; r++) for (let c = 0; c < 71; c++) {
+      const dx = c + .42 - mouse.x, dy = r - .04 - mouse.y;
+      const rest = (LAY[r]?.[c] ?? NONE) + mouse.heat * 7.3 * Math.exp(-(dx * dx + dy * dy) / 81);
+      if (rest < -2.5) continue;
+      const own = Math.abs(Math.sin(c * 127.1 + r * 311.7) * 43758.5453) % 1;
+      const full = rest + 1.2 * Math.sin(c * .2 + t * .5 + 1.4 * Math.sin(r * .17 - t * .27)) + .8 * Math.sin(r * .33 - t * .4 + c * .07) + .45 * Math.sin(t * .8 + own * 6.3);
+      if (full < 0) continue;
+      const i = Math.min(8, Math.floor(full)), a = Math.min(8, Math.max(0, full - .5)), low = Math.floor(a);
+      paint.globalAlpha = SHOWS[low] + (a - low) * (SHOWS[Math.min(8, low + 1)] - SHOWS[low]);
+      paint.drawImage(stamps, i * cell, 0, cell, cell, Math.round((c + .42) * step - cell / 2), Math.round((r - .04) * step - cell / 2), cell, cell);
+    }
+  }
+  // About fourteen pictures a second, none while the tab is hidden. With motion
+  // reduced they only answer the mouse.
+  function wakeField() {
+    const calm = still(), room = $("panel");
+    let last = performance.now();
+    const tick = (now) => {
+      setTimeout(() => requestAnimationFrame(tick), 60);
+      clock += Math.min(.2, (now - last) / 1000);
+      last = now;
+      mouse.heat += (mouse.goal - mouse.heat) * .2;
+      mouse.x += (mouse.tx - mouse.x) * .4;
+      mouse.y += (mouse.ty - mouse.y) * .4;
+      drawField();
+    };
+    room.addEventListener("pointermove", (e) => {
+      const box = pad.getBoundingClientRect();
+      mouse.tx = (e.clientX - box.left) / gap;
+      mouse.ty = (e.clientY - box.top) / gap;
+      if (calm || mouse.heat < .05) { mouse.x = mouse.tx; mouse.y = mouse.ty; }
+      mouse.goal = 1;
+      if (calm) { mouse.heat = 1; drawField(); }
+    });
+    room.addEventListener("pointerleave", () => {
+      mouse.goal = 0;
+      if (calm) { mouse.heat = 0; drawField(); }
+    });
+    if (!calm) requestAnimationFrame(tick);
   }
 
   // The Google Docs window is drawn at 1000 x 562.5 and scaled to the panel.
@@ -653,7 +713,7 @@
     hold.left = `${Math.round((w - 1000 * scale) / 2)}px`;
     hold.top = `${Math.round((tall - 562.5 * scale) / 2)}px`;
     $("gd").style.transform = `scale(${scale})`;
-    drawField(w, tall);
+    cutField(w, tall);
   }
   function drawRuler() {
     const at = (n) => 184 + n * 97.2;
@@ -662,6 +722,7 @@
     $("rule").innerHTML = `<rect x="111.5" width="72.5" y="1" height="13" fill="#e3e7ed"/><rect x="184" width="632" y="1" height="13" fill="#fff"/><rect x="816" width="72.5" y="1" height="13" fill="#e3e7ed"/><g font-family="'Google Sans', Roboto, 'Instrument Sans', sans-serif" font-size="9" fill="#5f6368">${marks}</g><path d="M179.5 5h9l-4.5 6zM811.5 5h9l-4.5 6z" fill="#1a73e8"/>`;
   }
 
+  void ask({ type: "tracely-welcome-here" }); // background.js opens this page by itself if this never comes
   drawRuler();
   fit();
   new ResizeObserver(fit).observe($("panel"));
@@ -678,5 +739,6 @@
     go(me.step, true);
     void sheets.offsetWidth; // the paper is laid out where it goes before anything may slide
     document.body.classList.remove("opening");
+    wakeField();
   })();
 })();

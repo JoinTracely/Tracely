@@ -1290,7 +1290,18 @@ A first install opens `onboarding.html`, once (`background.js`
 only". The design is the Figma page "Extension onboarding" (New Tracely
 Website file, `85:2`). History: 2.21.98 to 2.21.105 opened the website's
 /welcome, and 2.21.106 to 2.21.126 nothing (2026-12-20: "completely get rid
-of this welcome onboarding"). /welcome is still served, for those older builds.
+of this welcome onboarding").
+
+- **It shows at `jointracely.com/welcome`** (2.21.129; owner, 2026-12-25: "make
+  the link not this sketchy looking thing: chrome-extension://…"). Chrome always
+  shows an extension page's own address, so the worker opens /welcome, one
+  small page in the website repo that frames `onboarding.html` over the whole
+  tab. Nothing moved: the page, its storage and its sign-in are still the
+  extension's, and the site can't read into the frame. The manifest's
+  `web_accessible_resources` lets only www.jointracely.com frame it. The page
+  says `tracely-welcome-here` when it is up. If the worker hasn't heard that in
+  4 s (offline, a blocked site), it opens `onboarding.html` in that tab, so the
+  site can break without breaking a first run.
 
 - **Eight steps, one paper.** The question is on the left; on the right the
   person's own paper in Google Docs fills in with each answer: sign in, name,
@@ -1316,7 +1327,10 @@ of this welcome onboarding"). /welcome is still served, for those older builds.
   `content.js`'s. Change them together.
 - **Everything is in the package:** two OFL fonts (`fonts/`, licences in
   `OFL.txt`), no remote script, style, font or picture. The orange's
-  characters are drawn from a grid in the code.
+  characters are drawn from a grid in the code. They wave slowly and gather
+  under the mouse like the website's (2.21.129; owner: "make this interactive
+  on the onboarding just like the website"): about 14 drawings a second, none
+  in a hidden tab, and with motion reduced they only answer the mouse.
 - **The free month** still comes with signing in here with the email /start
   was given (server `claimByEmail`).
 
