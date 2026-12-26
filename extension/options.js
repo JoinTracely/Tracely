@@ -742,6 +742,7 @@ $("clearChecks").addEventListener("click", () => {
 /* ── Help ──────────────────────────────────────────────────────────────── */
 // What changed lately, in the words the testers' notes used (newest first).
 const WHATS_NEW = [
+  ["2.21.128", "The welcome page opens smoothly, all at once, instead of standing empty for a moment first."],
   ["2.21.127", "A new install opens a short welcome: sign in with Google, pick your citation style, and see Tracely fix and cite a sentence in a sample paper."],
   ["2.21.126", "The card that turns Tracely on for Google Docs is just the question and two buttons."],
   ["2.21.125", "Find the cited work finds more studies cited with “et al.”, like (Felitti et al., 1998), and more books."],

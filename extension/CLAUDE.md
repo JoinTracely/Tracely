@@ -1296,6 +1296,12 @@ of this welcome onboarding"). /welcome is still served, for those older builds.
   person's own paper in Google Docs fills in with each answer: sign in, name,
   what you do, citation style, Tracely catching and citing one sentence, how
   you found it, Docs on or off, ready. `onboarding.js` has a FILE MAP.
+- **It opens whole** (2.21.128; owner, the same day: "it glitches for a bit for
+  some reason and then loads"). It used to ask the worker whether you were
+  signed in, which waits for the server (up to 5 s), over a half-empty page, and
+  then the paper slid into place. Now it reads that from this Chrome's storage,
+  and nothing shows (`body.opening`) until the first screen is drawn. Never
+  put a server answer in front of the first screen.
 - **What it changes:** `prefs.citeStyle`, and `docsEnabled` only from Turn it
   on for Docs. That screen says what is sent and why, in the words of the card
   in the Doc. The Web Store asks for it before the yes, so keep it.

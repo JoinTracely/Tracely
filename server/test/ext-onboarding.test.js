@@ -65,11 +65,24 @@ test("it writes the style and Docs, and keeps the name in the tab", () => {
   assert.deepEqual([...new Set(written)].sort(), ["docsEnabled", "prefs"]);
   assert.doesNotMatch(CODE, /localStorage|storage\.sync/);
   const sent = [...CODE.matchAll(/ask\(\{ type: "([^"]+)"/g)].map((m) => m[1]);
-  assert.deepEqual([...new Set(sent)].sort(), ["tracely-api", "tracely-entitlement", "tracely-shortcut", "tracely-signIn"]);
+  assert.deepEqual([...new Set(sent)].sort(), ["tracely-api", "tracely-shortcut", "tracely-signIn"]);
   for (const type of sent) assert.ok(WORKER.includes(`"${type}"`), `background.js does not answer ${type}`);
   assert.equal(CODE.match(/"tracely-api"/g).length, 1);
   assert.match(CODE, /path: "\/api\/onboard\/event", body: \{ step: found\[0\], src: "extension" \}/, "one fixed word, and nothing they typed");
   assert.doesNotMatch(CODE, /\bfetch\(|XMLHttpRequest|sendBeacon/);
+});
+
+/* Owner, 2026-12-25: "it glitches for a bit for some reason and then loads".
+ * The page stood half empty until the server answered, then the paper slid. */
+test("it opens whole, and waits for nothing but this computer", () => {
+  const opening = CODE.slice(CODE.indexOf("async function signedInHere()"));
+  assert.match(opening, /chrome\.storage\.local\.get\(\{ authToken: "" \}\)/);
+  assert.doesNotMatch(opening, /\bask\(/, "the worker's answer waits for the server");
+  assert.match(HTML, /<body class="opening">/);
+  assert.match(HTML, /\.opening \.logo, \.opening \.panel canvas, \.opening \.hold \{ opacity: 0; \}/);
+  assert.match(HTML, /\.opening \.sheets, \.opening \.gbar \{ transition: none; \}/, "the paper is placed, not slid");
+  const drawn = opening.indexOf("go(me.step, true);"), placed = opening.indexOf("sheets.offsetWidth"), shown = opening.indexOf('classList.remove("opening")');
+  assert.ok(drawn > 0 && placed > drawn && shown > placed, "drawn, laid out, then shown");
 });
 
 test("the styles are the extension's, under its own headings", () => {
