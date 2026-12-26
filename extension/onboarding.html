@@ -99,6 +99,13 @@
   .panel { position: relative; flex: 1; min-width: 0; height: 100%; overflow: clip; background: var(--orange); border-radius: 0 0 0 18px; }
   .panel canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
   .hold { position: absolute; }
+
+  /* The page opens whole: the logo, the characters and the paper wait for the
+     first screen, then come in with its words. The paper is placed, not slid. */
+  .logo, .panel canvas, .hold { transition: opacity .26s linear; }
+  .opening .logo, .opening .panel canvas, .opening .hold { opacity: 0; }
+  .opening .sheets, .opening .gbar { transition: none; }
+
   .gd { position: relative; width: 1000px; height: 562.5px; overflow: clip; /* never scrolled by a focus inside it */ border-radius: 14px; background: #f9fbfd; color: #1f1f1f; transform-origin: 0 0; font: 400 13px/16px "Google Sans", "Google Sans Text", Roboto, "Instrument Sans", sans-serif; }
   .gd svg { flex: none; fill: currentColor; }
   .gtop { position: absolute; z-index: 2; inset: 0 0 auto; height: 124px; background: #f9fbfd; color: #444746; }
@@ -218,7 +225,7 @@
   }
 </style>
 </head>
-<body>
+<body class="opening">
 <svg class="sprite" aria-hidden="true">
   <symbol id="mark" viewBox="0 0 20 20"><path fill="var(--m1, currentColor)" d="M19.8.2l-.2.15c-1.33.49-2.66.93-3.98 1.42-3.35 1.33-5.18 2.76-7.74 4.51l-.64-.2C4.83 4.93 2.56 3.4.15 1.23l.19-.13C3.1.89 5.91.77 8.72.63 12.32.44 15.86.25 19.46 0z"/><path fill="var(--m2, currentColor)" d="M19.26 1.72c-.74.99-1.48 1.63-2.12 2.37-1.57 1.77-2.71 3.2-3.89 5.02-1.38 2.22-2.66 4.73-3.5 7.2-.34 1.18-.74 2.41-1.08 3.64l-.39-.25c-.45-1.97-.64-4.43-.6-5.96.1-2.17.45-3.89.94-5.96 1.87-1.53 3.35-2.46 5.07-3.74 1.83-1.09 3.7-1.87 5.42-2.39z"/></symbol>
   <symbol id="g" viewBox="0 0 20 20"><path d="M18.8 10.21c0-.65-.06-1.28-.17-1.88H10v3.55h4.93c-.21 1.15-.86 2.11-1.84 2.76v2.31h2.98c1.73-1.6 2.73-3.95 2.73-6.74z" fill="#4285f4"/><path d="M10 19.17c2.48 0 4.55-.82 6.07-2.22l-2.98-2.31c-.82.55-1.86.88-3.09.88-2.38 0-4.41-1.61-5.13-3.77H1.82v2.37C3.33 17.11 6.42 19.17 10 19.17z" fill="#34a853"/><path d="M4.87 11.74a5.5 5.5 0 0 1 0-3.48V5.89H1.82a9.17 9.17 0 0 0 0 8.22z" fill="#fbbc05"/><path d="M10 4.48c1.35 0 2.55.47 3.51 1.37l2.62-2.62C14.54 1.74 12.48.83 10 .83 6.42.83 3.33 2.89 1.82 5.89l3.05 2.37C5.59 6.09 7.62 4.48 10 4.48z" fill="#ea4335"/></symbol>

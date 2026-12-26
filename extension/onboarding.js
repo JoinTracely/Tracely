@@ -641,10 +641,11 @@
   }
 
   // The Google Docs window is drawn at 1000 x 562.5 and scaled to the panel.
-  let scale = .72;
+  let scale = .72, fitted = "";
   function fit() {
-    const w = $("panel").clientWidth, tall = $("panel").clientHeight;
-    if (!w || !tall) return;
+    const w = $("panel").clientWidth, tall = $("panel").clientHeight, size = [w, tall, devicePixelRatio].join();
+    if (!w || !tall || size === fitted) return;
+    fitted = size;
     scale = Math.min(1.15, (w * .8572) / 1000, Math.max(.2, (tall - 48) / 562.5));
     const hold = $("hold").style;
     hold.width = `${1000 * scale}px`;
@@ -664,10 +665,18 @@
   drawRuler();
   fit();
   new ResizeObserver(fit).observe($("panel"));
+  // Signed in already (a reload, or an account this Chrome kept): not asked again.
+  // Read from this Chrome, never asked of the worker: its answer waits for the
+  // server, and the page stood empty until it came (owner, 2026-12-25: "it
+  // glitches for a bit for some reason and then loads").
+  async function signedInHere() {
+    try { return Boolean((await chrome.storage.local.get({ authToken: "" })).authToken); } catch { return false; }
+  }
   (async () => {
-    await document.fonts.ready;
-    // Signed in already (a reload, or an account this Chrome kept): not asked again.
-    if (me.step === "signin" && (await ask({ type: "tracely-entitlement" }))?.signedIn) keep({ signedIn: true, step: "name" });
+    const [known] = await Promise.all([signedInHere(), ...['400 31px "Libre B Plassery"', '400 13px "Instrument Sans"'].map((f) => document.fonts.load(f).catch(() => {}))]);
+    if (me.step === "signin" && known) keep({ signedIn: true, step: "name" });
     go(me.step, true);
+    void sheets.offsetWidth; // the paper is laid out where it goes before anything may slide
+    document.body.classList.remove("opening");
   })();
 })();
