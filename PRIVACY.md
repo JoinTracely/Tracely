@@ -224,7 +224,10 @@ the sample, how they heard of Tracely, asked for the link, added Tracely), per
 day and per source label such as "instagram", with nothing about who.
 
 **The extension's first page.** When you first install the extension it opens
-one page of its own. The name you type there fills in a sample paper on that
+one page of its own, at jointracely.com/welcome. The website only shows that
+page in a frame: it can't see what you type or choose there, and it doesn't
+count the visit. If the website can't be reached, the extension opens the page
+itself. The name you type there fills in a sample paper on that
 page. It stays in that tab, is never sent to us, and is gone when you close
 the tab. The citation style you pick is saved with your settings. Your answer
 to "How did you find Tracely?" is counted per day as one of eight fixed

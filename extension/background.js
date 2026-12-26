@@ -411,10 +411,30 @@ async function withBeta(headers = {}) {
    owner, 2026-12-25: "Follows the Figma screens on first install, with Google
    sign-in only"). An update opens nothing, and nor does Chrome updating
    itself. Signing in there with the email /start was given still claims the
-   free month (server `claimByEmail`). */
+   free month (server `claimByEmail`).
+
+   It opens at jointracely.com/welcome, which is this same page in a frame that
+   fills the tab: Chrome shows an extension page's own address, and he found
+   "chrome-extension://…" sketchy. Only that site may frame it
+   (web_accessible_resources). When the frame hasn't said it is up in WELCOME_MS
+   (offline, a school that blocks the site), the tab gets the page itself. */
+const WELCOME_URL = "https://www.jointracely.com/welcome";
+const WELCOME_MS = 4000;
+let welcomeUp = () => {};
+async function openWelcome() {
+  const page = chrome.runtime.getURL("onboarding.html");
+  try {
+    const { id } = await chrome.tabs.create({ url: WELCOME_URL });
+    const up = await new Promise((done) => {
+      welcomeUp = (tab) => { if (tab === id) done(true); };
+      setTimeout(done, WELCOME_MS, false);
+    });
+    if (!up) await chrome.tabs.update(id, { url: page });
+  } catch { /* the tab was closed: they don't want it */ }
+}
 chrome.runtime.onInstalled.addListener((details) => {
   chrome.storage.local.set({ entitlement: null }).catch(() => {});
-  if (details?.reason === "install") chrome.tabs.create({ url: chrome.runtime.getURL("onboarding.html") }).catch(() => {});
+  if (details?.reason === "install") openWelcome();
 });
 
 /* The keyboard shortcut (manifest "commands"; Settings → General shows it):
@@ -691,6 +711,12 @@ function fromExtensionPage(sender) {
 }
 
 chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
+  if (msg?.type === "tracely-welcome-here") {
+    if (fromExtensionPage(sender)) welcomeUp(sender.tab?.id);
+    sendResponse({ ok: true });
+    return false;
+  }
+
   if (msg?.type === "tracely-getState") {
     (async () => {
       const up = await serverReachable();

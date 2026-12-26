@@ -65,7 +65,7 @@ test("it writes the style and Docs, and keeps the name in the tab", () => {
   assert.deepEqual([...new Set(written)].sort(), ["docsEnabled", "prefs"]);
   assert.doesNotMatch(CODE, /localStorage|storage\.sync/);
   const sent = [...CODE.matchAll(/ask\(\{ type: "([^"]+)"/g)].map((m) => m[1]);
-  assert.deepEqual([...new Set(sent)].sort(), ["tracely-api", "tracely-shortcut", "tracely-signIn"]);
+  assert.deepEqual([...new Set(sent)].sort(), ["tracely-api", "tracely-shortcut", "tracely-signIn", "tracely-welcome-here"]);
   for (const type of sent) assert.ok(WORKER.includes(`"${type}"`), `background.js does not answer ${type}`);
   assert.equal(CODE.match(/"tracely-api"/g).length, 1);
   assert.match(CODE, /path: "\/api\/onboard\/event", body: \{ step: found\[0\], src: "extension" \}/, "one fixed word, and nothing they typed");
@@ -148,6 +148,25 @@ test("every icon and place the page asks for is there", () => {
   for (const [, id] of CODE.matchAll(/\bicon\("(\w+)"/g)) assert.ok(ids.has(id), `no #${id} in onboarding.html`);
   for (const [, id] of HTML.matchAll(/<use href="#(\w+)"/g)) assert.ok(ids.has(id), `no #${id}`);
   for (const [, id] of CODE.matchAll(/\$\("(\w+)"\)/g)) if (id !== "useStyle") assert.ok(ids.has(id), `no #${id}`);
+});
+
+test("the orange's characters rest as the design has them, wave, and gather under the mouse", () => {
+  const at = CODE.indexOf("const GRID = ["), field = CODE.slice(at, CODE.indexOf("function wakeField()"));
+  const draws = (clock, heat) => {
+    const seen = [], pen = { clearRect() {}, fillText() {}, drawImage: (_, sx, __, w, ___, x, y) => seen.push([sx / w, Math.round(x / 10), Math.round(y / 10)]) };
+    const pad = { getContext: () => pen };
+    const run = new Function("$", "h", "devicePixelRatio", `${field}; cutField(711, 500); return (c, m) => { clock = c; Object.assign(mouse, m); drawField(); };`)(() => pad, () => pad, 1);
+    seen.length = 0;
+    run(clock, { x: 35, y: 30, heat });
+    return seen;
+  };
+  const near = (seen) => seen.filter(([, x, y]) => Math.hypot(x - 35, y - 30) < 6).length;
+  const rest = draws(0, 0);
+  assert.ok(rest.length > 300, "the top of the orange is covered");
+  assert.ok(rest.every(([mark]) => mark >= 0 && mark < 9 && Number.isInteger(mark)));
+  assert.notDeepEqual(draws(3, 0), rest, "they move with time");
+  assert.equal(near(rest), 0, "the paper's part is empty");
+  assert.ok(near(draws(0, 1)) > 60, "and fills under the mouse");
 });
 
 test("a typed name is only ever text", () => {
