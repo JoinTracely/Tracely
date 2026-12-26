@@ -255,7 +255,7 @@
   }
   function askCard() {
     return h("div", { class: "x x-ask", role: "group", "aria-label": "Tracely's card" },
-      h("div", { class: "who", style: "--m1:#ff9f45;--m2:#f0601c" }, mark(), "Tracely"),
+      h("div", { class: "who", style: "--m1:#ff5900;--m2:#ff5900" }, mark(), "Tracely"),
       h("strong", null, "Check this document with Tracely?"),
       h("div", { class: "two" }, btn("", "Turn on for Google Docs", turnOn), btn("", "Not now", notNow)),
       h("div", { class: "says" }, SENDS, h("a", { href: PRIVACY, target: "_blank", rel: "noopener" }, "Privacy")));
