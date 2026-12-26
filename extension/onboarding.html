@@ -21,6 +21,7 @@
     --text: "Instrument Sans", "Segoe UI", system-ui, sans-serif;
     --left: max(clamp(400px, 47vw, 600px), 41.667vw);
     --out: cubic-bezier(0.22, 1, 0.36, 1);
+    --size: 1.1; /* the whole left side, but the logo */
   }
   * { box-sizing: border-box; }
   html, body { margin: 0; height: 100%; }
@@ -33,10 +34,10 @@
   .sprite { position: absolute; width: 0; height: 0; overflow: hidden; }
 
   /* ── The question ─────────────────────────────────────────────────────── */
-  .side { flex: none; width: var(--left); height: 100%; overflow-y: auto; display: grid; grid-template: auto 1fr auto / 324px; justify-content: center; padding: clamp(24px, 5.9vh, 64px) 0 clamp(22px, 5.4vh, 58px); }
-  .logo { display: flex; align-items: center; gap: 5.7px; height: 15px; font: 400 14.6px/15px var(--display); }
-  .logo svg { width: 14.2px; height: 14.2px; }
-  .q { align-self: center; padding: 28px 0; }
+  .side { position: relative; flex: none; width: var(--left); height: 100%; overflow-y: auto; display: grid; grid-template: 15px 1fr auto / calc(324px * var(--size)); justify-content: center; padding: clamp(24px, 5.9vh, 64px) 0 clamp(22px, 5.4vh, 58px); }
+  .logo { position: absolute; left: 28px; top: 26px; display: flex; align-items: center; gap: 7px; height: 20px; font: 400 18.5px/20px var(--display); }
+  .logo svg { width: 18px; height: 18px; }
+  .q { grid-row: 2; zoom: var(--size); align-self: center; padding: 28px 0; }
   .q h1 { width: 334px; margin: 0; font: 400 31px/36px var(--display); letter-spacing: -0.626px; white-space: pre-line; overflow-wrap: anywhere; outline: none; }
   .q h1 .w { display: inline-block; }
   .q p { margin: 14px 0 0; max-width: 310px; }
@@ -82,7 +83,7 @@
   .keys kbd { height: 30px; padding: 0 10px; border-radius: 3.6px; background: var(--navy); color: #fff; font: 400 11.5px/30px var(--display); }
   .keys span { margin-left: 7px; }
 
-  .foot { display: flex; align-items: center; justify-content: space-between; height: 17px; }
+  .foot { grid-row: 3; zoom: var(--size); display: flex; align-items: center; justify-content: space-between; height: 17px; }
   .steps { display: flex; gap: 3.5px; }
   .steps i { width: 10px; height: 10px; border-radius: 1.1px; background: var(--todo); transition: background-color .3s ease; }
   .steps i.done { background: var(--done); } .steps i.now { background: var(--orange); }
